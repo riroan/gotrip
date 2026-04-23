@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import {
   tripCreateSchema,
+  tripUpdateSchema,
   parseDateUtc,
   dayCountInclusive,
 } from "@/lib/schemas/trip";
@@ -110,4 +111,101 @@ export async function deleteTripAction(id: number) {
   await prisma.trip.deleteMany({ where: { id, userId } });
   revalidatePath("/");
   redirect("/");
+}
+
+// edit-trip-form 에서 호출. deleteTripAction 과 동일 로직이지만 이름 중복 회피.
+export async function deleteTripByIdAction(id: number) {
+  return deleteTripAction(id);
+}
+
+export type TripUpdateState = { error: string | null };
+
+export async function updateTripAction(
+  _prev: TripUpdateState,
+  formData: FormData,
+): Promise<TripUpdateState> {
+  const userId = await requireUserId();
+
+  const parsed = tripUpdateSchema.safeParse({
+    id: Number(formData.get("id")),
+    title: formData.get("title") || undefined,
+    startDate: formData.get("startDate") || undefined,
+    endDate: formData.get("endDate") || undefined,
+    timezone: formData.get("timezone") || undefined,
+    coverColor: formData.get("coverColor") || undefined,
+  });
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    return { error: first?.message ?? "입력을 확인해줘" };
+  }
+  const input = parsed.data;
+
+  // 소유권 확인 + 현재 기간 파악
+  const current = await prisma.trip.findFirst({
+    where: { id: input.id, userId },
+    include: { days: { orderBy: { order: "asc" }, select: { id: true, order: true } } },
+  });
+  if (!current) return { error: "여행을 찾을 수 없음" };
+
+  const newStart = input.startDate ?? current.startDate.toISOString().slice(0, 10);
+  const newEnd = input.endDate ?? current.endDate.toISOString().slice(0, 10);
+  if (newStart > newEnd) return { error: "종료일이 시작일보다 빠를 수 없어" };
+
+  const newDayCount = dayCountInclusive(newStart, newEnd);
+  if (newDayCount > 365) return { error: "최대 365일까지만 계획 가능해" };
+  const oldDayCount = current.days.length;
+
+  await prisma.$transaction(async (tx) => {
+    // 1) Trip 본체 업데이트
+    await tx.trip.update({
+      where: { id: current.id },
+      data: {
+        ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.startDate !== undefined ? { startDate: parseDateUtc(newStart) } : {}),
+        ...(input.endDate !== undefined ? { endDate: parseDateUtc(newEnd) } : {}),
+        ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
+        ...(input.coverColor !== undefined ? { coverColor: input.coverColor ?? null } : {}),
+      },
+    });
+
+    // 2) Day 동기화
+    if (newDayCount > oldDayCount) {
+      // 늘어남: 뒤쪽에 새 Day append
+      const extra = Array.from({ length: newDayCount - oldDayCount }, (_, i) => {
+        const d = parseDateUtc(newStart);
+        d.setUTCDate(d.getUTCDate() + oldDayCount + i);
+        return { tripId: current.id, order: oldDayCount + i, date: d };
+      });
+      await tx.day.createMany({ data: extra });
+    } else if (newDayCount < oldDayCount) {
+      // 줄어듦: order >= newDayCount 인 Day 삭제.
+      // DayItem 은 onDelete: Cascade 로 함께 제거 → Place 는 Trip 에 그대로 남음
+      // (후보 풀 복귀 동작이 자연스럽게 성립, CEO 결정사항).
+      const daysToDrop = current.days.filter((d) => d.order >= newDayCount).map((d) => d.id);
+      if (daysToDrop.length > 0) {
+        await tx.day.deleteMany({ where: { id: { in: daysToDrop } } });
+      }
+    }
+
+    // 3) 시작일이 바뀐 경우 모든 Day 의 date 를 재계산
+    //    (기간이 그대로라도 시프트 가능)
+    if (input.startDate !== undefined) {
+      const baseline = parseDateUtc(newStart);
+      // 남은 Day 다시 조회
+      const remain = await tx.day.findMany({
+        where: { tripId: current.id },
+        orderBy: { order: "asc" },
+        select: { id: true, order: true },
+      });
+      for (const d of remain) {
+        const dt = new Date(baseline);
+        dt.setUTCDate(dt.getUTCDate() + d.order);
+        await tx.day.update({ where: { id: d.id }, data: { date: dt } });
+      }
+    }
+  });
+
+  revalidatePath("/");
+  revalidatePath(`/trips/${current.id}`);
+  redirect(`/trips/${current.id}`);
 }
