@@ -1,0 +1,29 @@
+# cert-manager + traefik(또는 nginx) 사용 가정.
+# 실제 도메인·ClusterIssuer 이름으로 교체해서 사용.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gotrip
+  namespace: gotrip
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    # traefik:
+    # traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    # traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik         # nginx 쓰면 nginx 로
+  tls:
+    - hosts:
+        - gotrip.example.com        # 본인 도메인으로 교체
+      secretName: gotrip-tls
+  rules:
+    - host: gotrip.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gotrip
+                port:
+                  number: 80

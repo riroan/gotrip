@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/* gotrip — Remix v1 팔레트 (Dark Bento + Map Strip)
+   상단 @theme 블록에 토큰 정의, 본문에 dark 전용 배경/텍스트. */
+
+@theme {
+  /* 기본 배경·표면 */
+  --color-bg: #0b1220;
+  --color-surface: #141b2b;
+  --color-surface-raised: #1c2740;
+
+  /* 텍스트 */
+  --color-fg: #ffffff;
+  --color-fg-muted: #8090a5;
+  --color-fg-subtle: #556270;
+
+  /* 포인트 — Day별 로테이션 색 */
+  --color-accent-amber: #f5b041;
+  --color-accent-cyan: #5eebdb;
+  --color-accent-violet: #a78bfa;
+
+  /* 카테고리 태그 */
+  --color-cat-food: #ff7a99;
+  --color-cat-sight: #6dd39b;
+  --color-cat-cafe: #f5b041;
+  --color-cat-stay: #a78bfa;
+
+  /* 경계 */
+  --color-border: #1c2740;
+
+  /* 타이포 */
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* 반경 */
+  --radius-card: 0.875rem;   /* 14px */
+  --radius-bento: 1.25rem;   /* 20px */
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* dnd-kit: 드래그 중 브라우저의 기본 터치 스크롤과 간섭 제거는
+   각 draggable 요소에 CSS로 touch-action: none 을 넣는 방식으로 처리.
+   전역이 아니라 드래그 가능 요소에만 적용한다. */
+
+/* 최소한의 포커스 링 — Radix가 이 토큰을 자주 참조 */
+:focus-visible {
+  outline: 2px solid var(--color-accent-cyan);
+  outline-offset: 2px;
+}

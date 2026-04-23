@@ -1,0 +1,107 @@
+# gotrip
+
+혼자 쓰는 모바일 웹 여행 일정 플래너. Next.js + Prisma + MySQL + k3s.
+
+- **핵심**: 계획 단계 (수집 → 일자별 배치 → 동선 확인)
+- **비핵심**: 현장 내비게이션, 여행 후 기록
+- **스코프**: 1인 전용, AI 없음, UI/UX 최상급
+
+설계 문서와 결정 기록은 `~/.gstack/projects/gotrip/` 에 보관.
+
+---
+
+## 로컬 실행
+
+### 사전 준비
+
+- Node.js 20+
+- MySQL 8+ (로컬 혹은 접근 가능한 원격)
+- Google Cloud Console에서 Maps JS + Places API 활성화 (P1 TODO 참고)
+
+### 세팅
+
+```bash
+cp .env.example .env
+# .env 편집: DATABASE_URL, AUTH_SECRET, ADMIN_EMAIL/PASSWORD, NEXT_PUBLIC_GOOGLE_MAPS_API_KEY 채우기
+
+openssl rand -base64 32       # AUTH_SECRET 값 뽑아서 .env 에 넣어
+```
+
+### DB 초기화
+
+```bash
+npm run db:generate           # Prisma 클라이언트 생성 (설치 직후엔 자동 실행됨)
+npm run db:migrate            # 스키마 → MySQL 으로 migration 생성·적용 (개발)
+npm run db:seed               # ADMIN_EMAIL/PASSWORD 으로 관리자 계정 생성
+```
+
+### 개발 서버
+
+```bash
+npm run dev                   # http://localhost:3000
+```
+
+로그인 화면에서 `.env`의 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 로 진입.
+
+---
+
+## 스크립트
+
+| 명령 | 용도 |
+|---|---|
+| `npm run dev` | 개발 서버 |
+| `npm run build` | 프로덕션 빌드 (standalone) |
+| `npm run start` | 빌드 결과 실행 |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint |
+| `npm run db:generate` | Prisma 클라이언트 재생성 (스키마 변경 시) |
+| `npm run db:migrate` | 개발 migration (새 migration 생성 + 적용) |
+| `npm run db:deploy` | 프로덕션 migration 적용 (배포 시 init container) |
+| `npm run db:seed` | 관리자 계정 upsert |
+| `npm run db:studio` | Prisma Studio (GUI DB 뷰어) |
+
+---
+
+## 배포 (k3s)
+
+1. `Dockerfile` 로 이미지 빌드 → GHCR 푸시 (GitHub Actions)
+2. k3s 매니페스트 (`k8s/`) 적용: MySQL StatefulSet (기존) + gotrip Deployment + Service + Ingress
+3. init container 가 `mysql.<ns>.svc.cluster.local:3306` 대기 후 `prisma migrate deploy` 실행 → 성공 시 앱 컨테이너 시작
+
+Secrets (k8s Secret 으로):
+- `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`
+- (초기 시드용만) `ADMIN_EMAIL`, `ADMIN_PASSWORD` → seed 실행 후 제거 가능
+
+---
+
+## 프로젝트 구조
+
+```
+app/
+  (app)/                  # 인증 뒤 보호된 라우트
+    layout.tsx            # 앱 쉘 (헤더, 로그아웃)
+    page.tsx              # 홈 (Trips List)
+  login/                  # 공개 로그인 페이지
+  api/auth/logout/        # 로그아웃 route handler
+lib/
+  db.ts                   # Prisma 싱글톤
+  auth.ts                 # Node 전용: bcrypt 해시/검증 + session re-export
+  session.ts              # Edge 호환: jose JWT sign/verify (middleware 용)
+  utils.ts                # cn() 헬퍼
+  generated/prisma/       # Prisma Client (git 무시)
+middleware.ts             # 세션 쿠키 가드
+prisma/
+  schema.prisma
+  seed.ts
+k8s/                      # Deployment/Service/Ingress manifest
+.github/workflows/        # CI: 이미지 빌드 → GHCR
+```
+
+---
+
+## 추가 문서
+
+- `TODOS.md` — P1/P2/P3 유보 작업
+- 설계 문서: `~/.gstack/projects/gotrip/riroan-nogit-design-*.md`
+- CEO plan: `~/.gstack/projects/gotrip/ceo-plans/*.md`
+- 시각 시안: `~/.gstack/projects/gotrip/designs/trip-plan-view-*/`

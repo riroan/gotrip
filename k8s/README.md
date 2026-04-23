@@ -1,0 +1,72 @@
+# gotrip — k3s 배포
+
+## 전제
+
+- k3s 클러스터 접근 (`kubectl` 설정됨)
+- MySQL StatefulSet 이 `mysql` 네임스페이스에 `mysql` 서비스로 존재
+- cert-manager + Traefik (또는 nginx) Ingress 컨트롤러
+
+## 1회 세팅
+
+```bash
+# 네임스페이스 생성
+kubectl apply -f k8s/namespace.yaml
+
+# MySQL에 gotrip DB + 사용자 생성 (기존 MySQL에 직접 접근해서 수동)
+kubectl -n mysql exec -it mysql-0 -- mysql -uroot -p
+# mysql> CREATE DATABASE gotrip;
+# mysql> CREATE USER 'gotrip'@'%' IDENTIFIED BY 'strong-password';
+# mysql> GRANT ALL ON gotrip.* TO 'gotrip'@'%';
+# mysql> FLUSH PRIVILEGES;
+
+# Secret 복사해서 값 채움 (secret.yaml 은 .gitignore)
+cp k8s/secret.example.yaml k8s/secret.yaml
+# vim k8s/secret.yaml  # 실제 값 채움
+kubectl apply -f k8s/secret.yaml
+```
+
+## 배포
+
+```bash
+# 이미지 빌드·푸시 (GitHub Actions가 자동으로 하거나, 로컬에서 한번만)
+docker build -t ghcr.io/<OWNER>/gotrip:latest .
+docker push   ghcr.io/<OWNER>/gotrip:latest
+
+# deployment.yaml / ingress.yaml 의 REPLACE_WITH_OWNER, 도메인을 본인 값으로 교체한 후
+kubectl apply -f k8s/service.yaml
+kubectl apply -f k8s/deployment.yaml
+kubectl apply -f k8s/ingress.yaml
+
+# 배포 모니터
+kubectl -n gotrip rollout status deployment/gotrip
+kubectl -n gotrip logs deployment/gotrip -c prisma-migrate   # migration 로그
+kubectl -n gotrip logs deployment/gotrip                      # 앱 로그
+```
+
+## 초기 계정 생성 (최초 1회만)
+
+```bash
+# Secret에 ADMIN_EMAIL/PASSWORD 채운 상태에서
+kubectl -n gotrip exec -it deployment/gotrip -- npm run db:seed
+```
+
+## 재배포 (이미지 갱신 시)
+
+```bash
+docker build -t ghcr.io/<OWNER>/gotrip:$(git rev-parse --short HEAD) .
+docker push   ghcr.io/<OWNER>/gotrip:$(git rev-parse --short HEAD)
+kubectl -n gotrip set image deployment/gotrip gotrip=ghcr.io/<OWNER>/gotrip:$(git rev-parse --short HEAD)
+kubectl -n gotrip set image deployment/gotrip prisma-migrate=ghcr.io/<OWNER>/gotrip:$(git rev-parse --short HEAD)
+kubectl -n gotrip rollout status deployment/gotrip
+```
+
+GitHub Actions가 붙으면 push-to-main 이 자동으로 수행.
+
+## 롤백
+
+```bash
+kubectl -n gotrip rollout undo deployment/gotrip
+```
+
+**주의**: DB migration은 auto-rollback 되지 않음. breaking migration 이 섞인 경우
+`prisma migrate resolve --rolled-back <name>` + 수동 SQL 로 대응 (TODOS.md P2 참고).

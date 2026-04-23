@@ -1,0 +1,91 @@
+// gotrip — 모바일 웹 여행 일정 플래너
+// v1 스키마. CEO + Eng 리뷰 결정 반영:
+// - photoUrl 없음 (이미지 업로드 v1 제외)
+// - Trip.timezone (IANA, 기본 "Asia/Seoul"): 해외 여행 현지 시간 표시용
+// - DayItem @@unique([dayId, order]): 순서 정합성 강제
+// - Cascade: Trip 삭제 시 Day·DayItem·Place 모두 제거
+//   (Place는 Trip-scoped이므로 Trip 없이 혼자 살지 못함)
+// - Trip 기간 축소 시: 삭제될 Day가 가진 DayItem은 애플리케이션 레벨에서
+//   미리 언링크해서 "후보 풀"(dayItem 없는 Place) 상태로 되돌림
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String // bcrypt hash (cost 12)
+  trips     Trip[]
+  createdAt DateTime @default(now())
+}
+
+model Trip {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String
+  startDate  DateTime @db.Date
+  endDate    DateTime @db.Date
+  timezone   String   @default("Asia/Seoul")
+  coverColor String?
+  notes      String?  @db.Text
+  days       Day[]
+  places     Place[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Day {
+  id     Int       @id @default(autoincrement())
+  tripId Int
+  trip   Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  date   DateTime  @db.Date
+  order  Int // 0-based Day 번호 (Day 0 = 첫째 날)
+  notes  String?
+  items  DayItem[]
+
+  @@unique([tripId, order])
+  @@index([tripId])
+}
+
+model Place {
+  id            Int       @id @default(autoincrement())
+  tripId        Int
+  trip          Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  name          String
+  address       String?
+  lat           Float?
+  lng           Float?
+  category      String? // "food" | "sight" | "cafe" | "stay" | "etc"
+  link          String?
+  notes         String?   @db.Text
+  googlePlaceId String? // Places Autocomplete의 place_id 캐싱용
+  dayItems      DayItem[]
+  createdAt     DateTime  @default(now())
+
+  @@index([tripId])
+}
+
+model DayItem {
+  id          Int     @id @default(autoincrement())
+  dayId       Int
+  day         Day     @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  placeId     Int
+  place       Place   @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  order       Int // Day 내 순서 (0-based)
+  startTime   String? // "HH:mm" (현지 시간 해석, Trip.timezone 기준)
+  durationMin Int?
+  memo        String?
+
+  @@unique([dayId, order])
+  @@index([dayId])
+  @@index([placeId])
+}
