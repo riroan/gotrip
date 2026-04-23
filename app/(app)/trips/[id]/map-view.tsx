@@ -1,17 +1,34 @@
 "use client";
 
 // Map 뷰. @vis.gl/react-google-maps + @googlemaps/js-api-loader.
-// Day 선택별 동선 폴리라인 + 번호 핀.
+// Day 선택별 동선 폴리라인 + 번호 핀 + Plan↔Map 양방향 동기화.
 // Map 이라는 이름은 globalThis.Map 과 충돌하므로 GMap 으로 alias
-import { APIProvider, Map as GMap, AdvancedMarker, Pin, useMap } from "@vis.gl/react-google-maps";
+import {
+  APIProvider,
+  Map as GMap,
+  AdvancedMarker,
+  Pin,
+  useMap,
+} from "@vis.gl/react-google-maps";
 import { useEffect, useMemo, useState } from "react";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import { IconButton } from "@/components/ui";
 
-type Props = { trip: TripDetail };
+type Props = {
+  trip: TripDetail;
+  selectedPlaceId: number | null;
+  onSelectPlace: (id: number | null) => void;
+  onBackToPlan: (placeId: number | null) => void;
+};
 
 const DAY_ACCENTS = ["#5EEBDB", "#A78BFA", "#F5B041"];
 
-export function MapView({ trip }: Props) {
+export function MapView({
+  trip,
+  selectedPlaceId,
+  onSelectPlace,
+  onBackToPlan,
+}: Props) {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   const [selectedDayIdx, setSelectedDayIdx] = useState<number | "all">(0);
 
@@ -19,18 +36,32 @@ export function MapView({ trip }: Props) {
     return (
       <div className="mx-5 mt-5 rounded-[var(--radius-xl)] border border-dashed border-[var(--color-warn)]/40 bg-[color-mix(in_oklab,var(--color-warn)_8%,transparent)] p-6">
         <div className="flex gap-3">
-          <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5 shrink-0 mt-0.5 text-[var(--color-warn)]" aria-hidden>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            className="w-5 h-5 shrink-0 mt-0.5 text-[var(--color-warn)]"
+            aria-hidden
+          >
             <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" />
-            <path d="M12 8v4M12 16h.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            <path
+              d="M12 8v4M12 16h.01"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
           </svg>
           <div>
             <div className="text-[var(--text-body-s)] font-semibold text-[var(--color-warn)] mb-1">
               지도 API 키가 없어
             </div>
             <p className="text-[var(--text-caption)] text-[var(--color-text-2)] leading-relaxed">
-              Google Cloud Console 에서 Maps JS + Places API 키 발급 →
-              <code className="px-1 font-mono text-[var(--color-text-3)]">.env</code>
-              의 <code className="font-mono text-[var(--color-text-3)]">NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code> 채우고 서버 재시작.
+              Google Cloud Console 에서 Maps JS + Places API 키 발급 →{" "}
+              <code className="px-1 font-mono text-[var(--color-text-3)]">.env</code>{" "}
+              의{" "}
+              <code className="font-mono text-[var(--color-text-3)]">
+                NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+              </code>{" "}
+              채우고 서버 재시작.
             </p>
             <p className="text-[var(--text-micro)] text-[var(--color-text-4)] mt-2">
               Tip: HTTP referrer 제한 + 일일 quota 상한 같이 걸어둬야 실수 과금 방지.
@@ -56,6 +87,8 @@ export function MapView({ trip }: Props) {
           <DayPins
             trip={trip}
             selectedDayIdx={selectedDayIdx}
+            selectedPlaceId={selectedPlaceId}
+            onSelectPlace={onSelectPlace}
           />
         </GMap>
       </APIProvider>
@@ -65,6 +98,16 @@ export function MapView({ trip }: Props) {
         value={selectedDayIdx}
         onChange={setSelectedDayIdx}
       />
+
+      {/* 선택된 핀 정보 카드 — Plan 으로 돌아가기 CTA 포함 */}
+      {selectedPlaceId != null && (
+        <SelectedCard
+          trip={trip}
+          placeId={selectedPlaceId}
+          onBack={() => onBackToPlan(selectedPlaceId)}
+          onClose={() => onSelectPlace(null)}
+        />
+      )}
     </div>
   );
 }
@@ -122,22 +165,25 @@ function DayTabs({
 function DayPins({
   trip,
   selectedDayIdx,
+  selectedPlaceId,
+  onSelectPlace,
 }: {
   trip: TripDetail;
   selectedDayIdx: number | "all";
+  selectedPlaceId: number | null;
+  onSelectPlace: (id: number | null) => void;
 }) {
   const map = useMap();
 
-  // 표시할 Day 인덱스 배열
   const visibleDayIdxs = useMemo(() => {
     if (selectedDayIdx === "all") return trip.days.map((_, i) => i);
     return [selectedDayIdx];
   }, [selectedDayIdx, trip.days]);
 
-  // 표시할 (place, day, orderInDay) 트리플 계산
   const pins = useMemo(() => {
     const arr: Array<{
       key: string;
+      placeId: number;
       dayIdx: number;
       order: number;
       lat: number;
@@ -154,6 +200,7 @@ function DayPins({
         if (!place || place.lat == null || place.lng == null) return;
         arr.push({
           key: `d${dIdx}-i${it.id}`,
+          placeId: place.id,
           dayIdx: dIdx,
           order: i,
           lat: place.lat,
@@ -166,19 +213,28 @@ function DayPins({
     return arr;
   }, [visibleDayIdxs, trip]);
 
-  // fitBounds — 핀이 있으면 가시 영역을 그 핀들로 맞춤
+  // fitBounds — 선택된 pin 있으면 거기로 강조, 없으면 전체
   useEffect(() => {
-    if (!map || pins.length === 0) return;
+    if (!map) return;
+    if (selectedPlaceId != null) {
+      const sp = pins.find((p) => p.placeId === selectedPlaceId);
+      if (sp) {
+        map.panTo({ lat: sp.lat, lng: sp.lng });
+        // 이미 줌이 멀면 적당히 당기기
+        const z = map.getZoom() ?? 12;
+        if (z < 14) map.setZoom(14);
+        return;
+      }
+    }
+    if (pins.length === 0) return;
     const bounds = new google.maps.LatLngBounds();
     for (const p of pins) bounds.extend({ lat: p.lat, lng: p.lng });
     map.fitBounds(bounds, { top: 60, bottom: 40, left: 40, right: 40 });
-  }, [map, pins]);
+  }, [map, pins, selectedPlaceId]);
 
-  // Polyline 은 라이브러리에서 직접 노출 안 해서 imperative 로.
   useEffect(() => {
     if (!map) return;
     const lines: google.maps.Polyline[] = [];
-    // Day 별로 하나씩
     const byDay = new Map<number, Array<{ lat: number; lng: number }>>();
     const accentByDay = new Map<number, string>();
     for (const p of pins) {
@@ -212,20 +268,93 @@ function DayPins({
 
   return (
     <>
-      {pins.map((p) => (
-        <AdvancedMarker
-          key={p.key}
-          position={{ lat: p.lat, lng: p.lng }}
-          title={p.name}
-        >
-          <Pin
-            background={p.color}
-            borderColor={p.color}
-            glyphColor="#0a111e"
-            glyph={String(p.order + 1)}
-          />
-        </AdvancedMarker>
-      ))}
+      {pins.map((p) => {
+        const active = selectedPlaceId === p.placeId;
+        return (
+          <AdvancedMarker
+            key={p.key}
+            position={{ lat: p.lat, lng: p.lng }}
+            title={p.name}
+            onClick={() => onSelectPlace(p.placeId)}
+          >
+            <Pin
+              background={p.color}
+              borderColor={active ? "#ffffff" : p.color}
+              glyphColor="#0a111e"
+              glyph={String(p.order + 1)}
+              scale={active ? 1.3 : 1}
+            />
+          </AdvancedMarker>
+        );
+      })}
     </>
+  );
+}
+
+function SelectedCard({
+  trip,
+  placeId,
+  onBack,
+  onClose,
+}: {
+  trip: TripDetail;
+  placeId: number;
+  onBack: () => void;
+  onClose: () => void;
+}) {
+  const place = trip.places.find((p) => p.id === placeId);
+  if (!place) return null;
+
+  // 이 place 가 포함된 Day 들
+  const inDays: number[] = [];
+  trip.days.forEach((d, idx) => {
+    if (d.items.some((it) => it.placeId === place.id)) inDays.push(idx + 1);
+  });
+
+  return (
+    <div
+      className="absolute bottom-3 left-3 right-3 rounded-[var(--radius-lg)] bg-[var(--color-overlay)] border border-[var(--color-line-2)] p-3 flex items-center gap-3"
+      style={{ boxShadow: "var(--shadow-float)" }}
+    >
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          {inDays.length > 0 && (
+            <span className="text-[var(--text-micro)] font-mono tracking-wider font-bold text-[var(--color-cyan)]">
+              DAY {inDays.join(", ")}
+            </span>
+          )}
+          <span className="text-[var(--text-body-s)] font-semibold truncate">
+            {place.name}
+          </span>
+        </div>
+        {place.address && (
+          <p className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5">
+            {place.address}
+          </p>
+        )}
+      </div>
+
+      <IconButton label="Plan 뷰에서 열기" onClick={onBack} size="sm">
+        <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+          <path
+            d="M9 5l-7 7 7 7M22 12H2"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </IconButton>
+      <IconButton label="선택 해제" onClick={onClose} size="sm">
+        <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+          <path
+            d="M18 6 6 18M6 6l12 12"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+          />
+        </svg>
+      </IconButton>
+    </div>
   );
 }

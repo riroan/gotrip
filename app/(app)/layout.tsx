@@ -4,7 +4,7 @@ import { logoutAction } from "./actions";
 import { QueryProvider } from "@/lib/query-client";
 import { ToastProvider } from "@/lib/toast";
 import { OfflineIndicator } from "@/lib/offline-indicator";
-import { BrandMark, IconButton } from "@/components/ui";
+import { BrandMark, IconButton, ConfirmProvider } from "@/components/ui";
 
 // 보호된 루트의 공통 쉘. proxy 가 모든 경로에 세션을 강제.
 // proxy 에서 x-user-email 헤더를 주입해주므로 서버 컴포넌트에서 바로 읽음.
@@ -19,6 +19,7 @@ export default async function AppLayout({
   return (
     <QueryProvider>
       <ToastProvider>
+        <ConfirmProvider>
         <OfflineIndicator />
         <div className="min-h-dvh flex flex-col">
           <header
@@ -60,6 +61,7 @@ export default async function AppLayout({
 
           <main className="flex-1 flex flex-col">{children}</main>
         </div>
+        </ConfirmProvider>
       </ToastProvider>
     </QueryProvider>
   );

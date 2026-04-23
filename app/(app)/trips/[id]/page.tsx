@@ -5,17 +5,19 @@ import type { TripDetail } from "@/lib/hooks/use-trip-data";
 
 export default async function TripPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ created?: string; updated?: string }>;
 }) {
   const { id } = await params;
+  const sp = await searchParams;
   const tripId = Number.parseInt(id, 10);
   if (!Number.isFinite(tripId)) notFound();
 
   const trip = await getTripById(tripId);
   if (!trip) notFound();
 
-  // 클라이언트에서는 Date 를 ISO 문자열로 받는다 (JSON 직렬화).
   const serialized: TripDetail = {
     id: trip.id,
     title: trip.title,
@@ -51,5 +53,7 @@ export default async function TripPage({
     })),
   };
 
-  return <TripDetailClient initial={serialized} />;
+  const flash = sp.created === "1" ? "created" : sp.updated === "1" ? "updated" : null;
+
+  return <TripDetailClient initial={serialized} flash={flash} />;
 }

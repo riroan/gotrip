@@ -6,3 +6,5 @@ export { Tabs } from "./tabs";
 export { Fab } from "./fab";
 export { BrandMark } from "./brand-mark";
 export { EmptyState } from "./empty-state";
+export { ConfirmProvider, useConfirm } from "./confirm";
+export { DateRangePreview } from "./date-range-preview";

@@ -15,7 +15,7 @@ import {
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
 import { cn } from "@/lib/utils";
-import { Button, Input, Textarea, Label } from "@/components/ui";
+import { Button, Input, Textarea, Label, useConfirm } from "@/components/ui";
 
 type Category = "food" | "sight" | "cafe" | "stay" | "etc";
 const CATEGORIES: Array<{ key: Category; label: string; dot: string }> = [
@@ -61,6 +61,7 @@ export function PlaceDialog({
   const createMut = useCreatePlace(tripId);
   const updateMut = useUpdatePlace(tripId);
   const deleteMut = useDeletePlace(tripId);
+  const confirm = useConfirm();
 
   const { ready, predictions, loading, error, search, clear, getDetails } =
     usePlacesAutocomplete();
@@ -152,12 +153,14 @@ export function PlaceDialog({
 
   async function onDelete() {
     if (!isEdit) return;
-    if (
-      !confirm(
-        `'${mode.place.name}' 을 삭제할까? 이 장소가 들어간 모든 Day에서도 제거됨.`,
-      )
-    )
-      return;
+    const ok = await confirm({
+      title: `"${mode.place.name}" 을 삭제할까?`,
+      description:
+        "이 장소가 배치된 모든 Day에서도 함께 제거됨. 되돌릴 수 없음.",
+      confirmLabel: "삭제",
+      tone: "danger",
+    });
+    if (!ok) return;
     try {
       await deleteMut.mutateAsync(mode.place.id);
       onOpenChange(false);

@@ -215,27 +215,45 @@ export function useUpdateDayItem(tripId: number) {
 export function useLayoutMutation(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();
-  return useMutation({
+  const mut = useMutation({
     mutationFn: async (layout: TripLayout) => {
       const res = await fetch(`/api/trips/${tripId}/layout`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(layout),
       });
-      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "layout failed");
+      if (!res.ok)
+        throw new Error(
+          (await res.json().catch(() => null))?.error ?? "layout failed",
+        );
       return layout;
     },
-    // 낙관적 업데이트는 드래그 시점에 이미 setQueryData 로 반영된 상태.
-    // 여기서는 롤백 훅만.
-    onError: (err, _vars, _ctx) => {
+    onMutate: async (layout) => {
+      // 실패 시 재시도 버튼을 위해 이전 스냅샷 저장 (비록 onSettled 에서 invalidate 하지만
+      // 재시도 시에는 현재 클라이언트 낙관적 상태가 유지되어야 함)
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      return { prev, layout };
+    },
+    onError: (err, vars, ctx) => {
+      // 서버 진실로 먼저 롤백 (invalidate 로)
+      qc.invalidateQueries({ queryKey: tripKey(tripId) });
       show({
         variant: "error",
-        title: "저장 실패, 복구 중",
+        title: "드래그 저장 실패",
         description: String(err.message ?? err),
+        action: {
+          label: "재시도",
+          onClick: () => {
+            // 이전에 보냈던 layout 으로 다시 시도
+            // 낙관적 업데이트는 안 함 (이미 실패가 표시된 상태 → 사용자가 한번 더 의지)
+            mut.mutate(ctx?.layout ?? vars);
+          },
+        },
       });
-      // 서버 진실로 돌리려면 invalidate
+    },
+    onSuccess: () => {
       qc.invalidateQueries({ queryKey: tripKey(tripId) });
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
   });
+  return mut;
 }

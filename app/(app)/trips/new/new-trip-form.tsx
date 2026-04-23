@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createTripAction, type TripCreateState } from "../actions";
-import { Button, Input, Label } from "@/components/ui";
+import { Button, Input, Label, DateRangePreview } from "@/components/ui";
 
 const initial: TripCreateState = { error: null };
 
-// 한국 + 주요 해외 여행지 TZ. 확장 필요하면 datalist 대신 Combobox 로 교체.
 const TZ_PRESETS = [
   "Asia/Seoul",
   "Asia/Tokyo",
@@ -27,7 +27,6 @@ const TZ_PRESETS = [
   "UTC",
 ];
 
-// 자주 쓰는 커버 컬러 프리셋. Remix v1 팔레트 + 파생.
 const COLOR_PRESETS = [
   "#5EEBDB",
   "#A78BFA",
@@ -38,11 +37,13 @@ const COLOR_PRESETS = [
 ];
 
 export function NewTripForm() {
+  const router = useRouter();
   const [state, formAction, pending] = useActionState(createTripAction, initial);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   return (
     <form action={formAction} className="space-y-6">
-      {/* Section: 제목 */}
       <section>
         <Label htmlFor="title">제목</Label>
         <Input
@@ -55,19 +56,40 @@ export function NewTripForm() {
         />
       </section>
 
-      {/* Section: 기간 */}
-      <section className="grid grid-cols-2 gap-3">
-        <div>
-          <Label htmlFor="startDate">시작일</Label>
-          <Input id="startDate" name="startDate" type="date" required />
+      <section>
+        <div className="grid grid-cols-2 gap-3 mb-2">
+          <div>
+            <Label htmlFor="startDate">시작일</Label>
+            <Input
+              id="startDate"
+              name="startDate"
+              type="date"
+              required
+              value={startDate}
+              onChange={(e) => {
+                const v = e.target.value;
+                setStartDate(v);
+                // 종료일이 비었거나 시작보다 빠르면 자동으로 같은 날로
+                if (v && (!endDate || endDate < v)) setEndDate(v);
+              }}
+            />
+          </div>
+          <div>
+            <Label htmlFor="endDate">종료일</Label>
+            <Input
+              id="endDate"
+              name="endDate"
+              type="date"
+              required
+              min={startDate || undefined}
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+          </div>
         </div>
-        <div>
-          <Label htmlFor="endDate">종료일</Label>
-          <Input id="endDate" name="endDate" type="date" required />
-        </div>
+        <DateRangePreview startDate={startDate} endDate={endDate} />
       </section>
 
-      {/* Section: 현지 TZ */}
       <section>
         <Label htmlFor="timezone">현지 시간대</Label>
         <Input
@@ -87,10 +109,9 @@ export function NewTripForm() {
         </p>
       </section>
 
-      {/* Section: 커버 컬러 */}
       <section>
         <Label optional>커버 컬러</Label>
-        <CoverColorPicker defaultValue={COLOR_PRESETS[0]} />
+        <CoverColorPicker />
       </section>
 
       {state.error && (
@@ -99,25 +120,32 @@ export function NewTripForm() {
         </p>
       )}
 
-      <Button type="submit" size="lg" full disabled={pending}>
-        {pending ? "만드는 중…" : "여행 만들기"}
-      </Button>
+      <div className="flex gap-2 pt-2">
+        <Button
+          type="button"
+          variant="tonal"
+          size="lg"
+          onClick={() => router.back()}
+        >
+          취소
+        </Button>
+        <Button
+          type="submit"
+          size="lg"
+          disabled={pending}
+          className="flex-1"
+        >
+          {pending ? "만드는 중…" : "여행 만들기"}
+        </Button>
+      </div>
     </form>
   );
 }
 
-function CoverColorPicker({ defaultValue }: { defaultValue: string }) {
-  // name="coverColor" 숨겨진 input 을 radio 로 동기화.
+function CoverColorPicker() {
   return (
     <div className="flex gap-2 items-center flex-wrap">
-      {[
-        "#5EEBDB",
-        "#A78BFA",
-        "#F5B041",
-        "#FF7A99",
-        "#6DD39B",
-        "#7BA9D4",
-      ].map((c, i) => (
+      {COLOR_PRESETS.map((c, i) => (
         <label
           key={c}
           className="pressable cursor-pointer block w-9 h-9 rounded-[var(--radius-md)]

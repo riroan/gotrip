@@ -8,7 +8,7 @@ import {
   type TripUpdateState,
 } from "../../actions";
 import { dayCountInclusive } from "@/lib/schemas/trip";
-import { Button, Input, Label } from "@/components/ui";
+import { Button, Input, Label, DateRangePreview, useConfirm } from "@/components/ui";
 
 const TZ_PRESETS = [
   "Asia/Seoul",
@@ -56,6 +56,7 @@ type Props = {
 
 export function EditTripForm({ trip }: Props) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [state, formAction, pending] = useActionState(updateTripAction, initial);
   const [startDate, setStartDate] = useState(trip.startDate);
   const [endDate, setEndDate] = useState(trip.endDate);
@@ -69,12 +70,16 @@ export function EditTripForm({ trip }: Props) {
   const daysToBeRemoved = shrinking ? trip.dayCount - nextDayCount : 0;
 
   async function onDelete() {
-    if (
-      !confirm(
-        `"${trip.title}" 여행 전체를 삭제할까? Day·DayItem·Place 모두 사라지고 되돌릴 수 없음.`,
-      )
-    )
-      return;
+    const ok = await confirm({
+      title: `"${trip.title}" 여행을 삭제할까?`,
+      description:
+        trip.assignedDayItemCount > 0
+          ? `Day·DayItem·Place 전부 사라져. 배치된 장소 ${trip.assignedDayItemCount}개 포함. 되돌릴 수 없음.`
+          : "Day·Place 전부 사라져. 되돌릴 수 없음.",
+      confirmLabel: "삭제",
+      tone: "danger",
+    });
+    if (!ok) return;
     setDeleting(true);
     try {
       await deleteTripByIdAction(trip.id);
@@ -98,29 +103,33 @@ export function EditTripForm({ trip }: Props) {
         />
       </section>
 
-      <section className="grid grid-cols-2 gap-3">
-        <div>
-          <Label htmlFor="startDate">시작일</Label>
-          <Input
-            id="startDate"
-            name="startDate"
-            type="date"
-            required
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-          />
+      <section>
+        <div className="grid grid-cols-2 gap-3 mb-2">
+          <div>
+            <Label htmlFor="startDate">시작일</Label>
+            <Input
+              id="startDate"
+              name="startDate"
+              type="date"
+              required
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="endDate">종료일</Label>
+            <Input
+              id="endDate"
+              name="endDate"
+              type="date"
+              required
+              min={startDate}
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+          </div>
         </div>
-        <div>
-          <Label htmlFor="endDate">종료일</Label>
-          <Input
-            id="endDate"
-            name="endDate"
-            type="date"
-            required
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-          />
-        </div>
+        <DateRangePreview startDate={startDate} endDate={endDate} />
       </section>
 
       {shrinking && (

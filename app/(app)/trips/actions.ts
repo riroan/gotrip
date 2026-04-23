@@ -72,7 +72,8 @@ export async function createTripAction(
   });
 
   revalidatePath("/");
-  redirect(`/trips/${trip.id}`);
+  // ?created=1 — 상세 페이지 진입 시 성공 토스트 트리거 (Flash 메시지 대용)
+  redirect(`/trips/${trip.id}?created=1`);
 }
 
 export async function listTripsForUser() {
@@ -207,5 +208,5 @@ export async function updateTripAction(
 
   revalidatePath("/");
   revalidatePath(`/trips/${current.id}`);
-  redirect(`/trips/${current.id}`);
+  redirect(`/trips/${current.id}?updated=1`);
 }
