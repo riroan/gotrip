@@ -1,0 +1,43 @@
+import { ImageResponse } from "next/og";
+
+// 동적 favicon + PWA 아이콘. Next.js 가 빌드 시 정적으로 내보냄.
+// Remix v1 팔레트 (navy bg + cyan/violet/amber Day 컬러).
+
+export const size = { width: 512, height: 512 };
+export const contentType = "image/png";
+
+export default function Icon() {
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          background: "#0b1220",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: 112, // iOS squircle 가까운 rounding
+          position: "relative",
+          overflow: "hidden",
+        }}
+      >
+        {/* Day dots: 세로로 배치, 동선 느낌 */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 46,
+            alignItems: "center",
+            position: "relative",
+          }}
+        >
+          <div style={{ width: 70, height: 70, borderRadius: 9999, background: "#5EEBDB" }} />
+          <div style={{ width: 70, height: 70, borderRadius: 9999, background: "#A78BFA" }} />
+          <div style={{ width: 70, height: 70, borderRadius: 9999, background: "#F5B041" }} />
+        </div>
+      </div>
+    ),
+    { ...size },
+  );
+}

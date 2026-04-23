@@ -154,6 +154,62 @@ export function useDeletePlace(tripId: number) {
   });
 }
 
+// ---- DayItem 시간·메모 편집 ----
+
+export function useUpdateDayItem(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      startTime,
+      durationMin,
+      memo,
+    }: {
+      id: number;
+      startTime?: string | null;
+      durationMin?: number | null;
+      memo?: string | null;
+    }) => {
+      const res = await fetch(`/api/day-items/${id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ startTime, durationMin, memo }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "update failed");
+      return res.json();
+    },
+    onMutate: async ({ id, ...patch }) => {
+      await qc.cancelQueries({ queryKey: tripKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      if (prev) {
+        qc.setQueryData<TripDetail>(tripKey(tripId), {
+          ...prev,
+          days: prev.days.map((d) => ({
+            ...d,
+            items: d.items.map((it) =>
+              it.id === id
+                ? {
+                    ...it,
+                    ...Object.fromEntries(
+                      Object.entries(patch).filter(([, v]) => v !== undefined),
+                    ),
+                  }
+                : it,
+            ),
+          })),
+        });
+      }
+      return { prev };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripKey(tripId), ctx.prev);
+      show({ variant: "error", title: "시간·메모 저장 실패", description: String(err.message ?? err) });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
+  });
+}
+
 // ---- Layout mutation (드래그·재배치) ----
 
 export function useLayoutMutation(tripId: number) {

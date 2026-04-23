@@ -5,7 +5,7 @@ import { ServiceWorkerRegister } from "@/lib/sw-register";
 export const metadata: Metadata = {
   title: "gotrip",
   description: "여행 일정 플래너",
-  manifest: "/manifest.webmanifest",
+  // manifest 는 app/manifest.ts 가 자동 제공
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",

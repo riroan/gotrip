@@ -22,6 +22,7 @@ import { tripKey, useLayoutMutation, type TripDetail } from "@/lib/hooks/use-tri
 import type { TripLayout, DayItemLayout } from "@/lib/schemas/layout";
 import { cn } from "@/lib/utils";
 import { PlaceDialog } from "./place-dialog";
+import { DayItemDialog } from "./day-item-dialog";
 
 type Props = {
   trip: TripDetail;
@@ -85,6 +86,10 @@ export function PlanView({ trip }: Props) {
   const [dragging, setDragging] = useState<DragSource | null>(null);
   const [dialogState, setDialogState] = useState<
     { open: false } | { open: true; mode: { kind: "create" } | { kind: "edit"; place: TripDetail["places"][number] } }
+  >({ open: false });
+  const [itemDialog, setItemDialog] = useState<
+    | { open: false }
+    | { open: true; itemId: number; placeId: number }
   >({ open: false });
 
   // 모바일 롱프레스 + 데스크탑 pointer. 두 센서 모두 activation delay 200ms.
@@ -264,6 +269,7 @@ export function PlanView({ trip }: Props) {
                 accent={accent}
                 placeById={placeById}
                 onEditPlace={(place) => setDialogState({ open: true, mode: { kind: "edit", place } })}
+                onEditItem={(itemId, placeId) => setItemDialog({ open: true, itemId, placeId })}
               />
             );
           })}
@@ -281,6 +287,22 @@ export function PlanView({ trip }: Props) {
         open={dialogState.open}
         onOpenChange={(v) => setDialogState(v ? dialogState : { open: false })}
         mode={dialogState.open ? dialogState.mode : { kind: "create" }}
+      />
+
+      <DayItemDialog
+        tripId={trip.id}
+        open={itemDialog.open}
+        onOpenChange={(v) => setItemDialog(v ? itemDialog : { open: false })}
+        item={
+          itemDialog.open
+            ? (trip.days.flatMap((d) => d.items).find((it) => it.id === itemDialog.itemId) ?? null)
+            : null
+        }
+        place={
+          itemDialog.open
+            ? (placeById.get(itemDialog.placeId) ?? null)
+            : null
+        }
       />
     </>
   );
@@ -375,12 +397,14 @@ function DayBox({
   accent,
   placeById,
   onEditPlace,
+  onEditItem,
 }: {
   day: TripDetail["days"][number];
   dayNumber: number;
   accent: string;
   placeById: Map<number, TripDetail["places"][number]>;
   onEditPlace: (p: TripDetail["places"][number]) => void;
+  onEditItem: (itemId: number, placeId: number) => void;
 }) {
   const { isOver, setNodeRef } = useDroppable({ id: `day-${day.id}` });
   return (
@@ -421,7 +445,8 @@ function DayBox({
                 index={i}
                 accent={accent}
                 place={place}
-                onEdit={() => onEditPlace(place)}
+                onEditPlace={() => onEditPlace(place)}
+                onEditTiming={() => onEditItem(it.id, place.id)}
               />
             );
           })}
@@ -436,13 +461,15 @@ function DayItemRow({
   index,
   accent,
   place,
-  onEdit,
+  onEditPlace,
+  onEditTiming,
 }: {
   item: TripDetail["days"][number]["items"][number];
   index: number;
   accent: string;
   place: TripDetail["places"][number];
-  onEdit: () => void;
+  onEditPlace: () => void;
+  onEditTiming: () => void;
 }) {
   const droppable = useDroppable({ id: `item-${item.id}` });
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -454,11 +481,10 @@ function DayItemRow({
         ref={setNodeRef}
         {...attributes}
         className={cn(
-          "flex items-center gap-3 px-3 py-2 rounded-lg bg-[color:var(--color-bg)] border border-[color:var(--color-border)] group relative touch-none",
+          "flex items-center gap-3 px-3 py-2 rounded-lg bg-[color:var(--color-bg)] border border-[color:var(--color-border)] group relative",
           isDragging && "opacity-40",
           droppable.isOver && "ring-1 ring-[color:var(--color-accent-cyan)] ring-offset-0",
         )}
-        style={{ touchAction: "none" }}
       >
         <span
           className="font-mono font-bold text-base select-none"
@@ -467,26 +493,47 @@ function DayItemRow({
           {index + 1}
         </span>
         <span
-          className="w-1 h-1 rounded-full"
+          className="w-1 h-1 rounded-full shrink-0"
           style={{ background: catColor(place.category as Category) }}
           aria-hidden
         />
+        {/* drag 핸들 = 이름 영역. 롱프레스 200ms 로 drag 활성. 짧은 탭은 편집. */}
         <button
           {...listeners}
-          className="flex-1 text-left cursor-grab active:cursor-grabbing select-none"
-          aria-label={`${place.name} 드래그`}
+          onClick={(e) => {
+            // dnd-kit 은 롱프레스 완료 시 isDragging 세움. 그렇지 않은 클릭은 여기로.
+            if (!isDragging) onEditTiming();
+            e.preventDefault();
+          }}
+          className="flex-1 text-left cursor-pointer active:cursor-grabbing select-none min-w-0 touch-none"
+          style={{ touchAction: "none" }}
+          aria-label={`${place.name} — 시간·메모 편집 (롱프레스로 드래그)`}
         >
           <div className="text-sm font-medium truncate">{place.name}</div>
-          {place.address && (
-            <div className="text-[11px] text-[color:var(--color-fg-muted)] truncate">
-              {place.address}
-            </div>
-          )}
+          <div className="text-[11px] text-[color:var(--color-fg-muted)] truncate">
+            {place.address || "주소 없음"}
+          </div>
         </button>
+        {item.startTime ? (
+          <button
+            onClick={onEditTiming}
+            className="font-mono text-xs text-[color:var(--color-fg-muted)] hover:text-white shrink-0"
+          >
+            {item.startTime}
+          </button>
+        ) : (
+          <button
+            onClick={onEditTiming}
+            className="font-mono text-[10px] text-[color:var(--color-fg-subtle)] hover:text-[color:var(--color-accent-cyan)] opacity-60 group-hover:opacity-100 transition shrink-0"
+          >
+            시간+
+          </button>
+        )}
         <button
-          onClick={onEdit}
-          className="text-xs text-[color:var(--color-fg-muted)] opacity-0 group-hover:opacity-100 transition"
-          aria-label={`${place.name} 편집`}
+          onClick={onEditPlace}
+          className="text-xs text-[color:var(--color-fg-muted)] opacity-0 group-hover:opacity-100 transition shrink-0 ml-1"
+          aria-label={`${place.name} 장소 편집`}
+          title="장소 자체 편집"
         >
           ⋯
         </button>
