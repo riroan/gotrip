@@ -31,7 +31,7 @@ export function OfflineIndicator() {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -40, opacity: 0 }}
           transition={{ type: "spring", damping: 22, stiffness: 320 }}
-          className="fixed top-0 left-0 right-0 z-50 bg-[color:var(--color-accent-amber)] text-[color:var(--color-bg)] text-center text-xs font-bold py-1.5 tracking-wide"
+          className="fixed top-0 left-0 right-0 z-50 bg-[color:var(--color-amber)] text-[color:var(--color-app)] text-center text-xs font-bold py-1.5 tracking-wide"
           role="status"
         >
           오프라인 — 마지막 캐시 표시 중 · 저장은 온라인 시 재시도

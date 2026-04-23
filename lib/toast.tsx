@@ -55,16 +55,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               "data-[state=open]:animate-in data-[state=open]:slide-in-from-right",
               "data-[state=closed]:animate-out data-[state=closed]:fade-out",
               t.variant === "error" &&
-                "bg-[color:var(--color-cat-food)]/10 border-[color:var(--color-cat-food)]/40",
+                "bg-[color:var(--color-food)]/10 border-[color:var(--color-food)]/40",
               t.variant === "success" &&
-                "bg-[color:var(--color-cat-sight)]/10 border-[color:var(--color-cat-sight)]/40",
+                "bg-[color:var(--color-sight)]/10 border-[color:var(--color-sight)]/40",
               (t.variant === "info" || !t.variant) &&
-                "bg-[color:var(--color-surface)] border-[color:var(--color-border)]",
+                "bg-[color:var(--color-surface)] border-[color:var(--color-line)]",
             )}
           >
             <Toast.Title className="font-semibold text-sm">{t.title}</Toast.Title>
             {t.description && (
-              <Toast.Description className="text-xs text-[color:var(--color-fg-muted)] mt-1">
+              <Toast.Description className="text-xs text-[color:var(--color-text-3)] mt-1">
                 {t.description}
               </Toast.Description>
             )}

@@ -3,20 +3,32 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion, AnimatePresence } from "motion/react";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { usePlacesAutocomplete, inferCategory, type AutocompletePrediction } from "@/lib/hooks/use-places-autocomplete";
-import { useCreatePlace, useUpdatePlace, useDeletePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
+import {
+  usePlacesAutocomplete,
+  inferCategory,
+  type AutocompletePrediction,
+} from "@/lib/hooks/use-places-autocomplete";
+import {
+  useCreatePlace,
+  useUpdatePlace,
+  useDeletePlace,
+  type TripDetail,
+} from "@/lib/hooks/use-trip-data";
 import { cn } from "@/lib/utils";
+import { Button, Input, Textarea, Label } from "@/components/ui";
 
 type Category = "food" | "sight" | "cafe" | "stay" | "etc";
 const CATEGORIES: Array<{ key: Category; label: string; dot: string }> = [
-  { key: "food", label: "식당", dot: "var(--color-cat-food)" },
-  { key: "sight", label: "관광", dot: "var(--color-cat-sight)" },
-  { key: "cafe", label: "카페", dot: "var(--color-cat-cafe)" },
-  { key: "stay", label: "숙소", dot: "var(--color-cat-stay)" },
-  { key: "etc", label: "기타", dot: "var(--color-fg-muted)" },
+  { key: "food", label: "식당", dot: "var(--color-food)" },
+  { key: "sight", label: "관광", dot: "var(--color-sight)" },
+  { key: "cafe", label: "카페", dot: "var(--color-cafe)" },
+  { key: "stay", label: "숙소", dot: "var(--color-stay)" },
+  { key: "etc", label: "기타", dot: "var(--color-text-3)" },
 ];
 
-type Mode = { kind: "create" } | { kind: "edit"; place: TripDetail["places"][number] };
+type Mode =
+  | { kind: "create" }
+  | { kind: "edit"; place: TripDetail["places"][number] };
 
 export function PlaceDialog({
   tripId,
@@ -35,23 +47,27 @@ export function PlaceDialog({
   const [query, setQuery] = useState("");
   const [name, setName] = useState(init?.name ?? "");
   const [address, setAddress] = useState(init?.address ?? "");
-  const [category, setCategory] = useState<Category>((init?.category as Category) ?? "etc");
+  const [category, setCategory] = useState<Category>(
+    (init?.category as Category) ?? "etc",
+  );
   const [link, setLink] = useState(init?.link ?? "");
   const [notes, setNotes] = useState(init?.notes ?? "");
   const [lat, setLat] = useState<number | null>(init === null ? null : init.lat);
   const [lng, setLng] = useState<number | null>(init === null ? null : init.lng);
-  const [googlePlaceId, setGooglePlaceId] = useState<string | null>(init?.googlePlaceId ?? null);
+  const [googlePlaceId, setGooglePlaceId] = useState<string | null>(
+    init?.googlePlaceId ?? null,
+  );
 
   const createMut = useCreatePlace(tripId);
   const updateMut = useUpdatePlace(tripId);
   const deleteMut = useDeletePlace(tripId);
 
-  const { ready, predictions, loading, error, search, clear, getDetails } = usePlacesAutocomplete();
+  const { ready, predictions, loading, error, search, clear, getDetails } =
+    usePlacesAutocomplete();
 
-  // 디바운스 검색
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    if (!ready || isEdit) return; // edit 모드에선 Autocomplete 비활성
+    if (!ready || isEdit) return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       if (query.trim()) search(query);
@@ -121,7 +137,10 @@ export function PlaceDialog({
     };
     try {
       if (isEdit) {
-        await updateMut.mutateAsync({ id: (mode.place as TripDetail["places"][number]).id, ...payload });
+        await updateMut.mutateAsync({
+          id: (mode.place as TripDetail["places"][number]).id,
+          ...payload,
+        });
       } else {
         await createMut.mutateAsync(payload);
       }
@@ -133,7 +152,12 @@ export function PlaceDialog({
 
   async function onDelete() {
     if (!isEdit) return;
-    if (!confirm(`'${mode.place.name}' 을 삭제할까? 이 장소가 들어간 모든 Day에서도 제거됨.`)) return;
+    if (
+      !confirm(
+        `'${mode.place.name}' 을 삭제할까? 이 장소가 들어간 모든 Day에서도 제거됨.`,
+      )
+    )
+      return;
     try {
       await deleteMut.mutateAsync(mode.place.id);
       onOpenChange(false);
@@ -142,7 +166,8 @@ export function PlaceDialog({
     }
   }
 
-  const pending = createMut.isPending || updateMut.isPending || deleteMut.isPending;
+  const pending =
+    createMut.isPending || updateMut.isPending || deleteMut.isPending;
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -151,18 +176,16 @@ export function PlaceDialog({
           <Dialog.Portal forceMount>
             <Dialog.Overlay asChild>
               <motion.div
-                className="fixed inset-0 z-40 bg-black/60"
+                className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px]"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
               />
             </Dialog.Overlay>
-            <Dialog.Content
-              asChild
-              onOpenAutoFocus={(e) => e.preventDefault()}
-            >
+            <Dialog.Content asChild onOpenAutoFocus={(e) => e.preventDefault()}>
               <motion.div
-                className="fixed z-50 left-0 right-0 bottom-0 max-h-[92dvh] overflow-y-auto rounded-t-[24px] bg-[color:var(--color-bg)] border-t border-[color:var(--color-border)] pb-8"
+                className="fixed z-50 left-0 right-0 bottom-0 max-h-[92dvh] overflow-y-auto rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)] pb-8"
+                style={{ boxShadow: "var(--shadow-float)" }}
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
@@ -171,52 +194,62 @@ export function PlaceDialog({
                 dragConstraints={{ top: 0, bottom: 0 }}
                 dragElastic={{ top: 0, bottom: 0.2 }}
                 onDragEnd={(_, info) => {
-                  if (info.offset.y > 120 || info.velocity.y > 600) onOpenChange(false);
+                  if (info.offset.y > 120 || info.velocity.y > 600)
+                    onOpenChange(false);
                 }}
               >
                 <div className="flex justify-center pt-3 pb-1">
-                  <div className="w-10 h-1 rounded-full bg-[color:var(--color-fg-subtle)]" />
+                  <div className="w-10 h-1 rounded-full bg-[var(--color-text-4)]" />
                 </div>
 
                 <div className="px-5">
-                  <Dialog.Title className="text-lg font-bold mb-1">
+                  <Dialog.Title className="text-[var(--text-title)] font-bold mb-1">
                     {isEdit ? "장소 편집" : "장소 추가"}
                   </Dialog.Title>
                   <Dialog.Description className="sr-only">
-                    {isEdit ? "장소 정보를 수정" : "새 장소를 이 여행의 후보 풀에 추가"}
+                    {isEdit
+                      ? "장소 정보를 수정"
+                      : "새 장소를 이 여행의 후보 풀에 추가"}
                   </Dialog.Description>
 
-                  <form onSubmit={submit} className="space-y-4 mt-3">
+                  <form onSubmit={submit} className="space-y-5 mt-4">
                     {!isEdit && (
                       <div>
-                        <label className="block text-[11px] tracking-wide uppercase text-[color:var(--color-fg-muted)] mb-1.5">
-                          Google Places 검색
-                        </label>
-                        <input
+                        <Label>Google Places 검색</Label>
+                        <Input
                           type="text"
                           value={query}
                           onChange={(e) => setQuery(e.target.value)}
-                          placeholder={ready ? "예: 이노다 커피, Kyoto Tower…" : (error ?? "Places 로딩 중…")}
+                          placeholder={
+                            ready
+                              ? "예: 이노다 커피, Kyoto Tower…"
+                              : (error ?? "Places 로딩 중…")
+                          }
                           disabled={!ready}
-                          className="w-full rounded-lg bg-[color:var(--color-surface)] border border-[color:var(--color-border)] px-3 py-2.5 text-base focus:outline-none focus:border-[color:var(--color-accent-cyan)] disabled:opacity-60"
                         />
                         {error && (
-                          <p className="text-[11px] text-[color:var(--color-cat-food)] mt-1">{error}</p>
+                          <p className="text-[var(--text-micro)] text-[var(--color-danger)] mt-1.5">
+                            {error}
+                          </p>
                         )}
                         {loading && query && (
-                          <p className="text-[11px] text-[color:var(--color-fg-muted)] mt-1">검색 중…</p>
+                          <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
+                            검색 중…
+                          </p>
                         )}
                         {predictions.length > 0 && (
-                          <ul className="mt-2 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] divide-y divide-[color:var(--color-border)] overflow-hidden">
+                          <ul className="mt-2 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)] overflow-hidden">
                             {predictions.map((p) => (
                               <li key={p.placeId}>
                                 <button
                                   type="button"
                                   onClick={() => pickPrediction(p)}
-                                  className="w-full text-left px-3 py-2 hover:bg-[color:var(--color-surface-raised)]"
+                                  className="w-full text-left px-3 py-2.5 hover:bg-[var(--color-elevated)] transition"
                                 >
-                                  <div className="font-medium text-sm">{p.mainText}</div>
-                                  <div className="text-[11px] text-[color:var(--color-fg-muted)] truncate">
+                                  <div className="font-medium text-[var(--text-body-s)] leading-tight">
+                                    {p.mainText}
+                                  </div>
+                                  <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5">
                                     {p.secondaryText}
                                   </div>
                                 </button>
@@ -228,47 +261,43 @@ export function PlaceDialog({
                     )}
 
                     <div>
-                      <label className="block text-[11px] tracking-wide uppercase text-[color:var(--color-fg-muted)] mb-1.5">
-                        이름
-                      </label>
-                      <input
+                      <Label htmlFor="pd-name">이름</Label>
+                      <Input
+                        id="pd-name"
                         required
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        className="w-full rounded-lg bg-[color:var(--color-surface)] border border-[color:var(--color-border)] px-3 py-2.5 text-base focus:outline-none focus:border-[color:var(--color-accent-cyan)]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] tracking-wide uppercase text-[color:var(--color-fg-muted)] mb-1.5">
+                      <Label htmlFor="pd-address" optional>
                         주소
-                      </label>
-                      <input
+                      </Label>
+                      <Input
+                        id="pd-address"
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
-                        className="w-full rounded-lg bg-[color:var(--color-surface)] border border-[color:var(--color-border)] px-3 py-2.5 text-base focus:outline-none focus:border-[color:var(--color-accent-cyan)]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] tracking-wide uppercase text-[color:var(--color-fg-muted)] mb-1.5">
-                        카테고리
-                      </label>
-                      <div className="flex gap-2 flex-wrap">
+                      <Label>카테고리</Label>
+                      <div className="flex gap-1.5 flex-wrap">
                         {CATEGORIES.map((c) => (
                           <button
                             key={c.key}
                             type="button"
                             onClick={() => setCategory(c.key)}
                             className={cn(
-                              "px-3 py-1.5 rounded-full text-xs font-medium border flex items-center gap-1.5 transition",
+                              "pressable px-3 h-8 rounded-[var(--radius-pill)] text-[var(--text-caption)] font-semibold border inline-flex items-center gap-1.5 transition-colors",
                               category === c.key
-                                ? "border-[color:var(--color-fg)] bg-[color:var(--color-fg)]/10"
-                                : "border-[color:var(--color-border)] hover:border-[color:var(--color-fg-muted)]",
+                                ? "border-[var(--color-text-2)] bg-[var(--color-elevated)] text-[var(--color-text)]"
+                                : "border-[var(--color-line)] text-[var(--color-text-3)] hover:border-[var(--color-line-2)] hover:text-[var(--color-text-2)]",
                             )}
                           >
                             <span
-                              className="w-2 h-2 rounded-full"
+                              className="w-1.5 h-1.5 rounded-full"
                               style={{ background: c.dot }}
                             />
                             {c.label}
@@ -278,54 +307,56 @@ export function PlaceDialog({
                     </div>
 
                     <div>
-                      <label className="block text-[11px] tracking-wide uppercase text-[color:var(--color-fg-muted)] mb-1.5">
-                        링크 (선택)
-                      </label>
-                      <input
+                      <Label htmlFor="pd-link" optional>
+                        링크
+                      </Label>
+                      <Input
+                        id="pd-link"
                         type="url"
                         value={link}
                         onChange={(e) => setLink(e.target.value)}
                         placeholder="https://…"
-                        className="w-full rounded-lg bg-[color:var(--color-surface)] border border-[color:var(--color-border)] px-3 py-2.5 text-base focus:outline-none focus:border-[color:var(--color-accent-cyan)]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] tracking-wide uppercase text-[color:var(--color-fg-muted)] mb-1.5">
-                        메모 (선택)
-                      </label>
-                      <textarea
+                      <Label htmlFor="pd-notes" optional>
+                        메모
+                      </Label>
+                      <Textarea
+                        id="pd-notes"
+                        rows={3}
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
-                        rows={3}
-                        className="w-full rounded-lg bg-[color:var(--color-surface)] border border-[color:var(--color-border)] px-3 py-2.5 text-sm focus:outline-none focus:border-[color:var(--color-accent-cyan)] resize-none"
                       />
                     </div>
 
-                    {(lat != null && lng != null) && (
-                      <p className="text-[11px] font-mono text-[color:var(--color-fg-subtle)]">
-                        좌표: {lat.toFixed(4)}°N, {lng.toFixed(4)}°E
+                    {lat != null && lng != null && (
+                      <p className="text-[var(--text-micro)] font-mono text-[var(--color-text-4)] tabular-nums">
+                        좌표 · {lat.toFixed(4)}°N {lng.toFixed(4)}°E
                       </p>
                     )}
 
                     <div className="flex gap-2 pt-2">
                       {isEdit && (
-                        <button
+                        <Button
                           type="button"
+                          variant="danger"
+                          size="md"
                           onClick={onDelete}
                           disabled={pending}
-                          className="px-4 py-2.5 rounded-lg border border-[color:var(--color-cat-food)]/40 text-[color:var(--color-cat-food)] hover:bg-[color:var(--color-cat-food)]/10 disabled:opacity-60"
                         >
                           삭제
-                        </button>
+                        </Button>
                       )}
-                      <button
+                      <Button
                         type="submit"
+                        size="md"
                         disabled={pending || !name.trim()}
-                        className="flex-1 rounded-lg bg-[color:var(--color-accent-cyan)] text-[color:var(--color-bg)] font-semibold py-2.5 disabled:opacity-60"
+                        className="flex-1"
                       >
                         {pending ? "저장 중…" : isEdit ? "저장" : "추가"}
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 </div>

@@ -1,57 +1,177 @@
 @import "tailwindcss";
 
-/* gotrip — Remix v1 팔레트 (Dark Bento + Map Strip)
-   상단 @theme 블록에 토큰 정의, 본문에 dark 전용 배경/텍스트. */
+/* gotrip 디자인 시스템
+   Remix v1 방향 (Dark Bento + Map Strip) 위에 semantic 토큰 + 모션 + 엘리베이션 계층.
+   원칙:
+   - 표면은 4단계 (app/surface/elevated/overlay) — 시각적 z축이 명확
+   - 텍스트는 4단계 (primary/secondary/tertiary/subtle) — 계층 강제
+   - 버튼·인풋은 표면 + 보더 + 링(포커스) 3요소
+   - 모션은 2가지만 (micro 160ms, standard 240ms). 남발 금지
+*/
 
 @theme {
-  /* 기본 배경·표면 */
-  --color-bg: #0b1220;
-  --color-surface: #141b2b;
-  --color-surface-raised: #1c2740;
+  /* ─── surfaces (z축 계층) ─────────────────────────── */
+  --color-app: #0a111e;            /* 앱 최저면 */
+  --color-surface: #121a2b;         /* 카드·패널 */
+  --color-elevated: #1a2438;        /* 살짝 들린 표면 (호버·선택) */
+  --color-overlay: #243049;         /* 다이얼로그·드롭다운 */
 
-  /* 텍스트 */
-  --color-fg: #ffffff;
-  --color-fg-muted: #8090a5;
-  --color-fg-subtle: #556270;
+  /* ─── text (계층 4단) ─────────────────────────────── */
+  --color-text: #f4f6fa;            /* primary — 제목·강조 */
+  --color-text-2: #c7ccd9;          /* secondary — 본문 */
+  --color-text-3: #8a93a8;          /* tertiary — 메타·플레이스홀더 */
+  --color-text-4: #525c73;          /* subtle — 비활성·구분선 같은 값 */
 
-  /* 포인트 — Day별 로테이션 색 */
-  --color-accent-amber: #f5b041;
-  --color-accent-cyan: #5eebdb;
-  --color-accent-violet: #a78bfa;
+  /* ─── border ──────────────────────────────────────── */
+  --color-line: #1f2a41;            /* 기본 구분선 */
+  --color-line-2: #2c3a58;          /* 포커스·강조 구분선 */
 
-  /* 카테고리 태그 */
-  --color-cat-food: #ff7a99;
-  --color-cat-sight: #6dd39b;
-  --color-cat-cafe: #f5b041;
-  --color-cat-stay: #a78bfa;
+  /* ─── accent ──────────────────────────────────────── */
+  --color-cyan: #5eebdb;            /* primary accent — CTA */
+  --color-violet: #a78bfa;
+  --color-amber: #f5b041;
 
-  /* 경계 */
-  --color-border: #1c2740;
+  /* ─── category (장소) ─────────────────────────────── */
+  --color-food: #ff7a99;
+  --color-sight: #6dd39b;
+  --color-cafe: #f5b041;
+  --color-stay: #a78bfa;
 
-  /* 타이포 */
-  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  /* ─── semantic ────────────────────────────────────── */
+  --color-danger: #ff7a99;
+  --color-warn: #f5b041;
+  --color-ok: #6dd39b;
 
-  /* 반경 */
-  --radius-card: 0.875rem;   /* 14px */
-  --radius-bento: 1.25rem;   /* 20px */
+  /* ─── typography ──────────────────────────────────── */
+  --font-sans: var(--font-geist-sans, -apple-system), BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono, "SF Mono"), ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* 타이포 스케일 (1.2 ratio, mobile-first) */
+  --text-micro: 0.6875rem;          /* 11 */
+  --text-caption: 0.75rem;          /* 12 */
+  --text-body-s: 0.8125rem;         /* 13 */
+  --text-body: 0.9375rem;           /* 15 */
+  --text-title: 1.0625rem;          /* 17 */
+  --text-heading: 1.3125rem;        /* 21 */
+  --text-display: 1.625rem;         /* 26 */
+
+  /* ─── radius ──────────────────────────────────────── */
+  --radius-xs: 0.375rem;            /* 6 */
+  --radius-sm: 0.5rem;              /* 8 */
+  --radius-md: 0.75rem;             /* 12 */
+  --radius-lg: 1rem;                /* 16 */
+  --radius-xl: 1.25rem;             /* 20 — 벤토 박스 */
+  --radius-pill: 9999px;
+
+  /* ─── elevation (shadow) ──────────────────────────── */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.18);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.28), 0 1px 2px rgba(0, 0, 0, 0.18);
+  --shadow-3: 0 10px 24px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.24);
+  --shadow-float: 0 16px 48px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.28);
+  --shadow-glow-cyan: 0 0 0 1px rgba(94, 235, 219, 0.12), 0 8px 24px rgba(94, 235, 219, 0.1);
+
+  /* ─── motion ──────────────────────────────────────── */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-micro: 140ms;
+  --duration-standard: 220ms;
+  --duration-slow: 360ms;
+}
+
+/* ─── base ───────────────────────────────────────────── */
+html {
+  background: var(--color-app);
 }
 
 html,
 body {
-  background: var(--color-bg);
-  color: var(--color-fg);
+  color: var(--color-text);
   font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-feature-settings: "cv11", "ss01", "ss03";
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
+  letter-spacing: -0.002em;
 }
 
-/* dnd-kit: 드래그 중 브라우저의 기본 터치 스크롤과 간섭 제거는
-   각 draggable 요소에 CSS로 touch-action: none 을 넣는 방식으로 처리.
-   전역이 아니라 드래그 가능 요소에만 적용한다. */
+/* 모바일 선택 컬러 */
+::selection {
+  background: color-mix(in oklab, var(--color-cyan) 30%, transparent);
+  color: var(--color-text);
+}
 
-/* 최소한의 포커스 링 — Radix가 이 토큰을 자주 참조 */
+/* 포커스 링 — 글로벌 기본 */
 :focus-visible {
-  outline: 2px solid var(--color-accent-cyan);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-app), 0 0 0 4px var(--color-cyan);
+  border-radius: inherit;
+}
+
+/* 텍스트 선택 안 되는 드래그·칩 등 */
+.select-none-all,
+button,
+[role="button"] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 접근성 — 애니메이션 최소 모드 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* 스크롤바 다크 테마 (WebKit) */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line-2);
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--color-app);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-4);
+}
+
+/* ─── 유틸리티: 하드웨어 가속 press */
+.pressable {
+  transition: transform var(--duration-micro) var(--ease-out),
+    background-color var(--duration-micro) var(--ease-out),
+    box-shadow var(--duration-micro) var(--ease-out),
+    border-color var(--duration-micro) var(--ease-out);
+  will-change: transform;
+}
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* 카드 hover lift */
+.liftable {
+  transition: transform var(--duration-standard) var(--ease-out),
+    border-color var(--duration-standard) var(--ease-out),
+    box-shadow var(--duration-standard) var(--ease-out),
+    background-color var(--duration-standard) var(--ease-out);
+}
+@media (hover: hover) {
+  .liftable:hover {
+    transform: translateY(-1px);
+  }
+}
+
+/* Map 내 Google 위젯 톤 보정 (외부 CSS 수정 불가하므로 wrapper 에서) */
+.dark-map .gm-style-cc,
+.dark-map a[href*="maps.google.com"] {
+  filter: invert(0.85) hue-rotate(180deg);
 }

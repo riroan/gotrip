@@ -17,18 +17,32 @@ export function MapView({ trip }: Props) {
 
   if (!apiKey) {
     return (
-      <div className="mx-4 my-6 p-6 rounded-[var(--radius-bento)] border border-dashed border-[color:var(--color-cat-food)]/40 bg-[color:var(--color-cat-food)]/5 text-sm text-[color:var(--color-cat-food)] text-center">
-        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY 가 비어 있음.
-        <br />
-        <span className="text-[11px] font-mono text-[color:var(--color-fg-muted)]">
-          Cloud Console에서 키 발급 → .env 등록 → 서버 재시작
-        </span>
+      <div className="mx-5 mt-5 rounded-[var(--radius-xl)] border border-dashed border-[var(--color-warn)]/40 bg-[color-mix(in_oklab,var(--color-warn)_8%,transparent)] p-6">
+        <div className="flex gap-3">
+          <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5 shrink-0 mt-0.5 text-[var(--color-warn)]" aria-hidden>
+            <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M12 8v4M12 16h.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          <div>
+            <div className="text-[var(--text-body-s)] font-semibold text-[var(--color-warn)] mb-1">
+              지도 API 키가 없어
+            </div>
+            <p className="text-[var(--text-caption)] text-[var(--color-text-2)] leading-relaxed">
+              Google Cloud Console 에서 Maps JS + Places API 키 발급 →
+              <code className="px-1 font-mono text-[var(--color-text-3)]">.env</code>
+              의 <code className="font-mono text-[var(--color-text-3)]">NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code> 채우고 서버 재시작.
+            </p>
+            <p className="text-[var(--text-micro)] text-[var(--color-text-4)] mt-2">
+              Tip: HTTP referrer 제한 + 일일 quota 상한 같이 걸어둬야 실수 과금 방지.
+            </p>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="relative h-[calc(100dvh-180px)] min-h-[420px]">
+    <div className="relative h-[calc(100dvh-200px)] min-h-[440px] mx-5 my-5">
       <APIProvider apiKey={apiKey} language="ko" region="KR">
         <GMap
           mapId="gotrip-dark"
@@ -37,7 +51,7 @@ export function MapView({ trip }: Props) {
           gestureHandling="greedy"
           disableDefaultUI
           colorScheme="DARK"
-          className="w-full h-full rounded-[var(--radius-bento)] overflow-hidden"
+          className="dark-map w-full h-full rounded-[var(--radius-xl)] overflow-hidden border border-[var(--color-line)]"
         >
           <DayPins
             trip={trip}
@@ -65,17 +79,24 @@ function DayTabs({
   onChange: (v: number | "all") => void;
 }) {
   return (
-    <div className="absolute top-3 left-3 flex gap-1 rounded-full bg-[color:var(--color-bg)]/80 backdrop-blur border border-[color:var(--color-border)] p-1">
+    <div
+      className="absolute top-3 left-3 flex gap-0.5 rounded-[var(--radius-pill)] backdrop-blur border border-[var(--color-line)] p-1"
+      style={{
+        background: "color-mix(in oklab, var(--color-app) 72%, transparent)",
+        boxShadow: "var(--shadow-2)",
+      }}
+    >
       {Array.from({ length: days }).map((_, i) => {
         const accent = DAY_ACCENTS[i % DAY_ACCENTS.length];
         const active = value === i;
         return (
           <button
             key={i}
+            type="button"
             onClick={() => onChange(i)}
-            className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider transition"
+            className="pressable px-2.5 h-6 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono font-bold tracking-wider transition-colors"
             style={{
-              color: active ? "var(--color-bg)" : accent,
+              color: active ? "var(--color-app)" : accent,
               background: active ? accent : "transparent",
             }}
           >
@@ -84,11 +105,12 @@ function DayTabs({
         );
       })}
       <button
+        type="button"
         onClick={() => onChange("all")}
-        className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider transition"
+        className="pressable px-2.5 h-6 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono font-bold tracking-wider transition-colors"
         style={{
-          color: value === "all" ? "var(--color-bg)" : "var(--color-fg-muted)",
-          background: value === "all" ? "var(--color-fg-muted)" : "transparent",
+          color: value === "all" ? "var(--color-app)" : "var(--color-text-3)",
+          background: value === "all" ? "var(--color-text-2)" : "transparent",
         }}
       >
         ALL
@@ -199,7 +221,7 @@ function DayPins({
           <Pin
             background={p.color}
             borderColor={p.color}
-            glyphColor="#0b1220"
+            glyphColor="#0a111e"
             glyph={String(p.order + 1)}
           />
         </AdvancedMarker>

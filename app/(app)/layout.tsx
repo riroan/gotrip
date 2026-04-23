@@ -4,9 +4,10 @@ import { logoutAction } from "./actions";
 import { QueryProvider } from "@/lib/query-client";
 import { ToastProvider } from "@/lib/toast";
 import { OfflineIndicator } from "@/lib/offline-indicator";
+import { BrandMark, IconButton } from "@/components/ui";
 
-// 보호된 루트의 공통 쉘. middleware가 이 트리 안의 모든 경로에 세션을 강제.
-// middleware에서 x-user-email 헤더를 주입해주므로 서버 컴포넌트에서 바로 읽음.
+// 보호된 루트의 공통 쉘. proxy 가 모든 경로에 세션을 강제.
+// proxy 에서 x-user-email 헤더를 주입해주므로 서버 컴포넌트에서 바로 읽음.
 export default async function AppLayout({
   children,
 }: {
@@ -18,25 +19,47 @@ export default async function AppLayout({
   return (
     <QueryProvider>
       <ToastProvider>
-      <OfflineIndicator />
-      <div className="min-h-dvh flex flex-col">
-        <header className="sticky top-0 z-10 flex items-center justify-between px-5 py-3 bg-[color:var(--color-bg)]/80 backdrop-blur border-b border-[color:var(--color-border)]">
-          <Link href="/" className="font-bold tracking-tight text-lg">
-            gotrip
-          </Link>
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              className="text-xs text-[color:var(--color-fg-muted)] hover:text-white transition"
-              title={email}
+        <OfflineIndicator />
+        <div className="min-h-dvh flex flex-col">
+          <header
+            className="sticky top-0 z-30 flex items-center justify-between px-5 py-3
+                       bg-[color-mix(in_oklab,var(--color-app)_82%,transparent)]
+                       backdrop-blur-md border-b border-[var(--color-line)]"
+          >
+            <Link
+              href="/"
+              className="flex items-center"
+              aria-label="홈으로"
             >
-              로그아웃
-            </button>
-          </form>
-        </header>
+              <BrandMark className="text-[var(--text-title)]" />
+            </Link>
+            <form action={logoutAction}>
+              <IconButton
+                type="submit"
+                size="sm"
+                label={`${email} — 로그아웃`}
+                title={email}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="w-4 h-4"
+                  aria-hidden
+                >
+                  <path
+                    d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </IconButton>
+            </form>
+          </header>
 
-        <main className="flex-1 flex flex-col">{children}</main>
-      </div>
+          <main className="flex-1 flex flex-col">{children}</main>
+        </div>
       </ToastProvider>
     </QueryProvider>
   );

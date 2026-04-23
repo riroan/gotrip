@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { createTripAction, type TripCreateState } from "../actions";
+import { Button, Input, Label } from "@/components/ui";
 
 const initial: TripCreateState = { error: null };
 
@@ -26,104 +27,114 @@ const TZ_PRESETS = [
   "UTC",
 ];
 
-const FIELD =
-  "w-full rounded-lg bg-[color:var(--color-surface)] border border-[color:var(--color-border)] px-3 py-2.5 text-base text-white focus:outline-none focus:border-[color:var(--color-accent-cyan)]";
-
-const LABEL =
-  "block text-xs tracking-wide uppercase text-[color:var(--color-fg-muted)] mb-1.5";
+// 자주 쓰는 커버 컬러 프리셋. Remix v1 팔레트 + 파생.
+const COLOR_PRESETS = [
+  "#5EEBDB",
+  "#A78BFA",
+  "#F5B041",
+  "#FF7A99",
+  "#6DD39B",
+  "#7BA9D4",
+];
 
 export function NewTripForm() {
   const [state, formAction, pending] = useActionState(createTripAction, initial);
 
   return (
-    <form action={formAction} className="space-y-5">
-      <div>
-        <label htmlFor="title" className={LABEL}>
-          제목
-        </label>
-        <input
+    <form action={formAction} className="space-y-6">
+      {/* Section: 제목 */}
+      <section>
+        <Label htmlFor="title">제목</Label>
+        <Input
           id="title"
           name="title"
           required
           maxLength={100}
           placeholder="예: 교토 3박 4일"
-          className={FIELD}
+          autoFocus
         />
-      </div>
+      </section>
 
-      <div className="grid grid-cols-2 gap-3">
+      {/* Section: 기간 */}
+      <section className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor="startDate" className={LABEL}>
-            시작일
-          </label>
-          <input
-            id="startDate"
-            name="startDate"
-            type="date"
-            required
-            className={FIELD}
-          />
+          <Label htmlFor="startDate">시작일</Label>
+          <Input id="startDate" name="startDate" type="date" required />
         </div>
         <div>
-          <label htmlFor="endDate" className={LABEL}>
-            종료일
-          </label>
-          <input
-            id="endDate"
-            name="endDate"
-            type="date"
-            required
-            className={FIELD}
-          />
+          <Label htmlFor="endDate">종료일</Label>
+          <Input id="endDate" name="endDate" type="date" required />
         </div>
-      </div>
+      </section>
 
-      <div>
-        <label htmlFor="timezone" className={LABEL}>
-          현지 시간대
-        </label>
-        <input
+      {/* Section: 현지 TZ */}
+      <section>
+        <Label htmlFor="timezone">현지 시간대</Label>
+        <Input
           id="timezone"
           name="timezone"
           list="tz-presets"
           defaultValue="Asia/Seoul"
           required
-          className={FIELD}
         />
         <datalist id="tz-presets">
           {TZ_PRESETS.map((tz) => (
             <option key={tz} value={tz} />
           ))}
         </datalist>
-        <p className="text-[11px] text-[color:var(--color-fg-muted)] mt-1.5">
-          여행지 기준. 해외 여행 시 현지 시간대를 골라야 Day별 시간 표시가 맞아.
+        <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
+          여행지 기준 — Day별 시간 표시에 사용
         </p>
-      </div>
+      </section>
 
-      <div>
-        <label htmlFor="coverColor" className={LABEL}>
-          커버 컬러 (선택)
-        </label>
-        <input
-          id="coverColor"
-          name="coverColor"
-          type="color"
-          defaultValue="#5EEBDB"
-          className="w-16 h-10 rounded-md bg-transparent border border-[color:var(--color-border)] cursor-pointer"
-        />
-      </div>
+      {/* Section: 커버 컬러 */}
+      <section>
+        <Label optional>커버 컬러</Label>
+        <CoverColorPicker defaultValue={COLOR_PRESETS[0]} />
+      </section>
 
       {state.error && (
-        <p className="text-sm text-[color:var(--color-cat-food)]">{state.error}</p>
+        <p className="text-[var(--text-body-s)] text-[var(--color-danger)]">
+          {state.error}
+        </p>
       )}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-lg bg-[color:var(--color-accent-cyan)] text-[color:var(--color-bg)] font-semibold py-3 disabled:opacity-60 disabled:cursor-not-allowed transition"
-      >
+      <Button type="submit" size="lg" full disabled={pending}>
         {pending ? "만드는 중…" : "여행 만들기"}
-      </button>
+      </Button>
     </form>
+  );
+}
+
+function CoverColorPicker({ defaultValue }: { defaultValue: string }) {
+  // name="coverColor" 숨겨진 input 을 radio 로 동기화.
+  return (
+    <div className="flex gap-2 items-center flex-wrap">
+      {[
+        "#5EEBDB",
+        "#A78BFA",
+        "#F5B041",
+        "#FF7A99",
+        "#6DD39B",
+        "#7BA9D4",
+      ].map((c, i) => (
+        <label
+          key={c}
+          className="pressable cursor-pointer block w-9 h-9 rounded-[var(--radius-md)]
+                     ring-offset-2 ring-offset-[var(--color-app)]
+                     has-[input:checked]:ring-2 has-[input:checked]:ring-[var(--color-cyan)]"
+          style={{ background: c }}
+          title={c}
+        >
+          <input
+            type="radio"
+            name="coverColor"
+            value={c}
+            defaultChecked={i === 0}
+            className="sr-only"
+          />
+        </label>
+      ))}
+    </div>
   );
 }

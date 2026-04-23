@@ -2,8 +2,13 @@
 
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
-import { updateTripAction, deleteTripByIdAction, type TripUpdateState } from "../../actions";
+import {
+  updateTripAction,
+  deleteTripByIdAction,
+  type TripUpdateState,
+} from "../../actions";
 import { dayCountInclusive } from "@/lib/schemas/trip";
+import { Button, Input, Label } from "@/components/ui";
 
 const TZ_PRESETS = [
   "Asia/Seoul",
@@ -25,10 +30,14 @@ const TZ_PRESETS = [
   "UTC",
 ];
 
-const FIELD =
-  "w-full rounded-lg bg-[color:var(--color-surface)] border border-[color:var(--color-border)] px-3 py-2.5 text-base text-white focus:outline-none focus:border-[color:var(--color-accent-cyan)]";
-const LABEL =
-  "block text-xs tracking-wide uppercase text-[color:var(--color-fg-muted)] mb-1.5";
+const COLOR_PRESETS = [
+  "#5EEBDB",
+  "#A78BFA",
+  "#F5B041",
+  "#FF7A99",
+  "#6DD39B",
+  "#7BA9D4",
+];
 
 const initial: TripUpdateState = { error: null };
 
@@ -48,11 +57,8 @@ type Props = {
 export function EditTripForm({ trip }: Props) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(updateTripAction, initial);
-  const [title, setTitle] = useState(trip.title);
   const [startDate, setStartDate] = useState(trip.startDate);
   const [endDate, setEndDate] = useState(trip.endDate);
-  const [timezone, setTimezone] = useState(trip.timezone);
-  const [coverColor, setCoverColor] = useState(trip.coverColor ?? "#5EEBDB");
   const [deleting, setDeleting] = useState(false);
 
   const nextDayCount =
@@ -63,7 +69,12 @@ export function EditTripForm({ trip }: Props) {
   const daysToBeRemoved = shrinking ? trip.dayCount - nextDayCount : 0;
 
   async function onDelete() {
-    if (!confirm(`"${trip.title}" 여행 전체를 삭제할까? Day·DayItem·Place 모두 사라지고 되돌릴 수 없음.`)) return;
+    if (
+      !confirm(
+        `"${trip.title}" 여행 전체를 삭제할까? Day·DayItem·Place 모두 사라지고 되돌릴 수 없음.`,
+      )
+    )
+      return;
     setDeleting(true);
     try {
       await deleteTripByIdAction(trip.id);
@@ -73,121 +84,174 @@ export function EditTripForm({ trip }: Props) {
   }
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form action={formAction} className="space-y-6">
       <input type="hidden" name="id" value={trip.id} />
 
-      <div>
-        <label htmlFor="title" className={LABEL}>제목</label>
-        <input
+      <section>
+        <Label htmlFor="title">제목</Label>
+        <Input
           id="title"
           name="title"
           required
           maxLength={100}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          className={FIELD}
+          defaultValue={trip.title}
         />
-      </div>
+      </section>
 
-      <div className="grid grid-cols-2 gap-3">
+      <section className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor="startDate" className={LABEL}>시작일</label>
-          <input
+          <Label htmlFor="startDate">시작일</Label>
+          <Input
             id="startDate"
             name="startDate"
             type="date"
             required
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className={FIELD}
           />
         </div>
         <div>
-          <label htmlFor="endDate" className={LABEL}>종료일</label>
-          <input
+          <Label htmlFor="endDate">종료일</Label>
+          <Input
             id="endDate"
             name="endDate"
             type="date"
             required
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className={FIELD}
           />
         </div>
-      </div>
+      </section>
 
       {shrinking && (
-        <div className="rounded-lg border border-[color:var(--color-accent-amber)]/40 bg-[color:var(--color-accent-amber)]/10 p-3 text-sm">
-          <div className="font-semibold text-[color:var(--color-accent-amber)] mb-1">
-            ⚠ 기간이 {daysToBeRemoved}일 짧아짐
+        <div
+          className="rounded-[var(--radius-md)] border px-4 py-3 flex gap-3"
+          style={{
+            background: "color-mix(in oklab, var(--color-warn) 10%, transparent)",
+            borderColor: "color-mix(in oklab, var(--color-warn) 38%, transparent)",
+          }}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            className="w-5 h-5 shrink-0 mt-0.5"
+            style={{ color: "var(--color-warn)" }}
+            aria-hidden
+          >
+            <path
+              d="M12 9v4m0 4h.01M4.93 19h14.14a2 2 0 0 0 1.73-3l-7.07-12a2 2 0 0 0-3.46 0l-7.07 12a2 2 0 0 0 1.73 3z"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <div className="flex-1 text-[var(--text-body-s)]">
+            <div
+              className="font-semibold mb-1"
+              style={{ color: "var(--color-warn)" }}
+            >
+              기간이 {daysToBeRemoved}일 짧아짐
+            </div>
+            <p className="text-[var(--color-text-2)] leading-relaxed">
+              삭제되는 Day 의 장소들은{" "}
+              <b className="text-[var(--color-text)]">후보지 풀로 자동 복귀</b>.
+              Place 자체는 삭제되지 않아.
+            </p>
           </div>
-          <p className="text-[color:var(--color-fg-muted)] text-[13px] leading-relaxed">
-            삭제되는 Day에 배치돼 있던 장소들은{" "}
-            <b className="text-[color:var(--color-fg)]">후보지 풀로 자동 복귀</b>함.
-            Place 자체는 삭제되지 않아.
-          </p>
         </div>
       )}
 
-      <div>
-        <label htmlFor="timezone" className={LABEL}>현지 시간대</label>
-        <input
+      <section>
+        <Label htmlFor="timezone">현지 시간대</Label>
+        <Input
           id="timezone"
           name="timezone"
-          list="tz-presets"
+          list="tz-presets-edit"
           required
-          value={timezone}
-          onChange={(e) => setTimezone(e.target.value)}
-          className={FIELD}
+          defaultValue={trip.timezone}
         />
-        <datalist id="tz-presets">
-          {TZ_PRESETS.map((tz) => <option key={tz} value={tz} />)}
+        <datalist id="tz-presets-edit">
+          {TZ_PRESETS.map((tz) => (
+            <option key={tz} value={tz} />
+          ))}
         </datalist>
-      </div>
+      </section>
 
-      <div>
-        <label htmlFor="coverColor" className={LABEL}>커버 컬러</label>
-        <input
-          id="coverColor"
-          name="coverColor"
-          type="color"
-          value={coverColor}
-          onChange={(e) => setCoverColor(e.target.value)}
-          className="w-16 h-10 rounded-md bg-transparent border border-[color:var(--color-border)] cursor-pointer"
-        />
-      </div>
+      <section>
+        <Label>커버 컬러</Label>
+        <CoverColorPicker defaultValue={trip.coverColor ?? COLOR_PRESETS[0]} />
+      </section>
 
       {state.error && (
-        <p className="text-sm text-[color:var(--color-cat-food)]">{state.error}</p>
+        <p className="text-[var(--text-body-s)] text-[var(--color-danger)]">
+          {state.error}
+        </p>
       )}
 
-      <div className="flex gap-2 pt-4">
-        <button
+      <div className="flex gap-2 pt-2">
+        <Button
           type="button"
+          variant="tonal"
+          size="lg"
           onClick={() => router.back()}
-          className="px-4 py-2.5 rounded-lg border border-[color:var(--color-border)] text-[color:var(--color-fg-muted)]"
         >
           취소
-        </button>
-        <button
+        </Button>
+        <Button
           type="submit"
+          size="lg"
           disabled={pending || deleting}
-          className="flex-1 rounded-lg bg-[color:var(--color-accent-cyan)] text-[color:var(--color-bg)] font-semibold py-2.5 disabled:opacity-60"
+          className="flex-1"
         >
           {pending ? "저장 중…" : "저장"}
-        </button>
+        </Button>
       </div>
 
-      <div className="pt-8 border-t border-[color:var(--color-border)]">
-        <button
+      <div className="pt-8 mt-4 border-t border-[var(--color-line)]">
+        <Button
           type="button"
+          variant="danger"
+          size="md"
+          full
           onClick={onDelete}
           disabled={deleting || pending}
-          className="w-full text-sm text-[color:var(--color-cat-food)] opacity-80 hover:opacity-100 disabled:opacity-40"
         >
-          {deleting ? "삭제 중…" : `여행 전체 삭제 (${trip.assignedDayItemCount}개 배치 항목 포함)`}
-        </button>
+          {deleting
+            ? "삭제 중…"
+            : `여행 전체 삭제${
+                trip.assignedDayItemCount > 0
+                  ? ` — ${trip.assignedDayItemCount}개 배치 항목 포함`
+                  : ""
+              }`}
+        </Button>
       </div>
     </form>
+  );
+}
+
+function CoverColorPicker({ defaultValue }: { defaultValue: string }) {
+  const inPresets = COLOR_PRESETS.includes(defaultValue);
+  return (
+    <div className="flex gap-2 items-center flex-wrap">
+      {COLOR_PRESETS.map((c, i) => (
+        <label
+          key={c}
+          className="pressable cursor-pointer block w-9 h-9 rounded-[var(--radius-md)]
+                     ring-offset-2 ring-offset-[var(--color-app)]
+                     has-[input:checked]:ring-2 has-[input:checked]:ring-[var(--color-cyan)]"
+          style={{ background: c }}
+          title={c}
+        >
+          <input
+            type="radio"
+            name="coverColor"
+            value={c}
+            defaultChecked={inPresets ? c === defaultValue : i === 0}
+            className="sr-only"
+          />
+        </label>
+      ))}
+    </div>
   );
 }

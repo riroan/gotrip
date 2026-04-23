@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { loginAction, type LoginState } from "./actions";
+import { Button, Input, Label } from "@/components/ui";
 
 const initial: LoginState = { error: null };
 
@@ -21,46 +22,38 @@ export function LoginForm({
       <input type="hidden" name="next" value={nextPath ?? ""} />
 
       <div>
-        <label htmlFor="email" className="block text-xs tracking-wide uppercase text-[color:var(--color-fg-muted)] mb-1.5">
-          Email
-        </label>
-        <input
+        <Label htmlFor="email">Email</Label>
+        <Input
           id="email"
           name="email"
           type="email"
           required
           autoComplete="email"
-          className="w-full rounded-lg bg-[color:var(--color-surface)] border border-[color:var(--color-border)] px-3 py-2.5 text-base text-white focus:outline-none focus:border-[color:var(--color-accent-cyan)]"
+          placeholder="you@example.com"
         />
       </div>
 
       <div>
-        <label htmlFor="password" className="block text-xs tracking-wide uppercase text-[color:var(--color-fg-muted)] mb-1.5">
-          Password
-        </label>
-        <input
+        <Label htmlFor="password">Password</Label>
+        <Input
           id="password"
           name="password"
           type="password"
           required
           autoComplete="current-password"
-          className="w-full rounded-lg bg-[color:var(--color-surface)] border border-[color:var(--color-border)] px-3 py-2.5 text-base text-white focus:outline-none focus:border-[color:var(--color-accent-cyan)]"
+          placeholder="••••••••"
         />
       </div>
 
       {(state.error || initialError) && (
-        <p className="text-sm text-[color:var(--color-cat-food)]">
+        <p className="text-[var(--text-body-s)] text-[var(--color-danger)]">
           {state.error ?? initialError}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-lg bg-[color:var(--color-accent-cyan)] text-[color:var(--color-bg)] font-semibold py-3 disabled:opacity-60 disabled:cursor-not-allowed transition"
-      >
+      <Button type="submit" size="lg" full disabled={pending}>
         {pending ? "로그인 중…" : "로그인"}
-      </button>
+      </Button>
     </form>
   );
 }

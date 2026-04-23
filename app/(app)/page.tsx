@@ -1,44 +1,52 @@
-import Link from "next/link";
 import { listTripsForUser } from "./trips/actions";
 import { TripCard } from "./trips/trip-card";
+import { Button, EmptyState, Fab } from "@/components/ui";
+import Link from "next/link";
 
 export default async function HomePage() {
   const trips = await listTripsForUser();
 
   if (trips.length === 0) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
-        <div className="text-5xl mb-4">🧳</div>
-        <h1 className="text-xl font-bold mb-2">아직 여행이 없어</h1>
-        <p className="text-sm text-[color:var(--color-fg-muted)] max-w-xs mb-8">
-          첫 여행을 만들어봐. 날짜 정하고 가고 싶은 곳 붙여넣으면 끝.
-        </p>
-        <Link
-          href="/trips/new"
-          className="rounded-full bg-[color:var(--color-accent-cyan)] text-[color:var(--color-bg)] font-semibold px-6 py-3 transition hover:scale-[1.02]"
-        >
-          새 여행 만들기
-        </Link>
-      </div>
+      <EmptyState
+        title="아직 여행이 없어"
+        description="첫 여행을 만들어봐. 날짜와 가고 싶은 곳부터. 드래그로 일자별 배치."
+        action={
+          <Link href="/trips/new">
+            <Button size="lg">새 여행 만들기</Button>
+          </Link>
+        }
+      />
     );
   }
 
   return (
-    <div className="flex-1 px-5 pt-6 pb-28">
-      <h1 className="text-2xl font-bold mb-5 tracking-tight">내 여행</h1>
+    <div className="flex-1 px-5 pt-8 pb-28">
+      <div className="flex items-baseline justify-between mb-6">
+        <h1 className="text-[var(--text-display)] font-bold tracking-tight">
+          내 여행
+        </h1>
+        <span className="text-[var(--text-micro)] tracking-wider uppercase text-[var(--color-text-4)] font-mono">
+          {trips.length}
+        </span>
+      </div>
+
       <ul className="grid gap-3">
         {trips.map((t) => (
           <TripCard key={t.id} trip={t} />
         ))}
       </ul>
 
-      <Link
-        href="/trips/new"
-        aria-label="새 여행"
-        className="fixed right-5 bottom-6 w-14 h-14 rounded-full bg-[color:var(--color-accent-cyan)] text-[color:var(--color-bg)] flex items-center justify-center text-3xl font-light shadow-lg hover:scale-105 transition"
-      >
-        +
-      </Link>
+      <Fab href="/trips/new" label="새 여행">
+        <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6" aria-hidden>
+          <path
+            d="M12 5v14M5 12h14"
+            stroke="currentColor"
+            strokeWidth="2.25"
+            strokeLinecap="round"
+          />
+        </svg>
+      </Fab>
     </div>
   );
 }

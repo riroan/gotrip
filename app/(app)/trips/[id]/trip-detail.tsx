@@ -5,13 +5,12 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useTripData, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { PlanView } from "./plan-view";
-import { cn } from "@/lib/utils";
+import { IconButton, Tabs } from "@/components/ui";
 
-// Map 번들은 라우트 단 진입 시에만 로드 → Plan 뷰 첫 페인트 빠르게.
 const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), {
   ssr: false,
   loading: () => (
-    <div className="h-[60vh] flex items-center justify-center text-xs text-[color:var(--color-fg-muted)]">
+    <div className="mx-4 my-6 h-[60vh] rounded-[var(--radius-xl)] bg-[var(--color-surface)] border border-[var(--color-line)] flex items-center justify-center text-[var(--text-caption)] text-[var(--color-text-3)]">
       지도 로딩 중…
     </div>
   ),
@@ -34,78 +33,110 @@ export function TripDetailClient({ initial }: { initial: TripDetail }) {
   const unassigned = effective.places.filter((p) => !placedIds.has(p.id)).length;
 
   return (
-    <div className="flex-1 px-5 pt-4 pb-24">
-      <div className="flex items-center gap-3 mb-3">
-        <Link
-          href="/"
-          aria-label="뒤로"
-          className="w-9 h-9 -ml-2 flex items-center justify-center rounded-full text-[color:var(--color-fg-muted)] hover:bg-[color:var(--color-surface)]"
-        >
-          ←
-        </Link>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-bold tracking-tight truncate">{effective.title}</h1>
-          <p className="text-[11px] text-[color:var(--color-fg-muted)] font-mono">
-            {dayMarker(effective.startDate)} — {dayMarker(effective.endDate)} ·{" "}
-            {effective.timezone.replace("Asia/", "")}
-          </p>
+    <div className="flex-1 flex flex-col">
+      {/* Header */}
+      <div className="px-5 pt-4 pb-4 border-b border-[var(--color-line)]">
+        <div className="flex items-center gap-2 mb-3">
+          <Link href="/" className="-ml-2">
+            <IconButton label="뒤로" size="md">
+              <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
+                <path
+                  d="M15 18l-6-6 6-6"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </IconButton>
+          </Link>
+
+          <div className="flex-1 min-w-0">
+            <h1 className="text-[var(--text-title)] font-bold tracking-tight truncate">
+              {effective.title}
+            </h1>
+            <p className="text-[var(--text-micro)] text-[var(--color-text-3)] font-mono mt-0.5">
+              {dayMarker(effective.startDate)} – {dayMarker(effective.endDate)} ·{" "}
+              {effective.timezone.replace("Asia/", "")}
+            </p>
+          </div>
+
+          <Link href={`/trips/${effective.id}/edit`}>
+            <IconButton label="편집" size="md">
+              <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+                <path
+                  d="M12 20h9M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </IconButton>
+          </Link>
         </div>
-        <Link
-          href={`/trips/${effective.id}/edit`}
-          className="text-xs text-[color:var(--color-fg-muted)] hover:text-white"
-        >
-          편집
-        </Link>
+
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text-3)]">
+            <Stat>
+              <b className="text-[var(--color-text)] font-semibold">{effective.days.length}</b>{" "}
+              days
+            </Stat>
+            <Stat>
+              <b className="text-[var(--color-text)] font-semibold">{totalPlaces}</b>{" "}
+              places
+            </Stat>
+            {unassigned > 0 && (
+              <Stat tone="warn">
+                <b className="font-semibold">{unassigned}</b> 미배치
+              </Stat>
+            )}
+          </div>
+
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            size="md"
+            options={[
+              { value: "plan", label: "Plan" },
+              { value: "map", label: "Map" },
+            ]}
+          />
+        </div>
       </div>
 
-      <div className="flex items-center gap-2 text-[10px] font-mono tracking-wider uppercase text-[color:var(--color-fg-muted)] mb-4">
-        <span className="px-2 py-1 rounded bg-[color:var(--color-surface)]">
-          {effective.days.length} DAYS
-        </span>
-        <span className="px-2 py-1 rounded bg-[color:var(--color-surface)]">
-          {totalPlaces} PLACES
-        </span>
-        {unassigned > 0 && (
-          <span className="px-2 py-1 rounded bg-[color:var(--color-accent-amber)]/10 text-[color:var(--color-accent-amber)]">
-            {unassigned} 미배치
-          </span>
+      <div className="flex-1 flex flex-col">
+        {tab === "plan" ? (
+          <div className="px-5 pt-5 pb-28">
+            <PlanView trip={effective} />
+          </div>
+        ) : (
+          <MapView trip={effective} />
         )}
       </div>
-
-      <div className="flex gap-1 mb-5 p-1 rounded-full bg-[color:var(--color-surface)] border border-[color:var(--color-border)] w-fit">
-        <TabButton active={tab === "plan"} onClick={() => setTab("plan")}>
-          Plan
-        </TabButton>
-        <TabButton active={tab === "map"} onClick={() => setTab("map")}>
-          Map
-        </TabButton>
-      </div>
-
-      {tab === "plan" ? <PlanView trip={effective} /> : <MapView trip={effective} />}
     </div>
   );
 }
 
-function TabButton({
-  active,
-  onClick,
+function Stat({
   children,
+  tone,
 }: {
-  active: boolean;
-  onClick: () => void;
   children: React.ReactNode;
+  tone?: "warn";
 }) {
   return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "px-4 py-1.5 rounded-full text-xs font-bold tracking-wide transition",
-        active
-          ? "bg-[color:var(--color-fg)] text-[color:var(--color-bg)]"
-          : "text-[color:var(--color-fg-muted)] hover:text-white",
-      )}
+    <span
+      className="inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-sm)]"
+      style={{
+        background:
+          tone === "warn"
+            ? "color-mix(in oklab, var(--color-warn) 14%, transparent)"
+            : "var(--color-surface)",
+        color: tone === "warn" ? "var(--color-warn)" : undefined,
+      }}
     >
       {children}
-    </button>
+    </span>
   );
 }

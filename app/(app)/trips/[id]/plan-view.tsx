@@ -31,18 +31,18 @@ type Props = {
 type Category = "food" | "sight" | "cafe" | "stay" | "etc" | null;
 const catColor = (c: Category): string => {
   switch (c) {
-    case "food": return "var(--color-cat-food)";
-    case "sight": return "var(--color-cat-sight)";
-    case "cafe": return "var(--color-cat-cafe)";
-    case "stay": return "var(--color-cat-stay)";
-    default: return "var(--color-fg-muted)";
+    case "food": return "var(--color-food)";
+    case "sight": return "var(--color-sight)";
+    case "cafe": return "var(--color-cafe)";
+    case "stay": return "var(--color-stay)";
+    default: return "var(--color-text-3)";
   }
 };
 
 const DAY_ACCENTS = [
-  "var(--color-accent-cyan)",
-  "var(--color-accent-violet)",
-  "var(--color-accent-amber)",
+  "var(--color-cyan)",
+  "var(--color-violet)",
+  "var(--color-amber)",
 ];
 
 const weekday = ["일", "월", "화", "수", "목", "금", "토"];
@@ -240,14 +240,18 @@ export function PlanView({ trip }: Props) {
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
       >
-        <section className="mb-6">
-          <header className="flex items-baseline justify-between mb-2 px-1">
-            <h2 className="text-[11px] tracking-wider uppercase text-[color:var(--color-fg-muted)] font-bold">
-              후보지 · {candidates.length}
+        <section className="mb-8">
+          <header className="flex items-baseline justify-between mb-3 px-1">
+            <h2 className="text-[var(--text-micro)] tracking-wider uppercase text-[var(--color-text-3)] font-bold">
+              후보지{" "}
+              <span className="text-[var(--color-text-4)] font-mono ml-1">
+                {candidates.length}
+              </span>
             </h2>
             <button
+              type="button"
               onClick={() => setDialogState({ open: true, mode: { kind: "create" } })}
-              className="text-xs text-[color:var(--color-accent-cyan)] font-semibold"
+              className="pressable text-[var(--text-caption)] text-[var(--color-cyan)] font-semibold px-2 py-1 -mr-2 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
             >
               + 추가
             </button>
@@ -329,13 +333,15 @@ function CandidatePool({
     <div
       ref={setNodeRef}
       className={cn(
-        "rounded-[var(--radius-bento)] border bg-[color:var(--color-surface)]/50 p-3 transition min-h-[80px]",
-        isOver ? "border-[color:var(--color-accent-cyan)]" : "border-[color:var(--color-border)]",
+        "liftable rounded-[var(--radius-xl)] border p-3 min-h-[88px]",
+        isOver
+          ? "border-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_8%,var(--color-surface))]"
+          : "border-[var(--color-line)] bg-[var(--color-surface)]",
       )}
     >
       {candidates.length === 0 ? (
-        <p className="text-xs text-[color:var(--color-fg-subtle)] text-center py-4">
-          후보지가 비어있음. 위 "+ 추가" 로 새 장소를 넣어.
+        <p className="text-[var(--text-caption)] text-[var(--color-text-4)] text-center py-5">
+          비어있음. 상단 <b className="text-[var(--color-text-3)]">+ 추가</b> 로 새 장소.
         </p>
       ) : (
         <div className="flex gap-2 flex-wrap">
@@ -363,29 +369,37 @@ function CandidateChip({
       ref={setNodeRef}
       {...attributes}
       className={cn(
-        "group relative rounded-lg bg-[color:var(--color-surface)] border border-[color:var(--color-border)] pl-3 pr-2 py-2 flex items-center gap-2 touch-none",
-        isDragging && "opacity-40",
+        "pressable group relative inline-flex items-center gap-2",
+        "rounded-[var(--radius-pill)] bg-[var(--color-elevated)] border border-[var(--color-line)]",
+        "pl-3 pr-1.5 h-9 hover:border-[var(--color-line-2)]",
+        isDragging && "opacity-30",
       )}
       style={{ touchAction: "none" }}
     >
       <span
-        className="w-1.5 h-1.5 rounded-full"
+        className="w-1.5 h-1.5 rounded-full shrink-0"
         style={{ background: catColor(place.category as Category) }}
         aria-hidden
       />
       <button
         {...listeners}
-        className="text-sm font-medium cursor-grab active:cursor-grabbing select-none"
+        type="button"
+        className="text-[var(--text-body-s)] font-medium cursor-grab active:cursor-grabbing select-none"
         aria-label={`${place.name} 드래그`}
       >
         {place.name}
       </button>
       <button
+        type="button"
         onClick={onEdit}
-        className="ml-1 text-[color:var(--color-fg-muted)] opacity-0 group-hover:opacity-100 transition text-xs"
+        className="w-6 h-6 flex items-center justify-center rounded-full text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-overlay)] opacity-0 group-hover:opacity-100 transition"
         aria-label={`${place.name} 편집`}
       >
-        ⋯
+        <svg viewBox="0 0 24 24" fill="currentColor" className="w-3 h-3" aria-hidden>
+          <circle cx="5" cy="12" r="1.5" />
+          <circle cx="12" cy="12" r="1.5" />
+          <circle cx="19" cy="12" r="1.5" />
+        </svg>
       </button>
     </div>
   );
@@ -411,27 +425,37 @@ function DayBox({
     <section
       ref={setNodeRef}
       className={cn(
-        "rounded-[var(--radius-bento)] border p-3 transition",
-        isOver ? "border-[color:var(--color-accent-cyan)] bg-[color:var(--color-accent-cyan)]/[0.05]" : "border-[color:var(--color-border)] bg-[color:var(--color-surface)]/40",
+        "rounded-[var(--radius-xl)] border p-3 transition-[background-color,border-color,box-shadow] duration-200",
+        isOver
+          ? "border-[var(--color-cyan)] shadow-[var(--shadow-glow-cyan)]"
+          : "border-[var(--color-line)]",
       )}
-      style={{ ["--day-accent" as string]: accent }}
+      style={{
+        ["--day-accent" as string]: accent,
+        background: isOver
+          ? `color-mix(in oklab, ${accent} 6%, var(--color-surface))`
+          : `color-mix(in oklab, ${accent} 3%, var(--color-surface))`,
+      }}
     >
-      <header className="flex items-baseline justify-between px-1 pb-2">
-        <h2 className="font-bold">
-          <span className="font-mono mr-2" style={{ color: accent }}>
+      <header className="flex items-baseline justify-between px-1 pb-2.5">
+        <h2 className="flex items-baseline gap-2.5">
+          <span
+            className="font-mono text-[var(--text-caption)] tracking-[0.14em] font-bold"
+            style={{ color: accent }}
+          >
             DAY {String(dayNumber).padStart(2, "0")}
           </span>
-          <span className="text-sm font-medium text-[color:var(--color-fg-muted)]">
+          <span className="text-[var(--text-body-s)] text-[var(--color-text-2)]">
             {dayMarker(day.date)}
           </span>
         </h2>
-        <span className="text-[11px] font-mono text-[color:var(--color-fg-muted)]">
+        <span className="text-[var(--text-micro)] font-mono text-[var(--color-text-4)] tracking-wider tabular-nums">
           {day.items.length} STOPS
         </span>
       </header>
       {day.items.length === 0 ? (
-        <div className="text-xs text-[color:var(--color-fg-subtle)] text-center py-5">
-          여기로 후보지를 드래그해.
+        <div className="text-[var(--text-caption)] text-[var(--color-text-4)] text-center py-6 border border-dashed border-[var(--color-line)] rounded-[var(--radius-md)]">
+          여기로 후보지를 드래그
         </div>
       ) : (
         <ul className="space-y-1.5">
@@ -481,27 +505,28 @@ function DayItemRow({
         ref={setNodeRef}
         {...attributes}
         className={cn(
-          "flex items-center gap-3 px-3 py-2 rounded-lg bg-[color:var(--color-bg)] border border-[color:var(--color-border)] group relative",
-          isDragging && "opacity-40",
-          droppable.isOver && "ring-1 ring-[color:var(--color-accent-cyan)] ring-offset-0",
+          "flex items-center gap-3 pl-2.5 pr-1 py-2 rounded-[var(--radius-md)]",
+          "bg-[var(--color-app)] border border-[var(--color-line)] group relative transition-[border-color,box-shadow]",
+          isDragging && "opacity-30",
+          droppable.isOver &&
+            "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]",
         )}
       >
         <span
-          className="font-mono font-bold text-base select-none"
+          className="font-mono font-bold text-[var(--text-body-s)] tabular-nums select-none w-5 text-center"
           style={{ color: accent }}
         >
           {index + 1}
         </span>
         <span
-          className="w-1 h-1 rounded-full shrink-0"
+          className="w-1 h-7 rounded-full shrink-0"
           style={{ background: catColor(place.category as Category) }}
           aria-hidden
         />
-        {/* drag 핸들 = 이름 영역. 롱프레스 200ms 로 drag 활성. 짧은 탭은 편집. */}
         <button
           {...listeners}
+          type="button"
           onClick={(e) => {
-            // dnd-kit 은 롱프레스 완료 시 isDragging 세움. 그렇지 않은 클릭은 여기로.
             if (!isDragging) onEditTiming();
             e.preventDefault();
           }}
@@ -509,33 +534,42 @@ function DayItemRow({
           style={{ touchAction: "none" }}
           aria-label={`${place.name} — 시간·메모 편집 (롱프레스로 드래그)`}
         >
-          <div className="text-sm font-medium truncate">{place.name}</div>
-          <div className="text-[11px] text-[color:var(--color-fg-muted)] truncate">
+          <div className="text-[var(--text-body-s)] font-medium truncate leading-tight">
+            {place.name}
+          </div>
+          <div className="text-[var(--text-micro)] text-[var(--color-text-4)] truncate leading-tight mt-0.5">
             {place.address || "주소 없음"}
           </div>
         </button>
         {item.startTime ? (
           <button
+            type="button"
             onClick={onEditTiming}
-            className="font-mono text-xs text-[color:var(--color-fg-muted)] hover:text-white shrink-0"
+            className="pressable font-mono text-[var(--text-caption)] tabular-nums font-semibold text-[var(--color-text-2)] hover:text-[var(--color-text)] px-2 py-1 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)] shrink-0"
           >
             {item.startTime}
           </button>
         ) : (
           <button
+            type="button"
             onClick={onEditTiming}
-            className="font-mono text-[10px] text-[color:var(--color-fg-subtle)] hover:text-[color:var(--color-accent-cyan)] opacity-60 group-hover:opacity-100 transition shrink-0"
+            className="pressable text-[var(--text-micro)] font-mono tracking-wider text-[var(--color-text-4)] hover:text-[var(--color-cyan)] px-2 py-1 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)] shrink-0 opacity-60 group-hover:opacity-100 transition"
           >
-            시간+
+            + TIME
           </button>
         )}
         <button
+          type="button"
           onClick={onEditPlace}
-          className="text-xs text-[color:var(--color-fg-muted)] opacity-0 group-hover:opacity-100 transition shrink-0 ml-1"
+          className="pressable w-7 h-7 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] opacity-0 group-hover:opacity-100 transition shrink-0"
           aria-label={`${place.name} 장소 편집`}
           title="장소 자체 편집"
         >
-          ⋯
+          <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5" aria-hidden>
+            <circle cx="5" cy="12" r="1.5" />
+            <circle cx="12" cy="12" r="1.5" />
+            <circle cx="19" cy="12" r="1.5" />
+          </svg>
         </button>
       </div>
     </li>
@@ -556,7 +590,10 @@ function DragPreview({
   const place = placeId ? placeById.get(placeId) : null;
   if (!place) return null;
   return (
-    <div className="rounded-lg bg-[color:var(--color-surface-raised)] border border-[color:var(--color-accent-cyan)] px-3 py-2 text-sm font-medium shadow-xl">
+    <div
+      className="rounded-[var(--radius-md)] bg-[var(--color-elevated)] border border-[var(--color-cyan)] px-3 py-2 text-[var(--text-body-s)] font-medium"
+      style={{ boxShadow: "var(--shadow-float)" }}
+    >
       {place.name}
     </div>
   );
