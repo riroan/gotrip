@@ -46,6 +46,9 @@ next-env.d.ts
 # OS
 Thumbs.db
 
+# Claude Code 로컬 세션 설정
+.claude/
+
 # Local k8s secrets (템플릿은 k8s/secret.example.yaml)
 k8s/secret.yaml
 
