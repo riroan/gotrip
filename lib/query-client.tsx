@@ -1,10 +1,10 @@
 "use client";
 
 // TanStack Query + IndexedDB persister.
-// 해외여행 현장에서 집 k3s 클러스터 접근 불가 상황에도 활성 trip 데이터가 뜨도록
-// 읽기 캐시를 IndexedDB에 영속화한다 (CEO + Eng 리뷰 결정사항).
-import { QueryClient } from "@tanstack/react-query";
-import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+// QueryClientProvider 는 항상 자식들에 컨텍스트 공급 (SSR·hydration 경계 무관).
+// persister 는 브라우저 환경에서 useEffect 로 뒤늦게 부착 (없어도 앱 정상 동작).
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { persistQueryClient } from "@tanstack/react-query-persist-client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { get, set, del } from "idb-keyval";
 import { useState, useEffect } from "react";
@@ -13,14 +13,12 @@ function makeClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 1000 * 60, // 1분 — 같은 라우트 이동 시 재호출 방지
-        gcTime: 1000 * 60 * 60 * 24 * 7, // 7일 — persister 용 long gc
+        staleTime: 1000 * 60, // 1분
+        gcTime: 1000 * 60 * 60 * 24 * 7, // 7일 (persister 보존 기간과 동일)
         retry: 2,
         refetchOnWindowFocus: false,
       },
-      mutations: {
-        retry: 1,
-      },
+      mutations: { retry: 1 },
     },
   });
 }
@@ -37,37 +35,28 @@ const idbStorage = {
 };
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
-  // useState로 SSR·hydration 경계에서 한 인스턴스만 유지
+  // useState 로 렌더 간 QueryClient 싱글톤 유지
   const [client] = useState(() => makeClient());
-  const [persister, setPersister] = useState<ReturnType<typeof createAsyncStoragePersister> | null>(null);
-  const [ready, setReady] = useState(false);
 
+  // persister 는 브라우저 사이드에서만 부착.
+  // persistQueryClient 는 [unsubscribe, restorePromise] 반환.
   useEffect(() => {
-    // persister는 브라우저에서만. SSR에서는 undefined.
-    const p = createAsyncStoragePersister({
+    if (typeof window === "undefined") return;
+    const persister = createAsyncStoragePersister({
       storage: idbStorage,
       throttleTime: 1000,
       key: "gotrip-query-cache-v1",
     });
-    setPersister(p);
-    setReady(true);
-  }, []);
+    const [unsubscribe] = persistQueryClient({
+      queryClient: client,
+      persister,
+      maxAge: 1000 * 60 * 60 * 24 * 7,
+      buster: "v1",
+    });
+    return () => {
+      unsubscribe?.();
+    };
+  }, [client]);
 
-  if (!ready || !persister) {
-    // 첫 렌더는 그냥 children — hydration 완료 전까지 캐시 없이 정상 동작
-    return <>{children}</>;
-  }
-
-  return (
-    <PersistQueryClientProvider
-      client={client}
-      persistOptions={{
-        persister,
-        maxAge: 1000 * 60 * 60 * 24 * 7, // 7일
-        buster: "v1",
-      }}
-    >
-      {children}
-    </PersistQueryClientProvider>
-  );
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
