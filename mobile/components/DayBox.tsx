@@ -288,7 +288,7 @@ function DayItemRow({
             fontFamily: "GeistMono",
             fontWeight: "700",
             fontSize: 13,
-            width: 14,
+            width: 10,
             textAlign: "center",
             alignSelf: "center", // 세로 가운데
           }}
