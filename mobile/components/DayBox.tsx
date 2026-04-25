@@ -1,12 +1,20 @@
-import { View, Text, Pressable, Alert, ActionSheetIOS, Platform } from "react-native";
-import { useState } from "react";
+import {
+  View,
+  Text,
+  Pressable,
+  Alert,
+  ActionSheetIOS,
+  Platform,
+} from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus,
   MoreHorizontal,
   FileText,
   GripVertical,
 } from "lucide-react-native";
-import { DraxView } from "react-native-drax";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { runOnJS } from "react-native-reanimated";
 import {
   useDeletePlace,
   type TripDay,
@@ -14,11 +22,7 @@ import {
   type TripDayItem,
 } from "@/lib/trips";
 import { SwipeRow } from "@/components/SwipeRow";
-
-type DragPayload = {
-  itemId: number;
-  fromDayId: number;
-};
+import type { ItemBound, DayBound, DragInfo } from "@/lib/drag";
 
 const DAY_ACCENTS = ["#5eebdb", "#a78bfa", "#f5b041"] as const;
 const weekday = ["일", "월", "화", "수", "목", "금", "토"];
@@ -43,8 +47,6 @@ const catColor = (c: string | null): string => {
   }
 };
 
-// surface 위에 accent 3% 알파 톤. RN 은 color-mix 미지원이라 hex 직접 계산.
-// 결과는 매우 미묘하지만 Day 마다 다른 톤이 깔려 시각 리듬을 줌.
 function tintedSurface(accent: string): string {
   const surface: [number, number, number] = [0x12, 0x1a, 0x2b];
   const accentRgb: Record<string, [number, number, number]> = {
@@ -60,26 +62,24 @@ function tintedSurface(accent: string): string {
   return `rgb(${r},${g},${b})`;
 }
 
-// 한 Day 박스. drax — 자체가 receptive (drop 받음) + 안에 draggable 아이템.
 type Props = {
   tripId: number;
   day: TripDay;
   dayNumber: number;
   isToday: boolean;
   placeById: Map<number, TripPlace>;
-  // 전체 Day 목록 — Day 간 이동 picker 에서 사용.
   allDays: TripDay[];
   onAddPlace: (dayId: number) => void;
   onEditItem: (item: TripDayItem, place: TripPlace) => void;
   onEditPlace: (place: TripPlace) => void;
   onMoveItem: (item: TripDayItem, fromDayId: number, toDayId: number) => void;
-  // drax drop 핸들러
-  onDropToDay: (itemId: number, toDayId: number) => void;
-  onDropOnItem: (
-    draggedItemId: number,
-    targetDayId: number,
-    targetIdx: number,
-  ) => void;
+  // drag 인프라
+  registerItemBounds: (id: number, b: ItemBound | null) => void;
+  registerDayBounds: (id: number, b: DayBound | null) => void;
+  onBeginDrag: (info: DragInfo, startY: number) => void;
+  onUpdateFinger: (y: number) => void;
+  onEndDrag: (endY: number) => void;
+  draggingItemId: number | null;
 };
 
 export function DayBox({
@@ -93,16 +93,32 @@ export function DayBox({
   onEditItem,
   onEditPlace,
   onMoveItem,
-  onDropToDay,
-  onDropOnItem,
+  registerItemBounds,
+  registerDayBounds,
+  onBeginDrag,
+  onUpdateFinger,
+  onEndDrag,
+  draggingItemId,
 }: Props) {
   const accent = DAY_ACCENTS[(dayNumber - 1) % DAY_ACCENTS.length];
   const [collapsed, setCollapsed] = useState(false);
+  const boxRef = useRef<View>(null);
+
+  // Day box 의 절대 Y 등록.
+  const measureBox = () => {
+    boxRef.current?.measureInWindow((_, y, __, h) => {
+      registerDayBounds(day.id, { boxTop: y, boxBottom: y + h });
+    });
+  };
+  useEffect(() => {
+    return () => registerDayBounds(day.id, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [day.id]);
 
   return (
-    // DayBox 자체는 일반 View — outer DraxView 가 inner item DraxView 의 drop 을
-    // 가로채는 문제 회피. items 와 + 장소 추가 버튼 이 각자 receptive.
     <View
+      ref={boxRef}
+      onLayout={measureBox}
       style={{
         borderRadius: 20,
         borderWidth: 1,
@@ -143,13 +159,7 @@ export function DayBox({
         >
           DAY {String(dayNumber).padStart(2, "0")}
         </Text>
-        <Text
-          style={{
-            color: "#c7ccd9",
-            fontFamily: "Geist",
-            fontSize: 13,
-          }}
-        >
+        <Text style={{ color: "#c7ccd9", fontFamily: "Geist", fontSize: 13 }}>
           {dayMarker(day.date)}
         </Text>
         {isToday && (
@@ -208,63 +218,54 @@ export function DayBox({
                 onPress={() => onEditItem(it, place)}
                 onEditPlace={() => onEditPlace(place)}
                 onMoveTo={(toDayId) => onMoveItem(it, day.id, toDayId)}
-                onDropOnItem={(draggedItemId) =>
-                  onDropOnItem(draggedItemId, day.id, i)
-                }
+                registerItemBounds={registerItemBounds}
+                onBeginDrag={onBeginDrag}
+                onUpdateFinger={onUpdateFinger}
+                onEndDrag={onEndDrag}
+                isDragging={draggingItemId === it.id}
               />
             );
           })}
-          {/* "+ 장소 추가" — drag drop 시 이 Day 의 끝에 append (receptive).
-              일반 탭 → onAddPlace 시트 호출. */}
-          <DraxView
-            receptive
-            onReceiveDragDrop={({ dragged }) => {
-              const p = dragged.payload as DragPayload | undefined;
-              if (!p) return;
-              onDropToDay(p.itemId, day.id);
-            }}
-            style={{ marginTop: day.items.length === 0 ? 0 : 6 }}
-            receivingStyle={{ opacity: 0.7 }}
+          <Pressable
+            onPress={() => onAddPlace(day.id)}
+            style={({ pressed }) => [
+              { marginTop: day.items.length === 0 ? 0 : 6 },
+              pressed && { opacity: 0.6 },
+            ]}
           >
-            <Pressable
-              onPress={() => onAddPlace(day.id)}
-              style={({ pressed }) => [pressed && { opacity: 0.6 }]}
+            <View
+              style={{
+                paddingVertical: day.items.length === 0 ? 24 : 10,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderStyle: "dashed",
+                borderColor: "#1f2a41",
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6,
+              }}
             >
-              <View
+              <Plus size={16} color="#8a93a8" strokeWidth={1.75} />
+              <Text
                 style={{
-                  paddingVertical: day.items.length === 0 ? 24 : 10,
-                  borderRadius: 12,
-                  borderWidth: 1,
-                  borderStyle: "dashed",
-                  borderColor: "#1f2a41",
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 6,
+                  color: "#8a93a8",
+                  fontFamily: "Geist",
+                  fontSize: day.items.length === 0 ? 13 : 12,
                 }}
               >
-                <Plus size={16} color="#8a93a8" strokeWidth={1.75} />
-                <Text
-                  style={{
-                    color: "#8a93a8",
-                    fontFamily: "Geist",
-                    fontSize: day.items.length === 0 ? 13 : 12,
-                  }}
-                >
-                  장소 추가
-                </Text>
-              </View>
-            </Pressable>
-          </DraxView>
+                장소 추가
+              </Text>
+            </View>
+          </Pressable>
         </View>
       )}
     </View>
   );
 }
 
-// 한 줄 — 인덱스 / 카테고리 컬러바 / 이름·주소·시간·메모 / ⋯.
-// 좌swipe → 빨간 trash → confirm → Place 자체 삭제 (후보풀 없는 모델이라 destructive).
-// ⋯ kebab → ActionSheet (iOS) 또는 Alert (Android) → 장소 편집 / 삭제.
+// ⋯ kebab → ActionSheet → 장소 편집 / 다른 Day 로 이동 / 삭제.
+// grip → long-press 180ms → drag 활성. fingerY 추적, 손 떼면 drop.
 function DayItemRow({
   tripId,
   dayId,
@@ -277,7 +278,11 @@ function DayItemRow({
   onPress,
   onEditPlace,
   onMoveTo,
-  onDropOnItem,
+  registerItemBounds,
+  onBeginDrag,
+  onUpdateFinger,
+  onEndDrag,
+  isDragging,
 }: {
   tripId: number;
   dayId: number;
@@ -290,11 +295,64 @@ function DayItemRow({
   onPress: () => void;
   onEditPlace: () => void;
   onMoveTo: (toDayId: number) => void;
-  onDropOnItem: (draggedItemId: number) => void;
+  registerItemBounds: (id: number, b: ItemBound | null) => void;
+  onBeginDrag: (info: DragInfo, startY: number) => void;
+  onUpdateFinger: (y: number) => void;
+  onEndDrag: (endY: number) => void;
+  isDragging: boolean;
 }) {
   const deleteMut = useDeletePlace(tripId);
-
   const otherDays = allDays.filter((d) => d.id !== currentDayId);
+  const rowRef = useRef<View>(null);
+
+  // 행 절대 Y 등록.
+  const measureSelf = () => {
+    rowRef.current?.measureInWindow((_, y, __, h) => {
+      registerItemBounds(item.id, {
+        dayId,
+        idx: index - 1,
+        top: y,
+        bottom: y + h,
+      });
+    });
+  };
+  useEffect(() => {
+    return () => registerItemBounds(item.id, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.id]);
+
+  // grip drag — long-press 180ms → 활성. closure 가 매 렌더 새지만 useMemo
+  // 로 stable. deps 에 가능한 한 안정적인 값만 (item.id, dayId, index, name).
+  const dragGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .activateAfterLongPress(180)
+        .shouldCancelWhenOutside(false)
+        .onStart((e) => {
+          runOnJS(onBeginDrag)(
+            {
+              itemId: item.id,
+              fromDayId: dayId,
+              fromIdx: index - 1,
+              placeName: place.name,
+              category: place.category,
+            },
+            e.absoluteY,
+          );
+        })
+        .onUpdate((e) => {
+          runOnJS(onUpdateFinger)(e.absoluteY);
+        })
+        .onEnd((e) => {
+          runOnJS(onEndDrag)(e.absoluteY);
+        })
+        .onFinalize((e, success) => {
+          if (!success) runOnJS(onEndDrag)(e.absoluteY);
+        }),
+    // callback 변경 시 gesture 재생성 — 짧은 인스턴스, 사용자 드래그 중 안 일어남.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [item.id, dayId, index, place.name, place.category],
+  );
 
   const onDelete = () => {
     Alert.alert(
@@ -311,7 +369,6 @@ function DayItemRow({
     );
   };
 
-  // 두 번째 ActionSheet — 대상 Day picker.
   const showDayPicker = () => {
     if (otherDays.length === 0) return;
     const labels = otherDays.map((d) => `Day ${d.order + 1}`);
@@ -354,7 +411,6 @@ function DayItemRow({
         (idx) => {
           if (idx === 0) return;
           if (otherDays.length > 0 && idx === 1) {
-            // 1초 정도 대기 — iOS 의 sheet dismiss 애니메이션 끝난 후 두 번째 sheet 띄움.
             setTimeout(showDayPicker, 350);
             return;
           }
@@ -378,26 +434,13 @@ function DayItemRow({
 
   return (
     <SwipeRow onDelete={onDelete} radius={12}>
-      <DraxView
-        payload={{ itemId: item.id, fromDayId: dayId } satisfies DragPayload}
-        longPressDelay={180}
-        receptive
-        onReceiveDragDrop={({ dragged }) => {
-          const p = dragged.payload as DragPayload | undefined;
-          if (!p || p.itemId === item.id) return;
-          onDropOnItem(p.itemId);
-        }}
-        draggingStyle={{ opacity: 0.4 }}
-        dragReleasedStyle={{ opacity: 0.4 }}
-        receivingStyle={{ borderColor: "#5eebdb" }}
-      >
-      {/* Pressable 의 style 함수형이 일부 환경에서 flexDirection 을 무시하는 버그 회피.
-          Pressable 은 터치만, layout 은 내부 View 로. */}
       <Pressable
         onPress={onPress}
         style={({ pressed }) => [pressed && { opacity: 0.92 }]}
       >
         <View
+          ref={rowRef}
+          onLayout={measureSelf}
           style={{
             flexDirection: "row",
             alignItems: "stretch",
@@ -406,132 +449,131 @@ function DayItemRow({
             paddingVertical: 8,
             backgroundColor: "#0a111e",
             borderWidth: 1,
-            borderColor: "#1f2a41",
+            borderColor: isDragging ? "#5eebdb" : "#1f2a41",
+            opacity: isDragging ? 0.4 : 1,
           }}
         >
-        {/* 좌측 grip — drax longPress(180ms) 로 자동 drag. */}
-        <View
-          style={{
-            width: 24,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <GripVertical size={14} color="#525c73" strokeWidth={1.75} />
-        </View>
-        <Text
-          style={{
-            color: accent,
-            fontFamily: "GeistMono",
-            fontWeight: "700",
-            fontSize: 13,
-            width: 10,
-            textAlign: "center",
-            alignSelf: "center", // 세로 가운데
-          }}
-        >
-          {index}
-        </Text>
-        <View
-          style={{
-            width: 4,
-            marginVertical: 2,
-            borderRadius: 9999,
-            backgroundColor: catColor(place.category),
-          }}
-        />
-        <View style={{ flex: 1, minWidth: 0, paddingRight: 4 }}>
-          <Text
-            numberOfLines={1}
-            style={{
-              color: "#f4f6fa",
-              fontFamily: "Geist",
-              fontWeight: "500",
-              fontSize: 13,
-              lineHeight: 16,
-            }}
-          >
-            {place.name}
-          </Text>
-          {!!place.address && (
-            <Text
-              numberOfLines={1}
-              style={{
-                color: "#8a93a8",
-                fontFamily: "Geist",
-                fontSize: 11,
-                lineHeight: 14,
-                marginTop: 2,
-              }}
-            >
-              {place.address}
-            </Text>
-          )}
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 6,
-              marginTop: 4,
-            }}
-          >
-            {item.startTime ? (
-              <Text
-                style={{
-                  color: "#c7ccd9",
-                  fontFamily: "GeistMono",
-                  fontWeight: "600",
-                  fontSize: 11,
-                }}
-              >
-                {item.startTime}
-                {item.durationMin != null && (
-                  <Text style={{ color: "#525c73", fontWeight: "400" }}>
-                    {"  "}+{item.durationMin}m
-                  </Text>
-                )}
-              </Text>
-            ) : (
-              <Text
-                style={{
-                  color: "#525c73",
-                  fontFamily: "GeistMono",
-                  fontSize: 11,
-                  letterSpacing: 0.8,
-                }}
-              >
-                + 시간 추가
-              </Text>
-            )}
-            {!!item.memo && (
-              <FileText size={12} color="#f5b041" strokeWidth={1.75} />
-            )}
-          </View>
-        </View>
-        {/* alignSelf: center 가 외부 View 에 — Pressable 의 style 함수형은 layout 을 종종
-            먹지 않으므로 wrapper 로 분리. 행이 세로 stretch 로 늘어나는 것 방지 →
-            컬러바가 행 높이만큼 길어지는 문제 회피. */}
-        <View style={{ alignSelf: "center" }}>
-          <Pressable
-            onPress={onKebab}
-            hitSlop={8}
-            style={({ pressed }) => [pressed && { opacity: 0.6 }]}
-          >
+          {/* grip — long-press 180ms 후 drag 활성. */}
+          <GestureDetector gesture={dragGesture}>
             <View
               style={{
-                width: 32,
-                paddingVertical: 4,
+                width: 24,
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <MoreHorizontal size={16} color="#525c73" strokeWidth={2} />
+              <GripVertical size={14} color="#525c73" strokeWidth={1.75} />
             </View>
-          </Pressable>
-        </View>
+          </GestureDetector>
+          <Text
+            style={{
+              color: accent,
+              fontFamily: "GeistMono",
+              fontWeight: "700",
+              fontSize: 13,
+              width: 10,
+              textAlign: "center",
+              alignSelf: "center",
+            }}
+          >
+            {index}
+          </Text>
+          <View
+            style={{
+              width: 4,
+              marginVertical: 2,
+              borderRadius: 9999,
+              backgroundColor: catColor(place.category),
+            }}
+          />
+          <View style={{ flex: 1, minWidth: 0, paddingRight: 4 }}>
+            <Text
+              numberOfLines={1}
+              style={{
+                color: "#f4f6fa",
+                fontFamily: "Geist",
+                fontWeight: "500",
+                fontSize: 13,
+                lineHeight: 16,
+              }}
+            >
+              {place.name}
+            </Text>
+            {!!place.address && (
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: "#8a93a8",
+                  fontFamily: "Geist",
+                  fontSize: 11,
+                  lineHeight: 14,
+                  marginTop: 2,
+                }}
+              >
+                {place.address}
+              </Text>
+            )}
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 6,
+                marginTop: 4,
+              }}
+            >
+              {item.startTime ? (
+                <Text
+                  style={{
+                    color: "#c7ccd9",
+                    fontFamily: "GeistMono",
+                    fontWeight: "600",
+                    fontSize: 11,
+                  }}
+                >
+                  {item.startTime}
+                  {item.durationMin != null && (
+                    <Text style={{ color: "#525c73", fontWeight: "400" }}>
+                      {"  "}+{item.durationMin}m
+                    </Text>
+                  )}
+                </Text>
+              ) : (
+                <Text
+                  style={{
+                    color: "#525c73",
+                    fontFamily: "GeistMono",
+                    fontSize: 11,
+                    letterSpacing: 0.8,
+                  }}
+                >
+                  + 시간 추가
+                </Text>
+              )}
+              {!!item.memo && (
+                <FileText size={12} color="#f5b041" strokeWidth={1.75} />
+              )}
+            </View>
+          </View>
+          <View style={{ alignSelf: "center" }}>
+            <Pressable
+              onPress={onKebab}
+              hitSlop={8}
+              style={({ pressed }) => [pressed && { opacity: 0.6 }]}
+            >
+              <View
+                style={{
+                  width: 32,
+                  paddingVertical: 4,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <MoreHorizontal size={16} color="#525c73" strokeWidth={2} />
+              </View>
+            </Pressable>
+          </View>
         </View>
       </Pressable>
-      </DraxView>
     </SwipeRow>
   );
 }
