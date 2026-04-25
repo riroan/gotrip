@@ -3,7 +3,7 @@ import { useState } from "react";
 import {
   ChevronDown,
   Plus,
-  MoreVertical,
+  MoreHorizontal,
   FileText,
   GripVertical,
 } from "lucide-react-native";
@@ -254,23 +254,24 @@ function DayItemRow({
 
   return (
     <SwipeRow onDelete={onDelete} radius={12}>
+      {/* Pressable 의 style 함수형이 일부 환경에서 flexDirection 을 무시하는 버그 회피.
+          Pressable 은 터치만, layout 은 내부 View 로. */}
       <Pressable
         onPress={onPress}
-        style={({ pressed }) => [
-          {
+        style={({ pressed }) => [pressed && { opacity: 0.92 }]}
+      >
+        <View
+          style={{
             flexDirection: "row",
             alignItems: "stretch",
             gap: 8,
             paddingHorizontal: 4,
             paddingVertical: 8,
-            // outer SwipeRow 의 borderRadius=12 가 시각적 둥근 모양 처리.
             backgroundColor: "#0a111e",
             borderWidth: 1,
             borderColor: "#1f2a41",
-          },
-          pressed && { borderColor: "#2c3a58" },
-        ]}
-      >
+          }}
+        >
         {/* 좌측 grip — 웹의 드래그 핸들과 동일 시각. drag 는 Phase 후속에 추가. */}
         <View
           style={{
@@ -380,7 +381,8 @@ function DayItemRow({
             justifyContent: "center",
           }}
         >
-          <MoreVertical size={16} color="#525c73" strokeWidth={2} />
+          <MoreHorizontal size={16} color="#525c73" strokeWidth={2} />
+        </View>
         </View>
       </Pressable>
     </SwipeRow>
