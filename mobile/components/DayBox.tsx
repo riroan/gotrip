@@ -185,11 +185,17 @@ export function DayBox({
               />
             );
           })}
+          {/* Pressable 의 style 함수형이 flexDirection 등 layout 을 무시하는 버그 회피 —
+              layout 은 내부 View 로 분리. */}
           <Pressable
             onPress={() => onAddPlace(day.id)}
             style={({ pressed }) => [
-              {
-                marginTop: day.items.length === 0 ? 0 : 6,
+              { marginTop: day.items.length === 0 ? 0 : 6 },
+              pressed && { opacity: 0.6 },
+            ]}
+          >
+            <View
+              style={{
                 paddingVertical: day.items.length === 0 ? 24 : 10,
                 borderRadius: 12,
                 borderWidth: 1,
@@ -199,23 +205,19 @@ export function DayBox({
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 6,
-              },
-              pressed && {
-                backgroundColor: "#1a2438",
-                borderColor: "#2c3a58",
-              },
-            ]}
-          >
-            <Plus size={16} color="#8a93a8" strokeWidth={1.75} />
-            <Text
-              style={{
-                color: "#8a93a8",
-                fontFamily: "Geist",
-                fontSize: day.items.length === 0 ? 13 : 12,
               }}
             >
-              장소 추가
-            </Text>
+              <Plus size={16} color="#8a93a8" strokeWidth={1.75} />
+              <Text
+                style={{
+                  color: "#8a93a8",
+                  fontFamily: "Geist",
+                  fontSize: day.items.length === 0 ? 13 : 12,
+                }}
+              >
+                장소 추가
+              </Text>
+            </View>
           </Pressable>
         </View>
       )}
