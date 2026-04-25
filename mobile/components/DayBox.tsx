@@ -6,7 +6,13 @@ import {
   ActionSheetIOS,
   Platform,
 } from "react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import {
   Plus,
   MoreHorizontal,
@@ -22,7 +28,13 @@ import {
   type TripDayItem,
 } from "@/lib/trips";
 import { SwipeRow } from "@/components/SwipeRow";
-import type { ItemBound, DayBound, DragInfo } from "@/lib/drag";
+import type { DragInfo } from "@/lib/drag";
+
+type ItemRefInfo = {
+  ref: RefObject<View | null>;
+  dayId: number;
+  idx: number;
+};
 
 const DAY_ACCENTS = ["#5eebdb", "#a78bfa", "#f5b041"] as const;
 const weekday = ["일", "월", "화", "수", "목", "금", "토"];
@@ -73,9 +85,9 @@ type Props = {
   onEditItem: (item: TripDayItem, place: TripPlace) => void;
   onEditPlace: (place: TripPlace) => void;
   onMoveItem: (item: TripDayItem, fromDayId: number, toDayId: number) => void;
-  // drag 인프라
-  registerItemBounds: (id: number, b: ItemBound | null) => void;
-  registerDayBounds: (id: number, b: DayBound | null) => void;
+  // drag 인프라 — ref 등록만, 좌표는 drop 시점에 fresh measure.
+  registerItemRef: (id: number, info: ItemRefInfo | null) => void;
+  registerDayRef: (id: number, ref: RefObject<View | null> | null) => void;
   onBeginDrag: (info: DragInfo, startY: number) => void;
   onUpdateFinger: (y: number) => void;
   onEndDrag: (endY: number) => void;
@@ -93,8 +105,8 @@ export function DayBox({
   onEditItem,
   onEditPlace,
   onMoveItem,
-  registerItemBounds,
-  registerDayBounds,
+  registerItemRef,
+  registerDayRef,
   onBeginDrag,
   onUpdateFinger,
   onEndDrag,
@@ -104,21 +116,16 @@ export function DayBox({
   const [collapsed, setCollapsed] = useState(false);
   const boxRef = useRef<View>(null);
 
-  // Day box 의 절대 Y 등록.
-  const measureBox = () => {
-    boxRef.current?.measureInWindow((_, y, __, h) => {
-      registerDayBounds(day.id, { boxTop: y, boxBottom: y + h });
-    });
-  };
+  // 마운트 시 ref 등록, 언마운트 시 해제. drop 시점에 measureInWindow.
   useEffect(() => {
-    return () => registerDayBounds(day.id, null);
+    registerDayRef(day.id, boxRef);
+    return () => registerDayRef(day.id, null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day.id]);
 
   return (
     <View
       ref={boxRef}
-      onLayout={measureBox}
       style={{
         borderRadius: 20,
         borderWidth: 1,
@@ -218,7 +225,7 @@ export function DayBox({
                 onPress={() => onEditItem(it, place)}
                 onEditPlace={() => onEditPlace(place)}
                 onMoveTo={(toDayId) => onMoveItem(it, day.id, toDayId)}
-                registerItemBounds={registerItemBounds}
+                registerItemRef={registerItemRef}
                 onBeginDrag={onBeginDrag}
                 onUpdateFinger={onUpdateFinger}
                 onEndDrag={onEndDrag}
@@ -278,7 +285,7 @@ function DayItemRow({
   onPress,
   onEditPlace,
   onMoveTo,
-  registerItemBounds,
+  registerItemRef,
   onBeginDrag,
   onUpdateFinger,
   onEndDrag,
@@ -295,7 +302,7 @@ function DayItemRow({
   onPress: () => void;
   onEditPlace: () => void;
   onMoveTo: (toDayId: number) => void;
-  registerItemBounds: (id: number, b: ItemBound | null) => void;
+  registerItemRef: (id: number, info: ItemRefInfo | null) => void;
   onBeginDrag: (info: DragInfo, startY: number) => void;
   onUpdateFinger: (y: number) => void;
   onEndDrag: (endY: number) => void;
@@ -305,21 +312,12 @@ function DayItemRow({
   const otherDays = allDays.filter((d) => d.id !== currentDayId);
   const rowRef = useRef<View>(null);
 
-  // 행 절대 Y 등록.
-  const measureSelf = () => {
-    rowRef.current?.measureInWindow((_, y, __, h) => {
-      registerItemBounds(item.id, {
-        dayId,
-        idx: index - 1,
-        top: y,
-        bottom: y + h,
-      });
-    });
-  };
+  // 마운트 시 ref + 위치 정보 등록. dayId / idx 변경 시 (재배치) 재등록.
   useEffect(() => {
-    return () => registerItemBounds(item.id, null);
+    registerItemRef(item.id, { ref: rowRef, dayId, idx: index - 1 });
+    return () => registerItemRef(item.id, null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item.id]);
+  }, [item.id, dayId, index]);
 
   // grip drag — long-press 180ms → 활성. closure 가 매 렌더 새지만 useMemo
   // 로 stable. deps 에 가능한 한 안정적인 값만 (item.id, dayId, index, name).
@@ -440,7 +438,6 @@ function DayItemRow({
       >
         <View
           ref={rowRef}
-          onLayout={measureSelf}
           style={{
             flexDirection: "row",
             alignItems: "stretch",

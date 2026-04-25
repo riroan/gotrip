@@ -4,8 +4,16 @@ import {
   ScrollView,
   ActivityIndicator,
   RefreshControl,
+  Dimensions,
 } from "react-native";
-import { useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSharedValue } from "react-native-reanimated";
@@ -34,6 +42,12 @@ type PlaceSheetState =
   | { kind: "edit"; place: TripPlace }
   | null;
 
+type ItemRefInfo = {
+  ref: RefObject<View | null>;
+  dayId: number;
+  idx: number;
+};
+
 const weekday = ["일", "월", "화", "수", "목", "금", "토"];
 function fmt(iso: string) {
   const d = new Date(iso);
@@ -61,6 +75,55 @@ function todayDayIndex(
   }
 }
 
+// 모든 ref 를 measureInWindow 로 fresh 측정. 스크롤 변화 후에도 정확.
+async function measureAllItems(
+  itemRefs: Map<number, ItemRefInfo>,
+): Promise<Map<number, ItemBound>> {
+  const map = new Map<number, ItemBound>();
+  await Promise.all(
+    Array.from(itemRefs.entries()).map(
+      ([id, info]) =>
+        new Promise<void>((resolve) => {
+          if (!info.ref.current) {
+            resolve();
+            return;
+          }
+          info.ref.current.measureInWindow((_, y, __, h) => {
+            map.set(id, {
+              dayId: info.dayId,
+              idx: info.idx,
+              top: y,
+              bottom: y + h,
+            });
+            resolve();
+          });
+        }),
+    ),
+  );
+  return map;
+}
+async function measureAllDays(
+  dayRefs: Map<number, RefObject<View | null>>,
+): Promise<Map<number, DayBound>> {
+  const map = new Map<number, DayBound>();
+  await Promise.all(
+    Array.from(dayRefs.entries()).map(
+      ([id, ref]) =>
+        new Promise<void>((resolve) => {
+          if (!ref.current) {
+            resolve();
+            return;
+          }
+          ref.current.measureInWindow((_, y, __, h) => {
+            map.set(id, { boxTop: y, boxBottom: y + h });
+            resolve();
+          });
+        }),
+    ),
+  );
+  return map;
+}
+
 export default function TripDetail() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -81,60 +144,105 @@ export default function TripDetail() {
     return m;
   }, [trip]);
 
-  // ─── drag 인프라 ────────────────────────────────────
+  // ─── drag 인프라 — ref 기반, callbacks 안정화 ─────────
   const [drag, setDrag] = useState<DragInfo | null>(null);
   const fingerY = useSharedValue(0);
-  const itemBoundsRef = useRef(new Map<number, ItemBound>());
-  const dayBoundsRef = useRef(new Map<number, DayBound>());
+  const itemRefsMap = useRef(new Map<number, ItemRefInfo>());
+  const dayRefsMap = useRef(new Map<number, RefObject<View | null>>());
+  // 최신 drag / trip 을 closure 우회하여 읽기 위한 ref.
+  const dragRef = useRef<DragInfo | null>(null);
+  const tripRef = useRef(trip);
+  useEffect(() => {
+    tripRef.current = trip;
+  });
 
-  const registerItemBounds = (id: number, b: ItemBound | null) => {
-    if (b) itemBoundsRef.current.set(id, b);
-    else itemBoundsRef.current.delete(id);
-  };
-  const registerDayBounds = (id: number, b: DayBound | null) => {
-    if (b) dayBoundsRef.current.set(id, b);
-    else dayBoundsRef.current.delete(id);
-  };
+  const registerItemRef = useCallback(
+    (id: number, info: ItemRefInfo | null) => {
+      if (info) itemRefsMap.current.set(id, info);
+      else itemRefsMap.current.delete(id);
+    },
+    [],
+  );
+  const registerDayRef = useCallback(
+    (id: number, ref: RefObject<View | null> | null) => {
+      if (ref) dayRefsMap.current.set(id, ref);
+      else dayRefsMap.current.delete(id);
+    },
+    [],
+  );
 
-  const beginDrag = (info: DragInfo, startY: number) => {
-    setDrag(info);
-    fingerY.value = startY;
-  };
-  const updateFinger = (y: number) => {
-    fingerY.value = y;
-  };
-  const endDrag = (endY: number) => {
-    setDrag((cur) => {
-      if (!cur || !trip) return null;
-      const target = computeDropTarget(
-        endY,
-        itemBoundsRef.current,
-        dayBoundsRef.current,
-      );
-      if (!target) return null;
+  const beginDrag = useCallback(
+    (info: DragInfo, startY: number) => {
+      dragRef.current = info;
+      setDrag(info);
+      fingerY.value = startY;
+    },
+    [fingerY],
+  );
+  const updateFinger = useCallback(
+    (y: number) => {
+      fingerY.value = y;
+    },
+    [fingerY],
+  );
+  const endDrag = useCallback(
+    async (endY: number) => {
+      const cur = dragRef.current;
+      dragRef.current = null;
+      setDrag(null);
+      const t = tripRef.current;
+      if (!cur || !t) return;
 
-      // 같은 Day 같은 자리 / 바로 다음 자리 (자기 위) → no-op
+      // Drop 시점에 fresh measureInWindow — 스크롤 후에도 정확.
+      const itemBounds = await measureAllItems(itemRefsMap.current);
+      const dayBounds = await measureAllDays(dayRefsMap.current);
+      const target = computeDropTarget(endY, itemBounds, dayBounds);
+      if (!target) return;
       if (
         target.dayId === cur.fromDayId &&
         (target.idx === cur.fromIdx || target.idx === cur.fromIdx + 1)
       ) {
-        return null;
+        return;
       }
-      // 같은 Day forward 이동: 자신 제거 후 idx 1 줄어들어 -1 보정.
       const adjustedIdx =
         target.dayId === cur.fromDayId && target.idx > cur.fromIdx
           ? target.idx - 1
           : target.idx;
       const layout = buildLayoutWithMovedItem(
-        trip,
+        t,
         cur.itemId,
         target.dayId,
         adjustedIdx,
       );
       if (layout) layoutMut.mutate(layout);
-      return null;
-    });
-  };
+    },
+    [layoutMut],
+  );
+
+  // ─── auto-scroll: 드래그 중 손가락이 화면 위/아래 80px 영역에 들어가면 자동 스크롤
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollOffsetRef = useRef(0);
+  useEffect(() => {
+    if (!drag) return;
+    const screenH = Dimensions.get("window").height;
+    const id = setInterval(() => {
+      const y = fingerY.value;
+      if (y < insets.top + 80) {
+        scrollOffsetRef.current = Math.max(0, scrollOffsetRef.current - 8);
+        scrollRef.current?.scrollTo({
+          y: scrollOffsetRef.current,
+          animated: false,
+        });
+      } else if (y > screenH - 80) {
+        scrollOffsetRef.current += 8;
+        scrollRef.current?.scrollTo({
+          y: scrollOffsetRef.current,
+          animated: false,
+        });
+      }
+    }, 16);
+    return () => clearInterval(id);
+  }, [drag, fingerY, insets.top]);
 
   if (tripQ.isLoading || !trip) {
     return (
@@ -179,11 +287,7 @@ export default function TripDetail() {
 
   return (
     <View
-      style={{
-        flex: 1,
-        backgroundColor: "#0a111e",
-        paddingTop: insets.top,
-      }}
+      style={{ flex: 1, backgroundColor: "#0a111e", paddingTop: insets.top }}
     >
       <View
         style={{
@@ -249,8 +353,12 @@ export default function TripDetail() {
 
       {tab === "plan" && (
         <ScrollView
-          // 드래그 중엔 외부 스크롤 잠금 — bounds 캐시 유효성 보장.
-          scrollEnabled={!drag}
+          ref={scrollRef}
+          // 스크롤 항상 활성 — drop 시 fresh measureInWindow 로 정확. 토글 불필요.
+          onScroll={(e) => {
+            scrollOffsetRef.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={16}
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 20,
@@ -278,8 +386,8 @@ export default function TripDetail() {
               onEditItem={onEditItem}
               onEditPlace={(place) => setPlaceSheet({ kind: "edit", place })}
               onMoveItem={onMoveItem}
-              registerItemBounds={registerItemBounds}
-              registerDayBounds={registerDayBounds}
+              registerItemRef={registerItemRef}
+              registerDayRef={registerDayRef}
               onBeginDrag={beginDrag}
               onUpdateFinger={updateFinger}
               onEndDrag={endDrag}
@@ -289,7 +397,6 @@ export default function TripDetail() {
         </ScrollView>
       )}
 
-      {/* Floating drag preview */}
       <DragPreview
         fingerY={fingerY}
         visible={!!drag}
