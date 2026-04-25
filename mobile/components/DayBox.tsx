@@ -1,6 +1,12 @@
 import { View, Text, Pressable, Alert } from "react-native";
 import { useState } from "react";
-import { ChevronDown, Plus, MoreVertical, FileText } from "lucide-react-native";
+import {
+  ChevronDown,
+  Plus,
+  MoreVertical,
+  FileText,
+  GripVertical,
+} from "lucide-react-native";
 import {
   useDeletePlace,
   type TripDay,
@@ -265,6 +271,16 @@ function DayItemRow({
           pressed && { borderColor: "#2c3a58" },
         ]}
       >
+        {/* 좌측 grip — 웹의 드래그 핸들과 동일 시각. drag 는 Phase 후속에 추가. */}
+        <View
+          style={{
+            width: 24,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <GripVertical size={14} color="#525c73" strokeWidth={1.75} />
+        </View>
         <Text
           style={{
             color: accent,
@@ -275,7 +291,7 @@ function DayItemRow({
             textAlign: "center",
             // self-start 상응 — 위 정렬, 살짝 내려서 첫 줄과 baseline 맞춤.
             alignSelf: "flex-start",
-            marginTop: 2,
+            marginTop: 10,
           }}
         >
           {index}
