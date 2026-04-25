@@ -17,7 +17,8 @@ export async function GET(req: Request) {
   const q = url.searchParams.get("q") ?? "";
   const sessionToken = url.searchParams.get("token") ?? "";
   const language = url.searchParams.get("language") ?? "ko";
-  const region = url.searchParams.get("region") ?? "KR";
+  // country 제한은 명시 시에만 적용. 여행 앱이라 기본은 글로벌.
+  const region = url.searchParams.get("region") ?? "";
 
   const key =
     process.env.GOOGLE_MAPS_API_KEY ??
@@ -37,9 +38,11 @@ export async function GET(req: Request) {
     input: q,
     key,
     language,
-    components: `country:${region}`,
     sessiontoken: sessionToken,
   });
+  if (region) {
+    params.set("components", `country:${region}`);
+  }
   const upstream = `https://maps.googleapis.com/maps/api/place/autocomplete/json?${params}`;
   const r = await fetch(upstream);
   if (!r.ok) {
