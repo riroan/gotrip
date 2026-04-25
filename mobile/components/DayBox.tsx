@@ -1,7 +1,6 @@
 import { View, Text, Pressable, Alert } from "react-native";
 import { useState } from "react";
 import {
-  ChevronDown,
   Plus,
   MoreHorizontal,
   FileText,
@@ -92,19 +91,23 @@ export function DayBox({
         onPress={() => setCollapsed((c) => !c)}
         style={{
           flexDirection: "row",
-          alignItems: "baseline",
+          alignItems: "center",
           paddingHorizontal: 4,
           paddingVertical: 4,
+          gap: 10,
         }}
       >
-        <View
+        <Text
           style={{
+            color: accent,
+            fontFamily: "GeistMono",
+            fontWeight: "700",
+            fontSize: 11,
             transform: [{ rotate: collapsed ? "-90deg" : "0deg" }],
-            marginRight: 8,
           }}
         >
-          <ChevronDown size={14} color={accent} strokeWidth={2.25} />
-        </View>
+          ▼
+        </Text>
         <Text
           style={{
             color: accent,
@@ -118,7 +121,6 @@ export function DayBox({
         </Text>
         <Text
           style={{
-            marginLeft: 10,
             color: "#c7ccd9",
             fontFamily: "Geist",
             fontSize: 13,
