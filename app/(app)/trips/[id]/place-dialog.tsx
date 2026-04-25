@@ -12,8 +12,12 @@ import {
   useCreatePlace,
   useUpdatePlace,
   useDeletePlace,
+  useLayoutMutation,
+  tripKey,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
+import type { TripLayout, DayItemLayout } from "@/lib/schemas/layout";
+import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
 import { Button, Input, Textarea, Label, useConfirm } from "@/components/ui";
@@ -28,7 +32,7 @@ const CATEGORIES: Array<{ key: Category; label: string; dot: string }> = [
 ];
 
 type Mode =
-  | { kind: "create" }
+  | { kind: "create"; dayId: number }
   | { kind: "edit"; place: TripDetail["places"][number] };
 
 export function PlaceDialog({
@@ -62,8 +66,49 @@ export function PlaceDialog({
   const createMut = useCreatePlace(tripId);
   const updateMut = useUpdatePlace(tripId);
   const deleteMut = useDeletePlace(tripId);
+  const layoutMut = useLayoutMutation(tripId);
+  const qc = useQueryClient();
   const confirm = useConfirm();
   const { show } = useToast();
+
+  // create 모드의 target Day 라벨 (토스트·헤더용)
+  const targetDayLabel = (() => {
+    if (mode.kind !== "create") return null;
+    const trip = qc.getQueryData<TripDetail>(tripKey(tripId));
+    const day = trip?.days.find((d) => d.id === mode.dayId);
+    return day ? `Day ${day.order + 1}` : "Day";
+  })();
+
+  // 새 Place 를 target Day 의 끝에 DayItem 으로 추가하는 layout 패치.
+  // createMut 이후 호출 — qc 에 새 Place 가 invalidate-refetch 되기 전이라도
+  // placeId 만 알면 layout 만 갱신해 서버에서 reconcile.
+  async function appendPlaceToTargetDay(newPlaceId: number) {
+    if (mode.kind !== "create") return;
+    const dayId = mode.dayId;
+    const trip = qc.getQueryData<TripDetail>(tripKey(tripId));
+    if (!trip) return;
+    const layout: TripLayout = {
+      days: trip.days.map((d) => {
+        const items = d.items.map<DayItemLayout>((it) => ({
+          id: it.id > 0 ? it.id : undefined,
+          placeId: it.placeId,
+          startTime: it.startTime,
+          durationMin: it.durationMin,
+          memo: it.memo,
+        }));
+        if (d.id === dayId) {
+          items.push({
+            placeId: newPlaceId,
+            startTime: null,
+            durationMin: null,
+            memo: null,
+          });
+        }
+        return { dayId: d.id, items };
+      }),
+    };
+    await layoutMut.mutateAsync(layout);
+  }
 
   // 검색 input ref — 시트 열림과 quick add 후 자동 focus.
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -101,7 +146,7 @@ export function PlaceDialog({
           return;
         }
         const inferredName = details.name || p.mainText;
-        await createMut.mutateAsync({
+        const created = await createMut.mutateAsync({
           name: inferredName,
           address: details.address ?? p.secondaryText ?? null,
           lat: details.lat ?? null,
@@ -111,9 +156,10 @@ export function PlaceDialog({
           notes: null,
           googlePlaceId: details.placeId,
         });
+        await appendPlaceToTargetDay(created.id);
         show({
           variant: "success",
-          title: "후보지에 추가됨",
+          title: `${targetDayLabel ?? "Day"} 에 추가됨`,
           description: inferredName,
         });
         setQuery("");
@@ -126,7 +172,9 @@ export function PlaceDialog({
         setAddingId(null);
       }
     },
-    [addingId, getDetails, createMut, show, clear],
+    // appendPlaceToTargetDay 는 closure 로 mode/qc 참조 — 의존성에 mode 만 추가
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [addingId, getDetails, createMut, show, clear, mode],
   );
 
   const reset = useCallback(() => {
@@ -186,7 +234,13 @@ export function PlaceDialog({
           ...payload,
         });
       } else {
-        await createMut.mutateAsync(payload);
+        const created = await createMut.mutateAsync(payload);
+        await appendPlaceToTargetDay(created.id);
+        show({
+          variant: "success",
+          title: `${targetDayLabel ?? "Day"} 에 추가됨`,
+          description: payload.name,
+        });
       }
       onOpenChange(false);
     } catch {
@@ -265,7 +319,9 @@ export function PlaceDialog({
                   className="px-5 overflow-y-auto flex-1"
                 >
                   <Dialog.Title className="text-[var(--text-title)] font-bold">
-                    {isEdit ? "장소 편집" : "장소 추가"}
+                    {isEdit
+                      ? "장소 편집"
+                      : `${targetDayLabel ?? "Day"} 에 장소 추가`}
                   </Dialog.Title>
                   <Dialog.Description
                     className={cn(
@@ -275,7 +331,7 @@ export function PlaceDialog({
                   >
                     {isEdit
                       ? "장소 정보를 수정"
-                      : "검색 결과를 탭하면 후보지에 바로 추가됨"}
+                      : "검색 결과를 탭하면 즉시 추가됨"}
                   </Dialog.Description>
 
                   {/* ── 검색 (create 모드 메인 경로) ── */}
@@ -322,7 +378,7 @@ export function PlaceDialog({
                                     "hover:bg-[var(--color-elevated)] active:bg-[var(--color-elevated)]",
                                     "disabled:opacity-60 disabled:cursor-not-allowed",
                                   )}
-                                  aria-label={`${p.mainText} 후보지에 추가`}
+                                  aria-label={`${p.mainText} ${targetDayLabel ?? "Day"} 에 추가`}
                                 >
                                   <div className="flex-1 min-w-0">
                                     <div className="font-medium text-[var(--text-body-s)] leading-tight truncate">

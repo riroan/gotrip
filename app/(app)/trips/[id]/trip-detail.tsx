@@ -66,7 +66,7 @@ export function TripDetailClient({ initial, flash }: Props) {
       show({
         variant: "success",
         title: "여행이 만들어졌어",
-        description: "이제 후보지를 추가하고 Day에 배치해봐.",
+        description: "Day 마다 + 장소 추가 로 일정을 채워봐.",
       });
     } else if (flash === "updated") {
       show({
@@ -79,9 +79,6 @@ export function TripDetailClient({ initial, flash }: Props) {
   }, [flash]);
 
   const totalPlaces = effective.places.length;
-  const placedIds = new Set<number>();
-  for (const d of effective.days) for (const it of d.items) placedIds.add(it.placeId);
-  const unassigned = effective.places.filter((p) => !placedIds.has(p.id)).length;
   const todayIdx = todayDayIndex(effective.days, effective.timezone);
 
   return (
@@ -139,11 +136,6 @@ export function TripDetailClient({ initial, flash }: Props) {
               <b className="text-[var(--color-text)] font-semibold">{totalPlaces}</b>{" "}
               places
             </Stat>
-            {unassigned > 0 && (
-              <Stat tone="warn">
-                <b className="font-semibold">{unassigned}</b> 미배치
-              </Stat>
-            )}
             {todayIdx >= 0 && (
               <Stat tone="live">
                 TODAY · D{todayIdx + 1}
@@ -202,27 +194,21 @@ function Stat({
   className,
 }: {
   children: React.ReactNode;
-  tone?: "warn" | "live";
+  tone?: "live";
   className?: string;
 }) {
   const style =
-    tone === "warn"
+    tone === "live"
       ? {
           background:
-            "color-mix(in oklab, var(--color-warn) 14%, transparent)",
-          color: "var(--color-warn)",
+            "color-mix(in oklab, var(--color-cyan) 18%, transparent)",
+          color: "var(--color-cyan)",
         }
-      : tone === "live"
-        ? {
-            background:
-              "color-mix(in oklab, var(--color-cyan) 18%, transparent)",
-            color: "var(--color-cyan)",
-          }
-        : {
-            background: "var(--color-elevated)",
-            // 헤더 배경과 같은 surface 이면 칩끼리 한 덩어리로 보여 — elevated + 보더 로 분리.
-            boxShadow: "inset 0 0 0 1px var(--color-line)",
-          };
+      : {
+          background: "var(--color-elevated)",
+          // 헤더 배경과 같은 surface 이면 칩끼리 한 덩어리로 보여 — elevated + 보더 로 분리.
+          boxShadow: "inset 0 0 0 1px var(--color-line)",
+        };
   return (
     <span
       className={cn(

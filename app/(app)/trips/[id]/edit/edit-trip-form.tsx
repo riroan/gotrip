@@ -165,9 +165,9 @@ export function EditTripForm({ trip }: Props) {
               기간이 {daysToBeRemoved}일 짧아짐
             </div>
             <p className="text-[var(--color-text-2)] leading-relaxed">
-              삭제되는 Day 의 장소들은{" "}
-              <b className="text-[var(--color-text)]">후보지 풀로 자동 복귀</b>.
-              Place 자체는 삭제되지 않아.
+              삭제되는 Day 의{" "}
+              <b className="text-[var(--color-text)]">장소들은 함께 사라짐</b>.
+              되돌릴 수 없음.
             </p>
           </div>
         </div>
