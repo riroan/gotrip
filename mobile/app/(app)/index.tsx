@@ -1,33 +1,128 @@
-import { View, Text } from "react-native";
+import {
+  View,
+  Text,
+  FlatList,
+  ActivityIndicator,
+  RefreshControl,
+} from "react-native";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LogOut } from "lucide-react-native";
 import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/Button";
+import { TripCard } from "@/components/TripCard";
+import { EmptyState } from "@/components/EmptyState";
+import { Fab } from "@/components/Fab";
+import { IconButton } from "@/components/IconButton";
 import { useLogout } from "@/lib/auth";
+import { useTrips, type TripSummary } from "@/lib/trips";
 
-// 임시 홈 — Phase 4 에서 트립 리스트 + TripCard 로 교체.
-// 현재는 로그인 흐름 검증용: BrandMark + 로그아웃 버튼.
+// 홈 — 트립 리스트. 비어있으면 EmptyState. FAB 으로 신규 여행.
+// 웹 app/(app)/page.tsx 의 RN 포트.
 export default function Home() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const trips = useTrips();
   const logout = useLogout();
+
+  const data: TripSummary[] = trips.data ?? [];
+  const isInitial = trips.isLoading && data.length === 0;
 
   return (
     <View
-      className="flex-1 bg-app px-5"
-      style={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }}
+      className="flex-1 bg-app"
+      style={{ paddingTop: insets.top }}
     >
-      <View className="flex-row items-center justify-between py-3 border-b border-line">
+      {/* sticky 헤더 — BrandMark + 로그아웃 (임시; 추후 프로필 시트로 교체) */}
+      <View
+        className="flex-row items-center justify-between border-b border-line"
+        style={{ paddingHorizontal: 20, paddingVertical: 12 }}
+      >
         <BrandMark size="sm" />
+        <IconButton
+          label="로그아웃"
+          size="sm"
+          onPress={() => logout.mutate()}
+        >
+          <LogOut size={18} color="#8a93a8" strokeWidth={1.75} />
+        </IconButton>
       </View>
 
-      <View className="flex-1 items-center justify-center" style={{ gap: 16 }}>
-        <Text className="text-text font-bold text-heading">로그인 OK</Text>
-        <Text className="text-text-3 text-body-s">
-          Phase 4 에서 트립 리스트 들어옴.
-        </Text>
-        <Button variant="tonal" onPress={() => logout.mutate()}>
-          로그아웃
-        </Button>
-      </View>
+      {isInitial ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color="#5eebdb" />
+        </View>
+      ) : data.length === 0 ? (
+        <View
+          className="flex-1"
+          style={{ paddingHorizontal: 20, paddingTop: 16 }}
+        >
+          <EmptyState
+            title="아직 여행이 없어"
+            description={
+              "첫 여행을 만들어봐.\n날짜와 가고 싶은 곳부터.\nDay 별로 장소를 추가하면 돼."
+            }
+            action={
+              <Button
+                size="lg"
+                onPress={() => router.push("/(app)/trips/new")}
+              >
+                새 여행 만들기
+              </Button>
+            }
+          />
+        </View>
+      ) : (
+        <FlatList
+          data={data}
+          keyExtractor={(t) => String(t.id)}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 24,
+            paddingBottom: insets.bottom + 96, // FAB 가림 방지
+            gap: 12,
+          }}
+          ListHeaderComponent={
+            <View
+              className="flex-row items-baseline justify-between"
+              style={{ marginBottom: 16 }}
+            >
+              <Text
+                className="text-text font-bold text-display"
+                style={{ letterSpacing: -0.6 }}
+              >
+                내 여행
+              </Text>
+              <Text
+                className="text-text-4 text-micro font-mono uppercase"
+                style={{ letterSpacing: 1.5 }}
+              >
+                {data.length}
+              </Text>
+            </View>
+          }
+          renderItem={({ item }) => (
+            <TripCard
+              trip={item}
+              onPress={() => router.push(`/(app)/trips/${item.id}`)}
+            />
+          )}
+          refreshControl={
+            <RefreshControl
+              refreshing={trips.isFetching && !isInitial}
+              onRefresh={() => trips.refetch()}
+              tintColor="#5eebdb"
+            />
+          }
+        />
+      )}
+
+      {data.length > 0 && (
+        <Fab
+          label="새 여행"
+          onPress={() => router.push("/(app)/trips/new")}
+        />
+      )}
     </View>
   );
 }
