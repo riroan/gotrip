@@ -251,6 +251,40 @@ export function useLayoutMutation(tripId: number) {
   });
 }
 
+// DayItem → DayItemLayout (서버 페이로드 형태) 변환.
+function toLayoutItem(it: TripDayItem): DayItemLayout {
+  return {
+    id: it.id,
+    placeId: it.placeId,
+    startTime: it.startTime,
+    durationMin: it.durationMin,
+    memo: it.memo,
+  };
+}
+
+// trip → 모든 day 의 items 를 layout 형태로 펼친 base. 호출자가 특정 day 만 수정.
+function baseLayout(trip: TripDetail): TripLayout {
+  return {
+    days: trip.days.map((d) => ({
+      dayId: d.id,
+      items: d.items.map(toLayoutItem),
+    })),
+  };
+}
+
+// 특정 day 의 items 를 변환 함수로 갈아끼움.
+function withDayItems(
+  layout: TripLayout,
+  dayId: number,
+  fn: (items: DayItemLayout[]) => DayItemLayout[],
+): TripLayout {
+  return {
+    days: layout.days.map((d) =>
+      d.dayId === dayId ? { ...d, items: fn(d.items) } : d,
+    ),
+  };
+}
+
 // 현재 trip 상태로부터 layout 페이로드 생성. 특정 dayId 의 items 끝에
 // 새 placeId 를 DayItem 으로 추가하고 싶을 때 helper.
 export function buildLayoutWithAppendedPlace(
@@ -258,26 +292,10 @@ export function buildLayoutWithAppendedPlace(
   dayId: number,
   placeId: number,
 ): TripLayout {
-  return {
-    days: trip.days.map((d) => {
-      const items: DayItemLayout[] = d.items.map((it) => ({
-        id: it.id,
-        placeId: it.placeId,
-        startTime: it.startTime,
-        durationMin: it.durationMin,
-        memo: it.memo,
-      }));
-      if (d.id === dayId) {
-        items.push({
-          placeId,
-          startTime: null,
-          durationMin: null,
-          memo: null,
-        });
-      }
-      return { dayId: d.id, items };
-    }),
-  };
+  return withDayItems(baseLayout(trip), dayId, (items) => [
+    ...items,
+    { placeId, startTime: null, durationMin: null, memo: null },
+  ]);
 }
 
 // 통합: itemId 를 toDayId 의 toIdx 위치로 이동 (cross-day 또는 same-day reorder).
@@ -288,8 +306,7 @@ export function buildLayoutWithMovedItem(
   toDayId: number,
   toIdx: number,
 ): TripLayout | null {
-  // 원본 item 찾기
-  let original: TripDay["items"][number] | null = null;
+  let original: TripDayItem | null = null;
   for (const d of trip.days) {
     const found = d.items.find((it) => it.id === itemId);
     if (found) {
@@ -299,31 +316,19 @@ export function buildLayoutWithMovedItem(
   }
   if (!original) return null;
 
-  return {
-    days: trip.days.map((d) => {
-      // 다른 Day 들에선 itemId 제거 (출발 Day 도 포함). 이후 toDayId 면 insert.
-      const items: DayItemLayout[] = d.items
-        .filter((it) => it.id !== itemId)
-        .map((it) => ({
-          id: it.id,
-          placeId: it.placeId,
-          startTime: it.startTime,
-          durationMin: it.durationMin,
-          memo: it.memo,
-        }));
-      if (d.id === toDayId) {
-        const clamped = Math.max(0, Math.min(toIdx, items.length));
-        items.splice(clamped, 0, {
-          id: original.id,
-          placeId: original.placeId,
-          startTime: original.startTime,
-          durationMin: original.durationMin,
-          memo: original.memo,
-        });
-      }
-      return { dayId: d.id, items };
-    }),
+  // 모든 day 에서 itemId 제거 → toDayId 에 insert.
+  const stripped: TripLayout = {
+    days: trip.days.map((d) => ({
+      dayId: d.id,
+      items: d.items.filter((it) => it.id !== itemId).map(toLayoutItem),
+    })),
   };
+  return withDayItems(stripped, toDayId, (items) => {
+    const clamped = Math.max(0, Math.min(toIdx, items.length));
+    const next = [...items];
+    next.splice(clamped, 0, toLayoutItem(original!));
+    return next;
+  });
 }
 
 // Day 내 reorder — fromIdx 의 item 을 toIdx 위치로 이동.
@@ -333,20 +338,11 @@ export function buildLayoutWithReorderedDay(
   fromIdx: number,
   toIdx: number,
 ): TripLayout {
-  return {
-    days: trip.days.map((d) => {
-      const items: DayItemLayout[] = d.items.map((it) => ({
-        id: it.id,
-        placeId: it.placeId,
-        startTime: it.startTime,
-        durationMin: it.durationMin,
-        memo: it.memo,
-      }));
-      if (d.id === dayId && fromIdx !== toIdx) {
-        const [moved] = items.splice(fromIdx, 1);
-        items.splice(toIdx, 0, moved);
-      }
-      return { dayId: d.id, items };
-    }),
-  };
+  if (fromIdx === toIdx) return baseLayout(trip);
+  return withDayItems(baseLayout(trip), dayId, (items) => {
+    const next = [...items];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    return next;
+  });
 }

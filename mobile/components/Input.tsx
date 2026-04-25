@@ -2,6 +2,7 @@ import { TextInput, Text, View } from "react-native";
 import type { TextInputProps } from "react-native";
 import { useState, forwardRef } from "react";
 import { cn } from "@/lib/utils";
+import { colors } from "@/lib/theme";
 
 // 웹 components/ui/input.tsx 의 RN 포트.
 // focus 시 cyan border + 18% glow ring (RN 은 boxShadow 미지원이라 elevation/색 ring 으로 대체).
@@ -26,8 +27,8 @@ export const Input = forwardRef<TextInput, Props>(function Input(
         setFocused(false);
         onBlur?.(e);
       }}
-      placeholderTextColor="#525c73"
-      selectionColor="#5eebdb"
+      placeholderTextColor={colors.text4}
+      selectionColor={colors.cyan}
       className={cn(
         "h-12 rounded-md border bg-surface text-text px-3.5 text-body",
         focused ? "border-cyan" : "border-line",

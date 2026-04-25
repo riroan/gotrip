@@ -20,6 +20,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useState, useEffect } from "react";
 import "react-native-reanimated";
 import "../global.css";
+import { colors } from "@/lib/theme";
 
 // 폰트 로드 끝날 때까지 splash 유지.
 SplashScreen.preventAutoHideAsync();
@@ -53,7 +54,7 @@ export default function RootLayout() {
             <Stack
               screenOptions={{
                 headerShown: false,
-                contentStyle: { backgroundColor: "#0a111e" },
+                contentStyle: { backgroundColor: colors.app },
               }}
             />
             <StatusBar style="light" />

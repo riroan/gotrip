@@ -1,18 +1,11 @@
 import {
   View,
-  Text,
   Pressable,
   Alert,
   ActionSheetIOS,
   Platform,
 } from "react-native";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   Plus,
   MoreHorizontal,
@@ -28,51 +21,11 @@ import {
   type TripDayItem,
 } from "@/lib/trips";
 import { SwipeRow } from "@/components/SwipeRow";
-import type { DragInfo } from "@/lib/drag";
-
-type ItemRefInfo = {
-  ref: RefObject<View | null>;
-  dayId: number;
-  idx: number;
-};
-
-const DAY_ACCENTS = ["#5eebdb", "#a78bfa", "#f5b041"] as const;
-const weekday = ["일", "월", "화", "수", "목", "금", "토"];
-
-function dayMarker(iso: string) {
-  const d = new Date(iso);
-  return `${d.getUTCMonth() + 1}.${d.getUTCDate()} ${weekday[d.getUTCDay()]}`;
-}
-
-const catColor = (c: string | null): string => {
-  switch (c) {
-    case "food":
-      return "#ff7a99";
-    case "sight":
-      return "#6dd39b";
-    case "cafe":
-      return "#f5b041";
-    case "stay":
-      return "#a78bfa";
-    default:
-      return "#8a93a8";
-  }
-};
-
-function tintedSurface(accent: string): string {
-  const surface: [number, number, number] = [0x12, 0x1a, 0x2b];
-  const accentRgb: Record<string, [number, number, number]> = {
-    "#5eebdb": [0x5e, 0xeb, 0xdb],
-    "#a78bfa": [0xa7, 0x8b, 0xfa],
-    "#f5b041": [0xf5, 0xb0, 0x41],
-  };
-  const a = accentRgb[accent] ?? surface;
-  const t = 0.04;
-  const r = Math.round(surface[0] * (1 - t) + a[0] * t);
-  const g = Math.round(surface[1] * (1 - t) + a[1] * t);
-  const b = Math.round(surface[2] * (1 - t) + a[2] * t);
-  return `rgb(${r},${g},${b})`;
-}
+import { Body, BodyS, Eyebrow, MonoMeta, Text } from "@/components/Text";
+import { colors, fonts, radii } from "@/lib/theme";
+import { catColor, dayAccent, tintedSurface } from "@/lib/colors";
+import { fmtMd } from "@/lib/format";
+import type { DragInfo, ItemRefInfo } from "@/lib/drag";
 
 type Props = {
   tripId: number;
@@ -91,7 +44,6 @@ type Props = {
   onBeginDrag: (info: DragInfo, startY: number) => void;
   onUpdateFinger: (y: number) => void;
   onEndDrag: (endY: number) => void;
-  draggingItemId: number | null;
 };
 
 export function DayBox({
@@ -110,9 +62,8 @@ export function DayBox({
   onBeginDrag,
   onUpdateFinger,
   onEndDrag,
-  draggingItemId,
 }: Props) {
-  const accent = DAY_ACCENTS[(dayNumber - 1) % DAY_ACCENTS.length];
+  const accent = dayAccent(dayNumber);
   const [collapsed, setCollapsed] = useState(false);
   const boxRef = useRef<View>(null);
 
@@ -127,9 +78,9 @@ export function DayBox({
     <View
       ref={boxRef}
       style={{
-        borderRadius: 20,
+        borderRadius: radii.xl,
         borderWidth: 1,
-        borderColor: isToday ? "#2c3a58" : "#1f2a41",
+        borderColor: isToday ? colors.line2 : colors.line,
         backgroundColor: tintedSurface(accent),
         padding: 12,
       }}
@@ -145,30 +96,18 @@ export function DayBox({
         }}
       >
         <Text
+          preset="eyebrow"
           style={{
             color: accent,
-            fontFamily: "GeistMono",
-            fontWeight: "700",
-            fontSize: 11,
             transform: [{ rotate: collapsed ? "-90deg" : "0deg" }],
           }}
         >
           ▼
         </Text>
-        <Text
-          style={{
-            color: accent,
-            fontFamily: "GeistMono",
-            fontWeight: "700",
-            fontSize: 12,
-            letterSpacing: 1.7,
-          }}
-        >
+        <Eyebrow style={{ color: accent, fontSize: 12, letterSpacing: 1.7 }}>
           DAY {String(dayNumber).padStart(2, "0")}
-        </Text>
-        <Text style={{ color: "#c7ccd9", fontFamily: "Geist", fontSize: 13 }}>
-          {dayMarker(day.date)}
-        </Text>
+        </Eyebrow>
+        <BodyS style={{ color: colors.text2 }}>{fmtMd(day.date)}</BodyS>
         {isToday && (
           <View
             style={{
@@ -176,34 +115,16 @@ export function DayBox({
               paddingHorizontal: 6,
               paddingVertical: 2,
               borderRadius: 4,
-              backgroundColor: "#5eebdb",
+              backgroundColor: colors.cyan,
             }}
           >
-            <Text
-              style={{
-                color: "#0a111e",
-                fontFamily: "GeistMono",
-                fontWeight: "700",
-                fontSize: 11,
-                letterSpacing: 1.5,
-              }}
-            >
-              TODAY
-            </Text>
+            <Eyebrow style={{ color: colors.app }}>TODAY</Eyebrow>
           </View>
         )}
         <View style={{ flex: 1 }} />
-        <Text
-          style={{
-            color: "#525c73",
-            fontFamily: "GeistMono",
-            fontSize: 11,
-            letterSpacing: 1.5,
-            textTransform: "uppercase",
-          }}
-        >
+        <Eyebrow style={{ color: colors.text4 }}>
           {day.items.length} Places
-        </Text>
+        </Eyebrow>
       </Pressable>
 
       {!collapsed && (
@@ -229,7 +150,6 @@ export function DayBox({
                 onBeginDrag={onBeginDrag}
                 onUpdateFinger={onUpdateFinger}
                 onEndDrag={onEndDrag}
-                isDragging={draggingItemId === it.id}
               />
             );
           })}
@@ -243,26 +163,25 @@ export function DayBox({
             <View
               style={{
                 paddingVertical: day.items.length === 0 ? 24 : 10,
-                borderRadius: 12,
+                borderRadius: radii.md,
                 borderWidth: 1,
                 borderStyle: "dashed",
-                borderColor: "#1f2a41",
+                borderColor: colors.line,
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 6,
               }}
             >
-              <Plus size={16} color="#8a93a8" strokeWidth={1.75} />
-              <Text
+              <Plus size={16} color={colors.text3} strokeWidth={1.75} />
+              <BodyS
                 style={{
-                  color: "#8a93a8",
-                  fontFamily: "Geist",
+                  color: colors.text3,
                   fontSize: day.items.length === 0 ? 13 : 12,
                 }}
               >
                 장소 추가
-              </Text>
+              </BodyS>
             </View>
           </Pressable>
         </View>
@@ -289,7 +208,6 @@ function DayItemRow({
   onBeginDrag,
   onUpdateFinger,
   onEndDrag,
-  isDragging,
 }: {
   tripId: number;
   dayId: number;
@@ -306,7 +224,6 @@ function DayItemRow({
   onBeginDrag: (info: DragInfo, startY: number) => void;
   onUpdateFinger: (y: number) => void;
   onEndDrag: (endY: number) => void;
-  isDragging: boolean;
 }) {
   const deleteMut = useDeletePlace(tripId);
   const otherDays = allDays.filter((d) => d.id !== currentDayId);
@@ -321,7 +238,7 @@ function DayItemRow({
 
   // grip drag — long-press 180ms → 활성. callback 들이 useCallback (stable) 라
   // 가정하고 deps 에 포함 안 함. onFinalize 제거 — false-positive cancel 로
-  // preview 가 사라지는 문제 회피. 정상 release 는 onEnd 만.
+  // preview 가 사라지는 문제 회피.
   const dragGesture = useMemo(
     () =>
       Gesture.Pan()
@@ -414,11 +331,11 @@ function DayItemRow({
         },
       );
     } else {
-      const buttons: Array<{
+      const buttons: {
         text: string;
         style?: "cancel" | "destructive";
         onPress?: () => void;
-      }> = [{ text: "취소", style: "cancel" }];
+      }[] = [{ text: "취소", style: "cancel" }];
       if (otherDays.length > 0)
         buttons.push({ text: "다른 Day 로 이동", onPress: showDayPicker });
       buttons.push({ text: "장소 편집", onPress: onEditPlace });
@@ -428,7 +345,7 @@ function DayItemRow({
   };
 
   return (
-    <SwipeRow onDelete={onDelete} radius={12}>
+    <SwipeRow onDelete={onDelete} radius={radii.md}>
       <Pressable
         onPress={onPress}
         style={({ pressed }) => [pressed && { opacity: 0.92 }]}
@@ -441,12 +358,9 @@ function DayItemRow({
             gap: 8,
             paddingHorizontal: 4,
             paddingVertical: 8,
-            backgroundColor: "#0a111e",
+            backgroundColor: colors.app,
             borderWidth: 1,
-            borderColor: "#1f2a41",
-            // isDragging-based 스타일 제거 — 드래그 중 active row 재렌더가
-            // gesture detector 의 native handler 에 영향 줘 mid-drag cancel
-            // 가능성 있어 일시 제거. 시각 피드백은 floating preview 로 충분.
+            borderColor: colors.line,
           }}
         >
           {/* grip — long-press 180ms 후 drag 활성. */}
@@ -458,15 +372,15 @@ function DayItemRow({
                 justifyContent: "center",
               }}
             >
-              <GripVertical size={14} color="#525c73" strokeWidth={1.75} />
+              <GripVertical size={14} color={colors.text4} strokeWidth={1.75} />
             </View>
           </GestureDetector>
           <Text
+            preset="bodyS"
             style={{
               color: accent,
-              fontFamily: "GeistMono",
+              fontFamily: fonts.mono,
               fontWeight: "700",
-              fontSize: 13,
               width: 10,
               textAlign: "center",
               alignSelf: "center",
@@ -478,36 +392,29 @@ function DayItemRow({
             style={{
               width: 4,
               marginVertical: 2,
-              borderRadius: 9999,
+              borderRadius: radii.pill,
               backgroundColor: catColor(place.category),
             }}
           />
           <View style={{ flex: 1, minWidth: 0, paddingRight: 4 }}>
-            <Text
+            <Body
               numberOfLines={1}
-              style={{
-                color: "#f4f6fa",
-                fontFamily: "Geist",
-                fontWeight: "500",
-                fontSize: 13,
-                lineHeight: 16,
-              }}
+              style={{ fontWeight: "500", fontSize: 13, lineHeight: 16 }}
             >
               {place.name}
-            </Text>
+            </Body>
             {!!place.address && (
-              <Text
+              <BodyS
                 numberOfLines={1}
                 style={{
-                  color: "#8a93a8",
-                  fontFamily: "Geist",
+                  color: colors.text3,
                   fontSize: 11,
                   lineHeight: 14,
                   marginTop: 2,
                 }}
               >
                 {place.address}
-              </Text>
+              </BodyS>
             )}
             <View
               style={{
@@ -519,34 +426,40 @@ function DayItemRow({
             >
               {item.startTime ? (
                 <Text
+                  preset="monoMeta"
                   style={{
-                    color: "#c7ccd9",
-                    fontFamily: "GeistMono",
+                    color: colors.text2,
                     fontWeight: "600",
                     fontSize: 11,
                   }}
                 >
                   {item.startTime}
                   {item.durationMin != null && (
-                    <Text style={{ color: "#525c73", fontWeight: "400" }}>
+                    <Text
+                      preset="monoMeta"
+                      style={{
+                        color: colors.text4,
+                        fontWeight: "400",
+                        fontSize: 11,
+                      }}
+                    >
                       {"  "}+{item.durationMin}m
                     </Text>
                   )}
                 </Text>
               ) : (
-                <Text
+                <MonoMeta
                   style={{
-                    color: "#525c73",
-                    fontFamily: "GeistMono",
+                    color: colors.text4,
                     fontSize: 11,
                     letterSpacing: 0.8,
                   }}
                 >
                   + 시간 추가
-                </Text>
+                </MonoMeta>
               )}
               {!!item.memo && (
-                <FileText size={12} color="#f5b041" strokeWidth={1.75} />
+                <FileText size={12} color={colors.amber} strokeWidth={1.75} />
               )}
             </View>
           </View>
@@ -564,7 +477,7 @@ function DayItemRow({
                   justifyContent: "center",
                 }}
               >
-                <MoreHorizontal size={16} color="#525c73" strokeWidth={2} />
+                <MoreHorizontal size={16} color={colors.text4} strokeWidth={2} />
               </View>
             </Pressable>
           </View>

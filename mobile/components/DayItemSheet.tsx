@@ -1,35 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { View, Text } from "react-native";
-import {
-  BottomSheetModal,
-  BottomSheetBackdrop,
-  BottomSheetScrollView,
-} from "@gorhom/bottom-sheet";
-import type { BottomSheetBackdropProps } from "@gorhom/bottom-sheet";
+import { View } from "react-native";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Input, Label, Textarea } from "@/components/Input";
 import { Button } from "@/components/Button";
+import { AppBottomSheet } from "@/components/AppBottomSheet";
+import { Title, BodyS, Meta, Text } from "@/components/Text";
 import {
   useUpdateDayItem,
   type TripDayItem,
   type TripPlace,
 } from "@/lib/trips";
 import { ApiError } from "@/lib/api";
-
-// "HH:mm" → Date (오늘 + HH:mm 시간만), Date → "HH:mm".
-function timeStrToDate(s: string | null): Date {
-  const d = new Date();
-  if (s && /^\d{2}:\d{2}$/.test(s)) {
-    const [h, m] = s.split(":").map(Number);
-    d.setHours(h, m, 0, 0);
-  } else {
-    d.setHours(9, 0, 0, 0);
-  }
-  return d;
-}
-function dateToTimeStr(d: Date): string {
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
+import { fmtHm, parseHm } from "@/lib/format";
+import { colors, radii } from "@/lib/theme";
 
 // DayItem 시간 / 소요시간 / 메모 편집 sheet — 웹 day-item-dialog.tsx 의 RN 포트.
 export function DayItemSheet({
@@ -57,7 +41,7 @@ export function DayItemSheet({
     }
     const it = state.item;
     setHasTime(!!it.startTime);
-    setTime(timeStrToDate(it.startTime));
+    setTime(parseHm(it.startTime));
     setDuration(it.durationMin != null ? String(it.durationMin) : "");
     setMemo(it.memo ?? "");
     setErrorText(null);
@@ -72,14 +56,17 @@ export function DayItemSheet({
     const durationParsed = duration.trim();
     const durationNum =
       durationParsed === "" ? null : Number.parseInt(durationParsed, 10);
-    if (durationNum !== null && (!Number.isFinite(durationNum) || durationNum < 0)) {
+    if (
+      durationNum !== null &&
+      (!Number.isFinite(durationNum) || durationNum < 0)
+    ) {
       setErrorText("소요시간은 0 이상 분 단위 숫자.");
       return;
     }
     try {
       await updateMut.mutateAsync({
         id: state.item.id,
-        startTime: hasTime ? dateToTimeStr(time) : null,
+        startTime: hasTime ? fmtHm(time) : null,
         durationMin: durationNum,
         memo: memo.trim() || null,
       });
@@ -94,149 +81,91 @@ export function DayItemSheet({
   }
 
   return (
-    <BottomSheetModal
-      ref={ref}
-      onDismiss={onClose}
-      enableDynamicSizing
-      keyboardBehavior="interactive"
-      keyboardBlurBehavior="restore"
-      backgroundStyle={{ backgroundColor: "#243049" }}
-      handleIndicatorStyle={{ backgroundColor: "#2c3a58" }}
-      backdropComponent={(props: BottomSheetBackdropProps) => (
-        <BottomSheetBackdrop
-          {...props}
-          disappearsOnIndex={-1}
-          appearsOnIndex={0}
-          opacity={0.6}
-          pressBehavior="close"
-        />
-      )}
-    >
-      <BottomSheetScrollView
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 8,
-            paddingBottom: 32,
-            gap: 18,
+    <AppBottomSheet ref={ref} onDismiss={onClose}>
+      <View>
+        <Title numberOfLines={1}>{state?.place.name ?? ""}</Title>
+        <Meta style={{ marginTop: 2 }}>시간 · 소요시간 · 메모</Meta>
+      </View>
+
+      {/* 시작 시간 */}
+      <View>
+        <Label optional>시작 시간</Label>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            height: 48,
+            borderRadius: radii.md,
+            borderWidth: 1,
+            borderColor: colors.line,
+            backgroundColor: colors.surface,
+            paddingHorizontal: 14,
+            gap: 12,
           }}
         >
-          <View>
-            <Text
-              style={{
-                color: "#f4f6fa",
-                fontFamily: "Geist",
-                fontWeight: "700",
-                fontSize: 17,
-              }}
-              numberOfLines={1}
-            >
-              {state?.place.name ?? ""}
-            </Text>
-            <Text
-              style={{
-                color: "#8a93a8",
-                fontFamily: "Geist",
-                fontSize: 12,
-                marginTop: 2,
-              }}
-            >
-              시간 · 소요시간 · 메모
-            </Text>
-          </View>
-
-          {/* 시작 시간 */}
-          <View>
-            <Label optional>시작 시간</Label>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                height: 48,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: "#1f2a41",
-                backgroundColor: "#121a2b",
-                paddingHorizontal: 14,
-                gap: 12,
-              }}
-            >
-              <Text
-                style={{
-                  flex: 1,
-                  color: hasTime ? "#f4f6fa" : "#525c73",
-                  fontFamily: "GeistMono",
-                  fontSize: 15,
-                  fontWeight: "600",
-                }}
-              >
-                {hasTime ? dateToTimeStr(time) : "시간 없음"}
-              </Text>
-              {hasTime ? (
-                <DateTimePicker
-                  value={time}
-                  mode="time"
-                  display="compact"
-                  onChange={(_e, d) => d && setTime(d)}
-                  themeVariant="dark"
-                />
-              ) : (
-                <Button
-                  variant="tonal"
-                  size="sm"
-                  onPress={() => setHasTime(true)}
-                >
-                  시간 추가
-                </Button>
-              )}
-              {hasTime && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => setHasTime(false)}
-                >
-                  지우기
-                </Button>
-              )}
-            </View>
-          </View>
-
-          {/* 소요 시간 */}
-          <View>
-            <Label optional>소요시간 (분)</Label>
-            <Input
-              value={duration}
-              onChangeText={setDuration}
-              keyboardType="number-pad"
-              inputMode="numeric"
-              placeholder="예) 90"
-              maxLength={4}
+          <Text
+            preset="body"
+            style={{
+              flex: 1,
+              color: hasTime ? colors.text : colors.text4,
+              fontFamily: "GeistMono",
+              fontWeight: "600",
+            }}
+          >
+            {hasTime ? fmtHm(time) : "시간 없음"}
+          </Text>
+          {hasTime ? (
+            <DateTimePicker
+              value={time}
+              mode="time"
+              display="compact"
+              onChange={(_e, d) => d && setTime(d)}
+              themeVariant="dark"
             />
-          </View>
-
-          {/* 메모 */}
-          <View>
-            <Label optional>메모</Label>
-            <Textarea value={memo} onChangeText={setMemo} rows={3} />
-          </View>
-
-          {errorText && (
-            <Text style={{ color: "#ff7a99", fontSize: 13 }}>{errorText}</Text>
+          ) : (
+            <Button variant="tonal" size="sm" onPress={() => setHasTime(true)}>
+              시간 추가
+            </Button>
           )}
+          {hasTime && (
+            <Button variant="ghost" size="sm" onPress={() => setHasTime(false)}>
+              지우기
+            </Button>
+          )}
+        </View>
+      </View>
 
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <Button variant="tonal" onPress={onClose} disabled={pending}>
-              취소
-            </Button>
-            <Button
-              full
-              loading={pending}
-              onPress={submit}
-              className="flex-1"
-            >
-              저장
-            </Button>
-          </View>
-        </BottomSheetScrollView>
-    </BottomSheetModal>
+      {/* 소요 시간 */}
+      <View>
+        <Label optional>소요시간 (분)</Label>
+        <Input
+          value={duration}
+          onChangeText={setDuration}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          placeholder="예) 90"
+          maxLength={4}
+        />
+      </View>
+
+      {/* 메모 */}
+      <View>
+        <Label optional>메모</Label>
+        <Textarea value={memo} onChangeText={setMemo} rows={3} />
+      </View>
+
+      {errorText && (
+        <BodyS style={{ color: colors.danger }}>{errorText}</BodyS>
+      )}
+
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Button variant="tonal" onPress={onClose} disabled={pending}>
+          취소
+        </Button>
+        <Button full loading={pending} onPress={submit} className="flex-1">
+          저장
+        </Button>
+      </View>
+    </AppBottomSheet>
   );
 }

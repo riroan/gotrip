@@ -1,9 +1,4 @@
-import {
-  View,
-  Text,
-  ActivityIndicator,
-  RefreshControl,
-} from "react-native";
+import { View, ActivityIndicator, RefreshControl } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import {
   useCallback,
@@ -22,6 +17,7 @@ import { DayBox } from "@/components/DayBox";
 import { PlaceSheet } from "@/components/PlaceSheet";
 import { DayItemSheet } from "@/components/DayItemSheet";
 import { DragPreview } from "@/components/DragPreview";
+import { Title, MonoMeta, Eyebrow } from "@/components/Text";
 import {
   useTripDetail,
   useLayoutMutation,
@@ -31,97 +27,18 @@ import {
 } from "@/lib/trips";
 import {
   computeDropTarget,
-  type ItemBound,
-  type DayBound,
+  measureAllItems,
+  measureAllDays,
+  type ItemRefInfo,
   type DragInfo,
 } from "@/lib/drag";
+import { fmtMd, todayDayIndex } from "@/lib/format";
+import { colors } from "@/lib/theme";
 
 type PlaceSheetState =
   | { kind: "create"; dayId: number }
   | { kind: "edit"; place: TripPlace }
   | null;
-
-type ItemRefInfo = {
-  ref: RefObject<View | null>;
-  dayId: number;
-  idx: number;
-};
-
-const weekday = ["일", "월", "화", "수", "목", "금", "토"];
-function fmt(iso: string) {
-  const d = new Date(iso);
-  return `${d.getUTCMonth() + 1}.${d.getUTCDate()} ${weekday[d.getUTCDay()]}`;
-}
-
-function todayDayIndex(
-  days: { date: string }[],
-  timezone: string,
-): number {
-  try {
-    const fmt = new Intl.DateTimeFormat("en-CA", {
-      timeZone: timezone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
-    const local = fmt.format(new Date());
-    for (let i = 0; i < days.length; i++) {
-      if (days[i].date.slice(0, 10) === local) return i;
-    }
-    return -1;
-  } catch {
-    return -1;
-  }
-}
-
-// 모든 ref 를 measureInWindow 로 fresh 측정. 스크롤 변화 후에도 정확.
-async function measureAllItems(
-  itemRefs: Map<number, ItemRefInfo>,
-): Promise<Map<number, ItemBound>> {
-  const map = new Map<number, ItemBound>();
-  await Promise.all(
-    Array.from(itemRefs.entries()).map(
-      ([id, info]) =>
-        new Promise<void>((resolve) => {
-          if (!info.ref.current) {
-            resolve();
-            return;
-          }
-          info.ref.current.measureInWindow((_, y, __, h) => {
-            map.set(id, {
-              dayId: info.dayId,
-              idx: info.idx,
-              top: y,
-              bottom: y + h,
-            });
-            resolve();
-          });
-        }),
-    ),
-  );
-  return map;
-}
-async function measureAllDays(
-  dayRefs: Map<number, RefObject<View | null>>,
-): Promise<Map<number, DayBound>> {
-  const map = new Map<number, DayBound>();
-  await Promise.all(
-    Array.from(dayRefs.entries()).map(
-      ([id, ref]) =>
-        new Promise<void>((resolve) => {
-          if (!ref.current) {
-            resolve();
-            return;
-          }
-          ref.current.measureInWindow((_, y, __, h) => {
-            map.set(id, { boxTop: y, boxBottom: y + h });
-            resolve();
-          });
-        }),
-    ),
-  );
-  return map;
-}
 
 export default function TripDetail() {
   const insets = useSafeAreaInsets();
@@ -218,7 +135,6 @@ export default function TripDetail() {
     [layoutMut],
   );
 
-  // auto-scroll 은 일시 제거 — 드래그 활성/취소 디버그용. 동작 확인 후 재추가.
   const scrollRef = useRef<ScrollView>(null);
 
   if (tripQ.isLoading || !trip) {
@@ -226,12 +142,12 @@ export default function TripDetail() {
       <View
         style={{
           flex: 1,
-          backgroundColor: "#0a111e",
+          backgroundColor: colors.app,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <ActivityIndicator color="#5eebdb" />
+        <ActivityIndicator color={colors.cyan} />
       </View>
     );
   }
@@ -247,7 +163,7 @@ export default function TripDetail() {
   };
   const onMoveItem = (
     item: TripDayItem,
-    fromDayId: number,
+    _fromDayId: number,
     toDayId: number,
   ) => {
     if (!trip) return;
@@ -264,47 +180,29 @@ export default function TripDetail() {
 
   return (
     <View
-      style={{ flex: 1, backgroundColor: "#0a111e", paddingTop: insets.top }}
+      style={{ flex: 1, backgroundColor: colors.app, paddingTop: insets.top }}
     >
       <View
         style={{
           paddingHorizontal: 12,
           paddingBottom: 12,
           borderBottomWidth: 1,
-          borderColor: "#1f2a41",
+          borderColor: colors.line,
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <IconButton label="뒤로" onPress={() => router.back()}>
-            <ChevronLeft size={22} color="#8a93a8" strokeWidth={1.75} />
+            <ChevronLeft size={22} color={colors.text3} strokeWidth={1.75} />
           </IconButton>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text
-              numberOfLines={1}
-              style={{
-                color: "#f4f6fa",
-                fontFamily: "Geist",
-                fontWeight: "700",
-                fontSize: 17,
-                letterSpacing: -0.2,
-              }}
-            >
-              {trip.title}
-            </Text>
-            <Text
-              style={{
-                color: "#8a93a8",
-                fontFamily: "GeistMono",
-                fontSize: 11,
-                marginTop: 2,
-              }}
-            >
-              {fmt(trip.startDate)} – {fmt(trip.endDate)} ·{" "}
+            <Title numberOfLines={1}>{trip.title}</Title>
+            <MonoMeta style={{ marginTop: 2, fontSize: 11 }}>
+              {fmtMd(trip.startDate)} – {fmtMd(trip.endDate)} ·{" "}
               {trip.timezone.replace("Asia/", "")}
-            </Text>
+            </MonoMeta>
           </View>
           <IconButton label="편집" onPress={() => {}}>
-            <Edit3 size={18} color="#8a93a8" strokeWidth={1.75} />
+            <Edit3 size={18} color={colors.text3} strokeWidth={1.75} />
           </IconButton>
         </View>
 
@@ -322,16 +220,13 @@ export default function TripDetail() {
           <Stat>
             <BoldNum>{totalPlaces}</BoldNum> places
           </Stat>
-          {todayIdx >= 0 && (
-            <Stat tone="live">TODAY · D{todayIdx + 1}</Stat>
-          )}
+          {todayIdx >= 0 && <Stat tone="live">TODAY · D{todayIdx + 1}</Stat>}
         </View>
       </View>
 
       {tab === "plan" && (
         <ScrollView
           ref={scrollRef}
-          // 스크롤 항상 활성. drop 시 fresh measureInWindow 로 좌표 정확.
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 20,
@@ -342,7 +237,7 @@ export default function TripDetail() {
             <RefreshControl
               refreshing={tripQ.isFetching && !tripQ.isLoading}
               onRefresh={() => tripQ.refetch()}
-              tintColor="#5eebdb"
+              tintColor={colors.cyan}
             />
           }
         >
@@ -364,7 +259,6 @@ export default function TripDetail() {
               onBeginDrag={beginDrag}
               onUpdateFinger={updateFinger}
               onEndDrag={endDrag}
-              draggingItemId={drag?.itemId ?? null}
             />
           ))}
         </ScrollView>
@@ -412,37 +306,28 @@ function Stat({
         tone === "live"
           ? { backgroundColor: "rgba(94, 235, 219, 0.18)" }
           : {
-              backgroundColor: "#1a2438",
+              backgroundColor: colors.elevated,
               borderWidth: 1,
-              borderColor: "#1f2a41",
+              borderColor: colors.line,
             },
       ]}
     >
-      <Text
-        style={{
-          color: tone === "live" ? "#5eebdb" : "#8a93a8",
-          fontFamily: "GeistMono",
-          fontSize: 11,
-          letterSpacing: 1.5,
-          textTransform: "uppercase",
-        }}
-      >
+      <Eyebrow style={tone === "live" ? { color: colors.cyan } : undefined}>
         {children}
-      </Text>
+      </Eyebrow>
     </View>
   );
 }
 
 function BoldNum({ children }: { children: React.ReactNode }) {
   return (
-    <Text
+    <Eyebrow
       style={{
-        color: "#f4f6fa",
-        fontFamily: "GeistMono",
+        color: colors.text,
         fontWeight: "700",
       }}
     >
       {children}
-    </Text>
+    </Eyebrow>
   );
 }

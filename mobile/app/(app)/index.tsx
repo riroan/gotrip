@@ -1,6 +1,5 @@
 import {
   View,
-  Text,
   FlatList,
   ActivityIndicator,
   RefreshControl,
@@ -14,8 +13,10 @@ import { TripCard } from "@/components/TripCard";
 import { EmptyState } from "@/components/EmptyState";
 import { Fab } from "@/components/Fab";
 import { IconButton } from "@/components/IconButton";
+import { Display, Eyebrow } from "@/components/Text";
 import { useLogout } from "@/lib/auth";
 import { useTrips, type TripSummary } from "@/lib/trips";
+import { colors } from "@/lib/theme";
 
 // 홈 — 트립 리스트. 비어있으면 EmptyState. FAB 으로 신규 여행.
 // 웹 app/(app)/page.tsx 의 RN 포트.
@@ -44,13 +45,13 @@ export default function Home() {
           size="sm"
           onPress={() => logout.mutate()}
         >
-          <LogOut size={18} color="#8a93a8" strokeWidth={1.75} />
+          <LogOut size={18} color={colors.text3} strokeWidth={1.75} />
         </IconButton>
       </View>
 
       {isInitial ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color="#5eebdb" />
+          <ActivityIndicator color={colors.cyan} />
         </View>
       ) : data.length === 0 ? (
         <View
@@ -85,28 +86,8 @@ export default function Home() {
               paddingBottom: 16,
             }}
           >
-            <Text
-              style={{
-                color: "#f4f6fa",
-                fontFamily: "Geist",
-                fontWeight: "700",
-                fontSize: 26,
-                letterSpacing: -0.6,
-              }}
-            >
-              내 여행
-            </Text>
-            <Text
-              style={{
-                color: "#525c73",
-                fontFamily: "GeistMono",
-                fontSize: 11,
-                letterSpacing: 1.5,
-                textTransform: "uppercase",
-              }}
-            >
-              {data.length}
-            </Text>
+            <Display>내 여행</Display>
+            <Eyebrow style={{ color: colors.text4 }}>{data.length}</Eyebrow>
           </View>
           <FlatList
             data={data}
@@ -126,7 +107,7 @@ export default function Home() {
               <RefreshControl
                 refreshing={trips.isFetching && !isInitial}
                 onRefresh={() => trips.refetch()}
-                tintColor="#5eebdb"
+                tintColor={colors.cyan}
               />
             }
           />

@@ -1,6 +1,7 @@
 import { Pressable, Text, ActivityIndicator, View } from "react-native";
 import type { PressableProps } from "react-native";
 import { cn } from "@/lib/utils";
+import { colors } from "@/lib/theme";
 
 // 웹 components/ui/button.tsx 의 RN 포트.
 // variants: primary (cyan) / tonal (elevated) / ghost / danger
@@ -74,7 +75,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === "primary" ? "#0a111e" : "#f4f6fa"}
+          color={variant === "primary" ? colors.app : colors.text}
         />
       ) : typeof children === "string" ? (
         <Text

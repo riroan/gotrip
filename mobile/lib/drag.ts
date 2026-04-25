@@ -1,6 +1,8 @@
 // Cross-list drag — TripDetail 단에서 모든 bounds + drag 상태 관리.
 // 각 row / day box 가 onLayout + measureInWindow 로 절대 Y 등록.
 // drop 시 fingerY + 캐시된 bounds 로 target dayId/idx 계산.
+import type { RefObject } from "react";
+import type { View } from "react-native";
 
 export type ItemBound = {
   dayId: number;
@@ -13,6 +15,13 @@ export type ItemBound = {
 export type DayBound = {
   boxTop: number;
   boxBottom: number;
+};
+
+// Row 가 등록하는 ref + 위치 메타. dragging 중 dayId/idx 변경 시 재등록.
+export type ItemRefInfo = {
+  ref: RefObject<View | null>;
+  dayId: number;
+  idx: number;
 };
 
 export type DragInfo = {
@@ -59,4 +68,54 @@ export function computeDropTarget(
     if (fingerY < mid) return { dayId: inDayId, idx: i };
   }
   return { dayId: inDayId, idx: items.length };
+}
+
+// 모든 ref 를 measureInWindow 로 fresh 측정. 스크롤 변화 후에도 정확.
+export async function measureAllItems(
+  itemRefs: Map<number, ItemRefInfo>,
+): Promise<Map<number, ItemBound>> {
+  const map = new Map<number, ItemBound>();
+  await Promise.all(
+    Array.from(itemRefs.entries()).map(
+      ([id, info]) =>
+        new Promise<void>((resolve) => {
+          if (!info.ref.current) {
+            resolve();
+            return;
+          }
+          info.ref.current.measureInWindow((_, y, __, h) => {
+            map.set(id, {
+              dayId: info.dayId,
+              idx: info.idx,
+              top: y,
+              bottom: y + h,
+            });
+            resolve();
+          });
+        }),
+    ),
+  );
+  return map;
+}
+
+export async function measureAllDays(
+  dayRefs: Map<number, RefObject<View | null>>,
+): Promise<Map<number, DayBound>> {
+  const map = new Map<number, DayBound>();
+  await Promise.all(
+    Array.from(dayRefs.entries()).map(
+      ([id, ref]) =>
+        new Promise<void>((resolve) => {
+          if (!ref.current) {
+            resolve();
+            return;
+          }
+          ref.current.measureInWindow((_, y, __, h) => {
+            map.set(id, { boxTop: y, boxBottom: y + h });
+            resolve();
+          });
+        }),
+    ),
+  );
+  return map;
 }

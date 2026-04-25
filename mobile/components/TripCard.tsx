@@ -1,23 +1,12 @@
-import { View, Text, Pressable, Alert } from "react-native";
+import { View, Pressable, Alert } from "react-native";
 import { useDeleteTrip, type TripSummary } from "@/lib/trips";
 import { SwipeRow } from "@/components/SwipeRow";
+import { Title, Eyebrow, MonoMeta, Text } from "@/components/Text";
+import { colors, radii } from "@/lib/theme";
+import { fmtMd, daysBetween } from "@/lib/format";
 
-// 웹 app/(app)/trips/trip-card.tsx 의 RN 포트.
 // 좌측 컬러 바 + 제목 + 날짜 / 타임존 / 장소 수.
 // SwipeRow 로 감싸 좌swipe → 빨간 trash → confirm Alert → 트립 삭제.
-
-const weekday = ["일", "월", "화", "수", "목", "금", "토"];
-
-function fmt(iso: string) {
-  const d = new Date(iso);
-  return `${d.getUTCMonth() + 1}.${d.getUTCDate()} ${weekday[d.getUTCDay()]}`;
-}
-
-function daysBetween(a: string, b: string) {
-  const ms = new Date(b).getTime() - new Date(a).getTime();
-  return Math.round(ms / (1000 * 60 * 60 * 24));
-}
-
 export function TripCard({
   trip,
   onPress,
@@ -27,7 +16,7 @@ export function TripCard({
 }) {
   const nights = daysBetween(trip.startDate, trip.endDate);
   const days = nights + 1;
-  const bar = trip.coverColor ?? "#5eebdb";
+  const bar = trip.coverColor ?? colors.cyan;
   const deleteMut = useDeleteTrip();
 
   const onDelete = () => {
@@ -46,7 +35,7 @@ export function TripCard({
   };
 
   return (
-    <SwipeRow onDelete={onDelete} radius={16}>
+    <SwipeRow onDelete={onDelete} radius={radii.lg}>
       <Pressable
         onPress={onPress}
         style={({ pressed }) => [
@@ -61,15 +50,15 @@ export function TripCard({
             // 내부 borderRadius 제거 — SwipeRow 의 outer mask 가 둥근 모양 처리.
             // foreground 가 자체 라운드 가지면 swipe 열렸을 때 우측 코너로 빨간 배경 비침.
             borderWidth: 1,
-            borderColor: "#1f2a41",
-            backgroundColor: "#121a2b",
+            borderColor: colors.line,
+            backgroundColor: colors.surface,
           }}
         >
           <View
             style={{
               width: 4,
               alignSelf: "stretch",
-              borderRadius: 9999,
+              borderRadius: radii.pill,
               backgroundColor: bar,
             }}
           />
@@ -82,30 +71,15 @@ export function TripCard({
                 gap: 12,
               }}
             >
-              <Text
+              <Title
                 numberOfLines={1}
-                style={{
-                  color: "#f4f6fa",
-                  fontFamily: "Geist",
-                  fontWeight: "700",
-                  fontSize: 17,
-                  letterSpacing: -0.4, // tracking-tight (-0.025em × 17 ≈ -0.425)
-                  flex: 1,
-                }}
+                style={{ letterSpacing: -0.4, flex: 1 }}
               >
                 {trip.title}
-              </Text>
-              <Text
-                style={{
-                  color: "#8a93a8",
-                  fontFamily: "GeistMono",
-                  fontSize: 11,
-                  letterSpacing: 1.5,
-                  textTransform: "uppercase",
-                }}
-              >
+              </Title>
+              <Eyebrow>
                 {nights}박 {days}일
-              </Text>
+              </Eyebrow>
             </View>
             <View
               style={{
@@ -115,29 +89,19 @@ export function TripCard({
                 marginTop: 6,
               }}
             >
-              <Text
-                style={{
-                  color: "#8a93a8",
-                  fontFamily: "GeistMono",
-                  fontSize: 12,
-                }}
-              >
-                {fmt(trip.startDate)} – {fmt(trip.endDate)}
+              <MonoMeta>
+                {fmtMd(trip.startDate)} – {fmtMd(trip.endDate)}
+              </MonoMeta>
+              <Text style={{ color: colors.text4, fontSize: 12 }} preset="meta">
+                ·
               </Text>
-              <Text style={{ color: "#525c73", fontSize: 12 }}>·</Text>
-              <Text style={{ color: "#8a93a8", fontSize: 12 }}>
+              <Text preset="meta" style={{ fontSize: 12 }}>
                 {trip.timezone.replace("Asia/", "")}
               </Text>
-              <Text style={{ color: "#525c73", fontSize: 12 }}>·</Text>
-              <Text
-                style={{
-                  color: "#8a93a8",
-                  fontFamily: "GeistMono",
-                  fontSize: 12,
-                }}
-              >
-                장소 {trip.placesCount}
+              <Text preset="meta" style={{ color: colors.text4, fontSize: 12 }}>
+                ·
               </Text>
+              <MonoMeta>장소 {trip.placesCount}</MonoMeta>
             </View>
           </View>
         </View>

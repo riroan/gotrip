@@ -4,6 +4,7 @@ import Swipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { Trash2 } from "lucide-react-native";
+import { colors, radii as r } from "@/lib/theme";
 
 // 좌측 swipe → 우측에 빨간 trash 액션 노출. 탭 → onDelete.
 // react-native-gesture-handler 의 ReanimatedSwipeable + 외부 View 마스크.
@@ -20,7 +21,7 @@ export function SwipeRow({
   children,
   onDelete,
   actionWidth = 76,
-  radius = 16,
+  radius = r.lg,
 }: Props) {
   const ref = useRef<SwipeableMethods>(null);
 
@@ -38,7 +39,7 @@ export function SwipeRow({
             style={{
               width: actionWidth,
               paddingLeft: 4,
-              backgroundColor: "#ff4757",
+              backgroundColor: colors.destructive,
             }}
           >
             <View
@@ -46,7 +47,7 @@ export function SwipeRow({
                 flex: 1,
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: "#ff4757",
+                backgroundColor: colors.destructive,
               }}
             >
               <Pressable

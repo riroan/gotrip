@@ -2,22 +2,10 @@ import Animated, {
   useAnimatedStyle,
   type SharedValue,
 } from "react-native-reanimated";
-import { View, Text } from "react-native";
-
-const catColor = (c: string | null): string => {
-  switch (c) {
-    case "food":
-      return "#ff7a99";
-    case "sight":
-      return "#6dd39b";
-    case "cafe":
-      return "#f5b041";
-    case "stay":
-      return "#a78bfa";
-    default:
-      return "#8a93a8";
-  }
-};
+import { View } from "react-native";
+import { Body } from "@/components/Text";
+import { colors, radii } from "@/lib/theme";
+import { catColor } from "@/lib/colors";
 
 // 드래그 중 손가락 따라다니는 floating 카드.
 type Props = {
@@ -55,10 +43,10 @@ export function DragPreview({ fingerY, visible, placeName, category }: Props) {
           gap: 10,
           paddingHorizontal: 12,
           paddingVertical: 12,
-          borderRadius: 12,
-          backgroundColor: "#1a2438",
+          borderRadius: radii.md,
+          backgroundColor: colors.elevated,
           borderWidth: 1,
-          borderColor: "#5eebdb",
+          borderColor: colors.cyan,
           shadowColor: "#000",
           shadowOffset: { width: 0, height: 8 },
           shadowOpacity: 0.5,
@@ -70,22 +58,16 @@ export function DragPreview({ fingerY, visible, placeName, category }: Props) {
           style={{
             width: 4,
             alignSelf: "stretch",
-            borderRadius: 9999,
+            borderRadius: radii.pill,
             backgroundColor: catColor(category),
           }}
         />
-        <Text
+        <Body
           numberOfLines={1}
-          style={{
-            color: "#f4f6fa",
-            fontFamily: "Geist",
-            fontWeight: "600",
-            fontSize: 14,
-            flex: 1,
-          }}
+          style={{ fontWeight: "600", fontSize: 14, flex: 1 }}
         >
           {placeName}
-        </Text>
+        </Body>
       </View>
     </Animated.View>
   );
