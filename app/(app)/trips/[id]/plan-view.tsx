@@ -11,7 +11,7 @@
 import { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import {
   DndContext,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   KeyboardSensor,
   useSensor,
@@ -34,6 +34,7 @@ import type { TripLayout, DayItemLayout } from "@/lib/schemas/layout";
 import { cn } from "@/lib/utils";
 import { PlaceDialog } from "./place-dialog";
 import { DayItemDialog } from "./day-item-dialog";
+import { Menu, MenuTrigger, MenuContent, MenuItem } from "@/components/ui";
 
 type Category = "food" | "sight" | "cafe" | "stay" | "etc" | null;
 const catColor = (c: Category): string => {
@@ -185,12 +186,15 @@ export function PlanView({
     if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [selectedPlaceId]);
 
+  // 데스크탑(마우스)와 모바일(터치)로 명확히 분리. 예전엔 PointerSensor+TouchSensor 조합이었는데
+  // 두 센서가 동일 touch 에 대해 경합하면서 모바일에서 드래그가 발동되지 않던 문제 있음.
+  // 모바일은 탭과 구분 위해 delay 기반, 데스크탑은 즉시 활성을 위해 distance 기반.
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: { delay: 200, tolerance: 8 },
+    useSensor(MouseSensor, {
+      activationConstraint: { distance: 4 },
     }),
     useSensor(TouchSensor, {
-      activationConstraint: { delay: 200, tolerance: 8 },
+      activationConstraint: { delay: 180, tolerance: 12 },
     }),
     useSensor(KeyboardSensor),
   );
@@ -257,6 +261,15 @@ export function PlanView({
     const src = parseDraggable(e.active.id);
     const tgt = parseOver(e.over?.id);
     if (!src || !tgt) return;
+
+    // parseDraggable 은 fromDayId 를 0 으로 초기화만 함. onDragStart 에서 꽂은 값은
+    // dragging state 에 저장되지만 onDragEnd 의 src 는 새로 파싱되어 0 이 되어있음.
+    // → 여기서 itemIndex 로 다시 룩업해야 출발 Day 를 제대로 찾음.
+    if (src.kind === "item") {
+      const idx = itemIndex.get(src.itemId);
+      if (!idx) return;
+      src.fromDayId = idx.dayId;
+    }
 
     const next = structuredClone(trip) as TripDetail;
 
@@ -604,7 +617,7 @@ function CandidateChip({
       ref={setNodeRef}
       {...attributes}
       className={cn(
-        "pressable group relative inline-flex items-center gap-2",
+        "pressable group relative inline-flex items-center gap-2 touch-none",
         "rounded-[var(--radius-pill)] border pl-3 pr-1.5 h-9 transition-[border-color,background-color]",
         selected
           ? "bg-[var(--color-elevated)] border-[var(--color-cyan)]"
@@ -623,21 +636,24 @@ function CandidateChip({
       <button
         {...listeners}
         type="button"
-        className="text-[var(--text-body-s)] font-medium cursor-grab active:cursor-grabbing select-none"
+        className="text-[var(--text-body-s)] font-medium cursor-grab active:cursor-grabbing select-none touch-none"
+        style={{ touchAction: "none" }}
         aria-label={`${place.name} 드래그`}
       >
         {place.name}
       </button>
+      {/* 편집 버튼 — 상시 노출(모바일 필수). 색상만 은은하게, hover 시 선명해짐.
+          이전에 opacity-0 group-hover:opacity-100 이라 터치 디바이스에서 편집 경로가 아예 없던 이슈 수정. */}
       <button
         type="button"
         onClick={onEdit}
-        className="w-6 h-6 flex items-center justify-center rounded-full text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-overlay)] opacity-0 group-hover:opacity-100 transition"
+        className="w-7 h-7 flex items-center justify-center rounded-full text-[var(--color-text-4)] hover:text-[var(--color-text)] hover:bg-[var(--color-overlay)] transition"
         aria-label={`${place.name} 편집`}
       >
         <svg
           viewBox="0 0 24 24"
           fill="currentColor"
-          className="w-3 h-3"
+          className="w-3.5 h-3.5"
           aria-hidden
         >
           <circle cx="5" cy="12" r="1.5" />
@@ -807,20 +823,29 @@ function DayItemRow({
     id: `item-${item.id}`,
   });
   const hasCoord = place.lat != null && place.lng != null;
+  // 행 전체를 드래그 소스로. 액션 버튼 영역에서만 pointerdown/touchstart 를 stopPropagation 해서
+  // 드래그 활성을 차단 → 버튼 탭은 드래그로 해석되지 않음. 이전엔 드래그 핸들 버튼에 onClick 이
+  // 붙어 있어서 드래그 활성(180ms)에 실패하면 대신 timing dialog 가 열려 "안 움직인다"로 보이던 버그 수정.
+  const stopDrag = (e: React.SyntheticEvent) => e.stopPropagation();
   return (
     <li
       ref={(el) => {
         droppable.setNodeRef(el);
         onRegisterRef(el);
       }}
+      className="touch-none"
+      style={{ touchAction: "none" }}
       onMouseEnter={onHoverEnter}
       onMouseLeave={onHoverLeave}
     >
       <div
         ref={setNodeRef}
         {...attributes}
+        {...listeners}
+        role="button"
+        aria-label={`${place.name} — 드래그로 이동, 우측 버튼으로 시간·지도·편집`}
         className={cn(
-          "group flex items-center gap-3 pl-2.5 pr-1 py-2 rounded-[var(--radius-md)]",
+          "group flex items-center gap-3 pl-2.5 pr-1 py-2 rounded-[var(--radius-md)] touch-none cursor-grab active:cursor-grabbing",
           "bg-[var(--color-app)] border transition-[border-color,box-shadow]",
           selected
             ? "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]"
@@ -829,9 +854,10 @@ function DayItemRow({
           droppable.isOver &&
             "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]",
         )}
+        style={{ touchAction: "none" }}
       >
           <span
-            className="font-mono font-bold text-[var(--text-body-s)] tabular-nums select-none w-5 text-center"
+            className="font-mono font-bold text-[var(--text-body-s)] tabular-nums select-none w-5 text-center shrink-0"
             style={{ color: accent }}
           >
             {index + 1}
@@ -841,21 +867,44 @@ function DayItemRow({
             style={{ background: catColor(place.category as Category) }}
             aria-hidden
           />
-          <button
-            {...listeners}
-            type="button"
-            onClick={(e) => {
-              if (!isDragging) onEditTiming();
-              e.preventDefault();
-            }}
-            className="flex-1 text-left cursor-pointer active:cursor-grabbing select-none min-w-0 touch-none"
-            style={{ touchAction: "none" }}
-            aria-label={`${place.name} — 시간·메모 편집 (롱프레스로 드래그)`}
-          >
+          <div className="flex-1 min-w-0 select-none">
             <div className="text-[var(--text-body-s)] font-medium truncate leading-tight">
               {place.name}
             </div>
-            <div className="text-[var(--text-micro)] text-[var(--color-text-4)] truncate leading-tight mt-0.5 flex items-center gap-1.5">
+            {/* 메타 행 — TIME/duration 을 여기로 인라인 이동해서 이름·주소 가로공간 확보.
+                TIME 버튼은 드래그 컨테이너 안에 있으므로 stopPropagation 로 드래그 활성 차단. */}
+            <div className="text-[var(--text-micro)] text-[var(--color-text-4)] leading-tight mt-0.5 flex items-center gap-1.5 min-w-0">
+              {item.startTime ? (
+                <button
+                  type="button"
+                  onClick={onEditTiming}
+                  onPointerDown={stopDrag}
+                  onTouchStart={stopDrag}
+                  onMouseDown={stopDrag}
+                  className="pressable shrink-0 font-mono tabular-nums font-semibold text-[var(--color-text-2)] hover:text-[var(--color-text)] px-1.5 py-0.5 rounded-[var(--radius-xs)] hover:bg-[var(--color-elevated)]"
+                >
+                  {item.startTime}
+                  {item.durationMin != null && (
+                    <span className="text-[var(--color-text-4)] ml-1 font-normal">
+                      +{item.durationMin}m
+                    </span>
+                  )}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onEditTiming}
+                  onPointerDown={stopDrag}
+                  onTouchStart={stopDrag}
+                  onMouseDown={stopDrag}
+                  className="pressable shrink-0 font-mono tracking-wider text-[var(--color-text-4)] hover:text-[var(--color-cyan)] px-1.5 py-0.5 rounded-[var(--radius-xs)] hover:bg-[var(--color-elevated)]"
+                >
+                  + TIME
+                </button>
+              )}
+              {(place.address || item.memo) && (
+                <span className="opacity-40 shrink-0">·</span>
+              )}
               {item.memo && (
                 <svg
                   viewBox="0 0 24 24"
@@ -871,84 +920,82 @@ function DayItemRow({
                   />
                 </svg>
               )}
-              <span className="truncate">
-                {place.address || "주소 없음"}
-              </span>
+              {place.address && (
+                <span className="truncate">{place.address}</span>
+              )}
             </div>
-          </button>
+          </div>
 
-          <div className="flex items-center gap-0.5 shrink-0">
-            {item.startTime ? (
-              <button
-                type="button"
-                onClick={onEditTiming}
-                className="pressable font-mono text-[var(--text-caption)] tabular-nums font-semibold text-[var(--color-text-2)] hover:text-[var(--color-text)] px-2 py-1 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
-              >
-                {item.startTime}
-                {item.durationMin != null && (
-                  <span className="text-[var(--color-text-4)] ml-1 font-normal">
-                    +{item.durationMin}m
-                  </span>
-                )}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onEditTiming}
-                className="pressable text-[var(--text-micro)] font-mono tracking-wider text-[var(--color-text-4)] hover:text-[var(--color-cyan)] px-2 py-1 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
-              >
-                + TIME
-              </button>
-            )}
-
-            {hasCoord && (
-              <button
-                type="button"
-                onClick={onFocusMap}
-                className="pressable w-7 h-7 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-4)] hover:text-[var(--color-cyan)] hover:bg-[var(--color-elevated)] transition"
-                aria-label={`${place.name} 지도에서 보기`}
-                title="지도에서 보기"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  className="w-3.5 h-3.5"
-                  aria-hidden
+          {/* map·edit 은 ⋮ 메뉴로 통합 — 단일 32px 트리거로 가로 공간 절약. */}
+          <div
+            className="flex items-center shrink-0"
+            onPointerDown={stopDrag}
+            onTouchStart={stopDrag}
+            onMouseDown={stopDrag}
+          >
+            <Menu>
+              <MenuTrigger asChild>
+                <button
+                  type="button"
+                  className="pressable w-8 h-8 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] transition"
+                  aria-label={`${place.name} 동작 더 보기`}
                 >
-                  <path
-                    d="M12 21c-4 0-7-4-7-8a7 7 0 0 1 14 0c0 4-3 8-7 8Z"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  />
-                  <circle
-                    cx="12"
-                    cy="11"
-                    r="2.5"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  />
-                </svg>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onEditPlace}
-              className="pressable w-7 h-7 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] transition"
-              aria-label={`${place.name} 장소 편집`}
-              title="장소 자체 편집"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                className="w-3.5 h-3.5"
-                aria-hidden
-              >
-                <circle cx="5" cy="12" r="1.5" />
-                <circle cx="12" cy="12" r="1.5" />
-                <circle cx="19" cy="12" r="1.5" />
-              </svg>
-            </button>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    className="w-4 h-4"
+                    aria-hidden
+                  >
+                    <circle cx="5" cy="12" r="1.5" />
+                    <circle cx="12" cy="12" r="1.5" />
+                    <circle cx="19" cy="12" r="1.5" />
+                  </svg>
+                </button>
+              </MenuTrigger>
+              <MenuContent>
+                {hasCoord && (
+                  <MenuItem onSelect={onFocusMap}>
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      className="w-4 h-4 shrink-0"
+                      aria-hidden
+                    >
+                      <path
+                        d="M12 21c-4 0-7-4-7-8a7 7 0 0 1 14 0c0 4-3 8-7 8Z"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                      />
+                      <circle
+                        cx="12"
+                        cy="11"
+                        r="2.5"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                      />
+                    </svg>
+                    지도에서 보기
+                  </MenuItem>
+                )}
+                <MenuItem onSelect={onEditPlace}>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    className="w-4 h-4 shrink-0"
+                    aria-hidden
+                  >
+                    <path
+                      d="M12 20h9M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  장소 편집
+                </MenuItem>
+              </MenuContent>
+            </Menu>
           </div>
       </div>
     </li>
