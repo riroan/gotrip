@@ -117,12 +117,8 @@ export default function Home() {
         />
       )}
 
-      {data.length > 0 && (
-        <Fab
-          label="새 여행"
-          onPress={() => router.push("/(app)/trips/new")}
-        />
-      )}
+      {/* FAB — 항상 노출 (로딩 중이라도). 모바일 액션 일관성. */}
+      <Fab label="새 여행" onPress={() => router.push("/(app)/trips/new")} />
     </View>
   );
 }
