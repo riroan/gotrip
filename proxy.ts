@@ -1,8 +1,15 @@
 // 인증 프록시. Next.js 16에서 middleware → proxy 로 파일명 변경됨. Edge runtime.
 // - /login, 정적 자산, Next 내부 경로는 통과
-// - 그 외는 세션 쿠키 검증. 없거나 무효면 /login?next=<원래경로> 로 리다이렉트
+// - 그 외는 세션 쿠키 또는 Authorization: Bearer 검증. 둘 다 없거나 무효면
+//   웹 페이지(GET) 는 /login 으로, API/그 외는 401 JSON 으로 응답.
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME, verifySession } from "@/lib/session";
+
+function extractBearer(authHeader: string | null): string | undefined {
+  if (!authHeader) return undefined;
+  const m = /^Bearer\s+(.+)$/i.exec(authHeader);
+  return m?.[1];
+}
 
 export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
@@ -12,10 +19,22 @@ export async function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
-  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  // 쿠키 (웹) > Authorization Bearer (네이티브 / 외부 클라이언트) 순서로 토큰 추출.
+  const token =
+    req.cookies.get(SESSION_COOKIE_NAME)?.value ??
+    extractBearer(req.headers.get("authorization"));
   const session = token ? await verifySession(token) : null;
 
   if (!session) {
+    // API 호출 (native/외부 클라이언트) 은 redirect 대신 401 JSON 으로 — 클라이언트가
+    // 로그인 HTML 을 받아 파싱 시도하지 않게.
+    const isApi = pathname.startsWith("/api/");
+    if (isApi) {
+      return NextResponse.json(
+        { error: "unauthenticated" },
+        { status: 401 },
+      );
+    }
     const loginUrl = req.nextUrl.clone();
     loginUrl.pathname = "/login";
     const fromPath = pathname + search;
