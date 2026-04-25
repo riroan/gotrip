@@ -1,5 +1,5 @@
 import { View, Text, Pressable, Alert, ActionSheetIOS, Platform } from "react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Plus,
   MoreHorizontal,
@@ -14,6 +14,7 @@ import {
   type TripPlace,
   type TripDayItem,
 } from "@/lib/trips";
+import { SwipeRow } from "@/components/SwipeRow";
 import type { ItemBound, DayBound, DragState } from "@/lib/drag";
 
 const DAY_ACCENTS = ["#5eebdb", "#a78bfa", "#f5b041"] as const;
@@ -439,53 +440,33 @@ function DayItemRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id]);
 
-  // 콜백 ref — props 가 매 렌더 새 함수라도 gesture 자체는 stable.
-  const beginDragRef = useRef(onBeginDrag);
-  const updateFingerRef = useRef(onUpdateFinger);
-  const endDragRef = useRef(onEndDrag);
-  useEffect(() => {
-    beginDragRef.current = onBeginDrag;
-    updateFingerRef.current = onUpdateFinger;
-    endDragRef.current = onEndDrag;
-  });
-
-  // grip 8px 이상 움직이면 drag 활성. memoize 해서 부모 re-render 시에도
-  // GestureDetector 가 같은 gesture 인스턴스 보고 mid-action 을 cancel 안 함.
-  // shouldCancelWhenOutside(false) → 손가락이 grip 밖으로 나가도 계속 추적.
-  const dragGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .minDistance(8)
-        .shouldCancelWhenOutside(false)
-        .onStart((e) => {
-          runOnJS(beginDragRef.current)(
-            {
-              itemId: item.id,
-              fromDayId: dayId,
-              fromIdx: index - 1,
-              placeName: place.name,
-              category: place.category,
-            },
-            e.absoluteY,
-          );
-        })
-        .onUpdate((e) => {
-          runOnJS(updateFingerRef.current)(e.absoluteY);
-        })
-        .onEnd((e) => {
-          runOnJS(endDragRef.current)(e.absoluteY);
-        })
-        .onFinalize((e, success) => {
-          // 캔슬되어도 drag state 정리.
-          if (!success) runOnJS(endDragRef.current)(e.absoluteY);
-        }),
-    [item.id, dayId, index, place.name, place.category],
-  );
+  // grip Pan gesture. ref 패턴은 worklet 과 호환 안 됨 ("tried to modify key
+  // 'current' of object passed to worklet" 경고) — callback 직접 사용.
+  // grip 위에서 8px 이상 움직이면 활성, 세로/가로 모두 가능.
+  const dragGesture = Gesture.Pan()
+    .minDistance(8)
+    .shouldCancelWhenOutside(false)
+    .onStart((e) => {
+      runOnJS(onBeginDrag)(
+        {
+          itemId: item.id,
+          fromDayId: dayId,
+          fromIdx: index - 1,
+          placeName: place.name,
+          category: place.category,
+        },
+        e.absoluteY,
+      );
+    })
+    .onUpdate((e) => {
+      runOnJS(onUpdateFinger)(e.absoluteY);
+    })
+    .onEnd((e) => {
+      runOnJS(onEndDrag)(e.absoluteY);
+    });
 
   return (
-    // SwipeRow 제거 — Swipeable 의 Pan gesture 가 grip 의 Pan 을 가로채 drag 가 동작 안 함.
-    // 삭제는 kebab 메뉴로 (이미 ⋯ 메뉴에 있음). 추후 gesture coordination 해결되면 swipe 재도입.
-    <View>
+    <SwipeRow onDelete={onDelete} radius={12}>
       {/* Pressable 의 style 함수형이 일부 환경에서 flexDirection 을 무시하는 버그 회피.
           Pressable 은 터치만, layout 은 내부 View 로. */}
       <Pressable
@@ -631,6 +612,6 @@ function DayItemRow({
         </View>
         </View>
       </Pressable>
-    </View>
+    </SwipeRow>
   );
 }
