@@ -102,7 +102,7 @@ export default function TripDetail() {
     if (layout) layoutMut.mutate(layout);
   };
 
-  // 특정 item 위에 drop → 그 item 자리에 insert. 같은 Day 안에서도 동작.
+  // 특정 item 위에 drop → 일반은 "그 앞에 insert". 단 마지막 item 위면 "끝으로".
   // 같은 Day forward 이동 시 idx 보정 (자신 제거 후 array 가 한 칸 줄어듦).
   const onDropOnItem = (
     draggedItemId: number,
@@ -112,17 +112,22 @@ export default function TripDetail() {
     if (!trip) return;
     const from = findFrom(draggedItemId);
     if (!from) return;
-    // 같은 자리 또는 바로 옆 (no-op)
-    if (
-      from.fromDayId === targetDayId &&
-      (from.fromIdx === targetIdx || from.fromIdx + 1 === targetIdx)
-    )
-      return;
-    // 같은 Day forward (앞→뒤) 이동: 자신 제거 후 idx 가 1 줄어드므로 -1 보정.
+    const targetDay = trip.days.find((d) => d.id === targetDayId);
+    if (!targetDay) return;
+
+    // 마지막 item 위 drop = 끝으로. 그 외는 그 자리 앞에 insert.
+    const isLast = targetIdx === targetDay.items.length - 1;
+    const resolvedIdx = isLast ? targetDay.items.length : targetIdx;
+
+    // 같은 Day forward 이동: 자신 제거 후 idx 가 1 줄어드므로 -1 보정.
     const adjustedIdx =
-      from.fromDayId === targetDayId && from.fromIdx < targetIdx
-        ? targetIdx - 1
-        : targetIdx;
+      from.fromDayId === targetDayId && from.fromIdx < resolvedIdx
+        ? resolvedIdx - 1
+        : resolvedIdx;
+
+    // 같은 자리 (no-op)
+    if (from.fromDayId === targetDayId && from.fromIdx === adjustedIdx) return;
+
     const layout = buildLayoutWithMovedItem(
       trip,
       draggedItemId,
