@@ -96,7 +96,11 @@ export function DayItemDialog({
                   <div className="w-10 h-1 rounded-full bg-[var(--color-text-4)]" />
                 </div>
 
-                <div className="px-5 pb-8 overflow-y-auto flex-1">
+                <div
+                  // 하단 패딩에 safe-area 가산: 홈 인디케이터에 저장 버튼이 가려지지 않게.
+                  style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 2rem)" }}
+                  className="px-5 overflow-y-auto flex-1"
+                >
                   <Dialog.Title className="text-[var(--text-title)] font-bold truncate">
                     {place?.name ?? "항목 편집"}
                   </Dialog.Title>

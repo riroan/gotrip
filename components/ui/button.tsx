@@ -14,7 +14,8 @@ const base =
   "pressable relative inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] font-semibold whitespace-nowrap select-none disabled:opacity-50 disabled:cursor-not-allowed";
 
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-[var(--text-caption)]",
+  // sm 은 시각 32px 이라 모바일 권장 44px 미달 — tap-target 으로 hit area 만 확장.
+  sm: "tap-target h-8 px-3 text-[var(--text-caption)]",
   md: "h-10 px-4 text-[var(--text-body)]",
   lg: "h-12 px-5 text-[var(--text-body)]",
 };

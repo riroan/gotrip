@@ -9,8 +9,9 @@ type IconButtonProps = React.ComponentPropsWithoutRef<"button"> & {
 };
 
 const sizes: Record<Size, string> = {
-  sm: "w-8 h-8 text-[var(--text-caption)]",
-  md: "w-10 h-10 text-[var(--text-body)]",
+  // sm/md 는 시각 사이즈 32/40px — 모바일 44px 권장에 미달하므로 tap-target 으로 hit area 만 확장.
+  sm: "tap-target w-8 h-8 text-[var(--text-caption)]",
+  md: "tap-target w-10 h-10 text-[var(--text-body)]",
   lg: "w-12 h-12 text-[var(--text-title)]",
 };
 

@@ -15,6 +15,7 @@ import {
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/lib/toast";
 import { Button, Input, Textarea, Label, useConfirm } from "@/components/ui";
 
 type Category = "food" | "sight" | "cafe" | "stay" | "etc";
@@ -62,6 +63,14 @@ export function PlaceDialog({
   const updateMut = useUpdatePlace(tripId);
   const deleteMut = useDeletePlace(tripId);
   const confirm = useConfirm();
+  const { show } = useToast();
+
+  // 검색 input ref — 시트 열림과 quick add 후 자동 focus.
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  // create 모드에서 form 펼침 여부. 기본 닫힘 — 사용자가 "직접 입력" 클릭 시 펼쳐짐.
+  const [showManual, setShowManual] = useState(false);
+  // 추가 중인 prediction placeId — 항목별 spinner / disabled 표시용.
+  const [addingId, setAddingId] = useState<string | null>(null);
 
   const { ready, predictions, loading, error, search, clear, getDetails } =
     usePlacesAutocomplete();
@@ -79,20 +88,45 @@ export function PlaceDialog({
     };
   }, [query, ready, isEdit, search, clear]);
 
-  const pickPrediction = useCallback(
+  // 검색 결과 탭 → form 입력 단계 생략하고 즉시 저장. 시트는 유지하여 연속 추가 가능.
+  // 카테고리/메모 등 세부 편집은 추가된 칩을 다시 탭해서 편집 시트로 진입.
+  const quickAddFromPrediction = useCallback(
     async (p: AutocompletePrediction) => {
-      const details = await getDetails(p.placeId);
-      if (!details) return;
-      setName(details.name || p.mainText);
-      setAddress(details.address ?? p.secondaryText ?? "");
-      setLat(details.lat ?? null);
-      setLng(details.lng ?? null);
-      setGooglePlaceId(details.placeId);
-      setCategory(inferCategory(details.types));
-      setQuery("");
-      clear();
+      if (addingId) return; // 중복 방지
+      setAddingId(p.placeId);
+      try {
+        const details = await getDetails(p.placeId);
+        if (!details) {
+          setAddingId(null);
+          return;
+        }
+        const inferredName = details.name || p.mainText;
+        await createMut.mutateAsync({
+          name: inferredName,
+          address: details.address ?? p.secondaryText ?? null,
+          lat: details.lat ?? null,
+          lng: details.lng ?? null,
+          category: inferCategory(details.types),
+          link: null,
+          notes: null,
+          googlePlaceId: details.placeId,
+        });
+        show({
+          variant: "success",
+          title: "후보지에 추가됨",
+          description: inferredName,
+        });
+        setQuery("");
+        clear();
+        // 다음 검색 바로 가능하게 input 다시 focus.
+        searchInputRef.current?.focus();
+      } catch {
+        /* useCreatePlace onError 가 토스트 처리 */
+      } finally {
+        setAddingId(null);
+      }
     },
-    [getDetails, clear],
+    [addingId, getDetails, createMut, show, clear],
   );
 
   const reset = useCallback(() => {
@@ -105,11 +139,19 @@ export function PlaceDialog({
     setLat(null);
     setLng(null);
     setGooglePlaceId(null);
+    setShowManual(false);
     clear();
   }, [clear]);
 
   useEffect(() => {
-    if (open && mode.kind === "create") reset();
+    if (open && mode.kind === "create") {
+      reset();
+      // 시트 진입 모션 끝난 뒤 검색창 focus → 즉시 입력 가능.
+      // iOS Safari 는 user gesture 외 focus 시 키보드를 띄우지 않지만
+      // 데스크탑/Android 에선 흐름 단축됨.
+      const t = setTimeout(() => searchInputRef.current?.focus(), 250);
+      return () => clearTimeout(t);
+    }
     if (open && mode.kind === "edit") {
       const p = mode.place;
       setName(p.name);
@@ -120,6 +162,7 @@ export function PlaceDialog({
       setLat(p.lat ?? null);
       setLng(p.lng ?? null);
       setGooglePlaceId(p.googlePlaceId ?? null);
+      setShowManual(true);
     }
   }, [open, mode, reset]);
 
@@ -216,163 +259,256 @@ export function PlaceDialog({
                   <div className="w-10 h-1 rounded-full bg-[var(--color-text-4)]" />
                 </div>
 
-                <div className="px-5 pb-8 overflow-y-auto flex-1">
-                  <Dialog.Title className="text-[var(--text-title)] font-bold mb-1">
+                <div
+                  // 하단 패딩에 safe-area 가산: 홈 인디케이터에 저장/삭제 버튼이 가려지지 않게.
+                  style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 2rem)" }}
+                  className="px-5 overflow-y-auto flex-1"
+                >
+                  <Dialog.Title className="text-[var(--text-title)] font-bold">
                     {isEdit ? "장소 편집" : "장소 추가"}
                   </Dialog.Title>
-                  <Dialog.Description className="sr-only">
+                  <Dialog.Description
+                    className={cn(
+                      "text-[var(--text-micro)] text-[var(--color-text-3)] mt-1",
+                      isEdit && "sr-only",
+                    )}
+                  >
                     {isEdit
                       ? "장소 정보를 수정"
-                      : "새 장소를 이 여행의 후보 풀에 추가"}
+                      : "검색 결과를 탭하면 후보지에 바로 추가됨"}
                   </Dialog.Description>
 
-                  <form onSubmit={submit} className="space-y-5 mt-4">
-                    {!isEdit && (
-                      <div>
-                        <Label>Google Places 검색</Label>
-                        <Input
-                          type="text"
-                          value={query}
-                          onChange={(e) => setQuery(e.target.value)}
-                          placeholder={
-                            ready
-                              ? "예: 이노다 커피, Kyoto Tower…"
-                              : (error ?? "Places 로딩 중…")
-                          }
-                          disabled={!ready}
-                        />
-                        {error && (
-                          <p className="text-[var(--text-micro)] text-[var(--color-danger)] mt-1.5">
-                            {error}
-                          </p>
-                        )}
-                        {loading && query && (
-                          <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
-                            검색 중…
-                          </p>
-                        )}
-                        {predictions.length > 0 && (
-                          <ul className="mt-2 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)] overflow-hidden">
-                            {predictions.map((p) => (
+                  {/* ── 검색 (create 모드 메인 경로) ── */}
+                  {!isEdit && (
+                    <div className="mt-4">
+                      <Input
+                        ref={searchInputRef}
+                        type="text"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder={
+                          ready
+                            ? "장소·주소 검색…"
+                            : (error ?? "Places 로딩 중…")
+                        }
+                        disabled={!ready}
+                        autoComplete="off"
+                        enterKeyHint="search"
+                      />
+                      {error && (
+                        <p className="text-[var(--text-micro)] text-[var(--color-danger)] mt-1.5">
+                          {error}
+                        </p>
+                      )}
+                      {loading && query && predictions.length === 0 && (
+                        <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
+                          검색 중…
+                        </p>
+                      )}
+                      {predictions.length > 0 && (
+                        <ul className="mt-2 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)] overflow-hidden">
+                          {predictions.map((p) => {
+                            const isAdding = addingId === p.placeId;
+                            const isAnyAdding = addingId !== null;
+                            return (
                               <li key={p.placeId}>
                                 <button
                                   type="button"
-                                  onClick={() => pickPrediction(p)}
-                                  className="w-full text-left px-3 py-2.5 hover:bg-[var(--color-elevated)] transition"
+                                  onClick={() => quickAddFromPrediction(p)}
+                                  disabled={isAnyAdding}
+                                  className={cn(
+                                    "pressable w-full text-left px-3 py-3 min-h-[56px]",
+                                    "flex items-center gap-3 transition",
+                                    "hover:bg-[var(--color-elevated)] active:bg-[var(--color-elevated)]",
+                                    "disabled:opacity-60 disabled:cursor-not-allowed",
+                                  )}
+                                  aria-label={`${p.mainText} 후보지에 추가`}
                                 >
-                                  <div className="font-medium text-[var(--text-body-s)] leading-tight">
-                                    {p.mainText}
+                                  <div className="flex-1 min-w-0">
+                                    <div className="font-medium text-[var(--text-body-s)] leading-tight truncate">
+                                      {p.mainText}
+                                    </div>
+                                    <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5">
+                                      {p.secondaryText}
+                                    </div>
                                   </div>
-                                  <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5">
-                                    {p.secondaryText}
-                                  </div>
+                                  <span
+                                    aria-hidden
+                                    className="shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-full bg-[var(--color-elevated)] text-[var(--color-cyan)]"
+                                  >
+                                    {isAdding ? (
+                                      <svg
+                                        viewBox="0 0 24 24"
+                                        className="w-4 h-4 animate-spin"
+                                        fill="none"
+                                      >
+                                        <circle
+                                          cx="12"
+                                          cy="12"
+                                          r="9"
+                                          stroke="currentColor"
+                                          strokeWidth="2"
+                                          strokeOpacity="0.25"
+                                        />
+                                        <path
+                                          d="M21 12a9 9 0 0 1-9 9"
+                                          stroke="currentColor"
+                                          strokeWidth="2"
+                                          strokeLinecap="round"
+                                        />
+                                      </svg>
+                                    ) : (
+                                      <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        className="w-4 h-4"
+                                      >
+                                        <path
+                                          d="M12 5v14M5 12h14"
+                                          stroke="currentColor"
+                                          strokeWidth="2"
+                                          strokeLinecap="round"
+                                        />
+                                      </svg>
+                                    )}
+                                  </span>
                                 </button>
                               </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    )}
-
-                    <div>
-                      <Label htmlFor="pd-name">이름</Label>
-                      <Input
-                        id="pd-name"
-                        required
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                      />
-                    </div>
-
-                    <div>
-                      <Label htmlFor="pd-address" optional>
-                        주소
-                      </Label>
-                      <Input
-                        id="pd-address"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                      />
-                    </div>
-
-                    <div>
-                      <Label>카테고리</Label>
-                      <div className="flex gap-1.5 flex-wrap">
-                        {CATEGORIES.map((c) => (
-                          <button
-                            key={c.key}
-                            type="button"
-                            onClick={() => setCategory(c.key)}
-                            className={cn(
-                              "pressable px-3 h-8 rounded-[var(--radius-pill)] text-[var(--text-caption)] font-semibold border inline-flex items-center gap-1.5 transition-colors",
-                              category === c.key
-                                ? "border-[var(--color-text-2)] bg-[var(--color-elevated)] text-[var(--color-text)]"
-                                : "border-[var(--color-line)] text-[var(--color-text-3)] hover:border-[var(--color-line-2)] hover:text-[var(--color-text-2)]",
-                            )}
-                          >
-                            <span
-                              className="w-1.5 h-1.5 rounded-full"
-                              style={{ background: c.dot }}
-                            />
-                            {c.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <Label htmlFor="pd-link" optional>
-                        링크
-                      </Label>
-                      <Input
-                        id="pd-link"
-                        type="url"
-                        value={link}
-                        onChange={(e) => setLink(e.target.value)}
-                        placeholder="https://…"
-                      />
-                    </div>
-
-                    <div>
-                      <Label htmlFor="pd-notes" optional>
-                        메모
-                      </Label>
-                      <Textarea
-                        id="pd-notes"
-                        rows={3}
-                        value={notes}
-                        onChange={(e) => setNotes(e.target.value)}
-                      />
-                    </div>
-
-                    {lat != null && lng != null && (
-                      <p className="text-[var(--text-micro)] font-mono text-[var(--color-text-4)] tabular-nums">
-                        좌표 · {lat.toFixed(4)}°N {lng.toFixed(4)}°E
-                      </p>
-                    )}
-
-                    <div className="flex gap-2 pt-2">
-                      {isEdit && (
-                        <Button
-                          type="button"
-                          variant="danger"
-                          size="md"
-                          onClick={onDelete}
-                          disabled={pending}
-                        >
-                          삭제
-                        </Button>
+                            );
+                          })}
+                        </ul>
                       )}
-                      <Button
-                        type="submit"
-                        size="md"
-                        disabled={pending || !name.trim()}
-                        className="flex-1"
-                      >
-                        {pending ? "저장 중…" : isEdit ? "저장" : "추가"}
-                      </Button>
+                      {ready && !query && predictions.length === 0 && (
+                        <p className="text-[var(--text-micro)] text-[var(--color-text-4)] mt-2 leading-relaxed">
+                          예: 이노다 커피, Kyoto Tower, 강남역
+                        </p>
+                      )}
                     </div>
-                  </form>
+                  )}
+
+                  {/* ── 직접 입력 disclosure (create 모드) / 항상 노출 (edit 모드) ── */}
+                  {!isEdit && !showManual && (
+                    <button
+                      type="button"
+                      onClick={() => setShowManual(true)}
+                      className="pressable tap-target mt-5 w-full text-left text-[var(--text-body-s)] text-[var(--color-text-3)] hover:text-[var(--color-text)] py-2 inline-flex items-center gap-2"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+                        <path
+                          d="M12 20h9M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                      직접 입력하기
+                    </button>
+                  )}
+
+                  {(isEdit || showManual) && (
+                    <form onSubmit={submit} className="space-y-5 mt-5">
+                      <div>
+                        <Label htmlFor="pd-name">이름</Label>
+                        <Input
+                          id="pd-name"
+                          required
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                        />
+                      </div>
+
+                      <div>
+                        <Label htmlFor="pd-address" optional>
+                          주소
+                        </Label>
+                        <Input
+                          id="pd-address"
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                        />
+                      </div>
+
+                      <div>
+                        <Label>카테고리</Label>
+                        <div className="flex gap-1.5 flex-wrap">
+                          {CATEGORIES.map((c) => (
+                            <button
+                              key={c.key}
+                              type="button"
+                              onClick={() => setCategory(c.key)}
+                              className={cn(
+                                // 32px 시각 사이즈 유지 + 모바일 hit area 44px (tap-target).
+                                "pressable tap-target px-3 h-8 rounded-[var(--radius-pill)] text-[var(--text-caption)] font-semibold border inline-flex items-center gap-1.5 transition-colors",
+                                category === c.key
+                                  ? "border-[var(--color-text-2)] bg-[var(--color-elevated)] text-[var(--color-text)]"
+                                  : "border-[var(--color-line)] text-[var(--color-text-3)] hover:border-[var(--color-line-2)] hover:text-[var(--color-text-2)]",
+                              )}
+                            >
+                              <span
+                                className="w-1.5 h-1.5 rounded-full"
+                                style={{ background: c.dot }}
+                              />
+                              {c.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <Label htmlFor="pd-link" optional>
+                          링크
+                        </Label>
+                        <Input
+                          id="pd-link"
+                          type="url"
+                          value={link}
+                          onChange={(e) => setLink(e.target.value)}
+                          placeholder="https://…"
+                        />
+                      </div>
+
+                      <div>
+                        <Label htmlFor="pd-notes" optional>
+                          메모
+                        </Label>
+                        <Textarea
+                          id="pd-notes"
+                          rows={3}
+                          value={notes}
+                          onChange={(e) => setNotes(e.target.value)}
+                        />
+                      </div>
+
+                      {lat != null && lng != null && (
+                        <p className="text-[var(--text-micro)] font-mono text-[var(--color-text-4)] tabular-nums">
+                          좌표 · {lat.toFixed(4)}°N {lng.toFixed(4)}°E
+                        </p>
+                      )}
+
+                      <div className="flex gap-2 pt-2">
+                        {isEdit && (
+                          <Button
+                            type="button"
+                            variant="danger"
+                            size="md"
+                            onClick={onDelete}
+                            disabled={pending}
+                          >
+                            삭제
+                          </Button>
+                        )}
+                        <Button
+                          type="submit"
+                          size="md"
+                          disabled={pending || !name.trim()}
+                          className="flex-1"
+                        >
+                          {pending ? "저장 중…" : isEdit ? "저장" : "추가"}
+                        </Button>
+                      </div>
+                    </form>
+                  )}
                 </div>
               </motion.div>
             </Dialog.Content>

@@ -18,8 +18,13 @@ export function Fab({
     <Link
       href={href as Route}
       aria-label={label}
+      // 홈 인디케이터·노치 회피: right/bottom 에 env(safe-area-inset-*) 가산.
+      style={{
+        right: "calc(env(safe-area-inset-right) + 1.25rem)",
+        bottom: "calc(env(safe-area-inset-bottom) + 1.25rem)",
+      }}
       className={cn(
-        "pressable fixed right-5 bottom-5 z-40",
+        "pressable fixed z-40",
         "flex items-center justify-center w-14 h-14 rounded-[var(--radius-pill)]",
         "bg-[var(--color-cyan)] text-[var(--color-app)]",
         "shadow-[var(--shadow-float)] hover:brightness-110",

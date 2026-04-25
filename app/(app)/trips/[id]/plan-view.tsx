@@ -96,8 +96,8 @@ type DropTarget =
 type Props = {
   trip: TripDetail;
   todayIdx: number;
+  // 외부(Map → Plan 전환 등)에서 set 된 강조 대상 placeId. hover 로는 이제 변경되지 않음.
   selectedPlaceId: number | null;
-  onSelectPlace: (id: number | null) => void;
   onFocusMap: (placeId: number) => void;
 };
 
@@ -108,7 +108,6 @@ export function PlanView({
   trip,
   todayIdx,
   selectedPlaceId,
-  onSelectPlace,
   onFocusMap,
 }: Props) {
   const qc = useQueryClient();
@@ -241,6 +240,15 @@ export function PlanView({
       if (idx) src.fromDayId = idx.dayId;
     }
     setDragging(src);
+    // 모바일 long-press(180ms) 활성 시 햅틱 신호 — "드래그 시작됨" 인지 향상.
+    // iOS Safari 미지원이지만 Android/Chrome 에선 즉각 피드백.
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      try {
+        navigator.vibrate(12);
+      } catch {
+        /* 일부 브라우저는 user activation 정책 위반 시 throw — 무시. */
+      }
+    }
   }
 
   function parseOver(id: string | number | undefined): DropTarget | null {
@@ -369,7 +377,7 @@ export function PlanView({
               <button
                 type="button"
                 onClick={dismissHint}
-                className="pressable w-7 h-7 shrink-0 flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
+                className="pressable tap-target w-7 h-7 shrink-0 flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
                 aria-label="드래그 힌트 닫기"
               >
                 <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
@@ -399,7 +407,7 @@ export function PlanView({
               onClick={() =>
                 setDialogState({ open: true, mode: { kind: "create" } })
               }
-              className="pressable text-[var(--text-caption)] text-[var(--color-cyan)] font-semibold px-2 py-1 -mr-2 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
+              className="pressable tap-target text-[var(--text-caption)] text-[var(--color-cyan)] font-semibold px-2 py-1 -mr-2 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
             >
               + 추가
             </button>
@@ -412,7 +420,6 @@ export function PlanView({
           <CandidatePool
             candidates={candidates}
             selectedPlaceId={selectedPlaceId}
-            onSelectPlace={onSelectPlace}
             onEditPlace={(place) =>
               setDialogState({ open: true, mode: { kind: "edit", place } })
             }
@@ -435,7 +442,6 @@ export function PlanView({
                 placeById={placeById}
                 selectedPlaceId={selectedPlaceId}
                 rowRefs={rowRefs}
-                onSelectPlace={onSelectPlace}
                 onFocusMap={onFocusMap}
                 onEditPlace={(place) =>
                   setDialogState({ open: true, mode: { kind: "edit", place } })
@@ -530,7 +536,8 @@ function CategoryFilter({
             type="button"
             onClick={() => onChange(o.key)}
             className={cn(
-              "pressable shrink-0 inline-flex items-center gap-1.5 px-3 h-7 rounded-[var(--radius-pill)] text-[var(--text-caption)] font-semibold border transition-colors",
+              // 28px 시각 사이즈 유지 + 모바일 hit area 44px (tap-target).
+              "pressable tap-target shrink-0 inline-flex items-center gap-1.5 px-3 h-7 rounded-[var(--radius-pill)] text-[var(--text-caption)] font-semibold border transition-colors",
               active
                 ? "border-[var(--color-text-2)] bg-[var(--color-elevated)] text-[var(--color-text)]"
                 : "border-[var(--color-line)] text-[var(--color-text-3)] hover:border-[var(--color-line-2)]",
@@ -555,12 +562,10 @@ function CategoryFilter({
 function CandidatePool({
   candidates,
   selectedPlaceId,
-  onSelectPlace,
   onEditPlace,
 }: {
   candidates: TripDetail["places"];
   selectedPlaceId: number | null;
-  onSelectPlace: (id: number | null) => void;
   onEditPlace: (p: TripDetail["places"][number]) => void;
 }) {
   const { isOver, setNodeRef } = useDroppable({ id: "candidate-pool" });
@@ -585,8 +590,6 @@ function CandidatePool({
               key={p.id}
               place={p}
               selected={selectedPlaceId === p.id}
-              onFocus={() => onSelectPlace(p.id)}
-              onBlur={() => onSelectPlace(null)}
               onEdit={() => onEditPlace(p)}
             />
           ))}
@@ -599,14 +602,10 @@ function CandidatePool({
 function CandidateChip({
   place,
   selected,
-  onFocus,
-  onBlur,
   onEdit,
 }: {
   place: TripDetail["places"][number];
   selected: boolean;
-  onFocus: () => void;
-  onBlur: () => void;
   onEdit: () => void;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -616,6 +615,8 @@ function CandidateChip({
     <div
       ref={setNodeRef}
       {...attributes}
+      // hover 시 selectedPlaceId 변경하지 않음 — 이전엔 hover 가 자동 scrollIntoView 를 발동시켜
+      // 마우스 위치만으로 페이지가 출렁이는 부작용 있었음. 강조는 자체 :hover 로만.
       className={cn(
         "pressable group relative inline-flex items-center gap-2 touch-none",
         "rounded-[var(--radius-pill)] border pl-3 pr-1.5 h-9 transition-[border-color,background-color]",
@@ -625,8 +626,6 @@ function CandidateChip({
         isDragging && "opacity-30",
       )}
       style={{ touchAction: "none" }}
-      onMouseEnter={onFocus}
-      onMouseLeave={onBlur}
     >
       <span
         className="w-1.5 h-1.5 rounded-full shrink-0"
@@ -647,7 +646,7 @@ function CandidateChip({
       <button
         type="button"
         onClick={onEdit}
-        className="w-7 h-7 flex items-center justify-center rounded-full text-[var(--color-text-4)] hover:text-[var(--color-text)] hover:bg-[var(--color-overlay)] transition"
+        className="tap-target w-7 h-7 flex items-center justify-center rounded-full text-[var(--color-text-4)] hover:text-[var(--color-text)] hover:bg-[var(--color-overlay)] transition"
         aria-label={`${place.name} 편집`}
       >
         <svg
@@ -677,7 +676,6 @@ function DayBox({
   placeById,
   selectedPlaceId,
   rowRefs,
-  onSelectPlace,
   onFocusMap,
   onEditPlace,
   onEditItem,
@@ -691,7 +689,6 @@ function DayBox({
   placeById: Map<number, TripDetail["places"][number]>;
   selectedPlaceId: number | null;
   rowRefs: React.MutableRefObject<Map<number, HTMLLIElement | null>>;
-  onSelectPlace: (id: number | null) => void;
   onFocusMap: (placeId: number) => void;
   onEditPlace: (p: TripDetail["places"][number]) => void;
   onEditItem: (itemId: number, placeId: number) => void;
@@ -719,7 +716,8 @@ function DayBox({
         <button
           type="button"
           onClick={onToggleCollapse}
-          className="flex items-baseline gap-2.5 text-left flex-1 min-w-0"
+          // tap-target: Day 헤더 인라인 내용은 baseline 정렬이라 시각 사이즈가 작음 → 모바일 hit area 보장.
+          className="tap-target flex items-baseline gap-2.5 text-left flex-1 min-w-0 py-1"
           aria-expanded={!isCollapsed}
           aria-label={`Day ${dayNumber} ${isCollapsed ? "펼치기" : "접기"}`}
         >
@@ -775,8 +773,6 @@ function DayBox({
                       if (el) rowRefs.current.set(place.id, el);
                       else rowRefs.current.delete(place.id);
                     }}
-                    onHoverEnter={() => onSelectPlace(place.id)}
-                    onHoverLeave={() => onSelectPlace(null)}
                     onEditPlace={() => onEditPlace(place)}
                     onEditTiming={() => onEditItem(it.id, place.id)}
                     onFocusMap={() => onFocusMap(place.id)}
@@ -800,8 +796,6 @@ function DayItemRow({
   place,
   selected,
   onRegisterRef,
-  onHoverEnter,
-  onHoverLeave,
   onEditPlace,
   onEditTiming,
   onFocusMap,
@@ -812,8 +806,6 @@ function DayItemRow({
   place: TripDetail["places"][number];
   selected: boolean;
   onRegisterRef: (el: HTMLLIElement | null) => void;
-  onHoverEnter: () => void;
-  onHoverLeave: () => void;
   onEditPlace: () => void;
   onEditTiming: () => void;
   onFocusMap: () => void;
@@ -835,8 +827,6 @@ function DayItemRow({
       }}
       className="touch-none"
       style={{ touchAction: "none" }}
-      onMouseEnter={onHoverEnter}
-      onMouseLeave={onHoverLeave}
     >
       <div
         ref={setNodeRef}
@@ -844,12 +834,14 @@ function DayItemRow({
         {...listeners}
         role="button"
         aria-label={`${place.name} — 드래그로 이동, 우측 버튼으로 시간·지도·편집`}
+        // hover 강조는 CSS 만으로 처리 — 이전엔 onMouseEnter 가 selectedPlaceId 를 set 해서
+        // useEffect(scrollIntoView) 가 발동, 마우스 위치만 바꿔도 페이지가 출렁이는 부작용 있었음.
         className={cn(
           "group flex items-center gap-3 pl-2.5 pr-1 py-2 rounded-[var(--radius-md)] touch-none cursor-grab active:cursor-grabbing",
           "bg-[var(--color-app)] border transition-[border-color,box-shadow]",
           selected
             ? "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]"
-            : "border-[var(--color-line)]",
+            : "border-[var(--color-line)] hover:border-[var(--color-line-2)]",
           isDragging && "opacity-30",
           droppable.isOver &&
             "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]",
@@ -937,7 +929,7 @@ function DayItemRow({
               <MenuTrigger asChild>
                 <button
                   type="button"
-                  className="pressable w-8 h-8 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] transition"
+                  className="pressable tap-target w-8 h-8 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] transition"
                   aria-label={`${place.name} 동작 더 보기`}
                 >
                   <svg

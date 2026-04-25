@@ -61,7 +61,8 @@ export function MenuItem({
         onSelect?.();
       }}
       className={cn(
-        "pressable flex items-center gap-2.5 px-3 h-10 rounded-[var(--radius-sm)]",
+        // 모바일에서는 시각 40px → hit area 44px 로 확장(tap-target). 데스크탑은 컴팩트 유지.
+        "pressable tap-target flex items-center gap-2.5 px-3 h-10 rounded-[var(--radius-sm)]",
         "text-[var(--text-body-s)] outline-none select-none cursor-pointer",
         "data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed",
         tone === "danger"

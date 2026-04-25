@@ -172,7 +172,6 @@ export function TripDetailClient({ initial, flash }: Props) {
               trip={effective}
               todayIdx={todayIdx}
               selectedPlaceId={selectedPlaceId}
-              onSelectPlace={setSelectedPlaceId}
               onFocusMap={(placeId) => {
                 setSelectedPlaceId(placeId);
                 setTab("map");

@@ -184,3 +184,42 @@ button,
 .dark-map a[href*="maps.google.com"] {
   filter: invert(0.85) hue-rotate(180deg);
 }
+
+/* ─── safe-area 유틸 ─────────────────────────────────
+   viewport-fit=cover 인 환경에서 노치/Dynamic Island/홈 인디케이터를
+   피해 콘텐츠를 배치하기 위한 표준 유틸. 헤더, 바텀 시트, FAB 에 사용. */
+@layer utilities {
+  .pt-safe { padding-top: env(safe-area-inset-top); }
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+  .pl-safe { padding-left: env(safe-area-inset-left); }
+  .pr-safe { padding-right: env(safe-area-inset-right); }
+  .mb-safe { margin-bottom: env(safe-area-inset-bottom); }
+  .mr-safe { margin-right: env(safe-area-inset-right); }
+  .bottom-safe { bottom: env(safe-area-inset-bottom); }
+
+  /* 터치 디바이스에서만 시각 사이즈는 그대로 두고 hit area 를 모든 방향 6px 확장.
+     32px 시각 → 44x44 hit area 로 Apple HIG / Material 권장 최소 충족.
+     너무 크게 잡으면 인접 버튼(Tabs, 카테고리 칩) click 을 가로채니 6px 으로 한정. */
+  @media (pointer: coarse) {
+    .tap-target {
+      position: relative;
+    }
+    .tap-target::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: inherit;
+    }
+  }
+}
+
+/* ─── 모바일 입력 자동 줌 방지 ───────────────────────
+   iOS Safari 는 폰트 16px 미만 input/textarea/select 포커스 시 자동 줌.
+   토큰(15px / 13px)은 디자인 유지를 위해 그대로 두고, 모바일에서만 16px 강제. */
+@media (max-width: 640px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
