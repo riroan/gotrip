@@ -1,4 +1,4 @@
-import { View, Text, Pressable, Alert } from "react-native";
+import { View, Text, Pressable, Alert, ActionSheetIOS, Platform } from "react-native";
 import { useState } from "react";
 import {
   Plus,
@@ -63,6 +63,7 @@ type Props = {
   placeById: Map<number, TripPlace>;
   onAddPlace: (dayId: number) => void;
   onEditItem: (item: TripDayItem, place: TripPlace) => void;
+  onEditPlace: (place: TripPlace) => void;
 };
 
 export function DayBox({
@@ -73,6 +74,7 @@ export function DayBox({
   placeById,
   onAddPlace,
   onEditItem,
+  onEditPlace,
 }: Props) {
   const accent = DAY_ACCENTS[(dayNumber - 1) % DAY_ACCENTS.length];
   const [collapsed, setCollapsed] = useState(false);
@@ -179,6 +181,7 @@ export function DayBox({
                 item={it}
                 place={place}
                 onPress={() => onEditItem(it, place)}
+                onEditPlace={() => onEditPlace(place)}
               />
             );
           })}
@@ -220,8 +223,9 @@ export function DayBox({
   );
 }
 
-// 한 줄 — 인덱스 / 카테고리 컬러바 / 이름·주소·시간·메모 / ⋮.
+// 한 줄 — 인덱스 / 카테고리 컬러바 / 이름·주소·시간·메모 / ⋯.
 // 좌swipe → 빨간 trash → confirm → Place 자체 삭제 (후보풀 없는 모델이라 destructive).
+// ⋯ kebab → ActionSheet (iOS) 또는 Alert (Android) → 장소 편집 / 삭제.
 function DayItemRow({
   tripId,
   index,
@@ -229,6 +233,7 @@ function DayItemRow({
   item,
   place,
   onPress,
+  onEditPlace,
 }: {
   tripId: number;
   index: number;
@@ -236,6 +241,7 @@ function DayItemRow({
   item: TripDayItem;
   place: TripPlace;
   onPress: () => void;
+  onEditPlace: () => void;
 }) {
   const deleteMut = useDeletePlace(tripId);
 
@@ -252,6 +258,29 @@ function DayItemRow({
         },
       ],
     );
+  };
+
+  const onKebab = () => {
+    if (Platform.OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          options: ["취소", "장소 편집", "삭제"],
+          cancelButtonIndex: 0,
+          destructiveButtonIndex: 2,
+          userInterfaceStyle: "dark",
+        },
+        (idx) => {
+          if (idx === 1) onEditPlace();
+          if (idx === 2) onDelete();
+        },
+      );
+    } else {
+      Alert.alert(place.name, undefined, [
+        { text: "취소", style: "cancel" },
+        { text: "장소 편집", onPress: onEditPlace },
+        { text: "삭제", style: "destructive", onPress: onDelete },
+      ]);
+    }
   };
 
   return (
@@ -373,16 +402,22 @@ function DayItemRow({
             )}
           </View>
         </View>
-        <View
-          style={{
-            width: 32,
-            alignSelf: "center",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
+        <Pressable
+          onPress={onKebab}
+          hitSlop={8}
+          style={({ pressed }) => [pressed && { opacity: 0.6 }]}
         >
-          <MoreHorizontal size={16} color="#525c73" strokeWidth={2} />
-        </View>
+          <View
+            style={{
+              width: 32,
+              height: "100%",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <MoreHorizontal size={16} color="#525c73" strokeWidth={2} />
+          </View>
+        </Pressable>
         </View>
       </Pressable>
     </SwipeRow>

@@ -199,6 +199,7 @@ export default function TripDetail() {
               placeById={placeById}
               onAddPlace={onAddPlace}
               onEditItem={onEditItem}
+              onEditPlace={(place) => setPlaceSheet({ kind: "edit", place })}
             />
           ))}
         </ScrollView>
