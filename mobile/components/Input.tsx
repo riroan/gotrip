@@ -56,3 +56,35 @@ export function Label({
     </View>
   );
 }
+
+// 다행 텍스트 — 메모 입력용. min height 으로 시각 안정.
+export const Textarea = forwardRef<TextInput, Props & { rows?: number }>(
+  function Textarea({ className, rows = 3, onFocus, onBlur, ...props }, ref) {
+    const [focused, setFocused] = useState(false);
+    return (
+      <TextInput
+        ref={ref}
+        multiline
+        numberOfLines={rows}
+        textAlignVertical="top"
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
+        placeholderTextColor="#525c73"
+        selectionColor="#5eebdb"
+        className={cn(
+          "rounded-md border bg-surface text-text px-3.5 py-2.5 text-body-s leading-relaxed",
+          focused ? "border-cyan" : "border-line",
+          className as string,
+        )}
+        style={{ minHeight: rows * 22 + 16 }}
+        {...props}
+      />
+    );
+  },
+);

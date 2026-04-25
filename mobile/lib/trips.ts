@@ -40,3 +40,183 @@ export function useCreateTrip() {
     },
   });
 }
+
+// ─── 상세 ──────────────────────────────────────────────────
+// 웹 lib/hooks/use-trip-data.ts 의 TripDetail 과 동일 형태.
+
+export type TripPlace = {
+  id: number;
+  name: string;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  category: string | null;
+  link: string | null;
+  notes: string | null;
+  googlePlaceId: string | null;
+};
+
+export type TripDayItem = {
+  id: number;
+  placeId: number;
+  order: number;
+  startTime: string | null;
+  durationMin: number | null;
+  memo: string | null;
+};
+
+export type TripDay = {
+  id: number;
+  date: string;
+  order: number;
+  notes: string | null;
+  items: TripDayItem[];
+};
+
+export type TripDetail = {
+  id: number;
+  title: string;
+  startDate: string;
+  endDate: string;
+  timezone: string;
+  coverColor: string | null;
+  notes: string | null;
+  days: TripDay[];
+  places: TripPlace[];
+};
+
+export const tripDetailKey = (id: number) => ["trip", id] as const;
+
+export function useTripDetail(id: number) {
+  return useQuery({
+    queryKey: tripDetailKey(id),
+    queryFn: () => api<TripDetail>(`/api/trips/${id}`),
+    staleTime: 30_000,
+  });
+}
+
+// ─── DayItem 시간/메모 편집 ──────────────────────────────────
+
+export function useUpdateDayItem(tripId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      id: number;
+      startTime?: string | null;
+      durationMin?: number | null;
+      memo?: string | null;
+    }) => {
+      const { id, ...patch } = input;
+      return api(`/api/day-items/${id}`, {
+        method: "PATCH",
+        body: patch,
+      });
+    },
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: tripDetailKey(tripId) }),
+  });
+}
+
+// ─── Place CRUD ──────────────────────────────────────────────
+
+export type CreatePlaceInput = {
+  name: string;
+  address?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  category?: string | null;
+  link?: string | null;
+  notes?: string | null;
+  googlePlaceId?: string | null;
+};
+
+export function useCreatePlace(tripId: number) {
+  return useMutation({
+    mutationFn: (input: CreatePlaceInput) =>
+      api<TripPlace>("/api/places", {
+        method: "POST",
+        body: { ...input, tripId },
+      }),
+  });
+}
+
+export function useUpdatePlace(tripId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: number } & Partial<CreatePlaceInput>) => {
+      const { id, ...patch } = input;
+      return api<TripPlace>(`/api/places/${id}`, {
+        method: "PATCH",
+        body: patch,
+      });
+    },
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: tripDetailKey(tripId) }),
+  });
+}
+
+export function useDeletePlace(tripId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      api(`/api/places/${id}`, { method: "DELETE" }),
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: tripDetailKey(tripId) }),
+  });
+}
+
+// ─── Layout (drag·재배치 / Day item append) ─────────────────
+
+export type DayItemLayout = {
+  id?: number; // 없으면 신규
+  placeId: number;
+  startTime: string | null;
+  durationMin: number | null;
+  memo: string | null;
+};
+
+export type TripLayout = {
+  days: Array<{ dayId: number; items: DayItemLayout[] }>;
+};
+
+export function useLayoutMutation(tripId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (layout: TripLayout) =>
+      api(`/api/trips/${tripId}/layout`, {
+        method: "PATCH",
+        body: layout,
+      }),
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: tripDetailKey(tripId) }),
+  });
+}
+
+// 현재 trip 상태로부터 layout 페이로드 생성. 특정 dayId 의 items 끝에
+// 새 placeId 를 DayItem 으로 추가하고 싶을 때 helper.
+export function buildLayoutWithAppendedPlace(
+  trip: TripDetail,
+  dayId: number,
+  placeId: number,
+): TripLayout {
+  return {
+    days: trip.days.map((d) => {
+      const items: DayItemLayout[] = d.items.map((it) => ({
+        id: it.id,
+        placeId: it.placeId,
+        startTime: it.startTime,
+        durationMin: it.durationMin,
+        memo: it.memo,
+      }));
+      if (d.id === dayId) {
+        items.push({
+          placeId,
+          startTime: null,
+          durationMin: null,
+          memo: null,
+        });
+      }
+      return { dayId: d.id, items };
+    }),
+  };
+}
