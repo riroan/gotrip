@@ -16,12 +16,9 @@ import {
 } from "react";
 import {
   Plus,
-  MoreHorizontal,
   FileText,
   GripVertical,
   ChevronDown,
-  Edit3,
-  Trash2,
 } from "lucide-react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
@@ -33,10 +30,9 @@ import {
   type TripDayItem,
 } from "@/lib/trips";
 import { SwipeRow } from "@/components/SwipeRow";
-import { ActionMenu, type ActionItem } from "@/components/ActionMenu";
 import { Body, BodyS, Eyebrow, MetaSm, MonoMeta, Text } from "@/components/Text";
 import { colors, fonts, radii, strokeWidths } from "@/lib/theme";
-import { catColor, dayAccent, tintedSurface } from "@/lib/colors";
+import { dayAccent, tintedSurface } from "@/lib/colors";
 import { fmtMd } from "@/lib/format";
 import type { DragInfo, ItemRefInfo } from "@/lib/drag";
 
@@ -56,7 +52,6 @@ type Props = {
   placeById: Map<number, TripPlace>;
   onAddPlace: (dayId: number) => void;
   onEditItem: (item: TripDayItem, place: TripPlace) => void;
-  onEditPlace: (place: TripPlace) => void;
   // drag 인프라 — ref 등록만, 좌표는 drop 시점에 fresh measure.
   registerItemRef: (id: number, info: ItemRefInfo | null) => void;
   registerDayRef: (id: number, ref: RefObject<View | null> | null) => void;
@@ -73,7 +68,6 @@ export const DayBox = memo(function DayBox({
   placeById,
   onAddPlace,
   onEditItem,
-  onEditPlace,
   registerItemRef,
   registerDayRef,
   onBeginDrag,
@@ -164,7 +158,6 @@ export const DayBox = memo(function DayBox({
                 item={it}
                 place={place}
                 onPress={() => onEditItem(it, place)}
-                onEditPlace={() => onEditPlace(place)}
                 registerItemRef={registerItemRef}
                 onBeginDrag={onBeginDrag}
                 onUpdateFinger={onUpdateFinger}
@@ -206,7 +199,7 @@ export const DayBox = memo(function DayBox({
   );
 });
 
-// ⋯ kebab → ActionSheet → 장소 편집 / 다른 Day 로 이동 / 삭제.
+// row 탭 → DayItemSheet (시간/소요/메모/카테고리). swipe-left → 삭제.
 // grip → long-press 180ms → drag 활성. fingerY 추적, 손 떼면 drop.
 function DayItemRow({
   tripId,
@@ -216,7 +209,6 @@ function DayItemRow({
   item,
   place,
   onPress,
-  onEditPlace,
   registerItemRef,
   onBeginDrag,
   onUpdateFinger,
@@ -229,7 +221,6 @@ function DayItemRow({
   item: TripDayItem;
   place: TripPlace;
   onPress: () => void;
-  onEditPlace: () => void;
   registerItemRef: (id: number, info: ItemRefInfo | null) => void;
   onBeginDrag: (info: DragInfo, startY: number) => void;
   onUpdateFinger: (y: number) => void;
@@ -237,7 +228,6 @@ function DayItemRow({
 }) {
   const deleteMut = useDeletePlace(tripId);
   const rowRef = useRef<View>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   // 마운트 시 ref + 위치 정보 등록. dayId / idx 변경 시 (재배치) 재등록.
   useEffect(() => {
@@ -297,22 +287,6 @@ function DayItemRow({
     );
   };
 
-  const kebabItems: ActionItem[] = [
-    {
-      key: "edit",
-      label: "장소 편집",
-      icon: Edit3,
-      onPress: onEditPlace,
-    },
-    {
-      key: "delete",
-      label: "삭제",
-      icon: Trash2,
-      destructive: true,
-      onPress: onDelete,
-    },
-  ];
-
   return (
     <SwipeRow onDelete={onDelete} radius={radii.md}>
       <Pressable
@@ -369,7 +343,7 @@ function DayItemRow({
               width: 4,
               marginVertical: 2,
               borderRadius: radii.pill,
-              backgroundColor: catColor(place.category),
+              backgroundColor: accent,
             }}
           />
           <View style={{ flex: 1, minWidth: 0, paddingRight: 4 }}>
@@ -439,39 +413,8 @@ function DayItemRow({
               )}
             </View>
           </View>
-          <View style={{ alignSelf: "center" }}>
-            <Pressable
-              onPress={() => setMenuOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel={`${place.name} 메뉴 열기`}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={({ pressed }) => [pressed && { opacity: 0.6 }]}
-            >
-              <View
-                style={{
-                  width: 32,
-                  paddingVertical: 4,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <MoreHorizontal
-                  size={16}
-                  color={colors.text4}
-                  strokeWidth={strokeWidths.sm}
-                />
-              </View>
-            </Pressable>
-          </View>
         </View>
       </Pressable>
-      <ActionMenu
-        visible={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        eyebrow="ACTIONS"
-        title={place.name}
-        items={kebabItems}
-      />
     </SwipeRow>
   );
 }

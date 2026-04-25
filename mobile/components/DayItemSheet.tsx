@@ -89,6 +89,14 @@ export function DayItemSheet({
     <AppBottomSheet visible={!!state} onClose={onClose}>
       <View>
         <Title numberOfLines={1}>{state?.place.name ?? ""}</Title>
+        {!!state?.place.address && (
+          <BodyS
+            numberOfLines={1}
+            style={{ color: colors.text3, marginTop: 2, fontSize: 12 }}
+          >
+            {state.place.address}
+          </BodyS>
+        )}
       </View>
 
       {/* 시작 시간 — picker 박스 + 박스 옆 텍스트만 지우기 (같은 행, 텍스트 높이). */}

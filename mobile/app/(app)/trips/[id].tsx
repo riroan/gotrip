@@ -180,9 +180,6 @@ export default function TripDetail() {
   const onEditItem = useCallback((item: TripDayItem, place: TripPlace) => {
     setItemSheet({ item, place });
   }, []);
-  const onEditPlace = useCallback((place: TripPlace) => {
-    setPlaceSheet({ kind: "edit", place });
-  }, []);
 
   const todayIdx = trip ? todayDayIndex(trip.days, trip.timezone) : -1;
 
@@ -208,7 +205,6 @@ export default function TripDetail() {
           placeById={placeById}
           onAddPlace={onAddPlace}
           onEditItem={onEditItem}
-          onEditPlace={onEditPlace}
           registerItemRef={registerItemRef}
           registerDayRef={registerDayRef}
           onBeginDrag={beginDrag}
@@ -223,7 +219,6 @@ export default function TripDetail() {
       placeById,
       onAddPlace,
       onEditItem,
-      onEditPlace,
       registerItemRef,
       registerDayRef,
       beginDrag,
