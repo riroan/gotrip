@@ -288,11 +288,9 @@ function DayItemRow({
             fontFamily: "GeistMono",
             fontWeight: "700",
             fontSize: 13,
-            width: 20,
+            width: 14,
             textAlign: "center",
-            // self-start 상응 — 위 정렬, 살짝 내려서 첫 줄과 baseline 맞춤.
-            alignSelf: "flex-start",
-            marginTop: 10,
+            alignSelf: "center", // 세로 가운데
           }}
         >
           {index}
