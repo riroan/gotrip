@@ -100,6 +100,10 @@ export function DayItemSheet({
               if (!hasTime) setHasTime(true);
               setTimePickerOpen(true);
             }}
+            accessibilityRole="button"
+            accessibilityLabel={
+              hasTime ? `시작 시간 ${fmtHm(time)} 변경` : "시작 시간 추가"
+            }
             style={({ pressed }) => [
               {
                 flex: 1,
@@ -130,6 +134,8 @@ export function DayItemSheet({
           {hasTime && (
             <Pressable
               onPress={() => setHasTime(false)}
+              accessibilityRole="button"
+              accessibilityLabel="시작 시간 지우기"
               hitSlop={12}
               style={({ pressed }) => [
                 { paddingLeft: 24 },
@@ -153,7 +159,7 @@ export function DayItemSheet({
           onPress={() => setTimePickerOpen(false)}
           style={{
             flex: 1,
-            backgroundColor: "rgba(0,0,0,0.5)",
+            backgroundColor: colors.backdrop,
             justifyContent: "flex-end",
           }}
         >
@@ -166,8 +172,10 @@ export function DayItemSheet({
               paddingBottom: 24,
             }}
           >
-            {/* handle bar */}
+            {/* handle bar — 시각용 (외부 backdrop 탭으로 닫힘). */}
             <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
               style={{
                 width: 36,
                 height: 4,
@@ -190,6 +198,8 @@ export function DayItemSheet({
               <Title>시작 시간</Title>
               <Pressable
                 onPress={() => setTimePickerOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="시작 시간 설정 완료"
                 hitSlop={8}
                 style={({ pressed }) => [pressed && { opacity: 0.6 }]}
               >
@@ -219,6 +229,12 @@ export function DayItemSheet({
               if (durationMin == null) setDurationMin(60);
               setDurationPickerOpen(true);
             }}
+            accessibilityRole="button"
+            accessibilityLabel={
+              durationMin != null && durationMin > 0
+                ? `소요시간 ${fmtDuration(durationMin)} 변경`
+                : "소요시간 추가"
+            }
             style={({ pressed }) => [
               {
                 flex: 1,
@@ -251,6 +267,8 @@ export function DayItemSheet({
           {durationMin != null && (
             <Pressable
               onPress={() => setDurationMin(null)}
+              accessibilityRole="button"
+              accessibilityLabel="소요시간 지우기"
               hitSlop={12}
               style={({ pressed }) => [
                 { paddingLeft: 24 },
@@ -274,7 +292,7 @@ export function DayItemSheet({
           onPress={() => setDurationPickerOpen(false)}
           style={{
             flex: 1,
-            backgroundColor: "rgba(0,0,0,0.5)",
+            backgroundColor: colors.backdrop,
             justifyContent: "flex-end",
           }}
         >
@@ -309,6 +327,8 @@ export function DayItemSheet({
               <Title>소요시간</Title>
               <Pressable
                 onPress={() => setDurationPickerOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="소요시간 설정 완료"
                 hitSlop={8}
                 style={({ pressed }) => [pressed && { opacity: 0.6 }]}
               >

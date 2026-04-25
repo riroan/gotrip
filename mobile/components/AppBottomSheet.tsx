@@ -37,7 +37,7 @@ export function AppBottomSheet({ visible, onClose, children }: Props) {
           onPress={onClose}
           style={[
             StyleSheet.absoluteFillObject,
-            { backgroundColor: "rgba(0,0,0,0.6)" },
+            { backgroundColor: colors.backdrop },
           ]}
         />
 
@@ -59,17 +59,27 @@ export function AppBottomSheet({ visible, onClose, children }: Props) {
               maxHeight: "90%",
             }}
           >
-            {/* handle bar */}
-            <View
+            {/* handle bar — 탭 시 닫기 (시각적/접근성 affordance). */}
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="시트 닫기"
+              hitSlop={12}
               style={{
-                width: 36,
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: colors.line2,
                 alignSelf: "center",
-                marginBottom: 8,
+                paddingVertical: 4,
+                marginBottom: 4,
               }}
-            />
+            >
+              <View
+                style={{
+                  width: 36,
+                  height: 4,
+                  borderRadius: 2,
+                  backgroundColor: colors.line2,
+                }}
+              />
+            </Pressable>
             <ScrollView
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{

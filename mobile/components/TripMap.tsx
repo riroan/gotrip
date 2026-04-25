@@ -4,7 +4,7 @@ import MapView, { Marker, PROVIDER_DEFAULT } from "react-native-maps";
 import type { Region } from "react-native-maps";
 import { Body, Eyebrow, MonoMeta } from "@/components/Text";
 import { EmptyState } from "@/components/EmptyState";
-import { colors, radii } from "@/lib/theme";
+import { colors, radii, shadows } from "@/lib/theme";
 import { dayAccent } from "@/lib/colors";
 import type { TripDay, TripDayItem, TripPlace } from "@/lib/trips";
 
@@ -219,15 +219,11 @@ function Pin({ color, index }: { color: string; index: number }) {
         justifyContent: "center",
         width: 28,
         height: 28,
-        borderRadius: 14,
+        borderRadius: radii.pill,
         backgroundColor: color,
         borderWidth: 2,
         borderColor: colors.app,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.4,
-        shadowRadius: 4,
-        elevation: 4,
+        ...shadows.card,
       }}
     >
       <Body

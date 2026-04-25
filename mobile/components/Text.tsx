@@ -34,9 +34,19 @@ export function BodyS(props: Omit<Props, "preset">) {
 export function Meta(props: Omit<Props, "preset">) {
   return <Text preset="meta" {...props} />;
 }
+// 11/10px 메타 — 인라인 fontSize override 정리용.
+export function MetaSm(props: Omit<Props, "preset">) {
+  return <Text preset="metaSm" {...props} />;
+}
+export function MetaXs(props: Omit<Props, "preset">) {
+  return <Text preset="metaXs" {...props} />;
+}
 // mono uppercase eyebrow — DAY/STEP/N PLACES 같은 라벨.
 export function Eyebrow(props: Omit<Props, "preset">) {
   return <Text preset="eyebrow" {...props} />;
+}
+export function EyebrowSm(props: Omit<Props, "preset">) {
+  return <Text preset="eyebrowSm" {...props} />;
 }
 export function MonoMeta(props: Omit<Props, "preset">) {
   return <Text preset="monoMeta" {...props} />;

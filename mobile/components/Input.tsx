@@ -27,7 +27,7 @@ export const Input = forwardRef<TextInput, Props>(function Input(
         setFocused(false);
         onBlur?.(e);
       }}
-      placeholderTextColor={colors.text4}
+      placeholderTextColor={colors.text3}
       selectionColor={colors.cyan}
       className={cn(
         "h-12 rounded-md border bg-surface text-text px-3.5 text-body",
@@ -76,7 +76,7 @@ export const Textarea = forwardRef<TextInput, Props & { rows?: number }>(
           setFocused(false);
           onBlur?.(e);
         }}
-        placeholderTextColor={colors.text4}
+        placeholderTextColor={colors.text3}
         selectionColor={colors.cyan}
         className={cn(
           "rounded-md border bg-surface text-text px-3.5 py-2.5 text-body-s leading-relaxed",

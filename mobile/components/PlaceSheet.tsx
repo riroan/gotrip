@@ -21,7 +21,7 @@ import {
   type AutocompletePrediction,
 } from "@/lib/places";
 import { ApiError } from "@/lib/api";
-import { colors, radii } from "@/lib/theme";
+import { colors, radii, strokeWidths } from "@/lib/theme";
 import { CATEGORY_OPTIONS, type Category } from "@/lib/colors";
 
 type Mode =
@@ -235,6 +235,10 @@ export function PlaceSheet({
                     key={p.placeId}
                     onPress={() => quickAdd(p)}
                     disabled={anyAdding}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${p.mainText} 추가하기`}
+                    accessibilityHint={p.secondaryText}
+                    accessibilityState={{ disabled: anyAdding, busy: isAdding }}
                     style={({ pressed }) => [
                       pressed && { opacity: 0.85 },
                       anyAdding && !isAdding && { opacity: 0.5 },
@@ -283,7 +287,11 @@ export function PlaceSheet({
                         {isAdding ? (
                           <ActivityIndicator size="small" color={colors.cyan} />
                         ) : (
-                          <Plus size={16} color={colors.cyan} strokeWidth={2} />
+                          <Plus
+                            size={16}
+                            color={colors.cyan}
+                            strokeWidth={strokeWidths.sm}
+                          />
                         )}
                       </View>
                     </View>
@@ -294,6 +302,9 @@ export function PlaceSheet({
           )}
           <Pressable
             onPress={() => setShowManual(true)}
+            accessibilityRole="button"
+            accessibilityLabel="직접 입력하기"
+            hitSlop={8}
             style={({ pressed }) => [pressed && { opacity: 0.7 }]}
           >
             <View
@@ -305,7 +316,11 @@ export function PlaceSheet({
                 paddingVertical: 6,
               }}
             >
-              <Edit3 size={14} color={colors.text3} strokeWidth={1.75} />
+              <Edit3
+                size={14}
+                color={colors.text3}
+                strokeWidth={strokeWidths.sm}
+              />
               <BodyS style={{ color: colors.text3 }}>직접 입력하기</BodyS>
             </View>
           </Pressable>
@@ -341,6 +356,10 @@ export function PlaceSheet({
                   <Pressable
                     key={c.key}
                     onPress={() => setCategory(c.key)}
+                    accessibilityRole="radio"
+                    accessibilityLabel={c.label}
+                    accessibilityState={{ selected: active }}
+                    hitSlop={6}
                     style={({ pressed }) => [
                       {
                         flexDirection: "row",

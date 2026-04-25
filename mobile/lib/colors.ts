@@ -17,28 +17,41 @@ export function catColor(c: string | null): string {
   }
 }
 
-// Day 액센트 — Day 인덱스에 cyan/violet/amber 순환 적용.
+// Day 액센트 — 6 색 순환. 4박+ 여행에서도 인접 Day 시각 구분 가능.
+// 다크 배경 (#121a2b) 위에서 ≥3:1 대비를 가진 톤으로 선별.
 export const DAY_ACCENTS = [
-  colors.cyan,
-  colors.violet,
-  colors.amber,
+  colors.cyan, // #5eebdb — 청록
+  colors.violet, // #a78bfa — 보라
+  colors.amber, // #f5b041 — 황색
+  "#f78fa7", // 핑크 (food/danger 와 다른 hue)
+  "#7dd3fc", // 하늘색
+  "#86efac", // 라임
 ] as const;
 
 export function dayAccent(dayNumber: number): string {
   return DAY_ACCENTS[(dayNumber - 1) % DAY_ACCENTS.length];
 }
 
-// surface (#121a2b) 에 accent 색을 4% 섞은 톤. DayBox 배경에 사용.
-// hex 문자열 두 개를 mix.
-export function tintedSurface(accent: string): string {
-  const surface: [number, number, number] = [0x12, 0x1a, 0x2b];
-  const accentRgb: Record<string, [number, number, number]> = {
-    [colors.cyan]: [0x5e, 0xeb, 0xdb],
-    [colors.violet]: [0xa7, 0x8b, 0xfa],
-    [colors.amber]: [0xf5, 0xb0, 0x41],
-  };
-  const a = accentRgb[accent] ?? surface;
-  const t = 0.04;
+// hex → rgb tuple. tintedSurface 내부.
+function hexToRgb(hex: string): [number, number, number] {
+  const h = hex.replace("#", "");
+  const v = parseInt(
+    h.length === 3
+      ? h
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : h,
+    16,
+  );
+  return [(v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff];
+}
+
+// surface (#121a2b) 에 임의 accent 색을 4% 섞은 톤. DayBox 배경에 사용.
+// 모든 hex 입력 처리 — 새 accent 추가 시 함수 수정 불필요.
+export function tintedSurface(accent: string, t = 0.04): string {
+  const surface = hexToRgb(colors.surface);
+  const a = accent.startsWith("#") ? hexToRgb(accent) : surface;
   const r = Math.round(surface[0] * (1 - t) + a[0] * t);
   const g = Math.round(surface[1] * (1 - t) + a[1] * t);
   const b = Math.round(surface[2] * (1 - t) + a[2] * t);

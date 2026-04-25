@@ -4,7 +4,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { View } from "react-native";
 import { Body } from "@/components/Text";
-import { colors, radii } from "@/lib/theme";
+import { colors, radii, shadows } from "@/lib/theme";
 import { catColor } from "@/lib/colors";
 
 // 드래그 중 손가락 따라다니는 floating 카드.
@@ -47,11 +47,7 @@ export function DragPreview({ fingerY, visible, placeName, category }: Props) {
           backgroundColor: colors.elevated,
           borderWidth: 1,
           borderColor: colors.cyan,
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.5,
-          shadowRadius: 16,
-          elevation: 12,
+          ...shadows.float,
         }}
       >
         <View

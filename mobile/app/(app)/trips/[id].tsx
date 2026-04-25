@@ -8,7 +8,8 @@ import {
   type NativeSyntheticEvent,
   type NativeScrollEvent,
 } from "react-native";
-import { ScrollView } from "react-native-gesture-handler";
+import { FlatList } from "react-native-gesture-handler";
+import type { ListRenderItem } from "react-native";
 import {
   useCallback,
   useEffect,
@@ -32,6 +33,7 @@ import {
   useTripDetail,
   useLayoutMutation,
   buildLayoutWithMovedItem,
+  type TripDay,
   type TripPlace,
   type TripDayItem,
 } from "@/lib/trips";
@@ -43,7 +45,7 @@ import {
   type DragInfo,
 } from "@/lib/drag";
 import { fmtMd, todayDayIndex } from "@/lib/format";
-import { colors } from "@/lib/theme";
+import { colors, radii, withAlpha } from "@/lib/theme";
 
 type PlaceSheetState =
   | { kind: "create"; dayId: number }
@@ -151,8 +153,6 @@ export default function TripDetail() {
     [layoutMut],
   );
 
-  const scrollRef = useRef<ScrollView>(null);
-
   // 스크롤 → active Day 갱신. 가장 위에 보이는 Day (top 이 scrollY + 100 이하
   // 인 것 중 가장 아래쪽) 를 active 로.
   const onScroll = useCallback(
@@ -172,6 +172,66 @@ export default function TripDetail() {
     [],
   );
 
+  // 콜백/렌더러 — 모든 hook 은 early return 위에. trip 이 null 일 수 있으니
+  // dependent 값들은 옵셔널 처리.
+  const onAddPlace = useCallback((dayId: number) => {
+    setPlaceSheet({ kind: "create", dayId });
+  }, []);
+  const onEditItem = useCallback((item: TripDayItem, place: TripPlace) => {
+    setItemSheet({ item, place });
+  }, []);
+  const onEditPlace = useCallback((place: TripPlace) => {
+    setPlaceSheet({ kind: "edit", place });
+  }, []);
+
+  const todayIdx = trip ? todayDayIndex(trip.days, trip.timezone) : -1;
+
+  const renderDay: ListRenderItem<TripDay> = useCallback(
+    ({ item: d, index: idx }) => (
+      <View
+        onLayout={(e) => {
+          dayPositionsRef.current.set(d.id, {
+            y: e.nativeEvent.layout.y,
+            h: e.nativeEvent.layout.height,
+          });
+          // 첫 렌더 시 active 미설정이면 첫 Day 로 초기화.
+          setActiveDayId((prev) =>
+            prev == null && idx === 0 ? d.id : prev,
+          );
+        }}
+      >
+        <DayBox
+          tripId={tripId}
+          day={d}
+          dayNumber={idx + 1}
+          isToday={idx === todayIdx}
+          placeById={placeById}
+          onAddPlace={onAddPlace}
+          onEditItem={onEditItem}
+          onEditPlace={onEditPlace}
+          registerItemRef={registerItemRef}
+          registerDayRef={registerDayRef}
+          onBeginDrag={beginDrag}
+          onUpdateFinger={updateFinger}
+          onEndDrag={endDrag}
+        />
+      </View>
+    ),
+    [
+      tripId,
+      todayIdx,
+      placeById,
+      onAddPlace,
+      onEditItem,
+      onEditPlace,
+      registerItemRef,
+      registerDayRef,
+      beginDrag,
+      updateFinger,
+      endDrag,
+    ],
+  );
+
   if (tripQ.isLoading || !trip) {
     return (
       <View
@@ -188,30 +248,6 @@ export default function TripDetail() {
   }
 
   const totalPlaces = trip.places.length;
-  const todayIdx = todayDayIndex(trip.days, trip.timezone);
-
-  const onAddPlace = (dayId: number) => {
-    setPlaceSheet({ kind: "create", dayId });
-  };
-  const onEditItem = (item: TripDayItem, place: TripPlace) => {
-    setItemSheet({ item, place });
-  };
-  const onMoveItem = (
-    item: TripDayItem,
-    _fromDayId: number,
-    toDayId: number,
-  ) => {
-    if (!trip) return;
-    const target = trip.days.find((d) => d.id === toDayId);
-    if (!target) return;
-    const layout = buildLayoutWithMovedItem(
-      trip,
-      item.id,
-      toDayId,
-      target.items.length,
-    );
-    if (layout) layoutMut.mutate(layout);
-  };
 
   return (
     <View
@@ -286,13 +322,16 @@ export default function TripDetail() {
           }}
           accessibilityRole="button"
           accessibilityLabel={mapCollapsed ? "지도 펼치기" : "지도 접기"}
+          accessibilityState={{ expanded: !mapCollapsed }}
+          // 시각 32×44 — hitSlop 으로 44pt 터치 타겟 보장.
+          hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
           style={({ pressed }) => [
             {
               alignItems: "center",
               justifyContent: "center",
               width: 44,
               height: 32,
-              borderRadius: 999,
+              borderRadius: radii.pill,
               backgroundColor: colors.elevated,
               borderWidth: 1,
               borderColor: colors.line,
@@ -310,8 +349,10 @@ export default function TripDetail() {
           />
         </Pressable>
       </View>
-      <ScrollView
-        ref={scrollRef}
+      <FlatList
+        data={trip.days}
+        keyExtractor={(d) => String(d.id)}
+        renderItem={renderDay}
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{
@@ -327,41 +368,11 @@ export default function TripDetail() {
             tintColor={colors.cyan}
           />
         }
-      >
-        {trip.days.map((d, idx) => (
-          <View
-            key={d.id}
-            onLayout={(e) => {
-              dayPositionsRef.current.set(d.id, {
-                y: e.nativeEvent.layout.y,
-                h: e.nativeEvent.layout.height,
-              });
-              // 첫 렌더 시 active 미설정이면 첫 Day 로 초기화.
-              setActiveDayId((prev) =>
-                prev == null && idx === 0 ? d.id : prev,
-              );
-            }}
-          >
-            <DayBox
-              tripId={tripId}
-              day={d}
-              dayNumber={idx + 1}
-              isToday={idx === todayIdx}
-              placeById={placeById}
-              allDays={trip.days}
-              onAddPlace={onAddPlace}
-              onEditItem={onEditItem}
-              onEditPlace={(place) => setPlaceSheet({ kind: "edit", place })}
-              onMoveItem={onMoveItem}
-              registerItemRef={registerItemRef}
-              registerDayRef={registerDayRef}
-              onBeginDrag={beginDrag}
-              onUpdateFinger={updateFinger}
-              onEndDrag={endDrag}
-            />
-          </View>
-        ))}
-      </ScrollView>
+        // 드래그 중 dayPositionsRef 가 활성 Day 추적용으로 살아 있어야 — 화면
+        // 밖 Day 도 측정 정보 유지 위해 windowSize 넉넉히, removeClipped 끔.
+        removeClippedSubviews={false}
+        windowSize={11}
+      />
 
       <DragPreview
         fingerY={fingerY}
@@ -403,7 +414,7 @@ function Stat({
           gap: 4,
         },
         tone === "live"
-          ? { backgroundColor: "rgba(94, 235, 219, 0.18)" }
+          ? { backgroundColor: withAlpha(colors.cyan, 0.18) }
           : {
               backgroundColor: colors.elevated,
               borderWidth: 1,

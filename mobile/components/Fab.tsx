@@ -2,7 +2,7 @@ import { Pressable } from "react-native";
 import type { PressableProps } from "react-native";
 import { Plus } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors } from "@/lib/theme";
+import { colors, shadows } from "@/lib/theme";
 
 // 우하단 floating action button — 56×56 cyan.
 // 단순한 inline style 객체 (함수형 / 외부 wrapper 없이) 로 안정적 렌더링.
@@ -27,11 +27,9 @@ export function Fab({ label, ...rest }: Props) {
         alignItems: "center",
         justifyContent: "center",
         zIndex: 100,
+        // float 그림자 + cyan tint (브랜드 강조).
+        ...shadows.float,
         shadowColor: colors.cyan,
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.35,
-        shadowRadius: 16,
-        elevation: 12,
       }}
       {...rest}
     >

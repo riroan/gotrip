@@ -36,7 +36,7 @@ export function IconButton({
         className as string,
       )}
       style={({ pressed }) => [
-        pressed ? { transform: [{ scale: 0.93 }], opacity: 0.85 } : null,
+        pressed ? { transform: [{ scale: 0.95 }] } : null,
       ]}
       {...rest}
     >
