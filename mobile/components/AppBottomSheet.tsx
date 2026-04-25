@@ -1,54 +1,89 @@
-import { forwardRef } from "react";
 import {
-  BottomSheetModal,
-  BottomSheetBackdrop,
-  BottomSheetScrollView,
-} from "@gorhom/bottom-sheet";
-import type { BottomSheetBackdropProps } from "@gorhom/bottom-sheet";
-import type { ComponentProps, ReactNode } from "react";
-import { colors } from "@/lib/theme";
+  Modal,
+  Pressable,
+  View,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+} from "react-native";
+import type { ReactNode } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, radii } from "@/lib/theme";
 
-// 공통 BottomSheet — backdrop / background / handle / scroll 설정 일원화.
-// 자식은 BottomSheetScrollView 안으로. 시트마다 같은 backdrop 코드 중복 제거.
+// Modal + KeyboardAvoidingView 기반 — @gorhom/bottom-sheet 의 reanimated
+// worklet 이 한국어 IME 의 자모 결합을 깨뜨리는 이슈 회피.
 
 type Props = {
+  visible: boolean;
+  onClose: () => void;
   children: ReactNode;
-  onDismiss: () => void;
-} & Partial<ComponentProps<typeof BottomSheetModal>>;
+};
 
-export const AppBottomSheet = forwardRef<BottomSheetModal, Props>(
-  function AppBottomSheet({ children, onDismiss, ...rest }, ref) {
-    return (
-      <BottomSheetModal
-        ref={ref}
-        onDismiss={onDismiss}
-        enableDynamicSizing
-        keyboardBehavior="interactive"
-        keyboardBlurBehavior="restore"
-        backgroundStyle={{ backgroundColor: colors.overlay }}
-        handleIndicatorStyle={{ backgroundColor: colors.line2 }}
-        backdropComponent={(props: BottomSheetBackdropProps) => (
-          <BottomSheetBackdrop
-            {...props}
-            disappearsOnIndex={-1}
-            appearsOnIndex={0}
-            opacity={0.6}
-            pressBehavior="close"
-          />
-        )}
-        {...rest}
-      >
-        <BottomSheetScrollView
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 8,
-            paddingBottom: 32,
-            gap: 18,
-          }}
+export function AppBottomSheet({ visible, onClose, children }: Props) {
+  const insets = useSafeAreaInsets();
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      <View style={{ flex: 1 }}>
+        {/* backdrop — Modal 전체 덮음. */}
+        <Pressable
+          onPress={onClose}
+          style={[
+            StyleSheet.absoluteFillObject,
+            { backgroundColor: "rgba(0,0,0,0.6)" },
+          ]}
+        />
+
+        {/* KAV: 모달 영역 전체 차지 + 자식은 하단 정렬. 키보드 올라오면
+            paddingBottom 추가되어 sheet 가 위로 밀려 올라감. pointerEvents=
+            "box-none" 으로 빈 영역 탭은 backdrop 으로 패스. */}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={{ flex: 1, justifyContent: "flex-end" }}
+          pointerEvents="box-none"
         >
-          {children}
-        </BottomSheetScrollView>
-      </BottomSheetModal>
-    );
-  },
-);
+          <View
+            pointerEvents="auto"
+            style={{
+              backgroundColor: colors.overlay,
+              borderTopLeftRadius: radii.xl,
+              borderTopRightRadius: radii.xl,
+              paddingTop: 8,
+              maxHeight: "90%",
+            }}
+          >
+            {/* handle bar */}
+            <View
+              style={{
+                width: 36,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: colors.line2,
+                alignSelf: "center",
+                marginBottom: 8,
+              }}
+            />
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{
+                paddingHorizontal: 20,
+                paddingTop: 8,
+                paddingBottom: insets.bottom + 24,
+                gap: 18,
+              }}
+            >
+              {children}
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </View>
+    </Modal>
+  );
+}

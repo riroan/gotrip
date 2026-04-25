@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { View, Pressable, Modal } from "react-native";
-import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Label, Textarea } from "@/components/Input";
 import { Button } from "@/components/Button";
@@ -43,7 +42,6 @@ export function DayItemSheet({
   state: { item: TripDayItem; place: TripPlace } | null;
   onClose: () => void;
 }) {
-  const ref = useRef<BottomSheetModal>(null);
   const updateMut = useUpdateDayItem(tripId);
 
   const [hasTime, setHasTime] = useState(false);
@@ -56,17 +54,13 @@ export function DayItemSheet({
   const [errorText, setErrorText] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!state) {
-      ref.current?.dismiss();
-      return;
-    }
+    if (!state) return;
     const it = state.item;
     setHasTime(!!it.startTime);
     setTime(parseHm(it.startTime));
     setDurationMin(it.durationMin ?? null);
     setMemo(it.memo ?? "");
     setErrorText(null);
-    ref.current?.present();
   }, [state]);
 
   const pending = updateMut.isPending;
@@ -92,7 +86,7 @@ export function DayItemSheet({
   }
 
   return (
-    <AppBottomSheet ref={ref} onDismiss={onClose}>
+    <AppBottomSheet visible={!!state} onClose={onClose}>
       <View>
         <Title numberOfLines={1}>{state?.place.name ?? ""}</Title>
       </View>

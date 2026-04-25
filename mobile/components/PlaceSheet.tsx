@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { View, Pressable, ActivityIndicator } from "react-native";
-import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Edit3 } from "lucide-react-native";
 import { Input, Label, Textarea } from "@/components/Input";
@@ -39,7 +38,6 @@ export function PlaceSheet({
   state: Mode | null;
   onClose: () => void;
 }) {
-  const ref = useRef<BottomSheetModal>(null);
   const qc = useQueryClient();
   const createMut = useCreatePlace(tripId);
   const updateMut = useUpdatePlace(tripId);
@@ -57,12 +55,9 @@ export function PlaceSheet({
   const [addingId, setAddingId] = useState<string | null>(null);
   const places = usePlacesAutocomplete();
 
-  // open 시 form 초기화 + sheet present.
+  // open 시 form 초기화.
   useEffect(() => {
-    if (!state) {
-      ref.current?.dismiss();
-      return;
-    }
+    if (!state) return;
     if (state.kind === "create") {
       setName("");
       setAddress("");
@@ -82,7 +77,6 @@ export function PlaceSheet({
       setShowManual(true);
     }
     setErrorText(null);
-    ref.current?.present();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
@@ -191,7 +185,7 @@ export function PlaceSheet({
   }
 
   return (
-    <AppBottomSheet ref={ref} onDismiss={onClose}>
+    <AppBottomSheet visible={!!state} onClose={onClose}>
       <View>
         <Title>
           {isEdit ? "장소 편집" : `${targetDayLabel ?? "Day"} 에 장소 추가`}
@@ -327,7 +321,6 @@ export function PlaceSheet({
               value={name}
               onChangeText={setName}
               placeholder="예) 이노다 커피"
-              autoFocus={!isEdit}
               maxLength={100}
             />
           </View>
@@ -400,7 +393,11 @@ export function PlaceSheet({
           </View>
           <View>
             <Label optional>메모</Label>
-            <Textarea value={notes} onChangeText={setNotes} rows={3} />
+            <Textarea
+              value={notes}
+              onChangeText={setNotes}
+              rows={3}
+            />
           </View>
         </>
       )}

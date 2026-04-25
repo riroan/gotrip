@@ -76,8 +76,8 @@ export const Textarea = forwardRef<TextInput, Props & { rows?: number }>(
           setFocused(false);
           onBlur?.(e);
         }}
-        placeholderTextColor="#525c73"
-        selectionColor="#5eebdb"
+        placeholderTextColor={colors.text4}
+        selectionColor={colors.cyan}
         className={cn(
           "rounded-md border bg-surface text-text px-3.5 py-2.5 text-body-s leading-relaxed",
           focused ? "border-cyan" : "border-line",
