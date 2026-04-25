@@ -14,7 +14,6 @@ import {
   type TripPlace,
   type TripDayItem,
 } from "@/lib/trips";
-import { SwipeRow } from "@/components/SwipeRow";
 import type { ItemBound, DayBound, DragState } from "@/lib/drag";
 
 const DAY_ACCENTS = ["#5eebdb", "#a78bfa", "#f5b041"] as const;
@@ -484,7 +483,9 @@ function DayItemRow({
   );
 
   return (
-    <SwipeRow onDelete={onDelete} radius={12}>
+    // SwipeRow 제거 — Swipeable 의 Pan gesture 가 grip 의 Pan 을 가로채 drag 가 동작 안 함.
+    // 삭제는 kebab 메뉴로 (이미 ⋯ 메뉴에 있음). 추후 gesture coordination 해결되면 swipe 재도입.
+    <View>
       {/* Pressable 의 style 함수형이 일부 환경에서 flexDirection 을 무시하는 버그 회피.
           Pressable 은 터치만, layout 은 내부 View 로. */}
       <Pressable
@@ -630,6 +631,6 @@ function DayItemRow({
         </View>
         </View>
       </Pressable>
-    </SwipeRow>
+    </View>
   );
 }
