@@ -1,6 +1,6 @@
 import { useMemo, useRef, useEffect } from "react";
-import { View, Platform } from "react-native";
-import MapView, { Marker, Polyline, PROVIDER_DEFAULT } from "react-native-maps";
+import { View } from "react-native";
+import MapView, { Marker, PROVIDER_DEFAULT } from "react-native-maps";
 import type { Region } from "react-native-maps";
 import { Body, Eyebrow, MonoMeta } from "@/components/Text";
 import { EmptyState } from "@/components/EmptyState";
@@ -138,6 +138,9 @@ export function TripMap({
 
   return (
     <View style={{ flex: 1 }}>
+      {/* Polyline 은 react-native-maps 1.20.1 + Expo Go SDK 54 (new arch)
+          환경에서 크래시 (1.18 다운그레이드도 동일). 영구 제거 — 순서/Day
+          그룹은 핀의 숫자 + 색으로 표시. */}
       <MapView
         ref={mapRef}
         provider={PROVIDER_DEFAULT}
@@ -147,15 +150,6 @@ export function TripMap({
         showsCompass={false}
         showsPointsOfInterest={false}
       >
-        {dayPaths.map((d) => (
-          <Polyline
-            key={`line-${d.dayId}`}
-            coordinates={d.points.map((p) => p.coord)}
-            strokeColor={d.accent}
-            strokeWidth={3}
-            lineDashPattern={Platform.OS === "ios" ? undefined : [1]}
-          />
-        ))}
         {dayPaths.flatMap((d) =>
           d.points.map((p, idx) => (
             <Marker

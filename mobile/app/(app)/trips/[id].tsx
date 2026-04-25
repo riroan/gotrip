@@ -2,7 +2,6 @@ import {
   View,
   ActivityIndicator,
   RefreshControl,
-  Pressable,
   type NativeSyntheticEvent,
   type NativeScrollEvent,
 } from "react-native";
@@ -55,7 +54,6 @@ export default function TripDetail() {
   const tripId = Number(rawId);
   const tripQ = useTripDetail(tripId);
   const layoutMut = useLayoutMutation(tripId);
-  const [tab, setTab] = useState<"plan" | "map">("plan");
   // Plan 뷰 스크롤 위치로 추적되는 active Day. 상단 맵 strip 이 이 Day 로 fit.
   const [activeDayId, setActiveDayId] = useState<number | null>(null);
   const dayPositionsRef = useRef(
@@ -251,111 +249,77 @@ export default function TripDetail() {
           </Stat>
           {todayIdx >= 0 && <Stat tone="live">TODAY · D{todayIdx + 1}</Stat>}
         </View>
-
-        {/* Plan / Map underline tab (Material style). */}
-        <View
-          style={{
-            flexDirection: "row",
-            gap: 28,
-            marginTop: 16,
-            borderBottomWidth: 1,
-            borderColor: colors.line,
-          }}
-        >
-          <TabPill
-            label="PLAN"
-            active={tab === "plan"}
-            onPress={() => setTab("plan")}
-          />
-          <TabPill
-            label="MAP"
-            active={tab === "map"}
-            onPress={() => setTab("map")}
-          />
-        </View>
       </View>
 
-      {tab === "plan" ? (
-        <>
-          {/* 상단 fixed map strip — 원래 디자인 의도 (Dark Cartographer
-              top_strip). 좌표 있는 장소만 핀 + Day 색 polyline. */}
-          <View
-            style={{
-              height: 200,
-              borderBottomWidth: 1,
-              borderColor: colors.line,
-            }}
-          >
-            <TripMap
-              days={trip.days}
-              placeById={placeById}
-              onPressItem={onEditItem}
-              compact
-              focusedDayId={activeDayId}
-            />
-          </View>
-          <ScrollView
-            ref={scrollRef}
-            onScroll={onScroll}
-            scrollEventThrottle={16}
-            contentContainerStyle={{
-              paddingHorizontal: 20,
-              paddingTop: 20,
-              paddingBottom: insets.bottom + 80,
-              gap: 12,
-            }}
-            refreshControl={
-              <RefreshControl
-                refreshing={tripQ.isFetching && !tripQ.isLoading}
-                onRefresh={() => tripQ.refetch()}
-                tintColor={colors.cyan}
-              />
-            }
-          >
-            {trip.days.map((d, idx) => (
-              <View
-                key={d.id}
-                onLayout={(e) => {
-                  dayPositionsRef.current.set(d.id, {
-                    y: e.nativeEvent.layout.y,
-                    h: e.nativeEvent.layout.height,
-                  });
-                  // 첫 렌더 시 active 미설정이면 첫 Day 로 초기화.
-                  setActiveDayId((prev) =>
-                    prev == null && idx === 0 ? d.id : prev,
-                  );
-                }}
-              >
-                <DayBox
-                  tripId={tripId}
-                  day={d}
-                  dayNumber={idx + 1}
-                  isToday={idx === todayIdx}
-                  placeById={placeById}
-                  allDays={trip.days}
-                  onAddPlace={onAddPlace}
-                  onEditItem={onEditItem}
-                  onEditPlace={(place) =>
-                    setPlaceSheet({ kind: "edit", place })
-                  }
-                  onMoveItem={onMoveItem}
-                  registerItemRef={registerItemRef}
-                  registerDayRef={registerDayRef}
-                  onBeginDrag={beginDrag}
-                  onUpdateFinger={updateFinger}
-                  onEndDrag={endDrag}
-                />
-              </View>
-            ))}
-          </ScrollView>
-        </>
-      ) : (
+      {/* 상단 fixed map strip — 원래 디자인 의도 (Dark Cartographer
+          top_strip). 좌표 있는 장소만 핀 + Day 색 polyline. */}
+      <View
+        style={{
+          height: 200,
+          borderBottomWidth: 1,
+          borderColor: colors.line,
+        }}
+      >
         <TripMap
           days={trip.days}
           placeById={placeById}
           onPressItem={onEditItem}
+          compact
+          focusedDayId={activeDayId}
         />
-      )}
+      </View>
+      <ScrollView
+        ref={scrollRef}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 20,
+          paddingBottom: insets.bottom + 80,
+          gap: 12,
+        }}
+        refreshControl={
+          <RefreshControl
+            refreshing={tripQ.isFetching && !tripQ.isLoading}
+            onRefresh={() => tripQ.refetch()}
+            tintColor={colors.cyan}
+          />
+        }
+      >
+        {trip.days.map((d, idx) => (
+          <View
+            key={d.id}
+            onLayout={(e) => {
+              dayPositionsRef.current.set(d.id, {
+                y: e.nativeEvent.layout.y,
+                h: e.nativeEvent.layout.height,
+              });
+              // 첫 렌더 시 active 미설정이면 첫 Day 로 초기화.
+              setActiveDayId((prev) =>
+                prev == null && idx === 0 ? d.id : prev,
+              );
+            }}
+          >
+            <DayBox
+              tripId={tripId}
+              day={d}
+              dayNumber={idx + 1}
+              isToday={idx === todayIdx}
+              placeById={placeById}
+              allDays={trip.days}
+              onAddPlace={onAddPlace}
+              onEditItem={onEditItem}
+              onEditPlace={(place) => setPlaceSheet({ kind: "edit", place })}
+              onMoveItem={onMoveItem}
+              registerItemRef={registerItemRef}
+              registerDayRef={registerDayRef}
+              onBeginDrag={beginDrag}
+              onUpdateFinger={updateFinger}
+              onEndDrag={endDrag}
+            />
+          </View>
+        ))}
+      </ScrollView>
 
       <DragPreview
         fingerY={fingerY}
@@ -425,38 +389,3 @@ function BoldNum({ children }: { children: React.ReactNode }) {
   );
 }
 
-function TabPill({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        {
-          paddingVertical: 14,
-          // active 시 cyan underline 3px, 컨테이너 borderBottom 위에 겹침.
-          borderBottomWidth: 3,
-          borderColor: active ? colors.cyan : "transparent",
-          marginBottom: -1,
-        },
-        pressed && { opacity: 0.7 },
-      ]}
-    >
-      <Eyebrow
-        style={{
-          color: active ? colors.text : colors.text3,
-          fontSize: 13,
-          letterSpacing: 1.8,
-        }}
-      >
-        {label}
-      </Eyebrow>
-    </Pressable>
-  );
-}
