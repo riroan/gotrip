@@ -5,6 +5,7 @@ import {
   Pressable,
   LayoutAnimation,
   StyleSheet,
+  ScrollView,
   type NativeSyntheticEvent,
   type NativeScrollEvent,
 } from "react-native";
@@ -21,14 +22,15 @@ import {
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSharedValue } from "react-native-reanimated";
-import { ChevronLeft, ChevronUp } from "lucide-react-native";
+import { ChevronLeft, ChevronUp, X } from "lucide-react-native";
 import { IconButton } from "@/components/IconButton";
 import { DayBox } from "@/components/DayBox";
 import { PlaceSheet } from "@/components/PlaceSheet";
 import { DayItemSheet } from "@/components/DayItemSheet";
 import { DragPreview } from "@/components/DragPreview";
 import { TripMap } from "@/components/TripMap";
-import { Title, MonoMeta, Eyebrow } from "@/components/Text";
+import { Title, MonoMeta, Eyebrow, Body } from "@/components/Text";
+import { dayAccent } from "@/lib/colors";
 import {
   useTripDetail,
   useLayoutMutation,
@@ -63,6 +65,12 @@ export default function TripDetail() {
   const [activeDayId, setActiveDayId] = useState<number | null>(null);
   // 상단 맵 strip 접기/펼치기.
   const [mapCollapsed, setMapCollapsed] = useState(false);
+  // 전체화면 지도 모드 (헤더만 남기고 그 아래 전체 = 지도 + 하단 panel).
+  const [mapFullscreen, setMapFullscreen] = useState(false);
+  // 전체화면에서 마커 탭으로 선택된 item — 하단 카드에 표시.
+  const [mapSelected, setMapSelected] = useState<
+    { item: TripDayItem; place: TripPlace } | null
+  >(null);
   // 단일 item 핀 버튼 → 지도 줌 트리거. epoch 로 같은 좌표 재요청 시도 fit.
   const [focusedCoord, setFocusedCoord] = useState<
     { lat: number; lng: number; epoch: number } | null
@@ -302,64 +310,112 @@ export default function TripDetail() {
         </View>
       </View>
 
-      {/* 상단 fixed map strip — 접기/펴기 가능. */}
-      <View style={{ height: mapCollapsed ? 0 : 200, overflow: "hidden" }}>
-        <TripMap
-          days={trip.days}
-          placeById={placeById}
-          onPressItem={onEditItem}
-          compact
-          focusedDayId={activeDayId}
-          focusedCoord={focusedCoord}
-        />
+      {/* 헤더 아래 영역 — 평소엔 200px strip, 전체화면 모드면 flex:1 로 채움. */}
+      <View
+        style={
+          mapFullscreen
+            ? { flex: 1 }
+            : { height: mapCollapsed ? 0 : 200, overflow: "hidden" }
+        }
+      >
+        <View style={{ flex: 1 }}>
+          <TripMap
+            days={trip.days}
+            placeById={placeById}
+            onPressItem={(item, place) => {
+              if (mapFullscreen) {
+                setMapSelected({ item, place });
+              } else {
+                onEditItem(item, place);
+              }
+            }}
+            compact={!mapFullscreen}
+            focusedDayId={activeDayId}
+            focusedCoord={focusedCoord}
+            onPressMap={
+              mapFullscreen
+                ? () => setMapSelected(null)
+                : () => setMapFullscreen(true)
+            }
+            hideLegend={mapFullscreen}
+          />
+          {mapFullscreen && (
+            <View style={{ position: "absolute", top: 8, right: 12 }}>
+              <IconButton
+                label="지도 닫기"
+                onPress={() => {
+                  setMapFullscreen(false);
+                  setMapSelected(null);
+                }}
+              >
+                <X size={22} color={colors.text2} strokeWidth={1.75} />
+              </IconButton>
+            </View>
+          )}
+        </View>
+        {mapFullscreen && (
+          <MapBottomPanel
+            days={trip.days}
+            activeDayId={activeDayId}
+            onSelectDay={(dayId) => {
+              setActiveDayId(dayId);
+              setMapSelected(null);
+            }}
+            selected={mapSelected}
+            bottomInset={insets.bottom}
+          />
+        )}
       </View>
       {/* Toggle — 라벨 달린 pill 탭. mono 'MAP' + chevron, 경계선 위에 떠 있음. */}
-      <View
-        style={{
-          height: 22,
-          borderBottomWidth: StyleSheet.hairlineWidth,
-          borderBottomColor: colors.line2,
-          backgroundColor: colors.app,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Pressable
-          onPress={() => {
-            LayoutAnimation.configureNext(
-              LayoutAnimation.Presets.easeInEaseOut,
-            );
-            setMapCollapsed((c) => !c);
+      {!mapFullscreen && (
+        <View
+          style={{
+            height: 22,
+            borderBottomWidth: StyleSheet.hairlineWidth,
+            borderBottomColor: colors.line2,
+            backgroundColor: colors.app,
+            alignItems: "center",
+            justifyContent: "center",
           }}
-          accessibilityRole="button"
-          accessibilityLabel={mapCollapsed ? "지도 펼치기" : "지도 접기"}
-          accessibilityState={{ expanded: !mapCollapsed }}
-          // 시각 32×44 — hitSlop 으로 44pt 터치 타겟 보장.
-          hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
-          style={({ pressed }) => [
-            {
-              alignItems: "center",
-              justifyContent: "center",
-              width: 44,
-              height: 32,
-              borderRadius: radii.pill,
-              backgroundColor: colors.elevated,
-              borderWidth: 1,
-              borderColor: colors.line,
-            },
-            pressed && { opacity: 0.6 },
-          ]}
         >
-          <ChevronUp
-            size={20}
-            color={colors.text3}
-            strokeWidth={2}
-            style={{
-              transform: [{ rotate: mapCollapsed ? "180deg" : "0deg" }],
+          <Pressable
+            onPress={() => {
+              LayoutAnimation.configureNext(
+                LayoutAnimation.Presets.easeInEaseOut,
+              );
+              setMapCollapsed((c) => !c);
             }}
-          />
-        </Pressable>
-      </View>
+            accessibilityRole="button"
+            accessibilityLabel={mapCollapsed ? "지도 펼치기" : "지도 접기"}
+            accessibilityState={{ expanded: !mapCollapsed }}
+            // 시각 32×44 — hitSlop 으로 44pt 터치 타겟 보장.
+            hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
+            style={({ pressed }) => [
+              {
+                alignItems: "center",
+                justifyContent: "center",
+                width: 44,
+                height: 32,
+                borderRadius: radii.pill,
+                backgroundColor: colors.elevated,
+                borderWidth: 1,
+                borderColor: colors.line,
+              },
+              pressed && { opacity: 0.6 },
+            ]}
+          >
+            <ChevronUp
+              size={20}
+              color={colors.text3}
+              strokeWidth={2}
+              style={{
+                transform: [{ rotate: mapCollapsed ? "180deg" : "0deg" }],
+              }}
+            />
+          </Pressable>
+        </View>
+      )}
+      {!mapFullscreen && (
       <FlatList
         data={trip.days}
         keyExtractor={(d) => String(d.id)}
@@ -384,6 +440,7 @@ export default function TripDetail() {
         removeClippedSubviews={false}
         windowSize={11}
       />
+      )}
 
       <DragPreview
         fingerY={fingerY}
@@ -402,6 +459,7 @@ export default function TripDetail() {
         state={itemSheet}
         onClose={() => setItemSheet(null)}
       />
+
     </View>
   );
 }
@@ -450,6 +508,170 @@ function BoldNum({ children }: { children: React.ReactNode }) {
     >
       {children}
     </Eyebrow>
+  );
+}
+
+// 전체화면 지도 모드 하단 panel — Day 칩 row + 선택된 장소 카드.
+function MapBottomPanel({
+  days,
+  activeDayId,
+  onSelectDay,
+  selected,
+  bottomInset,
+}: {
+  days: TripDay[];
+  activeDayId: number | null;
+  onSelectDay: (dayId: number) => void;
+  selected: { item: TripDayItem; place: TripPlace } | null;
+  bottomInset: number;
+}) {
+  // 선택된 item 의 Day 번호 — 우측 시간 색을 Day accent 로 표시.
+  // TripDayItem 에 dayId 가 없어 items 안에서 매칭 검색.
+  const selectedDayIdx = selected
+    ? days.findIndex((d) =>
+        d.items.some((it) => it.id === selected.item.id),
+      )
+    : -1;
+  const selectedDayAccent =
+    selectedDayIdx >= 0 ? dayAccent(selectedDayIdx + 1) : colors.text3;
+
+  return (
+    <View
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: 0,
+        borderTopWidth: 1,
+        borderTopColor: colors.line2,
+        backgroundColor: colors.app + "f2",
+        paddingTop: 12,
+        paddingBottom: bottomInset + 18,
+      }}
+    >
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingHorizontal: 12,
+          gap: 8,
+          flexGrow: 1,
+          justifyContent: "space-between",
+        }}
+      >
+        {days.map((d, idx) => {
+          const active = d.id === activeDayId;
+          const accent = dayAccent(idx + 1);
+          return (
+            <Pressable
+              key={d.id}
+              onPress={() => onSelectDay(d.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`Day ${idx + 1}`}
+              accessibilityState={{ selected: active }}
+              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+            >
+              <View
+                style={{
+                  height: 36,
+                  paddingHorizontal: 18,
+                  borderRadius: radii.pill,
+                  borderWidth: active ? 1.5 : 1,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderColor: active ? accent : colors.line2,
+                  backgroundColor: active
+                    ? withAlpha(accent, 0.22)
+                    : "transparent",
+                }}
+              >
+                <Eyebrow
+                  style={{
+                    color: active ? accent : colors.text3,
+                    fontSize: 12,
+                    fontWeight: "700",
+                  }}
+                >
+                  DAY {idx + 1}
+                </Eyebrow>
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {selected && (
+        <View
+          accessibilityRole="text"
+          accessibilityLabel={selected.place.name}
+          style={{
+            marginTop: 12,
+            marginHorizontal: 12,
+            padding: 12,
+            borderRadius: radii.md,
+            borderWidth: 1.5,
+            borderColor: colors.line2,
+            backgroundColor: colors.elevated,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+          }}
+        >
+          {/* 중앙 — 이름, 주소, 메모. (좌측 박스 + 카테고리 라인 제거) */}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Body
+              numberOfLines={1}
+              style={{ fontWeight: "600", fontSize: 16 }}
+            >
+              {selected.place.name}
+            </Body>
+            {selected.place.address ? (
+              <MonoMeta
+                numberOfLines={1}
+                style={{ color: colors.text3, marginTop: 2, fontSize: 11 }}
+              >
+                {selected.place.address}
+              </MonoMeta>
+            ) : null}
+            {selected.item.memo ? (
+              <MonoMeta
+                numberOfLines={1}
+                style={{ color: colors.text3, marginTop: 4, fontSize: 11 }}
+              >
+                💬 {selected.item.memo}
+              </MonoMeta>
+            ) : selected.place.notes ? (
+              <MonoMeta
+                numberOfLines={1}
+                style={{ color: colors.text3, marginTop: 4, fontSize: 11 }}
+              >
+                {selected.place.notes}
+              </MonoMeta>
+            ) : null}
+          </View>
+
+          {/* 우측 — 시간/소요 + chevron. 시간이 없으면 chevron 만. */}
+          <View style={{ alignItems: "flex-end", gap: 4, minWidth: 40 }}>
+            {selected.item.startTime ? (
+              <MonoMeta
+                style={{
+                  color: selectedDayAccent,
+                  fontSize: 13,
+                  fontWeight: "700",
+                }}
+              >
+                {selected.item.startTime}
+              </MonoMeta>
+            ) : null}
+            {selected.item.durationMin ? (
+              <MonoMeta style={{ color: colors.text4, fontSize: 10 }}>
+                {selected.item.durationMin}분
+              </MonoMeta>
+            ) : null}
+          </View>
+        </View>
+      )}
+    </View>
   );
 }
 

@@ -19,6 +19,10 @@ type Props = {
   // 단일 item 좌표 줌. 변경 시점마다 한 번 fit (epoch 로 트리거 — 같은
   // 좌표 재요청 시도 동작하도록).
   focusedCoord?: { lat: number; lng: number; epoch: number } | null;
+  // 지도 빈 영역 탭. compact strip 에서 전체화면 모달 트리거용.
+  onPressMap?: () => void;
+  // 좌상단 Day legend 숨김 — 전체화면 모드에서 하단 칩이 대체.
+  hideLegend?: boolean;
 };
 
 // 모든 Day 의 좌표가 있는 item 들을 fit 시킬 region 계산.
@@ -49,8 +53,13 @@ export function TripMap({
   compact,
   focusedDayId,
   focusedCoord,
+  onPressMap,
+  hideLegend,
 }: Props) {
   const mapRef = useRef<MapView>(null);
+  // 마커 탭 직후 MapView.onPress 가 함께 발화하는 케이스 가드 — 마커 탭이면
+  // onPressMap 을 ~300ms 동안 무시.
+  const recentMarkerPressRef = useRef(0);
 
   // Day 별로 좌표 있는 items 만 추려서 polyline + marker 데이터 생성.
   const allDayPaths = useMemo(() => {
@@ -168,13 +177,24 @@ export function TripMap({
         userInterfaceStyle="dark"
         showsCompass={false}
         showsPointsOfInterest={false}
+        onPress={
+          onPressMap
+            ? () => {
+                if (Date.now() - recentMarkerPressRef.current < 300) return;
+                onPressMap();
+              }
+            : undefined
+        }
       >
         {dayPaths.flatMap((d) =>
           d.points.map((p, idx) => (
             <Marker
               key={`pin-${d.dayId}-${p.item.id}`}
               coordinate={p.coord}
-              onPress={() => onPressItem(p.item, p.place)}
+              onPress={() => {
+                recentMarkerPressRef.current = Date.now();
+                onPressItem(p.item, p.place);
+              }}
               anchor={{ x: 0.5, y: 0.5 }}
               tracksViewChanges={false}
             >
@@ -184,7 +204,7 @@ export function TripMap({
         )}
       </MapView>
       {/* Day 범례 — compact 모드에선 숨김 (좁은 strip 에 너무 많은 정보). */}
-      {!compact && (
+      {!compact && !hideLegend && (
         <View
           pointerEvents="none"
           style={{
