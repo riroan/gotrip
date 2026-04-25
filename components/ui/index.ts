@@ -9,3 +9,4 @@ export { EmptyState } from "./empty-state";
 export { ConfirmProvider, useConfirm } from "./confirm";
 export { DateRangePreview } from "./date-range-preview";
 export { Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator } from "./menu";
+export { SwipeRow } from "./swipe-row";

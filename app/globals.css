@@ -185,6 +185,46 @@ button,
   filter: invert(0.85) hue-rotate(180deg);
 }
 
+/* ─── toast 모션 ──────────────────────────────────────
+   Radix Toast 의 data-state(open/closed) + data-swipe(end) 에 맞춰
+   화면 하단에서 슬라이드 업 / 다운 + fade. tailwindcss-animate 미사용. */
+@keyframes gtToastIn {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes gtToastOut {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+.gt-toast[data-state="open"] {
+  animation: gtToastIn var(--duration-standard) var(--ease-out);
+}
+.gt-toast[data-state="closed"] {
+  animation: gtToastOut var(--duration-micro) var(--ease-out);
+}
+.gt-toast[data-swipe="move"] {
+  transform: translateY(var(--radix-toast-swipe-move-y));
+}
+.gt-toast[data-swipe="cancel"] {
+  transform: translateY(0);
+  transition: transform var(--duration-micro) var(--ease-out);
+}
+.gt-toast[data-swipe="end"] {
+  animation: gtToastOut var(--duration-micro) var(--ease-out);
+}
+
 /* ─── safe-area 유틸 ─────────────────────────────────
    viewport-fit=cover 인 환경에서 노치/Dynamic Island/홈 인디케이터를
    피해 콘텐츠를 배치하기 위한 표준 유틸. 헤더, 바텀 시트, FAB 에 사용. */

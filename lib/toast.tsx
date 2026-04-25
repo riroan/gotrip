@@ -1,6 +1,7 @@
 "use client";
 
 // Toast: info / success / error + 선택적 action 버튼 (재시도용).
+// 모바일 우선 — viewport 는 화면 하단(고정), 인디케이터는 8px 원형 dot + halo glow.
 import * as Toast from "@radix-ui/react-toast";
 import {
   createContext,
@@ -8,6 +9,7 @@ import {
   useState,
   useCallback,
   useId,
+  useEffect,
 } from "react";
 import { cn } from "./utils";
 
@@ -57,68 +59,106 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <ToastContext.Provider value={{ show }}>
-      <Toast.Provider swipeDirection="right" duration={4200}>
+      <Toast.Provider swipeDirection="down" duration={4200}>
         {children}
         {items.map((t) => (
-          <Toast.Root
-            key={t.id}
-            duration={t.duration ?? (t.action ? 7000 : 3500)}
-            onOpenChange={(open) => {
-              if (!open) remove(t.id);
-            }}
-            className={cn(
-              "rounded-[var(--radius-md)] border px-4 py-3 flex items-start gap-3",
-              "shadow-[var(--shadow-float)]",
-              "data-[state=open]:animate-in data-[state=open]:slide-in-from-right",
-              "data-[state=closed]:animate-out data-[state=closed]:fade-out",
-              t.variant === "error" &&
-                "bg-[color-mix(in_oklab,var(--color-danger)_10%,var(--color-overlay))] border-[color-mix(in_oklab,var(--color-danger)_38%,transparent)]",
-              t.variant === "success" &&
-                "bg-[color-mix(in_oklab,var(--color-ok)_10%,var(--color-overlay))] border-[color-mix(in_oklab,var(--color-ok)_38%,transparent)]",
-              (t.variant === "info" || !t.variant) &&
-                "bg-[var(--color-overlay)] border-[var(--color-line-2)]",
-            )}
-          >
-            {/* 컬러 인디케이터 바 */}
-            <span
-              aria-hidden
-              className="w-1 self-stretch rounded-full shrink-0 mt-0.5"
-              style={{
-                background:
-                  t.variant === "error"
-                    ? "var(--color-danger)"
-                    : t.variant === "success"
-                      ? "var(--color-ok)"
-                      : "var(--color-text-3)",
-              }}
-            />
-            <div className="flex-1 min-w-0">
-              <Toast.Title className="font-semibold text-[var(--text-body-s)]">
-                {t.title}
-              </Toast.Title>
-              {t.description && (
-                <Toast.Description className="text-[var(--text-caption)] text-[var(--color-text-3)] mt-0.5 leading-relaxed">
-                  {t.description}
-                </Toast.Description>
-              )}
-            </div>
-            {t.action && (
-              <Toast.Action altText={t.action.label} asChild>
-                <button
-                  type="button"
-                  onClick={t.action.onClick}
-                  className="pressable shrink-0 text-[var(--text-caption)] font-semibold text-[var(--color-cyan)] px-2.5 h-8 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
-                >
-                  {t.action.label}
-                </button>
-              </Toast.Action>
-            )}
-          </Toast.Root>
+          <ToastItem key={t.id} t={t} onRemove={() => remove(t.id)} />
         ))}
+        {/* 모바일은 화면 하단 좌우 padded, 데스크탑은 우하단 고정 카드 폭. */}
         <Toast.Viewport
-          className="fixed top-4 right-4 z-[100] flex flex-col gap-2 w-[min(360px,calc(100vw-2rem))] m-0 list-none outline-none"
+          className="fixed z-[100] bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 sm:w-[min(380px,calc(100vw-3rem))] flex flex-col gap-2 m-0 list-none outline-none"
         />
       </Toast.Provider>
     </ToastContext.Provider>
+  );
+}
+
+function ToastItem({ t, onRemove }: { t: ToastMessage; onRemove: () => void }) {
+  const fallbackDuration = t.action ? 7000 : 3500;
+  const duration = t.duration ?? fallbackDuration;
+  const [secondsLeft, setSecondsLeft] = useState(Math.ceil(duration / 1000));
+
+  useEffect(() => {
+    if (t.action) return; // 액션 버튼이 있으면 카운터 대신 버튼이 자리를 차지
+    const start = Date.now();
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((duration - (Date.now() - start)) / 1000));
+      setSecondsLeft(left);
+    };
+    tick();
+    const id = setInterval(tick, 250);
+    return () => clearInterval(id);
+  }, [duration, t.action]);
+
+  const dotColor =
+    t.variant === "error"
+      ? "var(--color-danger)"
+      : t.variant === "success"
+        ? "var(--color-ok)"
+        : "var(--color-text-3)";
+  const haloColor =
+    t.variant === "error"
+      ? "rgba(255,122,153,.18)"
+      : t.variant === "success"
+        ? "rgba(109,211,155,.18)"
+        : "rgba(138,147,168,.18)";
+
+  return (
+    <Toast.Root
+      duration={duration}
+      onOpenChange={(open) => {
+        if (!open) onRemove();
+      }}
+      className={cn(
+        "gt-toast rounded-[var(--radius-lg)] border px-3.5 py-3 flex items-center gap-3",
+        "shadow-[var(--shadow-3)]",
+        t.variant === "error"
+          ? "bg-[var(--color-overlay)] border-[color-mix(in_oklab,var(--color-danger)_38%,var(--color-line-2))]"
+          : "bg-[var(--color-overlay)] border-[var(--color-line-2)]",
+      )}
+    >
+      {/* 인디케이터 — 8px circular dot + halo */}
+      <span
+        aria-hidden
+        className="w-2 h-2 rounded-full shrink-0"
+        style={{ background: dotColor, boxShadow: `0 0 0 4px ${haloColor}` }}
+      />
+      <div className="flex-1 min-w-0">
+        <Toast.Title className="text-[var(--text-body-s)] font-semibold leading-tight">
+          {t.title}
+        </Toast.Title>
+        {t.description && (
+          <Toast.Description className="text-[var(--text-caption)] text-[var(--color-text-3)] mt-1 leading-relaxed">
+            {t.description}
+          </Toast.Description>
+        )}
+      </div>
+      {t.action ? (
+        <Toast.Action altText={t.action.label} asChild>
+          <button
+            type="button"
+            onClick={t.action.onClick}
+            className={cn(
+              "pressable shrink-0 text-[var(--text-caption)] font-semibold px-1.5 h-8 rounded-[var(--radius-sm)]",
+              "hover:bg-[var(--color-elevated)]",
+              t.variant === "error"
+                ? "text-[var(--color-danger)]"
+                : "text-[var(--color-cyan)]",
+            )}
+          >
+            {t.action.label}
+          </button>
+        </Toast.Action>
+      ) : (
+        secondsLeft > 0 && (
+          <span
+            aria-hidden
+            className="shrink-0 text-[var(--text-micro)] font-mono tabular-nums tracking-wider text-[var(--color-text-4)]"
+          >
+            {secondsLeft}s
+          </span>
+        )
+      )}
+    </Toast.Root>
   );
 }

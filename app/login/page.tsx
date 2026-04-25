@@ -41,6 +41,10 @@ export default async function LoginPage({
           <LoginForm nextPath={next} initialError={error} />
         </Suspense>
       </div>
+
+      <p className="text-center font-mono text-[var(--text-micro)] tracking-wider uppercase text-[var(--color-text-4)] pb-safe">
+        v1.0 · 1인 전용
+      </p>
     </main>
   );
 }

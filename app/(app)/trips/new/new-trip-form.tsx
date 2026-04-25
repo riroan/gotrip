@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createTripAction, type TripCreateState } from "../actions";
 import { Button, Input, Label, DateRangePreview } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 const initial: TripCreateState = { error: null };
 
@@ -36,51 +37,130 @@ const COLOR_PRESETS = [
   "#7BA9D4",
 ];
 
+const STEPS = ["제목", "기간", "색"] as const;
+
 export function NewTripForm() {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(createTripAction, initial);
+  const [step, setStep] = useState(0);
+  const [title, setTitle] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [timezone, setTimezone] = useState("Asia/Seoul");
+  const [coverColor, setCoverColor] = useState(COLOR_PRESETS[0]);
+
+  const datesValid = !!startDate && !!endDate && startDate <= endDate;
+  const canProceed =
+    step === 0 ? title.trim().length > 0 : step === 1 ? datesValid : true;
+
+  const goNext = () => {
+    if (!canProceed) return;
+    setStep((s) => Math.min(2, s + 1));
+  };
+  const goPrev = () => {
+    if (step === 0) {
+      router.back();
+      return;
+    }
+    setStep((s) => Math.max(0, s - 1));
+  };
 
   return (
-    <form action={formAction} className="space-y-6">
-      <section>
+    <form action={formAction} className="flex flex-col gap-6">
+      {/* 진행 표시 — 3-segment progress bar + STEP n / 3 mono eyebrow */}
+      <div className="flex flex-col gap-2">
+        <div className="flex gap-1 h-[3px]" aria-hidden>
+          {STEPS.map((_, i) => (
+            <span
+              key={i}
+              className={cn(
+                "flex-1 rounded-[2px] transition-colors",
+                i <= step
+                  ? "bg-[var(--color-cyan)]"
+                  : "bg-[var(--color-line)]",
+              )}
+              style={{
+                transitionDuration: "var(--duration-standard)",
+              }}
+            />
+          ))}
+        </div>
+        <div className="flex items-baseline justify-between">
+          <span className="font-mono text-[var(--text-micro)] tracking-wider uppercase font-bold text-[var(--color-text-3)]">
+            STEP {step + 1} / {STEPS.length}
+          </span>
+          <span className="font-mono text-[var(--text-micro)] tracking-wider uppercase text-[var(--color-text-4)]">
+            {STEPS[step]}
+          </span>
+        </div>
+      </div>
+
+      {/* 항상 마운트되는 hidden 필드들 — FormData 직렬화에 필요 */}
+      <input type="hidden" name="timezone" value={timezone} />
+      <input type="hidden" name="coverColor" value={coverColor} />
+
+      {/* Step 0 — 제목 */}
+      <section
+        className={cn("flex flex-col gap-3", step !== 0 && "hidden")}
+        aria-hidden={step !== 0}
+      >
+        <div>
+          <h2 className="text-[var(--text-display)] font-bold tracking-tight leading-tight">
+            어디로 가?
+          </h2>
+          <p className="text-[var(--text-body-s)] text-[var(--color-text-3)] mt-2">
+            여행 이름은 나중에 바꿀 수 있어.
+          </p>
+        </div>
         <Label htmlFor="title">제목</Label>
         <Input
           id="title"
           name="title"
-          required
+          required={step === 0}
           maxLength={100}
-          placeholder="예: 교토 3박 4일"
-          autoFocus
+          placeholder="예) 교토 3박 4일"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          autoFocus={step === 0}
         />
       </section>
 
-      <section>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2">
+      {/* Step 1 — 기간 + 시간대 */}
+      <section
+        className={cn("flex flex-col gap-3", step !== 1 && "hidden")}
+        aria-hidden={step !== 1}
+      >
+        <div>
+          <h2 className="text-[var(--text-display)] font-bold tracking-tight leading-tight">
+            언제?
+          </h2>
+          <p className="text-[var(--text-body-s)] text-[var(--color-text-3)] mt-2">
+            시작일과 종료일을 골라.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="min-w-0">
-            <Label htmlFor="startDate">시작일</Label>
+            <Label htmlFor="startDate">시작</Label>
             <Input
               id="startDate"
               name="startDate"
               type="date"
-              required
+              required={step === 1}
               value={startDate}
               onChange={(e) => {
                 const v = e.target.value;
                 setStartDate(v);
-                // 종료일이 비었거나 시작보다 빠르면 자동으로 같은 날로
                 if (v && (!endDate || endDate < v)) setEndDate(v);
               }}
             />
           </div>
           <div className="min-w-0">
-            <Label htmlFor="endDate">종료일</Label>
+            <Label htmlFor="endDate">종료</Label>
             <Input
               id="endDate"
               name="endDate"
               type="date"
-              required
+              required={step === 1}
               min={startDate || undefined}
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
@@ -88,34 +168,52 @@ export function NewTripForm() {
           </div>
         </div>
         <DateRangePreview startDate={startDate} endDate={endDate} />
+        <div className="mt-2">
+          <Label htmlFor="timezone">현지 시간대</Label>
+          <Input
+            id="timezone"
+            list="tz-presets"
+            value={timezone}
+            onChange={(e) => setTimezone(e.target.value)}
+          />
+          <datalist id="tz-presets">
+            {TZ_PRESETS.map((tz) => (
+              <option key={tz} value={tz} />
+            ))}
+          </datalist>
+          <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
+            여행지 기준 — Day별 시간 표시에 사용
+          </p>
+        </div>
       </section>
 
-      <section>
-        <Label htmlFor="timezone">현지 시간대</Label>
-        <Input
-          id="timezone"
-          name="timezone"
-          list="tz-presets"
-          defaultValue="Asia/Seoul"
-          required
+      {/* Step 2 — 색 + 요약 */}
+      <section
+        className={cn("flex flex-col gap-3", step !== 2 && "hidden")}
+        aria-hidden={step !== 2}
+      >
+        <div>
+          <h2 className="text-[var(--text-display)] font-bold tracking-tight leading-tight">
+            색을 골라.
+          </h2>
+          <p className="text-[var(--text-body-s)] text-[var(--color-text-3)] mt-2">
+            여행 카드 좌측 인디케이터에 쓰여.
+          </p>
+        </div>
+        <CoverColorPicker value={coverColor} onChange={setCoverColor} />
+        <SummaryCard
+          title={title}
+          startDate={startDate}
+          endDate={endDate}
+          color={coverColor}
         />
-        <datalist id="tz-presets">
-          {TZ_PRESETS.map((tz) => (
-            <option key={tz} value={tz} />
-          ))}
-        </datalist>
-        <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
-          여행지 기준 — Day별 시간 표시에 사용
-        </p>
-      </section>
-
-      <section>
-        <Label optional>커버 컬러</Label>
-        <CoverColorPicker />
       </section>
 
       {state.error && (
-        <p className="text-[var(--text-body-s)] text-[var(--color-danger)]">
+        <p
+          role="alert"
+          className="text-[var(--text-body-s)] text-[var(--color-danger)]"
+        >
           {state.error}
         </p>
       )}
@@ -125,44 +223,106 @@ export function NewTripForm() {
           type="button"
           variant="tonal"
           size="lg"
-          onClick={() => router.back()}
+          onClick={goPrev}
         >
-          취소
+          {step === 0 ? "취소" : "이전"}
         </Button>
-        <Button
-          type="submit"
-          size="lg"
-          disabled={pending}
-          className="flex-1"
-        >
-          {pending ? "만드는 중…" : "여행 만들기"}
-        </Button>
+        {step < 2 ? (
+          <Button
+            type="button"
+            size="lg"
+            full
+            disabled={!canProceed}
+            onClick={goNext}
+            className="flex-1"
+          >
+            다음
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            size="lg"
+            disabled={pending}
+            className="flex-1"
+          >
+            {pending ? "만드는 중…" : "여행 만들기"}
+          </Button>
+        )}
       </div>
     </form>
   );
 }
 
-function CoverColorPicker() {
+function CoverColorPicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (c: string) => void;
+}) {
   return (
     <div className="flex gap-2 items-center flex-wrap">
-      {COLOR_PRESETS.map((c, i) => (
+      {COLOR_PRESETS.map((c) => (
         <label
           key={c}
-          className="pressable cursor-pointer block w-9 h-9 rounded-[var(--radius-md)]
-                     ring-offset-2 ring-offset-[var(--color-app)]
-                     has-[input:checked]:ring-2 has-[input:checked]:ring-[var(--color-cyan)]"
+          className={cn(
+            "pressable cursor-pointer block w-10 h-10 rounded-[var(--radius-md)]",
+            "ring-offset-2 ring-offset-[var(--color-app)]",
+            "has-[input:checked]:ring-2 has-[input:checked]:ring-[var(--color-cyan)]",
+          )}
           style={{ background: c }}
           title={c}
         >
           <input
             type="radio"
-            name="coverColor"
+            name="coverColorRadio"
             value={c}
-            defaultChecked={i === 0}
+            checked={value === c}
+            onChange={() => onChange(c)}
             className="sr-only"
           />
         </label>
       ))}
+    </div>
+  );
+}
+
+const weekday = ["일", "월", "화", "수", "목", "금", "토"];
+function fmtDate(iso: string) {
+  if (!iso) return "—";
+  const d = new Date(iso + "T00:00:00Z");
+  return `${d.getUTCMonth() + 1}.${d.getUTCDate()} ${weekday[d.getUTCDay()]}`;
+}
+
+function SummaryCard({
+  title,
+  startDate,
+  endDate,
+  color,
+}: {
+  title: string;
+  startDate: string;
+  endDate: string;
+  color: string;
+}) {
+  return (
+    <div
+      className="mt-4 flex gap-3.5 p-4 rounded-[var(--radius-lg)]
+                 bg-[var(--color-surface)] border border-[var(--color-line)]"
+    >
+      <span
+        aria-hidden
+        className="w-1 self-stretch rounded-full shrink-0"
+        style={{ background: color }}
+      />
+      <div className="flex-1 min-w-0">
+        <div className="text-[var(--text-title)] font-bold tracking-tight truncate">
+          {title.trim() || "(이름 없음)"}
+        </div>
+        <div className="mt-1.5 text-[var(--text-caption)] text-[var(--color-text-3)] font-mono">
+          {fmtDate(startDate)} → {fmtDate(endDate)}
+        </div>
+      </div>
     </div>
   );
 }

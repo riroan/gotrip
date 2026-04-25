@@ -17,11 +17,12 @@ export default function AppleIcon() {
           justifyContent: "center",
         }}
       >
+        {/* assets/logos/app-icon.svg 비율 — 180px 캔버스에서 도트 24, edge gap 4 */}
         <div
           style={{
             display: "flex",
             flexDirection: "column",
-            gap: 16,
+            gap: 4,
             alignItems: "center",
           }}
         >

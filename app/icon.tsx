@@ -22,12 +22,12 @@ export default function Icon() {
           overflow: "hidden",
         }}
       >
-        {/* Day dots: 세로로 배치, 동선 느낌 */}
+        {/* Day dots: 세로로 배치 — assets/logos/app-icon.svg 비율 (r=35, 중심간 82px → edge gap 12px) */}
         <div
           style={{
             display: "flex",
             flexDirection: "column",
-            gap: 46,
+            gap: 12,
             alignItems: "center",
             position: "relative",
           }}
