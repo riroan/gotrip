@@ -54,6 +54,14 @@ type PlaceSheetState =
   | { kind: "edit"; place: TripPlace }
   | null;
 
+type TripTab = "plan" | "booking" | "checklist";
+
+const TAB_LABELS: Record<TripTab, string> = {
+  plan: "일정",
+  booking: "예약",
+  checklist: "체크리스트",
+};
+
 export default function TripDetail() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -71,6 +79,8 @@ export default function TripDetail() {
   const [mapSelected, setMapSelected] = useState<
     { item: TripDayItem; place: TripPlace } | null
   >(null);
+  // 활성 탭. 'plan' = 일정 (기본), 'booking' = 예약, 'checklist' = 체크리스트.
+  const [activeTab, setActiveTab] = useState<TripTab>("plan");
   // 단일 item 핀 버튼 → 지도 줌 트리거. epoch 로 같은 좌표 재요청 시도 fit.
   const [focusedCoord, setFocusedCoord] = useState<
     { lat: number; lng: number; epoch: number } | null
@@ -310,6 +320,26 @@ export default function TripDetail() {
         </View>
       </View>
 
+      {/* 탭 바 — segmented control. mapFullscreen 일 때 숨김 (immersive). */}
+      {!mapFullscreen && (
+        <TabBar
+          active={activeTab}
+          onChange={(t) => {
+            setActiveTab(t);
+            // 탭 변경 시 fullscreen 안전 close + 선택 해제.
+            setMapFullscreen(false);
+            setMapSelected(null);
+          }}
+        />
+      )}
+
+      {/* === 일정 탭 === */}
+      <View
+        style={[
+          { flex: 1 },
+          activeTab === "plan" ? null : { display: "none" },
+        ]}
+      >
       {/* 헤더 아래 영역 — 평소엔 200px strip, 전체화면 모드면 flex:1 로 채움. */}
       <View
         style={
@@ -448,6 +478,28 @@ export default function TripDetail() {
         placeName={drag?.placeName ?? ""}
         category={drag?.category ?? null}
       />
+      </View>
+      {/* === /일정 탭 === */}
+
+      {/* === 예약 탭 (placeholder) === */}
+      <View
+        style={[
+          { flex: 1 },
+          activeTab === "booking" ? null : { display: "none" },
+        ]}
+      >
+        <TabPlaceholder kind="booking" insets={insets} />
+      </View>
+
+      {/* === 체크리스트 탭 (placeholder) === */}
+      <View
+        style={[
+          { flex: 1 },
+          activeTab === "checklist" ? null : { display: "none" },
+        ]}
+      >
+        <TabPlaceholder kind="checklist" insets={insets} />
+      </View>
 
       <PlaceSheet
         tripId={tripId}
@@ -508,6 +560,108 @@ function BoldNum({ children }: { children: React.ReactNode }) {
     >
       {children}
     </Eyebrow>
+  );
+}
+
+// 탭 바 — segmented control. 활성: cyan tint + cyan border + cyan 글씨.
+// 비활성: line2 1px 보더 + text3 글씨. Day 칩에서 확립한 패턴 재사용.
+function TabBar({
+  active,
+  onChange,
+}: {
+  active: TripTab;
+  onChange: (t: TripTab) => void;
+}) {
+  const tabs: TripTab[] = ["plan", "booking", "checklist"];
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        gap: 8,
+        paddingHorizontal: 12,
+        paddingTop: 10,
+        paddingBottom: 10,
+        backgroundColor: colors.app,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: colors.line2,
+      }}
+    >
+      {tabs.map((t) => {
+        const isActive = t === active;
+        return (
+          <Pressable
+            key={t}
+            onPress={() => onChange(t)}
+            accessibilityRole="button"
+            accessibilityLabel={TAB_LABELS[t]}
+            accessibilityState={{ selected: isActive }}
+            style={({ pressed }) => [
+              { flex: 1 },
+              pressed && { opacity: 0.6 },
+            ]}
+          >
+            <View
+              style={{
+                height: 36,
+                borderRadius: radii.pill,
+                borderWidth: isActive ? 1.5 : 1,
+                borderColor: isActive ? colors.cyan : colors.line2,
+                backgroundColor: isActive
+                  ? withAlpha(colors.cyan, 0.18)
+                  : "transparent",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Eyebrow
+                style={{
+                  color: isActive ? colors.cyan : colors.text3,
+                  fontSize: 12,
+                  fontWeight: "700",
+                }}
+              >
+                {TAB_LABELS[t]}
+              </Eyebrow>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// 예약 / 체크리스트 탭 placeholder. 다음 단계에서 교체.
+function TabPlaceholder({
+  kind,
+  insets,
+}: {
+  kind: "booking" | "checklist";
+  insets: { bottom: number };
+}) {
+  const label = kind === "booking" ? "예약" : "체크리스트";
+  const hint =
+    kind === "booking"
+      ? "곧 추가 — 항공편 / 숙소 / 교통편 카드"
+      : "곧 추가 — 짐 / 출발 전 체크";
+  return (
+    <View
+      style={{
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: 24,
+        paddingBottom: insets.bottom + 20,
+      }}
+    >
+      <Eyebrow style={{ color: colors.text3, marginBottom: 8 }}>
+        {label}
+      </Eyebrow>
+      <MonoMeta
+        style={{ color: colors.text4, textAlign: "center", fontSize: 11 }}
+      >
+        {hint}
+      </MonoMeta>
+    </View>
   );
 }
 
