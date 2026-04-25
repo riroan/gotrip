@@ -100,23 +100,15 @@ export function DayBox({
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <DraxView
-      receptive
-      onReceiveDragDrop={({ dragged }) => {
-        const payload = dragged.payload as DragPayload | undefined;
-        if (!payload) return;
-        // 같은 Day 의 빈 영역 drop 도 reorder 시도 (끝으로) — 핸들러가 no-op 판단.
-        onDropToDay(payload.itemId, day.id);
-      }}
+    // DayBox 자체는 일반 View — outer DraxView 가 inner item DraxView 의 drop 을
+    // 가로채는 문제 회피. items 와 + 장소 추가 버튼 이 각자 receptive.
+    <View
       style={{
         borderRadius: 20,
         borderWidth: 1,
         borderColor: isToday ? "#2c3a58" : "#1f2a41",
         backgroundColor: tintedSurface(accent),
         padding: 12,
-      }}
-      receivingStyle={{
-        borderColor: "#5eebdb",
       }}
     >
       <Pressable
@@ -222,43 +214,51 @@ export function DayBox({
               />
             );
           })}
-          {/* Pressable 의 style 함수형이 flexDirection 등 layout 을 무시하는 버그 회피 —
-              layout 은 내부 View 로 분리. */}
-          <Pressable
-            onPress={() => onAddPlace(day.id)}
-            style={({ pressed }) => [
-              { marginTop: day.items.length === 0 ? 0 : 6 },
-              pressed && { opacity: 0.6 },
-            ]}
+          {/* "+ 장소 추가" — drag drop 시 이 Day 의 끝에 append (receptive).
+              일반 탭 → onAddPlace 시트 호출. */}
+          <DraxView
+            receptive
+            onReceiveDragDrop={({ dragged }) => {
+              const p = dragged.payload as DragPayload | undefined;
+              if (!p) return;
+              onDropToDay(p.itemId, day.id);
+            }}
+            style={{ marginTop: day.items.length === 0 ? 0 : 6 }}
+            receivingStyle={{ opacity: 0.7 }}
           >
-            <View
-              style={{
-                paddingVertical: day.items.length === 0 ? 24 : 10,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderStyle: "dashed",
-                borderColor: "#1f2a41",
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-              }}
+            <Pressable
+              onPress={() => onAddPlace(day.id)}
+              style={({ pressed }) => [pressed && { opacity: 0.6 }]}
             >
-              <Plus size={16} color="#8a93a8" strokeWidth={1.75} />
-              <Text
+              <View
                 style={{
-                  color: "#8a93a8",
-                  fontFamily: "Geist",
-                  fontSize: day.items.length === 0 ? 13 : 12,
+                  paddingVertical: day.items.length === 0 ? 24 : 10,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderStyle: "dashed",
+                  borderColor: "#1f2a41",
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 6,
                 }}
               >
-                장소 추가
-              </Text>
-            </View>
-          </Pressable>
+                <Plus size={16} color="#8a93a8" strokeWidth={1.75} />
+                <Text
+                  style={{
+                    color: "#8a93a8",
+                    fontFamily: "Geist",
+                    fontSize: day.items.length === 0 ? 13 : 12,
+                  }}
+                >
+                  장소 추가
+                </Text>
+              </View>
+            </Pressable>
+          </DraxView>
         </View>
       )}
-    </DraxView>
+    </View>
   );
 }
 
