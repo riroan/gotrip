@@ -6,7 +6,7 @@ import Swipeable, {
 import { Trash2 } from "lucide-react-native";
 
 // 좌측 swipe → 우측에 빨간 trash 액션 노출. 탭 → onDelete.
-// react-native-gesture-handler 의 Reanimated Swipeable 사용 — iOS Mail 스타일.
+// react-native-gesture-handler 의 ReanimatedSwipeable + 외부 View 마스크.
 type Props = {
   children: React.ReactNode;
   onDelete: () => void;
@@ -25,42 +25,42 @@ export function SwipeRow({
   const ref = useRef<SwipeableMethods>(null);
 
   return (
-    <Swipeable
-      ref={ref}
-      friction={2}
-      rightThreshold={actionWidth / 2}
-      overshootRight={false}
-      renderRightActions={() => (
-        <View
-          style={{
-            width: actionWidth,
-            paddingLeft: 4,
-          }}
-        >
-          <Pressable
-            onPress={() => {
-              ref.current?.close();
-              onDelete();
+    <View style={{ borderRadius: radius, overflow: "hidden" }}>
+      <Swipeable
+        ref={ref}
+        friction={2}
+        rightThreshold={actionWidth / 2}
+        overshootRight={false}
+        renderRightActions={() => (
+          <View
+            style={{
+              width: actionWidth,
+              paddingLeft: 4,
+              backgroundColor: "#ff4757",
             }}
-            style={({ pressed }) => [
-              {
-                flex: 1,
-                backgroundColor: "#ff7a99",
-                borderTopRightRadius: radius,
-                borderBottomRightRadius: radius,
-                alignItems: "center",
-                justifyContent: "center",
-              },
-              pressed && { opacity: 0.85 },
-            ]}
           >
-            <Trash2 size={22} color="#0a111e" strokeWidth={1.75} />
-          </Pressable>
-        </View>
-      )}
-      containerStyle={{ borderRadius: radius, overflow: "hidden" }}
-    >
-      {children}
-    </Swipeable>
+            <Pressable
+              onPress={() => {
+                ref.current?.close();
+                onDelete();
+              }}
+              style={({ pressed }) => [
+                {
+                  flex: 1,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: "#ff4757",
+                },
+                pressed && { opacity: 0.85 },
+              ]}
+            >
+              <Trash2 size={22} color="#ffffff" strokeWidth={2} />
+            </Pressable>
+          </View>
+        )}
+      >
+        {children}
+      </Swipeable>
+    </View>
   );
 }
