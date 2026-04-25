@@ -104,11 +104,13 @@ export function DayItemDialog({
                   <Dialog.Title className="text-[var(--text-title)] font-bold truncate">
                     {place?.name ?? "항목 편집"}
                   </Dialog.Title>
-                  <Dialog.Description className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1">
-                    이 Day 의 시간·메모. 장소 자체는 후보지에서 편집.
+                  <Dialog.Description className="sr-only">
+                    이 Day 의 시간·메모 편집.
                   </Dialog.Description>
 
-                  <form onSubmit={submit} className="space-y-5 mt-5">
+                  <form onSubmit={submit} className="space-y-4 mt-4">
+                    {/* type=time / number 외관을 globals.css 에서 normalize 했으므로
+                        모바일에서도 2열 배치 가능. */}
                     <div className="grid grid-cols-2 gap-3">
                       <div className="min-w-0">
                         <Label htmlFor="di-time">시작 시간 (현지)</Label>
@@ -140,7 +142,7 @@ export function DayItemDialog({
                       </Label>
                       <Textarea
                         id="di-memo"
-                        rows={3}
+                        rows={2}
                         value={memo}
                         onChange={(e) => setMemo(e.target.value)}
                         placeholder="예: 대기 길면 스킵, 2층 좌석"

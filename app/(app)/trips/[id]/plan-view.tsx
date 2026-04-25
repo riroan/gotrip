@@ -627,24 +627,35 @@ function CandidateChip({
     id: `place-${place.id}`,
   });
   return (
-    // chip 본체는 일반 컨테이너. drag listener 는 좌측 grip 핸들에만 부착.
+    // chip 본체는 click → 편집 dialog. drag listener 는 좌측 grip 핸들에만 부착.
     // 이전엔 chip 전체가 touch-action:none 이라 모바일에서 chip 위 페이지 스크롤이 막힘.
     <div
       ref={setNodeRef}
+      role="button"
+      tabIndex={0}
+      onClick={onEdit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onEdit();
+        }
+      }}
+      aria-label={`${place.name} 편집`}
       className={cn(
-        "group relative inline-flex items-center gap-1 pl-1 pr-1.5 h-9 rounded-[var(--radius-pill)] border transition-[border-color,background-color]",
+        "group relative inline-flex items-center gap-1 pl-1 pr-2 h-9 rounded-[var(--radius-pill)] border transition-[border-color,background-color] cursor-pointer",
         selected
           ? "bg-[var(--color-elevated)] border-[var(--color-cyan)]"
           : "bg-[var(--color-elevated)] border-[var(--color-line)] hover:border-[var(--color-line-2)]",
         isDragging && "opacity-30",
       )}
     >
-      {/* 좌측 grip 핸들 — 드래그 전용. touch-action: none 은 여기에만. */}
+      {/* 좌측 grip 핸들 — 드래그 전용. click bubble 막아 본체 편집 dialog 가 열리지 않게. */}
       <button
         {...attributes}
         {...listeners}
         type="button"
         aria-label={`${place.name} 드래그`}
+        onClick={(e) => e.stopPropagation()}
         className="tap-target shrink-0 w-5 h-7 flex items-center justify-center rounded-[var(--radius-xs)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-overlay)] cursor-grab active:cursor-grabbing transition"
         style={{ touchAction: "none" }}
       >
@@ -658,24 +669,6 @@ function CandidateChip({
       <span className="text-[var(--text-body-s)] font-medium select-none px-1">
         {place.name}
       </span>
-      {/* 편집 버튼 — 상시 노출(모바일 필수). */}
-      <button
-        type="button"
-        onClick={onEdit}
-        className="tap-target w-7 h-7 flex items-center justify-center rounded-full text-[var(--color-text-4)] hover:text-[var(--color-text)] hover:bg-[var(--color-overlay)] transition"
-        aria-label={`${place.name} 편집`}
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          className="w-3.5 h-3.5"
-          aria-hidden
-        >
-          <circle cx="5" cy="12" r="1.5" />
-          <circle cx="12" cy="12" r="1.5" />
-          <circle cx="19" cy="12" r="1.5" />
-        </svg>
-      </button>
     </div>
   );
 }
@@ -840,11 +833,23 @@ function DayItemRow({
     >
       <div
         ref={setNodeRef}
-        // 행 본체는 더 이상 드래그 소스가 아님 — 좌측 grip 핸들에만 listeners 부착.
-        // touch-action: none 도 grip 에만 → 모바일에서 행 위로 페이지 스크롤이 자연스럽게 동작.
+        // 행 본체 click → timing 편집 dialog. 좌측 grip 핸들/우측 메뉴/내부 액션 button
+        // 들은 stopPropagation 으로 본체 click 과 분리.
+        // 드래그 listeners 는 좌측 grip 에만, touch-action: none 도 grip 에만 →
+        // 모바일에서 행 위로 페이지 스크롤이 자연스럽게 동작.
         // hover 강조는 CSS 만으로 처리 (selectedPlaceId 변경 X, 자동 scroll 부작용 없음).
+        role="button"
+        tabIndex={0}
+        onClick={onEditTiming}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onEditTiming();
+          }
+        }}
+        aria-label={`${place.name} 시간·메모 편집`}
         className={cn(
-          "group flex items-center gap-2 pl-1 pr-1 py-2 rounded-[var(--radius-md)]",
+          "group flex items-center gap-2 pl-1 pr-1 py-2 rounded-[var(--radius-md)] cursor-pointer",
           "bg-[var(--color-app)] border transition-[border-color,box-shadow]",
           selected
             ? "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]"
@@ -854,59 +859,53 @@ function DayItemRow({
             "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]",
         )}
       >
-          {/* 좌측 grip 핸들 — 드래그 전용. */}
+          {/* 좌측 grip 핸들 — 드래그 전용. click bubble 막아 본체 dialog 가 열리지 않게. */}
           <button
             {...attributes}
             {...listeners}
             type="button"
             aria-label={`${place.name} 드래그로 이동`}
+            onClick={(e) => e.stopPropagation()}
             className="tap-target shrink-0 w-6 h-9 flex items-center justify-center rounded-[var(--radius-xs)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] cursor-grab active:cursor-grabbing transition"
             style={{ touchAction: "none" }}
           >
             <GripIcon className="w-3.5 h-3.5" />
           </button>
           <span
-            className="font-mono font-bold text-[var(--text-body-s)] tabular-nums select-none w-5 text-center shrink-0"
+            className="font-mono font-bold text-[var(--text-body-s)] tabular-nums select-none w-5 text-center shrink-0 self-start mt-0.5"
             style={{ color: accent }}
           >
             {index + 1}
           </span>
           <span
-            className="w-1 h-7 rounded-full shrink-0"
+            className="w-1 self-stretch rounded-full shrink-0 my-0.5"
             style={{ background: catColor(place.category as Category) }}
             aria-hidden
           />
+          {/* 메타 3줄: 장소명 / 주소 / 시간. 주소·메모 없으면 해당 줄 omit. */}
           <div className="flex-1 min-w-0">
             <div className="text-[var(--text-body-s)] font-medium truncate leading-tight">
               {place.name}
             </div>
-            {/* 메타 행 — TIME/duration 인라인. 행 본체가 더 이상 드래그 소스가 아니므로
-                stopPropagation 불필요. */}
-            <div className="text-[var(--text-micro)] text-[var(--color-text-4)] leading-tight mt-0.5 flex items-center gap-1.5 min-w-0">
+            {place.address && (
+              <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5 leading-tight">
+                {place.address}
+              </div>
+            )}
+            <div className="text-[var(--text-micro)] leading-tight mt-1 flex items-center gap-1.5 min-w-0">
               {item.startTime ? (
-                <button
-                  type="button"
-                  onClick={onEditTiming}
-                  className="pressable shrink-0 font-mono tabular-nums font-semibold text-[var(--color-text-2)] hover:text-[var(--color-text)] px-1.5 py-0.5 rounded-[var(--radius-xs)] hover:bg-[var(--color-elevated)]"
-                >
+                <span className="shrink-0 font-mono tabular-nums font-semibold text-[var(--color-text-2)]">
                   {item.startTime}
                   {item.durationMin != null && (
                     <span className="text-[var(--color-text-4)] ml-1 font-normal">
                       +{item.durationMin}m
                     </span>
                   )}
-                </button>
+                </span>
               ) : (
-                <button
-                  type="button"
-                  onClick={onEditTiming}
-                  className="pressable shrink-0 font-mono tracking-wider text-[var(--color-text-4)] hover:text-[var(--color-cyan)] px-1.5 py-0.5 rounded-[var(--radius-xs)] hover:bg-[var(--color-elevated)]"
-                >
-                  + TIME
-                </button>
-              )}
-              {(place.address || item.memo) && (
-                <span className="opacity-40 shrink-0">·</span>
+                <span className="shrink-0 font-mono tracking-wider text-[var(--color-text-4)]">
+                  + 시간 추가
+                </span>
               )}
               {item.memo && (
                 <svg
@@ -923,14 +922,11 @@ function DayItemRow({
                   />
                 </svg>
               )}
-              {place.address && (
-                <span className="truncate">{place.address}</span>
-              )}
             </div>
           </div>
 
-          {/* map·edit 은 ⋮ 메뉴로 통합 — 단일 32px 트리거로 가로 공간 절약. */}
-          <div className="flex items-center shrink-0">
+          {/* map·edit 은 ⋮ 메뉴로 통합. wrapper 에서 click bubble 막음. */}
+          <div className="flex items-center shrink-0" onClick={(e) => e.stopPropagation()}>
             <Menu>
               <MenuTrigger asChild>
                 <button

@@ -24,7 +24,8 @@ export default async function AppLayout({
         <div className="min-h-dvh flex flex-col">
           <header
             // pt-safe / pl-safe / pr-safe: 노치·Dynamic Island 환경에서 로고/로그아웃이 잘리지 않게.
-            className="sticky top-0 z-30 flex items-center justify-between px-5 py-3 pt-safe pl-safe pr-safe
+            // 데스크탑에선 px 를 키워 양 끝이 가장자리에 붙지 않도록.
+            className="sticky top-0 z-30 flex items-center justify-between px-5 sm:px-7 lg:px-10 py-3 pt-safe pl-safe pr-safe
                        bg-[color-mix(in_oklab,var(--color-app)_82%,transparent)]
                        backdrop-blur-md border-b border-[var(--color-line)]"
           >

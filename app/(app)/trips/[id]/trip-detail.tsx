@@ -130,7 +130,7 @@ export function TripDetailClient({ initial, flash }: Props) {
         <div className="flex items-center gap-3">
           {/* stats — 가로 스크롤 대신 flex-wrap 으로 자연스럽게 2줄 래핑. 좁은 폭에서 공간이
               모자라면 칩이 다음 줄로 떨어지고 Tabs 는 shrink-0 으로 오른쪽 고정. */}
-          <div className="flex-1 min-w-0 flex items-center gap-x-2 gap-y-1 flex-wrap text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text-3)]">
+          <div className="flex-1 min-w-0 flex items-center gap-x-2.5 gap-y-1.5 flex-wrap text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text-3)]">
             <Stat>
               <b className="text-[var(--color-text)] font-semibold">{effective.days.length}</b>{" "}
               days
@@ -218,7 +218,11 @@ function Stat({
               "color-mix(in oklab, var(--color-cyan) 18%, transparent)",
             color: "var(--color-cyan)",
           }
-        : { background: "var(--color-surface)" };
+        : {
+            background: "var(--color-elevated)",
+            // 헤더 배경과 같은 surface 이면 칩끼리 한 덩어리로 보여 — elevated + 보더 로 분리.
+            boxShadow: "inset 0 0 0 1px var(--color-line)",
+          };
   return (
     <span
       className={cn(
