@@ -12,6 +12,10 @@ type Props = {
   days: TripDay[];
   placeById: Map<number, TripPlace>;
   onPressItem: (item: TripDayItem, place: TripPlace) => void;
+  // Plan 뷰 상단 strip 용. 빈 상태/범례 축소.
+  compact?: boolean;
+  // 지정 시 해당 Day 의 좌표만으로 fit (다른 Day 의 핀/라인은 계속 표시).
+  focusedDayId?: number | null;
 };
 
 // 모든 Day 의 좌표가 있는 item 들을 fit 시킬 region 계산.
@@ -35,11 +39,17 @@ function computeRegion(
   };
 }
 
-export function TripMap({ days, placeById, onPressItem }: Props) {
+export function TripMap({
+  days,
+  placeById,
+  onPressItem,
+  compact,
+  focusedDayId,
+}: Props) {
   const mapRef = useRef<MapView>(null);
 
   // Day 별로 좌표 있는 items 만 추려서 polyline + marker 데이터 생성.
-  const dayPaths = useMemo(() => {
+  const allDayPaths = useMemo(() => {
     return days.map((day, dayIdx) => {
       const accent = dayAccent(dayIdx + 1);
       const points = day.items
@@ -62,7 +72,14 @@ export function TripMap({ days, placeById, onPressItem }: Props) {
     });
   }, [days, placeById]);
 
-  const allCoords = useMemo(() => {
+  // 렌더링용 — focusedDayId 지정 시 그 Day 만, 없으면 전체. fit 계산도 동일.
+  const dayPaths = useMemo(() => {
+    if (focusedDayId == null) return allDayPaths;
+    return allDayPaths.filter((d) => d.dayId === focusedDayId);
+  }, [allDayPaths, focusedDayId]);
+
+  // 렌더링되는 Day 들 (focused or all) 의 모든 좌표.
+  const visibleCoords = useMemo(() => {
     const out: { lat: number; lng: number }[] = [];
     for (const d of dayPaths) {
       for (const p of d.points) {
@@ -72,22 +89,41 @@ export function TripMap({ days, placeById, onPressItem }: Props) {
     return out;
   }, [dayPaths]);
 
-  const initialRegion = useMemo(() => computeRegion(allCoords), [allCoords]);
+  const initialRegion = useMemo(
+    () => computeRegion(visibleCoords),
+    [visibleCoords],
+  );
 
-  // Region 변화 시 fit. 새 장소 추가/삭제로 좌표 셋이 바뀔 때 view 도 따라감.
+  // active Day 변경 / 좌표 변경 시 fit.
   useEffect(() => {
-    if (!mapRef.current || allCoords.length === 0) return;
-    const coords = allCoords.map((c) => ({
+    if (!mapRef.current || visibleCoords.length === 0) return;
+    const coords = visibleCoords.map((c) => ({
       latitude: c.lat,
       longitude: c.lng,
     }));
     mapRef.current.fitToCoordinates(coords, {
-      edgePadding: { top: 80, right: 60, bottom: 120, left: 60 },
+      edgePadding: { top: 60, right: 60, bottom: 60, left: 60 },
       animated: true,
     });
-  }, [allCoords]);
+  }, [visibleCoords]);
 
-  if (allCoords.length === 0) {
+  if (visibleCoords.length === 0) {
+    if (compact) {
+      return (
+        <View
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: colors.surface,
+          }}
+        >
+          <MonoMeta style={{ color: colors.text4 }}>
+            지도에 표시할 좌표 없음
+          </MonoMeta>
+        </View>
+      );
+    }
     return (
       <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 16 }}>
         <EmptyState
@@ -134,46 +170,48 @@ export function TripMap({ days, placeById, onPressItem }: Props) {
           )),
         )}
       </MapView>
-      {/* Day 범례 — 각 Day 의 색 + 장소 수. */}
-      <View
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          left: 12,
-          top: 12,
-          backgroundColor: colors.app + "cc",
-          borderRadius: radii.md,
-          borderWidth: 1,
-          borderColor: colors.line,
-          paddingHorizontal: 10,
-          paddingVertical: 8,
-          gap: 4,
-        }}
-      >
-        {dayPaths.map((d) =>
-          d.points.length === 0 ? null : (
-            <View
-              key={`legend-${d.dayId}`}
-              style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
-            >
+      {/* Day 범례 — compact 모드에선 숨김 (좁은 strip 에 너무 많은 정보). */}
+      {!compact && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: 12,
+            top: 12,
+            backgroundColor: colors.app + "cc",
+            borderRadius: radii.md,
+            borderWidth: 1,
+            borderColor: colors.line,
+            paddingHorizontal: 10,
+            paddingVertical: 8,
+            gap: 4,
+          }}
+        >
+          {dayPaths.map((d) =>
+            d.points.length === 0 ? null : (
               <View
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: radii.pill,
-                  backgroundColor: d.accent,
-                }}
-              />
-              <Eyebrow style={{ color: d.accent, fontSize: 10 }}>
-                DAY {String(d.dayNumber).padStart(2, "0")}
-              </Eyebrow>
-              <MonoMeta style={{ color: colors.text3, fontSize: 11 }}>
-                {d.points.length}
-              </MonoMeta>
-            </View>
-          ),
-        )}
-      </View>
+                key={`legend-${d.dayId}`}
+                style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+              >
+                <View
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: radii.pill,
+                    backgroundColor: d.accent,
+                  }}
+                />
+                <Eyebrow style={{ color: d.accent, fontSize: 10 }}>
+                  DAY {String(d.dayNumber).padStart(2, "0")}
+                </Eyebrow>
+                <MonoMeta style={{ color: colors.text3, fontSize: 11 }}>
+                  {d.points.length}
+                </MonoMeta>
+              </View>
+            ),
+          )}
+        </View>
+      )}
     </View>
   );
 }
