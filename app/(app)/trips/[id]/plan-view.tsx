@@ -296,8 +296,21 @@ export function PlanView({
       if (!day) return;
       let insertAt = day.items.length;
       if (tgt.kind === "itemBefore") {
-        insertAt = day.items.findIndex((it) => it.id === tgt.itemId);
-        if (insertAt < 0) insertAt = day.items.length;
+        const idx = day.items.findIndex((it) => it.id === tgt.itemId);
+        insertAt = idx < 0 ? day.items.length : idx;
+        // closestCorners 가 마지막 item 아래 영역에서도 그 마지막 item 을 over 로 잡아
+        // 항상 "그 item 위" 에 삽입되던 문제 보정. active 의 중심 Y 가 over 중심보다
+        // 아래면 +1 하여 "그 item 다음" 위치(맨 끝 포함)로 삽입.
+        if (idx >= 0) {
+          const overRect = e.over?.rect;
+          const activeRect =
+            e.active.rect.current.translated ?? e.active.rect.current.initial;
+          if (overRect && activeRect) {
+            const overMidY = overRect.top + overRect.height / 2;
+            const activeMidY = activeRect.top + activeRect.height / 2;
+            if (activeMidY > overMidY) insertAt += 1;
+          }
+        }
       }
       if (src.kind === "place") {
         day.items.splice(insertAt, 0, {
@@ -354,22 +367,9 @@ export function PlanView({
               transition={{ duration: 0.2 }}
               className="mb-5 rounded-[var(--radius-lg)] bg-[color-mix(in_oklab,var(--color-cyan)_8%,var(--color-surface))] border border-[color-mix(in_oklab,var(--color-cyan)_30%,var(--color-line))] px-4 py-3 flex items-start gap-3"
             >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                className="w-5 h-5 text-[var(--color-cyan)] shrink-0 mt-0.5"
-                aria-hidden
-              >
-                <path
-                  d="M8 3v4M16 3v4M8 21l-5-4 8-8 8 8-5 4M12 12v8"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <GripIcon className="w-5 h-5 text-[var(--color-cyan)] shrink-0 mt-0.5" />
               <div className="flex-1 text-[var(--text-body-s)] leading-snug">
-                <b className="text-[var(--color-text)]">꾹 눌러서 드래그</b>.{" "}
+                <b className="text-[var(--color-text)]">왼쪽 손잡이로 드래그</b>.{" "}
                 <span className="text-[var(--color-text-2)]">
                   후보지를 Day 로, Day 내에서 순서 바꾸기, Day 간 이동 모두 가능.
                 </span>
@@ -505,6 +505,21 @@ function findOriginalItem(trip: TripDetail, itemId: number) {
   return null;
 }
 
+// ---- 6점 grip 핸들 아이콘 ----
+// 2 columns × 3 rows. drag handle 시각 단서. Notion/Linear 패턴.
+function GripIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="currentColor" className={className} aria-hidden>
+      <circle cx="6" cy="3.5" r="1.25" />
+      <circle cx="10" cy="3.5" r="1.25" />
+      <circle cx="6" cy="8" r="1.25" />
+      <circle cx="10" cy="8" r="1.25" />
+      <circle cx="6" cy="12.5" r="1.25" />
+      <circle cx="10" cy="12.5" r="1.25" />
+    </svg>
+  );
+}
+
 // ---- 카테고리 필터 ----
 
 function CategoryFilter({
@@ -612,37 +627,38 @@ function CandidateChip({
     id: `place-${place.id}`,
   });
   return (
+    // chip 본체는 일반 컨테이너. drag listener 는 좌측 grip 핸들에만 부착.
+    // 이전엔 chip 전체가 touch-action:none 이라 모바일에서 chip 위 페이지 스크롤이 막힘.
     <div
       ref={setNodeRef}
-      {...attributes}
-      // hover 시 selectedPlaceId 변경하지 않음 — 이전엔 hover 가 자동 scrollIntoView 를 발동시켜
-      // 마우스 위치만으로 페이지가 출렁이는 부작용 있었음. 강조는 자체 :hover 로만.
       className={cn(
-        "pressable group relative inline-flex items-center gap-2 touch-none",
-        "rounded-[var(--radius-pill)] border pl-3 pr-1.5 h-9 transition-[border-color,background-color]",
+        "group relative inline-flex items-center gap-1 pl-1 pr-1.5 h-9 rounded-[var(--radius-pill)] border transition-[border-color,background-color]",
         selected
           ? "bg-[var(--color-elevated)] border-[var(--color-cyan)]"
           : "bg-[var(--color-elevated)] border-[var(--color-line)] hover:border-[var(--color-line-2)]",
         isDragging && "opacity-30",
       )}
-      style={{ touchAction: "none" }}
     >
+      {/* 좌측 grip 핸들 — 드래그 전용. touch-action: none 은 여기에만. */}
+      <button
+        {...attributes}
+        {...listeners}
+        type="button"
+        aria-label={`${place.name} 드래그`}
+        className="tap-target shrink-0 w-5 h-7 flex items-center justify-center rounded-[var(--radius-xs)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-overlay)] cursor-grab active:cursor-grabbing transition"
+        style={{ touchAction: "none" }}
+      >
+        <GripIcon className="w-3.5 h-3.5" />
+      </button>
       <span
         className="w-1.5 h-1.5 rounded-full shrink-0"
         style={{ background: catColor(place.category as Category) }}
         aria-hidden
       />
-      <button
-        {...listeners}
-        type="button"
-        className="text-[var(--text-body-s)] font-medium cursor-grab active:cursor-grabbing select-none touch-none"
-        style={{ touchAction: "none" }}
-        aria-label={`${place.name} 드래그`}
-      >
+      <span className="text-[var(--text-body-s)] font-medium select-none px-1">
         {place.name}
-      </button>
-      {/* 편집 버튼 — 상시 노출(모바일 필수). 색상만 은은하게, hover 시 선명해짐.
-          이전에 opacity-0 group-hover:opacity-100 이라 터치 디바이스에서 편집 경로가 아예 없던 이슈 수정. */}
+      </span>
+      {/* 편집 버튼 — 상시 노출(모바일 필수). */}
       <button
         type="button"
         onClick={onEdit}
@@ -815,29 +831,20 @@ function DayItemRow({
     id: `item-${item.id}`,
   });
   const hasCoord = place.lat != null && place.lng != null;
-  // 행 전체를 드래그 소스로. 액션 버튼 영역에서만 pointerdown/touchstart 를 stopPropagation 해서
-  // 드래그 활성을 차단 → 버튼 탭은 드래그로 해석되지 않음. 이전엔 드래그 핸들 버튼에 onClick 이
-  // 붙어 있어서 드래그 활성(180ms)에 실패하면 대신 timing dialog 가 열려 "안 움직인다"로 보이던 버그 수정.
-  const stopDrag = (e: React.SyntheticEvent) => e.stopPropagation();
   return (
     <li
       ref={(el) => {
         droppable.setNodeRef(el);
         onRegisterRef(el);
       }}
-      className="touch-none"
-      style={{ touchAction: "none" }}
     >
       <div
         ref={setNodeRef}
-        {...attributes}
-        {...listeners}
-        role="button"
-        aria-label={`${place.name} — 드래그로 이동, 우측 버튼으로 시간·지도·편집`}
-        // hover 강조는 CSS 만으로 처리 — 이전엔 onMouseEnter 가 selectedPlaceId 를 set 해서
-        // useEffect(scrollIntoView) 가 발동, 마우스 위치만 바꿔도 페이지가 출렁이는 부작용 있었음.
+        // 행 본체는 더 이상 드래그 소스가 아님 — 좌측 grip 핸들에만 listeners 부착.
+        // touch-action: none 도 grip 에만 → 모바일에서 행 위로 페이지 스크롤이 자연스럽게 동작.
+        // hover 강조는 CSS 만으로 처리 (selectedPlaceId 변경 X, 자동 scroll 부작용 없음).
         className={cn(
-          "group flex items-center gap-3 pl-2.5 pr-1 py-2 rounded-[var(--radius-md)] touch-none cursor-grab active:cursor-grabbing",
+          "group flex items-center gap-2 pl-1 pr-1 py-2 rounded-[var(--radius-md)]",
           "bg-[var(--color-app)] border transition-[border-color,box-shadow]",
           selected
             ? "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]"
@@ -846,8 +853,18 @@ function DayItemRow({
           droppable.isOver &&
             "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]",
         )}
-        style={{ touchAction: "none" }}
       >
+          {/* 좌측 grip 핸들 — 드래그 전용. */}
+          <button
+            {...attributes}
+            {...listeners}
+            type="button"
+            aria-label={`${place.name} 드래그로 이동`}
+            className="tap-target shrink-0 w-6 h-9 flex items-center justify-center rounded-[var(--radius-xs)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] cursor-grab active:cursor-grabbing transition"
+            style={{ touchAction: "none" }}
+          >
+            <GripIcon className="w-3.5 h-3.5" />
+          </button>
           <span
             className="font-mono font-bold text-[var(--text-body-s)] tabular-nums select-none w-5 text-center shrink-0"
             style={{ color: accent }}
@@ -859,20 +876,17 @@ function DayItemRow({
             style={{ background: catColor(place.category as Category) }}
             aria-hidden
           />
-          <div className="flex-1 min-w-0 select-none">
+          <div className="flex-1 min-w-0">
             <div className="text-[var(--text-body-s)] font-medium truncate leading-tight">
               {place.name}
             </div>
-            {/* 메타 행 — TIME/duration 을 여기로 인라인 이동해서 이름·주소 가로공간 확보.
-                TIME 버튼은 드래그 컨테이너 안에 있으므로 stopPropagation 로 드래그 활성 차단. */}
+            {/* 메타 행 — TIME/duration 인라인. 행 본체가 더 이상 드래그 소스가 아니므로
+                stopPropagation 불필요. */}
             <div className="text-[var(--text-micro)] text-[var(--color-text-4)] leading-tight mt-0.5 flex items-center gap-1.5 min-w-0">
               {item.startTime ? (
                 <button
                   type="button"
                   onClick={onEditTiming}
-                  onPointerDown={stopDrag}
-                  onTouchStart={stopDrag}
-                  onMouseDown={stopDrag}
                   className="pressable shrink-0 font-mono tabular-nums font-semibold text-[var(--color-text-2)] hover:text-[var(--color-text)] px-1.5 py-0.5 rounded-[var(--radius-xs)] hover:bg-[var(--color-elevated)]"
                 >
                   {item.startTime}
@@ -886,9 +900,6 @@ function DayItemRow({
                 <button
                   type="button"
                   onClick={onEditTiming}
-                  onPointerDown={stopDrag}
-                  onTouchStart={stopDrag}
-                  onMouseDown={stopDrag}
                   className="pressable shrink-0 font-mono tracking-wider text-[var(--color-text-4)] hover:text-[var(--color-cyan)] px-1.5 py-0.5 rounded-[var(--radius-xs)] hover:bg-[var(--color-elevated)]"
                 >
                   + TIME
@@ -919,12 +930,7 @@ function DayItemRow({
           </div>
 
           {/* map·edit 은 ⋮ 메뉴로 통합 — 단일 32px 트리거로 가로 공간 절약. */}
-          <div
-            className="flex items-center shrink-0"
-            onPointerDown={stopDrag}
-            onTouchStart={stopDrag}
-            onMouseDown={stopDrag}
-          >
+          <div className="flex items-center shrink-0">
             <Menu>
               <MenuTrigger asChild>
                 <button
