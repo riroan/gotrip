@@ -402,22 +402,27 @@ function DayItemRow({
             )}
           </View>
         </View>
-        <Pressable
-          onPress={onKebab}
-          hitSlop={8}
-          style={({ pressed }) => [pressed && { opacity: 0.6 }]}
-        >
-          <View
-            style={{
-              width: 32,
-              height: "100%",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
+        {/* alignSelf: center 가 외부 View 에 — Pressable 의 style 함수형은 layout 을 종종
+            먹지 않으므로 wrapper 로 분리. 행이 세로 stretch 로 늘어나는 것 방지 →
+            컬러바가 행 높이만큼 길어지는 문제 회피. */}
+        <View style={{ alignSelf: "center" }}>
+          <Pressable
+            onPress={onKebab}
+            hitSlop={8}
+            style={({ pressed }) => [pressed && { opacity: 0.6 }]}
           >
-            <MoreHorizontal size={16} color="#525c73" strokeWidth={2} />
-          </View>
-        </Pressable>
+            <View
+              style={{
+                width: 32,
+                paddingVertical: 4,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <MoreHorizontal size={16} color="#525c73" strokeWidth={2} />
+            </View>
+          </Pressable>
+        </View>
         </View>
       </Pressable>
     </SwipeRow>
