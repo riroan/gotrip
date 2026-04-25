@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { View, Pressable } from "react-native";
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Input, Label, Textarea } from "@/components/Input";
@@ -14,6 +14,15 @@ import {
 import { ApiError } from "@/lib/api";
 import { fmtHm, parseHm } from "@/lib/format";
 import { colors, radii } from "@/lib/theme";
+
+// 자주 쓰는 소요시간 preset — 모바일 텍스트 진입 마찰 큼.
+const DURATION_PRESETS = [
+  { label: "30분", value: 30 },
+  { label: "1시간", value: 60 },
+  { label: "1.5시간", value: 90 },
+  { label: "2시간", value: 120 },
+  { label: "3시간", value: 180 },
+] as const;
 
 // DayItem 시간 / 소요시간 / 메모 편집 sheet — 웹 day-item-dialog.tsx 의 RN 포트.
 export function DayItemSheet({
@@ -135,15 +144,56 @@ export function DayItemSheet({
         </View>
       </View>
 
-      {/* 소요 시간 */}
+      {/* 소요 시간 — preset chip + 직접 입력. */}
       <View>
         <Label optional>소요시간 (분)</Label>
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: 6,
+            marginBottom: 8,
+          }}
+        >
+          {DURATION_PRESETS.map((p) => {
+            const active = duration === String(p.value);
+            return (
+              <Pressable
+                key={p.value}
+                onPress={() => setDuration(String(p.value))}
+                style={({ pressed }) => [
+                  {
+                    paddingHorizontal: 12,
+                    height: 32,
+                    borderRadius: radii.pill,
+                    borderWidth: 1,
+                    borderColor: active ? colors.text2 : colors.line,
+                    backgroundColor: active ? colors.elevated : "transparent",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  },
+                  pressed && { opacity: 0.85 },
+                ]}
+              >
+                <BodyS
+                  style={{
+                    color: active ? colors.text : colors.text3,
+                    fontWeight: "600",
+                    fontSize: 12,
+                  }}
+                >
+                  {p.label}
+                </BodyS>
+              </Pressable>
+            );
+          })}
+        </View>
         <Input
           value={duration}
           onChangeText={setDuration}
           keyboardType="number-pad"
           inputMode="numeric"
-          placeholder="예) 90"
+          placeholder="직접 입력 (분)"
           maxLength={4}
         />
       </View>

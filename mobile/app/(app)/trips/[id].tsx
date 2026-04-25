@@ -11,7 +11,7 @@ import {
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSharedValue } from "react-native-reanimated";
-import { ChevronLeft, Edit3 } from "lucide-react-native";
+import { ChevronLeft } from "lucide-react-native";
 import { IconButton } from "@/components/IconButton";
 import { DayBox } from "@/components/DayBox";
 import { PlaceSheet } from "@/components/PlaceSheet";
@@ -47,7 +47,6 @@ export default function TripDetail() {
   const tripId = Number(rawId);
   const tripQ = useTripDetail(tripId);
   const layoutMut = useLayoutMutation(tripId);
-  const [tab] = useState<"plan" | "map">("plan");
   const [placeSheet, setPlaceSheet] = useState<PlaceSheetState>(null);
   const [itemSheet, setItemSheet] = useState<
     { item: TripDayItem; place: TripPlace } | null
@@ -201,9 +200,6 @@ export default function TripDetail() {
               {trip.timezone.replace("Asia/", "")}
             </MonoMeta>
           </View>
-          <IconButton label="편집" onPress={() => {}}>
-            <Edit3 size={18} color={colors.text3} strokeWidth={1.75} />
-          </IconButton>
         </View>
 
         <View
@@ -224,45 +220,43 @@ export default function TripDetail() {
         </View>
       </View>
 
-      {tab === "plan" && (
-        <ScrollView
-          ref={scrollRef}
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 20,
-            paddingBottom: insets.bottom + 80,
-            gap: 12,
-          }}
-          refreshControl={
-            <RefreshControl
-              refreshing={tripQ.isFetching && !tripQ.isLoading}
-              onRefresh={() => tripQ.refetch()}
-              tintColor={colors.cyan}
-            />
-          }
-        >
-          {trip.days.map((d, idx) => (
-            <DayBox
-              key={d.id}
-              tripId={tripId}
-              day={d}
-              dayNumber={idx + 1}
-              isToday={idx === todayIdx}
-              placeById={placeById}
-              allDays={trip.days}
-              onAddPlace={onAddPlace}
-              onEditItem={onEditItem}
-              onEditPlace={(place) => setPlaceSheet({ kind: "edit", place })}
-              onMoveItem={onMoveItem}
-              registerItemRef={registerItemRef}
-              registerDayRef={registerDayRef}
-              onBeginDrag={beginDrag}
-              onUpdateFinger={updateFinger}
-              onEndDrag={endDrag}
-            />
-          ))}
-        </ScrollView>
-      )}
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 20,
+          paddingBottom: insets.bottom + 80,
+          gap: 12,
+        }}
+        refreshControl={
+          <RefreshControl
+            refreshing={tripQ.isFetching && !tripQ.isLoading}
+            onRefresh={() => tripQ.refetch()}
+            tintColor={colors.cyan}
+          />
+        }
+      >
+        {trip.days.map((d, idx) => (
+          <DayBox
+            key={d.id}
+            tripId={tripId}
+            day={d}
+            dayNumber={idx + 1}
+            isToday={idx === todayIdx}
+            placeById={placeById}
+            allDays={trip.days}
+            onAddPlace={onAddPlace}
+            onEditItem={onEditItem}
+            onEditPlace={(place) => setPlaceSheet({ kind: "edit", place })}
+            onMoveItem={onMoveItem}
+            registerItemRef={registerItemRef}
+            registerDayRef={registerDayRef}
+            onBeginDrag={beginDrag}
+            onUpdateFinger={updateFinger}
+            onEndDrag={endDrag}
+          />
+        ))}
+      </ScrollView>
 
       <DragPreview
         fingerY={fingerY}

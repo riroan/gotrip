@@ -337,20 +337,31 @@ function ColorStep({
           marginTop: 8,
         }}
       >
-        {COLOR_PRESETS.map((c) => (
-          <Pressable
-            key={c}
-            onPress={() => onChangeColor(c)}
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: radii.md,
-              backgroundColor: c,
-              borderWidth: coverColor === c ? 3 : 0,
-              borderColor: colors.text,
-            }}
-          />
-        ))}
+        {COLOR_PRESETS.map((c) => {
+          const active = coverColor === c;
+          // outer ring 영역 항상 동일 (3px) — active 시에만 가시화. 사이즈 점프 방지.
+          return (
+            <Pressable
+              key={c}
+              onPress={() => onChangeColor(c)}
+              style={{
+                width: 54,
+                height: 54,
+                borderRadius: radii.md + 3,
+                padding: 3,
+                backgroundColor: active ? colors.text : "transparent",
+              }}
+            >
+              <View
+                style={{
+                  flex: 1,
+                  borderRadius: radii.md,
+                  backgroundColor: c,
+                }}
+              />
+            </Pressable>
+          );
+        })}
       </View>
       {/* 요약 카드 */}
       <View

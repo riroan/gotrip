@@ -4,6 +4,7 @@ import Swipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { Trash2 } from "lucide-react-native";
+import * as Haptics from "expo-haptics";
 import { colors, radii as r } from "@/lib/theme";
 
 // 좌측 swipe → 우측에 빨간 trash 액션 노출. 탭 → onDelete.
@@ -32,6 +33,9 @@ export function SwipeRow({
         friction={2}
         rightThreshold={actionWidth / 2}
         overshootRight={false}
+        onSwipeableWillOpen={() => {
+          Haptics.selectionAsync().catch(() => {});
+        }}
         renderRightActions={() => (
           // 외부 View 가 layout (flex / center) 담당, Pressable 은 터치만 —
           // Pressable 의 style 함수형이 flex/center 를 무시하는 버그 회피.

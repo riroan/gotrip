@@ -4,6 +4,8 @@ import {
   Alert,
   ActionSheetIOS,
   Platform,
+  LayoutAnimation,
+  UIManager,
 } from "react-native";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
@@ -11,9 +13,11 @@ import {
   MoreHorizontal,
   FileText,
   GripVertical,
+  ChevronDown,
 } from "lucide-react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
+import * as Haptics from "expo-haptics";
 import {
   useDeletePlace,
   type TripDay,
@@ -26,6 +30,14 @@ import { colors, fonts, radii } from "@/lib/theme";
 import { catColor, dayAccent, tintedSurface } from "@/lib/colors";
 import { fmtMd } from "@/lib/format";
 import type { DragInfo, ItemRefInfo } from "@/lib/drag";
+
+// Android: LayoutAnimation 활성화 명시.
+if (
+  Platform.OS === "android" &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 type Props = {
   tripId: number;
@@ -86,7 +98,10 @@ export function DayBox({
       }}
     >
       <Pressable
-        onPress={() => setCollapsed((c) => !c)}
+        onPress={() => {
+          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+          setCollapsed((c) => !c);
+        }}
         style={{
           flexDirection: "row",
           alignItems: "center",
@@ -95,15 +110,13 @@ export function DayBox({
           gap: 10,
         }}
       >
-        <Text
-          preset="eyebrow"
+        <View
           style={{
-            color: accent,
             transform: [{ rotate: collapsed ? "-90deg" : "0deg" }],
           }}
         >
-          ▼
-        </Text>
+          <ChevronDown size={14} color={accent} strokeWidth={2.25} />
+        </View>
         <Eyebrow style={{ color: accent, fontSize: 12, letterSpacing: 1.7 }}>
           DAY {String(dayNumber).padStart(2, "0")}
         </Eyebrow>
@@ -162,7 +175,7 @@ export function DayBox({
           >
             <View
               style={{
-                paddingVertical: day.items.length === 0 ? 24 : 10,
+                paddingVertical: 12,
                 borderRadius: radii.md,
                 borderWidth: 1,
                 borderStyle: "dashed",
@@ -173,13 +186,8 @@ export function DayBox({
                 gap: 6,
               }}
             >
-              <Plus size={16} color={colors.text3} strokeWidth={1.75} />
-              <BodyS
-                style={{
-                  color: colors.text3,
-                  fontSize: day.items.length === 0 ? 13 : 12,
-                }}
-              >
+              <Plus size={14} color={colors.text3} strokeWidth={1.75} />
+              <BodyS style={{ color: colors.text3, fontSize: 12 }}>
                 장소 추가
               </BodyS>
             </View>
@@ -236,6 +244,12 @@ function DayItemRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id, dayId, index]);
 
+  // drag 활성 시 haptic — long-press 가 "잡혔다" 는 신호.
+  const onDragActivated = (info: DragInfo, y: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    onBeginDrag(info, y);
+  };
+
   // grip drag — long-press 180ms → 활성. callback 들이 useCallback (stable) 라
   // 가정하고 deps 에 포함 안 함. onFinalize 제거 — false-positive cancel 로
   // preview 가 사라지는 문제 회피.
@@ -245,7 +259,7 @@ function DayItemRow({
         .activateAfterLongPress(180)
         .shouldCancelWhenOutside(false)
         .onStart((e) => {
-          runOnJS(onBeginDrag)(
+          runOnJS(onDragActivated)(
             {
               itemId: item.id,
               fromDayId: dayId,
