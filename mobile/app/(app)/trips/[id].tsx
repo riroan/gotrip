@@ -270,8 +270,9 @@ export default function TripDetail() {
       {/* tab placeholder — Phase 6.4 에서 Map 추가 */}
       {tab === "plan" && (
         <ScrollView
-          // 드래그 중엔 외부 스크롤 잠금 — 좌표 캐시가 invalid 되지 않게.
-          scrollEnabled={!drag}
+          // scrollEnabled 동적 토글은 ScrollView 재렌더 → 자식 gesture mid-action
+          // cancel 유발해 제거. 드래그 중 사용자가 스크롤하면 좌표 stale 되지만
+          // 그건 트레이드오프.
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 20,

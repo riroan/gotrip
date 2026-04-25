@@ -1,5 +1,5 @@
 import { View, Text, Pressable, Alert, ActionSheetIOS, Platform } from "react-native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus,
   MoreHorizontal,
@@ -440,29 +440,48 @@ function DayItemRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id]);
 
-  // grip 위에서 약간만 (8px) 움직이면 즉시 drag 활성. long-press 는 손가락 떨림에
-  // 민감해 안정적으로 안 잡혀 — pan minDistance 가 더 신뢰할 만함.
-  // grip 은 24px 폭으로 작아서 의도적 탭 외엔 잘 안 닿음.
-  const dragGesture = Gesture.Pan()
-    .minDistance(8)
-    .onStart((e) => {
-      runOnJS(onBeginDrag)(
-        {
-          itemId: item.id,
-          fromDayId: dayId,
-          fromIdx: index - 1,
-          placeName: place.name,
-          category: place.category,
-        },
-        e.absoluteY,
-      );
-    })
-    .onUpdate((e) => {
-      runOnJS(onUpdateFinger)(e.absoluteY);
-    })
-    .onEnd((e) => {
-      runOnJS(onEndDrag)(e.absoluteY);
-    });
+  // 콜백 ref — props 가 매 렌더 새 함수라도 gesture 자체는 stable.
+  const beginDragRef = useRef(onBeginDrag);
+  const updateFingerRef = useRef(onUpdateFinger);
+  const endDragRef = useRef(onEndDrag);
+  useEffect(() => {
+    beginDragRef.current = onBeginDrag;
+    updateFingerRef.current = onUpdateFinger;
+    endDragRef.current = onEndDrag;
+  });
+
+  // grip 8px 이상 움직이면 drag 활성. memoize 해서 부모 re-render 시에도
+  // GestureDetector 가 같은 gesture 인스턴스 보고 mid-action 을 cancel 안 함.
+  // shouldCancelWhenOutside(false) → 손가락이 grip 밖으로 나가도 계속 추적.
+  const dragGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .minDistance(8)
+        .shouldCancelWhenOutside(false)
+        .onStart((e) => {
+          runOnJS(beginDragRef.current)(
+            {
+              itemId: item.id,
+              fromDayId: dayId,
+              fromIdx: index - 1,
+              placeName: place.name,
+              category: place.category,
+            },
+            e.absoluteY,
+          );
+        })
+        .onUpdate((e) => {
+          runOnJS(updateFingerRef.current)(e.absoluteY);
+        })
+        .onEnd((e) => {
+          runOnJS(endDragRef.current)(e.absoluteY);
+        })
+        .onFinalize((e, success) => {
+          // 캔슬되어도 drag state 정리.
+          if (!success) runOnJS(endDragRef.current)(e.absoluteY);
+        }),
+    [item.id, dayId, index, place.name, place.category],
+  );
 
   return (
     <SwipeRow onDelete={onDelete} radius={12}>
