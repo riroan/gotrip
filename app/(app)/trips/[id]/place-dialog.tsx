@@ -480,12 +480,6 @@ export function PlaceDialog({
                         />
                       </div>
 
-                      {lat != null && lng != null && (
-                        <p className="text-[var(--text-micro)] font-mono text-[var(--color-text-4)] tabular-nums">
-                          좌표 · {lat.toFixed(4)}°N {lng.toFixed(4)}°E
-                        </p>
-                      )}
-
                       <div className="flex gap-2 pt-2">
                         {isEdit && (
                           <Button
