@@ -1,10 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  View,
-  Text,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
+import { View, Text } from "react-native";
 import {
   BottomSheetModal,
   BottomSheetBackdrop,
@@ -117,10 +112,7 @@ export function DayItemSheet({
         />
       )}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <BottomSheetScrollView
+      <BottomSheetScrollView
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 8,
@@ -245,7 +237,6 @@ export function DayItemSheet({
             </Button>
           </View>
         </BottomSheetScrollView>
-      </KeyboardAvoidingView>
     </BottomSheetModal>
   );
 }

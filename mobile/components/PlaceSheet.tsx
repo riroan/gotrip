@@ -1,11 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
+import { View, Text, Pressable } from "react-native";
 import {
   BottomSheetModal,
   BottomSheetBackdrop,
@@ -227,10 +221,7 @@ export function PlaceSheet({
         />
       )}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <BottomSheetScrollView
+      <BottomSheetScrollView
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 8,
@@ -519,7 +510,6 @@ export function PlaceSheet({
             )}
           </View>
         </BottomSheetScrollView>
-      </KeyboardAvoidingView>
     </BottomSheetModal>
   );
 }
