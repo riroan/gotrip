@@ -15,8 +15,11 @@ import { PlaceSheet } from "@/components/PlaceSheet";
 import { DayItemSheet } from "@/components/DayItemSheet";
 import {
   useTripDetail,
+  useLayoutMutation,
   type TripPlace,
   type TripDayItem,
+  type TripLayout,
+  type DayItemLayout,
 } from "@/lib/trips";
 
 type PlaceSheetState =
@@ -60,6 +63,7 @@ export default function TripDetail() {
   const { id: rawId } = useLocalSearchParams<{ id: string }>();
   const tripId = Number(rawId);
   const tripQ = useTripDetail(tripId);
+  const layoutMut = useLayoutMutation(tripId);
   const [tab] = useState<"plan" | "map">("plan");
   const [placeSheet, setPlaceSheet] = useState<PlaceSheetState>(null);
   const [itemSheet, setItemSheet] = useState<
@@ -96,6 +100,37 @@ export default function TripDetail() {
   };
   const onEditItem = (item: TripDayItem, place: TripPlace) => {
     setItemSheet({ item, place });
+  };
+
+  // Day 간 이동 — current trip 으로부터 layout 재구성, 같은 itemId 유지로 서버 재사용.
+  const onMoveItem = (item: TripDayItem, fromDayId: number, toDayId: number) => {
+    if (!trip) return;
+    const layout: TripLayout = {
+      days: trip.days.map((d) => {
+        const items: DayItemLayout[] = [];
+        for (const it of d.items) {
+          if (d.id === fromDayId && it.id === item.id) continue; // 출발 Day 에서 제거
+          items.push({
+            id: it.id,
+            placeId: it.placeId,
+            startTime: it.startTime,
+            durationMin: it.durationMin,
+            memo: it.memo,
+          });
+        }
+        if (d.id === toDayId) {
+          items.push({
+            id: item.id, // 같은 id → 서버 reconcile 시 row 재사용
+            placeId: item.placeId,
+            startTime: item.startTime,
+            durationMin: item.durationMin,
+            memo: item.memo,
+          });
+        }
+        return { dayId: d.id, items };
+      }),
+    };
+    layoutMut.mutate(layout);
   };
 
   return (
@@ -197,9 +232,11 @@ export default function TripDetail() {
               dayNumber={idx + 1}
               isToday={idx === todayIdx}
               placeById={placeById}
+              allDays={trip.days}
               onAddPlace={onAddPlace}
               onEditItem={onEditItem}
               onEditPlace={(place) => setPlaceSheet({ kind: "edit", place })}
+              onMoveItem={onMoveItem}
             />
           ))}
         </ScrollView>

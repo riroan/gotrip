@@ -61,9 +61,12 @@ type Props = {
   dayNumber: number;
   isToday: boolean;
   placeById: Map<number, TripPlace>;
+  // 전체 Day 목록 — Day 간 이동 picker 에서 사용.
+  allDays: TripDay[];
   onAddPlace: (dayId: number) => void;
   onEditItem: (item: TripDayItem, place: TripPlace) => void;
   onEditPlace: (place: TripPlace) => void;
+  onMoveItem: (item: TripDayItem, fromDayId: number, toDayId: number) => void;
 };
 
 export function DayBox({
@@ -72,9 +75,11 @@ export function DayBox({
   dayNumber,
   isToday,
   placeById,
+  allDays,
   onAddPlace,
   onEditItem,
   onEditPlace,
+  onMoveItem,
 }: Props) {
   const accent = DAY_ACCENTS[(dayNumber - 1) % DAY_ACCENTS.length];
   const [collapsed, setCollapsed] = useState(false);
@@ -180,8 +185,11 @@ export function DayBox({
                 accent={accent}
                 item={it}
                 place={place}
+                allDays={allDays}
+                currentDayId={day.id}
                 onPress={() => onEditItem(it, place)}
                 onEditPlace={() => onEditPlace(place)}
+                onMoveTo={(toDayId) => onMoveItem(it, day.id, toDayId)}
               />
             );
           })}
@@ -234,18 +242,26 @@ function DayItemRow({
   accent,
   item,
   place,
+  allDays,
+  currentDayId,
   onPress,
   onEditPlace,
+  onMoveTo,
 }: {
   tripId: number;
   index: number;
   accent: string;
   item: TripDayItem;
   place: TripPlace;
+  allDays: TripDay[];
+  currentDayId: number;
   onPress: () => void;
   onEditPlace: () => void;
+  onMoveTo: (toDayId: number) => void;
 }) {
   const deleteMut = useDeletePlace(tripId);
+
+  const otherDays = allDays.filter((d) => d.id !== currentDayId);
 
   const onDelete = () => {
     Alert.alert(
@@ -262,26 +278,68 @@ function DayItemRow({
     );
   };
 
-  const onKebab = () => {
+  // 두 번째 ActionSheet — 대상 Day picker.
+  const showDayPicker = () => {
+    if (otherDays.length === 0) return;
+    const labels = otherDays.map((d) => `Day ${d.order + 1}`);
     if (Platform.OS === "ios") {
       ActionSheetIOS.showActionSheetWithOptions(
         {
-          options: ["취소", "장소 편집", "삭제"],
+          title: `${place.name} 옮기기`,
+          options: ["취소", ...labels],
           cancelButtonIndex: 0,
-          destructiveButtonIndex: 2,
           userInterfaceStyle: "dark",
         },
         (idx) => {
-          if (idx === 1) onEditPlace();
-          if (idx === 2) onDelete();
+          if (idx === 0) return;
+          const target = otherDays[idx - 1];
+          if (target) onMoveTo(target.id);
         },
       );
     } else {
-      Alert.alert(place.name, undefined, [
+      Alert.alert(`${place.name} 옮기기`, undefined, [
         { text: "취소", style: "cancel" },
-        { text: "장소 편집", onPress: onEditPlace },
-        { text: "삭제", style: "destructive", onPress: onDelete },
+        ...otherDays.map((d) => ({
+          text: `Day ${d.order + 1}`,
+          onPress: () => onMoveTo(d.id),
+        })),
       ]);
+    }
+  };
+
+  const onKebab = () => {
+    const moveOption = otherDays.length > 0 ? ["다른 Day 로 이동"] : [];
+    if (Platform.OS === "ios") {
+      const options = ["취소", ...moveOption, "장소 편집", "삭제"];
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          options,
+          cancelButtonIndex: 0,
+          destructiveButtonIndex: options.length - 1,
+          userInterfaceStyle: "dark",
+        },
+        (idx) => {
+          if (idx === 0) return;
+          if (otherDays.length > 0 && idx === 1) {
+            // 1초 정도 대기 — iOS 의 sheet dismiss 애니메이션 끝난 후 두 번째 sheet 띄움.
+            setTimeout(showDayPicker, 350);
+            return;
+          }
+          if (idx === options.length - 2) onEditPlace();
+          if (idx === options.length - 1) onDelete();
+        },
+      );
+    } else {
+      const buttons: Array<{
+        text: string;
+        style?: "cancel" | "destructive";
+        onPress?: () => void;
+      }> = [{ text: "취소", style: "cancel" }];
+      if (otherDays.length > 0)
+        buttons.push({ text: "다른 Day 로 이동", onPress: showDayPicker });
+      buttons.push({ text: "장소 편집", onPress: onEditPlace });
+      buttons.push({ text: "삭제", style: "destructive", onPress: onDelete });
+      Alert.alert(place.name, undefined, buttons);
     }
   };
 
