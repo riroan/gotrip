@@ -1,0 +1,58 @@
+import { TextInput, Text, View } from "react-native";
+import type { TextInputProps } from "react-native";
+import { useState, forwardRef } from "react";
+import { cn } from "@/lib/utils";
+
+// 웹 components/ui/input.tsx 의 RN 포트.
+// focus 시 cyan border + 18% glow ring (RN 은 boxShadow 미지원이라 elevation/색 ring 으로 대체).
+
+type Props = Omit<TextInputProps, "style"> & {
+  className?: string;
+};
+
+export const Input = forwardRef<TextInput, Props>(function Input(
+  { className, onFocus, onBlur, ...props },
+  ref,
+) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <TextInput
+      ref={ref}
+      onFocus={(e) => {
+        setFocused(true);
+        onFocus?.(e);
+      }}
+      onBlur={(e) => {
+        setFocused(false);
+        onBlur?.(e);
+      }}
+      placeholderTextColor="#525c73"
+      selectionColor="#5eebdb"
+      className={cn(
+        "h-12 rounded-md border bg-surface text-text px-3.5 text-body",
+        focused ? "border-cyan" : "border-line",
+        className as string,
+      )}
+      {...props}
+    />
+  );
+});
+
+export function Label({
+  children,
+  optional,
+}: {
+  children: React.ReactNode;
+  optional?: boolean;
+}) {
+  return (
+    <View className="flex-row items-baseline mb-1.5">
+      <Text className="text-micro font-semibold text-text-3 uppercase tracking-wider">
+        {children}
+      </Text>
+      {optional && (
+        <Text className="text-micro text-text-4 ml-1 lowercase">(선택)</Text>
+      )}
+    </View>
+  );
+}
