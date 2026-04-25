@@ -1,4 +1,4 @@
-import { View, ActivityIndicator, RefreshControl } from "react-native";
+import { View, ActivityIndicator, RefreshControl, Pressable } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import {
   useCallback,
@@ -17,6 +17,7 @@ import { DayBox } from "@/components/DayBox";
 import { PlaceSheet } from "@/components/PlaceSheet";
 import { DayItemSheet } from "@/components/DayItemSheet";
 import { DragPreview } from "@/components/DragPreview";
+import { TripMap } from "@/components/TripMap";
 import { Title, MonoMeta, Eyebrow } from "@/components/Text";
 import {
   useTripDetail,
@@ -47,6 +48,7 @@ export default function TripDetail() {
   const tripId = Number(rawId);
   const tripQ = useTripDetail(tripId);
   const layoutMut = useLayoutMutation(tripId);
+  const [tab, setTab] = useState<"plan" | "map">("plan");
   const [placeSheet, setPlaceSheet] = useState<PlaceSheetState>(null);
   const [itemSheet, setItemSheet] = useState<
     { item: TripDayItem; place: TripPlace } | null
@@ -218,45 +220,76 @@ export default function TripDetail() {
           </Stat>
           {todayIdx >= 0 && <Stat tone="live">TODAY · D{todayIdx + 1}</Stat>}
         </View>
+
+        {/* Plan / Map segmented control — iOS 표준 패턴. */}
+        <View
+          style={{
+            flexDirection: "row",
+            height: 36,
+            marginTop: 12,
+            borderRadius: 9,
+            backgroundColor: colors.surface,
+            padding: 3,
+          }}
+        >
+          <TabPill
+            label="PLAN"
+            active={tab === "plan"}
+            onPress={() => setTab("plan")}
+          />
+          <TabPill
+            label="MAP"
+            active={tab === "map"}
+            onPress={() => setTab("map")}
+          />
+        </View>
       </View>
 
-      <ScrollView
-        ref={scrollRef}
-        contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: 20,
-          paddingBottom: insets.bottom + 80,
-          gap: 12,
-        }}
-        refreshControl={
-          <RefreshControl
-            refreshing={tripQ.isFetching && !tripQ.isLoading}
-            onRefresh={() => tripQ.refetch()}
-            tintColor={colors.cyan}
-          />
-        }
-      >
-        {trip.days.map((d, idx) => (
-          <DayBox
-            key={d.id}
-            tripId={tripId}
-            day={d}
-            dayNumber={idx + 1}
-            isToday={idx === todayIdx}
-            placeById={placeById}
-            allDays={trip.days}
-            onAddPlace={onAddPlace}
-            onEditItem={onEditItem}
-            onEditPlace={(place) => setPlaceSheet({ kind: "edit", place })}
-            onMoveItem={onMoveItem}
-            registerItemRef={registerItemRef}
-            registerDayRef={registerDayRef}
-            onBeginDrag={beginDrag}
-            onUpdateFinger={updateFinger}
-            onEndDrag={endDrag}
-          />
-        ))}
-      </ScrollView>
+      {tab === "plan" ? (
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 20,
+            paddingBottom: insets.bottom + 80,
+            gap: 12,
+          }}
+          refreshControl={
+            <RefreshControl
+              refreshing={tripQ.isFetching && !tripQ.isLoading}
+              onRefresh={() => tripQ.refetch()}
+              tintColor={colors.cyan}
+            />
+          }
+        >
+          {trip.days.map((d, idx) => (
+            <DayBox
+              key={d.id}
+              tripId={tripId}
+              day={d}
+              dayNumber={idx + 1}
+              isToday={idx === todayIdx}
+              placeById={placeById}
+              allDays={trip.days}
+              onAddPlace={onAddPlace}
+              onEditItem={onEditItem}
+              onEditPlace={(place) => setPlaceSheet({ kind: "edit", place })}
+              onMoveItem={onMoveItem}
+              registerItemRef={registerItemRef}
+              registerDayRef={registerDayRef}
+              onBeginDrag={beginDrag}
+              onUpdateFinger={updateFinger}
+              onEndDrag={endDrag}
+            />
+          ))}
+        </ScrollView>
+      ) : (
+        <TripMap
+          days={trip.days}
+          placeById={placeById}
+          onPressItem={onEditItem}
+        />
+      )}
 
       <DragPreview
         fingerY={fingerY}
@@ -323,5 +356,41 @@ function BoldNum({ children }: { children: React.ReactNode }) {
     >
       {children}
     </Eyebrow>
+  );
+}
+
+function TabPill({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        {
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: 7,
+          // active 시 컨테이너보다 살짝 밝은 elevated + 부드러운 그림자.
+          backgroundColor: active ? colors.elevated : "transparent",
+          shadowColor: active ? "#000" : "transparent",
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: active ? 0.25 : 0,
+          shadowRadius: 3,
+          elevation: active ? 2 : 0,
+        },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <Eyebrow style={{ color: active ? colors.text : colors.text3 }}>
+        {label}
+      </Eyebrow>
+    </Pressable>
   );
 }
