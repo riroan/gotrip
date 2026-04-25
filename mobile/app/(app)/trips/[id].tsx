@@ -5,16 +5,15 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from "react-native";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useSharedValue } from "react-native-reanimated";
+import { DraxProvider } from "react-native-drax";
 import { ChevronLeft, Edit3 } from "lucide-react-native";
 import { IconButton } from "@/components/IconButton";
 import { DayBox } from "@/components/DayBox";
 import { PlaceSheet } from "@/components/PlaceSheet";
 import { DayItemSheet } from "@/components/DayItemSheet";
-import { DragPreview } from "@/components/DragPreview";
 import {
   useTripDetail,
   useLayoutMutation,
@@ -24,12 +23,6 @@ import {
   type TripLayout,
   type DayItemLayout,
 } from "@/lib/trips";
-import {
-  computeDropTarget,
-  type ItemBound,
-  type DayBound,
-  type DragState,
-} from "@/lib/drag";
 
 type PlaceSheetState =
   | { kind: "create"; dayId: number }
@@ -79,53 +72,33 @@ export default function TripDetail() {
     { item: TripDayItem; place: TripPlace } | null
   >(null);
 
-  // ─── cross-list drag state ─────────────────────────
-  const [drag, setDrag] = useState<DragState | null>(null);
-  const fingerY = useSharedValue(0);
-  const itemBoundsRef = useRef(new Map<number, ItemBound>());
-  const dayBoundsRef = useRef(new Map<number, DayBound>());
-
-  const registerItemBounds = (id: number, b: ItemBound | null) => {
-    if (b) itemBoundsRef.current.set(id, b);
-    else itemBoundsRef.current.delete(id);
-  };
-  const registerDayBounds = (id: number, b: DayBound | null) => {
-    if (b) dayBoundsRef.current.set(id, b);
-    else dayBoundsRef.current.delete(id);
-  };
-
-  const beginDrag = (info: DragState, startY: number) => {
-    setDrag(info);
-    fingerY.value = startY;
-  };
-  const updateFinger = (y: number) => {
-    fingerY.value = y;
-  };
-  const endDrag = (endY: number) => {
-    const cur = drag;
-    setDrag(null);
-    if (!cur || !trip) return;
-    const target = computeDropTarget(
-      endY,
-      itemBoundsRef.current,
-      dayBoundsRef.current,
-    );
+  // drax 의 dragged.payload 로 itemId / fromDayId 받음.
+  const onDropToDay = (itemId: number, toDayId: number) => {
+    if (!trip) return;
+    // toDayId 의 끝에 추가 (item-level drop 으로 위치 정밀 지정은 후속).
+    const target = trip.days.find((d) => d.id === toDayId);
     if (!target) return;
-    // 같은 위치면 no-op
-    if (
-      target.dayId === cur.fromDayId &&
-      (target.idx === cur.fromIdx || target.idx === cur.fromIdx + 1)
-    ) {
-      return;
-    }
     const layout = buildLayoutWithMovedItem(
       trip,
-      cur.itemId,
-      target.dayId,
-      // 같은 Day 안에서 뒤로 이동 시 idx 보정 (출발지 빼면서 idx 가 1 줄어듦)
-      target.dayId === cur.fromDayId && target.idx > cur.fromIdx
-        ? target.idx - 1
-        : target.idx,
+      itemId,
+      toDayId,
+      target.items.length,
+    );
+    if (layout) layoutMut.mutate(layout);
+  };
+
+  // item-level drop (특정 슬롯 앞에 끼움).
+  const onDropOnItem = (
+    draggedItemId: number,
+    targetDayId: number,
+    targetIdx: number,
+  ) => {
+    if (!trip) return;
+    const layout = buildLayoutWithMovedItem(
+      trip,
+      draggedItemId,
+      targetDayId,
+      targetIdx,
     );
     if (layout) layoutMut.mutate(layout);
   };
@@ -269,55 +242,42 @@ export default function TripDetail() {
 
       {/* tab placeholder — Phase 6.4 에서 Map 추가 */}
       {tab === "plan" && (
-        <ScrollView
-          // scrollEnabled 동적 토글은 ScrollView 재렌더 → 자식 gesture mid-action
-          // cancel 유발해 제거. 드래그 중 사용자가 스크롤하면 좌표 stale 되지만
-          // 그건 트레이드오프.
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 20,
-            paddingBottom: insets.bottom + 80,
-            gap: 12,
-          }}
-          refreshControl={
-            <RefreshControl
-              refreshing={tripQ.isFetching && !tripQ.isLoading}
-              onRefresh={() => tripQ.refetch()}
-              tintColor="#5eebdb"
-            />
-          }
-        >
-          {trip.days.map((d, idx) => (
-            <DayBox
-              key={d.id}
-              tripId={tripId}
-              day={d}
-              dayNumber={idx + 1}
-              isToday={idx === todayIdx}
-              placeById={placeById}
-              allDays={trip.days}
-              onAddPlace={onAddPlace}
-              onEditItem={onEditItem}
-              onEditPlace={(place) => setPlaceSheet({ kind: "edit", place })}
-              onMoveItem={onMoveItem}
-              registerItemBounds={registerItemBounds}
-              registerDayBounds={registerDayBounds}
-              onBeginDrag={beginDrag}
-              onUpdateFinger={updateFinger}
-              onEndDrag={endDrag}
-              draggingItemId={drag?.itemId ?? null}
-            />
-          ))}
-        </ScrollView>
+        <DraxProvider>
+          <ScrollView
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingTop: 20,
+              paddingBottom: insets.bottom + 80,
+              gap: 12,
+            }}
+            refreshControl={
+              <RefreshControl
+                refreshing={tripQ.isFetching && !tripQ.isLoading}
+                onRefresh={() => tripQ.refetch()}
+                tintColor="#5eebdb"
+              />
+            }
+          >
+            {trip.days.map((d, idx) => (
+              <DayBox
+                key={d.id}
+                tripId={tripId}
+                day={d}
+                dayNumber={idx + 1}
+                isToday={idx === todayIdx}
+                placeById={placeById}
+                allDays={trip.days}
+                onAddPlace={onAddPlace}
+                onEditItem={onEditItem}
+                onEditPlace={(place) => setPlaceSheet({ kind: "edit", place })}
+                onMoveItem={onMoveItem}
+                onDropToDay={onDropToDay}
+                onDropOnItem={onDropOnItem}
+              />
+            ))}
+          </ScrollView>
+        </DraxProvider>
       )}
-
-      {/* 드래그 중 floating 프리뷰 */}
-      <DragPreview
-        fingerY={fingerY}
-        visible={!!drag}
-        placeName={drag?.placeName ?? ""}
-        category={drag?.category ?? null}
-      />
 
       {/* Sheets — 항상 마운트, state 가 null 이면 dismiss. */}
       <PlaceSheet
