@@ -244,11 +244,10 @@ export function useLayoutMutation(tripId: number) {
       return { prev };
     },
     onError: (_err, _vars, ctx) => {
-      // 실패 시 롤백
+      // 실패 시 롤백 + 서버 진실 재확인
       if (ctx?.prev) qc.setQueryData(tripDetailKey(tripId), ctx.prev);
+      qc.invalidateQueries({ queryKey: tripDetailKey(tripId) });
     },
-    onSettled: () =>
-      qc.invalidateQueries({ queryKey: tripDetailKey(tripId) }),
   });
 }
 
