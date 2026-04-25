@@ -7,6 +7,7 @@ import { useTripData, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { PlanView } from "./plan-view";
 import { IconButton, Tabs } from "@/components/ui";
 import { useToast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 
 const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), {
   ssr: false,
@@ -126,8 +127,10 @@ export function TripDetailClient({ initial, flash }: Props) {
           </Link>
         </div>
 
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text-3)]">
+        <div className="flex items-center gap-3">
+          {/* stats — 가로 스크롤 대신 flex-wrap 으로 자연스럽게 2줄 래핑. 좁은 폭에서 공간이
+              모자라면 칩이 다음 줄로 떨어지고 Tabs 는 shrink-0 으로 오른쪽 고정. */}
+          <div className="flex-1 min-w-0 flex items-center gap-x-2 gap-y-1 flex-wrap text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text-3)]">
             <Stat>
               <b className="text-[var(--color-text)] font-semibold">{effective.days.length}</b>{" "}
               days
@@ -148,15 +151,17 @@ export function TripDetailClient({ initial, flash }: Props) {
             )}
           </div>
 
-          <Tabs
-            value={tab}
-            onChange={setTab}
-            size="md"
-            options={[
-              { value: "plan", label: "Plan" },
-              { value: "map", label: "Map" },
-            ]}
-          />
+          <div className="shrink-0">
+            <Tabs
+              value={tab}
+              onChange={setTab}
+              size="md"
+              options={[
+                { value: "plan", label: "Plan" },
+                { value: "map", label: "Map" },
+              ]}
+            />
+          </div>
         </div>
       </div>
 
@@ -195,9 +200,11 @@ export function TripDetailClient({ initial, flash }: Props) {
 function Stat({
   children,
   tone,
+  className,
 }: {
   children: React.ReactNode;
   tone?: "warn" | "live";
+  className?: string;
 }) {
   const style =
     tone === "warn"
@@ -215,7 +222,10 @@ function Stat({
         : { background: "var(--color-surface)" };
   return (
     <span
-      className="inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-sm)]"
+      className={cn(
+        "inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-sm)] whitespace-nowrap shrink-0",
+        className,
+      )}
       style={style}
     >
       {children}
