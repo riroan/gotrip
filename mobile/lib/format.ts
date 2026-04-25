@@ -46,6 +46,47 @@ export function daysBetween(a: string, b: string): number {
   return Math.round(ms / 86_400_000);
 }
 
+// Trip 헤더 D-day 뱃지 — 사용자 디바이스 날짜 기준 (Trip.timezone 미사용).
+// 도쿄 여행 D-7 인데 한국에 있는 사용자엔 한국 기준 카운트가 직관적.
+// date-only 비교 (시/분/초 무시). Trip 은 UTC 자정 저장이므로 UTC date 추출.
+export type DDayState =
+  | { kind: "far"; days: number } // 여행 전 — D-30 이상
+  | { kind: "soon"; days: number } // 여행 전 — D-1 ~ D-29
+  | { kind: "during"; day: number; total: number } // 여행 중 — 첫날도 포함 (Day 1 / N)
+  | { kind: "past"; days: number }; // 다녀옴 — 끝난 지 N일 (D+N)
+
+export function dDay(
+  startDate: string | Date,
+  endDate: string | Date,
+  now: Date = new Date(),
+): DDayState {
+  const todayMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const start = startDate instanceof Date ? startDate : new Date(startDate);
+  const end = endDate instanceof Date ? endDate : new Date(endDate);
+  const startMs = Date.UTC(
+    start.getUTCFullYear(),
+    start.getUTCMonth(),
+    start.getUTCDate(),
+  );
+  const endMs = Date.UTC(
+    end.getUTCFullYear(),
+    end.getUTCMonth(),
+    end.getUTCDate(),
+  );
+  const DAY = 86_400_000;
+  if (todayMs < startMs) {
+    const days = Math.round((startMs - todayMs) / DAY);
+    return days >= 30 ? { kind: "far", days } : { kind: "soon", days };
+  }
+  if (todayMs <= endMs) {
+    const day = Math.round((todayMs - startMs) / DAY) + 1;
+    const total = Math.round((endMs - startMs) / DAY) + 1;
+    return { kind: "during", day, total };
+  }
+  const days = Math.round((todayMs - endMs) / DAY);
+  return { kind: "past", days };
+}
+
 // 현재 시각이 해당 timezone 기준 오늘일 때 일자별 인덱스 반환 (없으면 -1).
 export function todayDayIndex(
   days: { date: string }[],

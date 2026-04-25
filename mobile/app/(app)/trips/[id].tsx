@@ -46,7 +46,7 @@ import {
   type ItemRefInfo,
   type DragInfo,
 } from "@/lib/drag";
-import { fmtMd, todayDayIndex } from "@/lib/format";
+import { fmtMd, todayDayIndex, dDay, type DDayState } from "@/lib/format";
 import { colors, radii, withAlpha } from "@/lib/theme";
 
 type PlaceSheetState =
@@ -306,7 +306,7 @@ export default function TripDetail() {
           <Stat>
             <BoldNum>{totalPlaces}</BoldNum> places
           </Stat>
-          {todayIdx >= 0 && <Stat tone="live">TODAY · D{todayIdx + 1}</Stat>}
+          <DdayBadge state={dDay(trip.startDate, trip.endDate)} />
         </View>
       </View>
 
@@ -508,6 +508,58 @@ function BoldNum({ children }: { children: React.ReactNode }) {
     >
       {children}
     </Eyebrow>
+  );
+}
+
+// D-day 뱃지 — 5상태 (먼 미래 / 임박 / D-DAY / 여행 중 / 다녀옴).
+// Stat 의 모양 (paddingH 8 / V 4 / radius 8) 을 따르되 색은 상태별 override.
+function DdayBadge({ state }: { state: DDayState }) {
+  let label: string;
+  let color: string;
+  let bg: string;
+  let border: string | null = null;
+
+  switch (state.kind) {
+    case "far":
+      label = `D-${state.days}`;
+      color = colors.text3;
+      bg = colors.elevated;
+      border = colors.line;
+      break;
+    case "soon":
+      label = `D-${state.days}`;
+      color = colors.cyan;
+      bg = withAlpha(colors.cyan, 0.18);
+      break;
+    case "during":
+      label = `Day ${state.day} / ${state.total}`;
+      color = colors.violet;
+      bg = withAlpha(colors.violet, 0.2);
+      break;
+    case "past":
+      label = `D+${state.days}`;
+      color = colors.text4;
+      bg = colors.elevated;
+      border = colors.line;
+      break;
+  }
+
+  return (
+    <View
+      style={[
+        {
+          paddingHorizontal: 8,
+          paddingVertical: 4,
+          borderRadius: 8,
+          flexDirection: "row",
+          alignItems: "center",
+          backgroundColor: bg,
+        },
+        border ? { borderWidth: 1, borderColor: border } : null,
+      ]}
+    >
+      <Eyebrow style={{ color, fontWeight: "700" }}>{label}</Eyebrow>
+    </View>
   );
 }
 
