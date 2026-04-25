@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { View, Pressable } from "react-native";
+import { View, Pressable, Modal } from "react-native";
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { Input, Label, Textarea } from "@/components/Input";
+import { Label, Textarea } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { AppBottomSheet } from "@/components/AppBottomSheet";
-import { Title, BodyS, Meta, Text } from "@/components/Text";
+import { Title, BodyS, Text } from "@/components/Text";
 import {
   useUpdateDayItem,
   type TripDayItem,
@@ -15,14 +15,23 @@ import { ApiError } from "@/lib/api";
 import { fmtHm, parseHm } from "@/lib/format";
 import { colors, radii } from "@/lib/theme";
 
-// 자주 쓰는 소요시간 preset — 모바일 텍스트 진입 마찰 큼.
-const DURATION_PRESETS = [
-  { label: "30분", value: 30 },
-  { label: "1시간", value: 60 },
-  { label: "1.5시간", value: 90 },
-  { label: "2시간", value: 120 },
-  { label: "3시간", value: 180 },
-] as const;
+// 분 → "1시간 30분" / "30분" / "" 표시용.
+function fmtDuration(min: number): string {
+  if (min <= 0) return "";
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (h === 0) return `${m}분`;
+  if (m === 0) return `${h}시간`;
+  return `${h}시간 ${m}분`;
+}
+
+// "minutes" 를 picker 가 받는 Date (시:분) 로. 24시간 cap.
+function minutesToDate(min: number): Date {
+  const d = new Date();
+  const safe = Math.max(0, Math.min(min, 23 * 60 + 59));
+  d.setHours(Math.floor(safe / 60), safe % 60, 0, 0);
+  return d;
+}
 
 // DayItem 시간 / 소요시간 / 메모 편집 sheet — 웹 day-item-dialog.tsx 의 RN 포트.
 export function DayItemSheet({
@@ -39,7 +48,10 @@ export function DayItemSheet({
 
   const [hasTime, setHasTime] = useState(false);
   const [time, setTime] = useState<Date>(new Date());
-  const [duration, setDuration] = useState("");
+  const [timePickerOpen, setTimePickerOpen] = useState(false);
+  // 소요시간 — null = 미지정, 숫자(분) = 지정.
+  const [durationMin, setDurationMin] = useState<number | null>(null);
+  const [durationPickerOpen, setDurationPickerOpen] = useState(false);
   const [memo, setMemo] = useState("");
   const [errorText, setErrorText] = useState<string | null>(null);
 
@@ -51,7 +63,7 @@ export function DayItemSheet({
     const it = state.item;
     setHasTime(!!it.startTime);
     setTime(parseHm(it.startTime));
-    setDuration(it.durationMin != null ? String(it.durationMin) : "");
+    setDurationMin(it.durationMin ?? null);
     setMemo(it.memo ?? "");
     setErrorText(null);
     ref.current?.present();
@@ -62,21 +74,11 @@ export function DayItemSheet({
   async function submit() {
     if (!state) return;
     setErrorText(null);
-    const durationParsed = duration.trim();
-    const durationNum =
-      durationParsed === "" ? null : Number.parseInt(durationParsed, 10);
-    if (
-      durationNum !== null &&
-      (!Number.isFinite(durationNum) || durationNum < 0)
-    ) {
-      setErrorText("소요시간은 0 이상 분 단위 숫자.");
-      return;
-    }
     try {
       await updateMut.mutateAsync({
         id: state.item.id,
         startTime: hasTime ? fmtHm(time) : null,
-        durationMin: durationNum,
+        durationMin,
         memo: memo.trim() || null,
       });
       onClose();
@@ -93,110 +95,248 @@ export function DayItemSheet({
     <AppBottomSheet ref={ref} onDismiss={onClose}>
       <View>
         <Title numberOfLines={1}>{state?.place.name ?? ""}</Title>
-        <Meta style={{ marginTop: 2 }}>시간 · 소요시간 · 메모</Meta>
       </View>
 
-      {/* 시작 시간 */}
+      {/* 시작 시간 — picker 박스 + 박스 옆 텍스트만 지우기 (같은 행, 텍스트 높이). */}
       <View>
         <Label optional>시작 시간</Label>
-        <View
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Pressable
+            onPress={() => {
+              if (!hasTime) setHasTime(true);
+              setTimePickerOpen(true);
+            }}
+            style={({ pressed }) => [
+              {
+                flex: 1,
+                flexDirection: "row",
+                alignItems: "center",
+                height: 48,
+                borderRadius: radii.md,
+                borderWidth: 1,
+                borderColor: colors.line,
+                backgroundColor: colors.surface,
+                paddingHorizontal: 14,
+              },
+              pressed && { opacity: 0.85 },
+            ]}
+          >
+            <Text
+              preset="body"
+              style={{
+                flex: 1,
+                color: hasTime ? colors.text : colors.text4,
+                fontFamily: "GeistMono",
+                fontWeight: "600",
+              }}
+            >
+              {hasTime ? fmtHm(time) : "시간 없음 — 탭해서 추가"}
+            </Text>
+          </Pressable>
+          {hasTime && (
+            <Pressable
+              onPress={() => setHasTime(false)}
+              hitSlop={12}
+              style={({ pressed }) => [
+                { paddingLeft: 24 },
+                pressed && { opacity: 0.5 },
+              ]}
+            >
+              <BodyS style={{ color: colors.text3 }}>지우기</BodyS>
+            </Pressable>
+          )}
+        </View>
+      </View>
+
+      {/* native time picker — bottom sheet 스타일 모달. */}
+      <Modal
+        visible={timePickerOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setTimePickerOpen(false)}
+      >
+        <Pressable
+          onPress={() => setTimePickerOpen(false)}
           style={{
-            flexDirection: "row",
-            alignItems: "center",
-            height: 48,
-            borderRadius: radii.md,
-            borderWidth: 1,
-            borderColor: colors.line,
-            backgroundColor: colors.surface,
-            paddingHorizontal: 14,
-            gap: 12,
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.5)",
+            justifyContent: "flex-end",
           }}
         >
-          <Text
-            preset="body"
+          <Pressable
             style={{
-              flex: 1,
-              color: hasTime ? colors.text : colors.text4,
-              fontFamily: "GeistMono",
-              fontWeight: "600",
+              backgroundColor: colors.overlay,
+              borderTopLeftRadius: radii.xl,
+              borderTopRightRadius: radii.xl,
+              paddingTop: 8,
+              paddingBottom: 24,
             }}
           >
-            {hasTime ? fmtHm(time) : "시간 없음"}
-          </Text>
-          {hasTime ? (
+            {/* handle bar */}
+            <View
+              style={{
+                width: 36,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: colors.line2,
+                alignSelf: "center",
+                marginBottom: 8,
+              }}
+            />
+            {/* header — 타이틀 + 완료 */}
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                paddingHorizontal: 20,
+                paddingVertical: 8,
+              }}
+            >
+              <Title>시작 시간</Title>
+              <Pressable
+                onPress={() => setTimePickerOpen(false)}
+                hitSlop={8}
+                style={({ pressed }) => [pressed && { opacity: 0.6 }]}
+              >
+                <BodyS style={{ color: colors.cyan, fontWeight: "600" }}>
+                  완료
+                </BodyS>
+              </Pressable>
+            </View>
             <DateTimePicker
               value={time}
               mode="time"
-              display="compact"
+              display="spinner"
               onChange={(_e, d) => d && setTime(d)}
               themeVariant="dark"
+              textColor={colors.text}
             />
-          ) : (
-            <Button variant="tonal" size="sm" onPress={() => setHasTime(true)}>
-              시간 추가
-            </Button>
-          )}
-          {hasTime && (
-            <Button variant="ghost" size="sm" onPress={() => setHasTime(false)}>
-              지우기
-            </Button>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* 소요 시간 — picker 박스 + 박스 옆 텍스트만 지우기 (같은 행, 텍스트 높이). */}
+      <View>
+        <Label optional>소요시간</Label>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Pressable
+            onPress={() => {
+              if (durationMin == null) setDurationMin(60);
+              setDurationPickerOpen(true);
+            }}
+            style={({ pressed }) => [
+              {
+                flex: 1,
+                flexDirection: "row",
+                alignItems: "center",
+                height: 48,
+                borderRadius: radii.md,
+                borderWidth: 1,
+                borderColor: colors.line,
+                backgroundColor: colors.surface,
+                paddingHorizontal: 14,
+              },
+              pressed && { opacity: 0.85 },
+            ]}
+          >
+            <Text
+              preset="body"
+              style={{
+                flex: 1,
+                color: durationMin != null ? colors.text : colors.text4,
+                fontFamily: "GeistMono",
+                fontWeight: "600",
+              }}
+            >
+              {durationMin != null && durationMin > 0
+                ? fmtDuration(durationMin)
+                : "소요시간 없음 — 탭해서 추가"}
+            </Text>
+          </Pressable>
+          {durationMin != null && (
+            <Pressable
+              onPress={() => setDurationMin(null)}
+              hitSlop={12}
+              style={({ pressed }) => [
+                { paddingLeft: 24 },
+                pressed && { opacity: 0.5 },
+              ]}
+            >
+              <BodyS style={{ color: colors.text3 }}>지우기</BodyS>
+            </Pressable>
           )}
         </View>
       </View>
 
-      {/* 소요 시간 — preset chip + 직접 입력. */}
-      <View>
-        <Label optional>소요시간 (분)</Label>
-        <View
+      {/* duration picker — countdown 모드. iOS 만 native 시:분 spinner 지원. */}
+      <Modal
+        visible={durationPickerOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setDurationPickerOpen(false)}
+      >
+        <Pressable
+          onPress={() => setDurationPickerOpen(false)}
           style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            gap: 6,
-            marginBottom: 8,
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.5)",
+            justifyContent: "flex-end",
           }}
         >
-          {DURATION_PRESETS.map((p) => {
-            const active = duration === String(p.value);
-            return (
+          <Pressable
+            style={{
+              backgroundColor: colors.overlay,
+              borderTopLeftRadius: radii.xl,
+              borderTopRightRadius: radii.xl,
+              paddingTop: 8,
+              paddingBottom: 24,
+            }}
+          >
+            <View
+              style={{
+                width: 36,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: colors.line2,
+                alignSelf: "center",
+                marginBottom: 8,
+              }}
+            />
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                paddingHorizontal: 20,
+                paddingVertical: 8,
+              }}
+            >
+              <Title>소요시간</Title>
               <Pressable
-                key={p.value}
-                onPress={() => setDuration(String(p.value))}
-                style={({ pressed }) => [
-                  {
-                    paddingHorizontal: 12,
-                    height: 32,
-                    borderRadius: radii.pill,
-                    borderWidth: 1,
-                    borderColor: active ? colors.text2 : colors.line,
-                    backgroundColor: active ? colors.elevated : "transparent",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  },
-                  pressed && { opacity: 0.85 },
-                ]}
+                onPress={() => setDurationPickerOpen(false)}
+                hitSlop={8}
+                style={({ pressed }) => [pressed && { opacity: 0.6 }]}
               >
-                <BodyS
-                  style={{
-                    color: active ? colors.text : colors.text3,
-                    fontWeight: "600",
-                    fontSize: 12,
-                  }}
-                >
-                  {p.label}
+                <BodyS style={{ color: colors.cyan, fontWeight: "600" }}>
+                  완료
                 </BodyS>
               </Pressable>
-            );
-          })}
-        </View>
-        <Input
-          value={duration}
-          onChangeText={setDuration}
-          keyboardType="number-pad"
-          inputMode="numeric"
-          placeholder="직접 입력 (분)"
-          maxLength={4}
-        />
-      </View>
+            </View>
+            <DateTimePicker
+              value={minutesToDate(durationMin ?? 60)}
+              mode="countdown"
+              display="spinner"
+              onChange={(_e, d) => {
+                if (!d) return;
+                setDurationMin(d.getHours() * 60 + d.getMinutes());
+              }}
+              themeVariant="dark"
+              textColor={colors.text}
+            />
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* 메모 */}
       <View>
