@@ -11,3 +11,6 @@ TODOS.md
 k8s/secret.yaml
 *.log
 .DS_Store
+
+# 모바일 (Expo) — 서버 이미지에 불필요
+mobile
