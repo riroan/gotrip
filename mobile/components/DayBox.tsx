@@ -319,8 +319,9 @@ function DayItemRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id, dayId, index]);
 
-  // grip drag — long-press 180ms → 활성. closure 가 매 렌더 새지만 useMemo
-  // 로 stable. deps 에 가능한 한 안정적인 값만 (item.id, dayId, index, name).
+  // grip drag — long-press 180ms → 활성. callback 들이 useCallback (stable) 라
+  // 가정하고 deps 에 포함 안 함. onFinalize 제거 — false-positive cancel 로
+  // preview 가 사라지는 문제 회피. 정상 release 는 onEnd 만.
   const dragGesture = useMemo(
     () =>
       Gesture.Pan()
@@ -343,11 +344,7 @@ function DayItemRow({
         })
         .onEnd((e) => {
           runOnJS(onEndDrag)(e.absoluteY);
-        })
-        .onFinalize((e, success) => {
-          if (!success) runOnJS(onEndDrag)(e.absoluteY);
         }),
-    // callback 변경 시 gesture 재생성 — 짧은 인스턴스, 사용자 드래그 중 안 일어남.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [item.id, dayId, index, place.name, place.category],
   );
@@ -446,8 +443,10 @@ function DayItemRow({
             paddingVertical: 8,
             backgroundColor: "#0a111e",
             borderWidth: 1,
-            borderColor: isDragging ? "#5eebdb" : "#1f2a41",
-            opacity: isDragging ? 0.4 : 1,
+            borderColor: "#1f2a41",
+            // isDragging-based 스타일 제거 — 드래그 중 active row 재렌더가
+            // gesture detector 의 native handler 에 영향 줘 mid-drag cancel
+            // 가능성 있어 일시 제거. 시각 피드백은 floating preview 로 충분.
           }}
         >
           {/* grip — long-press 180ms 후 drag 활성. */}
