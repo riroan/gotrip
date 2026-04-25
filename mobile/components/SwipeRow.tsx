@@ -32,6 +32,8 @@ export function SwipeRow({
         rightThreshold={actionWidth / 2}
         overshootRight={false}
         renderRightActions={() => (
+          // 외부 View 가 layout (flex / center) 담당, Pressable 은 터치만 —
+          // Pressable 의 style 함수형이 flex/center 를 무시하는 버그 회피.
           <View
             style={{
               width: actionWidth,
@@ -39,23 +41,25 @@ export function SwipeRow({
               backgroundColor: "#ff4757",
             }}
           >
-            <Pressable
-              onPress={() => {
-                ref.current?.close();
-                onDelete();
+            <View
+              style={{
+                flex: 1,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: "#ff4757",
               }}
-              style={({ pressed }) => [
-                {
-                  flex: 1,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: "#ff4757",
-                },
-                pressed && { opacity: 0.85 },
-              ]}
             >
-              <Trash2 size={22} color="#ffffff" strokeWidth={2} />
-            </Pressable>
+              <Pressable
+                onPress={() => {
+                  ref.current?.close();
+                  onDelete();
+                }}
+                style={({ pressed }) => [pressed && { opacity: 0.85 }]}
+                hitSlop={12}
+              >
+                <Trash2 size={22} color="#ffffff" strokeWidth={2} />
+              </Pressable>
+            </View>
           </View>
         )}
       >
