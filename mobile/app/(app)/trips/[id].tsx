@@ -2,6 +2,9 @@ import {
   View,
   ActivityIndicator,
   RefreshControl,
+  Pressable,
+  LayoutAnimation,
+  StyleSheet,
   type NativeSyntheticEvent,
   type NativeScrollEvent,
 } from "react-native";
@@ -17,7 +20,7 @@ import {
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSharedValue } from "react-native-reanimated";
-import { ChevronLeft } from "lucide-react-native";
+import { ChevronLeft, ChevronUp } from "lucide-react-native";
 import { IconButton } from "@/components/IconButton";
 import { DayBox } from "@/components/DayBox";
 import { PlaceSheet } from "@/components/PlaceSheet";
@@ -56,6 +59,8 @@ export default function TripDetail() {
   const layoutMut = useLayoutMutation(tripId);
   // Plan 뷰 스크롤 위치로 추적되는 active Day. 상단 맵 strip 이 이 Day 로 fit.
   const [activeDayId, setActiveDayId] = useState<number | null>(null);
+  // 상단 맵 strip 접기/펼치기.
+  const [mapCollapsed, setMapCollapsed] = useState(false);
   const dayPositionsRef = useRef(
     new Map<number, { y: number; h: number }>(),
   );
@@ -251,15 +256,8 @@ export default function TripDetail() {
         </View>
       </View>
 
-      {/* 상단 fixed map strip — 원래 디자인 의도 (Dark Cartographer
-          top_strip). 좌표 있는 장소만 핀 + Day 색 polyline. */}
-      <View
-        style={{
-          height: 200,
-          borderBottomWidth: 1,
-          borderColor: colors.line,
-        }}
-      >
+      {/* 상단 fixed map strip — 접기/펴기 가능. */}
+      <View style={{ height: mapCollapsed ? 0 : 200, overflow: "hidden" }}>
         <TripMap
           days={trip.days}
           placeById={placeById}
@@ -267,6 +265,50 @@ export default function TripDetail() {
           compact
           focusedDayId={activeDayId}
         />
+      </View>
+      {/* Toggle — 라벨 달린 pill 탭. mono 'MAP' + chevron, 경계선 위에 떠 있음. */}
+      <View
+        style={{
+          height: 22,
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: colors.line2,
+          backgroundColor: colors.app,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Pressable
+          onPress={() => {
+            LayoutAnimation.configureNext(
+              LayoutAnimation.Presets.easeInEaseOut,
+            );
+            setMapCollapsed((c) => !c);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={mapCollapsed ? "지도 펼치기" : "지도 접기"}
+          style={({ pressed }) => [
+            {
+              alignItems: "center",
+              justifyContent: "center",
+              width: 44,
+              height: 32,
+              borderRadius: 999,
+              backgroundColor: colors.elevated,
+              borderWidth: 1,
+              borderColor: colors.line,
+            },
+            pressed && { opacity: 0.6 },
+          ]}
+        >
+          <ChevronUp
+            size={20}
+            color={colors.text3}
+            strokeWidth={2}
+            style={{
+              transform: [{ rotate: mapCollapsed ? "180deg" : "0deg" }],
+            }}
+          />
+        </Pressable>
       </View>
       <ScrollView
         ref={scrollRef}
