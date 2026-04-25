@@ -19,6 +19,7 @@ import {
   FileText,
   GripVertical,
   ChevronDown,
+  MapPin,
 } from "lucide-react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
@@ -52,6 +53,8 @@ type Props = {
   placeById: Map<number, TripPlace>;
   onAddPlace: (dayId: number) => void;
   onEditItem: (item: TripDayItem, place: TripPlace) => void;
+  // 행 우측 핀 버튼 — 좌표 있는 item 만 활성, 지도 줌.
+  onFocusOnMap: (place: TripPlace) => void;
   // drag 인프라 — ref 등록만, 좌표는 drop 시점에 fresh measure.
   registerItemRef: (id: number, info: ItemRefInfo | null) => void;
   registerDayRef: (id: number, ref: RefObject<View | null> | null) => void;
@@ -68,6 +71,7 @@ export const DayBox = memo(function DayBox({
   placeById,
   onAddPlace,
   onEditItem,
+  onFocusOnMap,
   registerItemRef,
   registerDayRef,
   onBeginDrag,
@@ -158,20 +162,6 @@ export const DayBox = memo(function DayBox({
               아직 장소가 없어 — 검색하거나 직접 입력해 추가
             </MetaSm>
           )}
-          {/* 2+ items — 드래그 힌트. 처음 보는 사용자가 그립을 인지하도록. */}
-          {day.items.length >= 2 && (
-            <MetaSm
-              style={{
-                color: colors.text4,
-                fontSize: 10,
-                marginTop: -2,
-                marginBottom: 2,
-                paddingLeft: 4,
-              }}
-            >
-              · 그립을 길게 눌러 순서/Day 이동
-            </MetaSm>
-          )}
           {day.items.map((it, i) => {
             const place = placeById.get(it.placeId);
             if (!place) return null;
@@ -185,6 +175,7 @@ export const DayBox = memo(function DayBox({
                 item={it}
                 place={place}
                 onPress={() => onEditItem(it, place)}
+                onFocusOnMap={() => onFocusOnMap(place)}
                 registerItemRef={registerItemRef}
                 onBeginDrag={onBeginDrag}
                 onUpdateFinger={onUpdateFinger}
@@ -236,6 +227,7 @@ function DayItemRow({
   item,
   place,
   onPress,
+  onFocusOnMap,
   registerItemRef,
   onBeginDrag,
   onUpdateFinger,
@@ -248,6 +240,7 @@ function DayItemRow({
   item: TripDayItem;
   place: TripPlace;
   onPress: () => void;
+  onFocusOnMap: () => void;
   registerItemRef: (id: number, info: ItemRefInfo | null) => void;
   onBeginDrag: (info: DragInfo, startY: number) => void;
   onUpdateFinger: (y: number) => void;
@@ -439,6 +432,38 @@ function DayItemRow({
                 />
               )}
             </View>
+          </View>
+          {/* 우측 지도 핀 버튼 — 좌표 있을 때만 활성. 탭 시 지도 자동 줌. */}
+          <View style={{ alignSelf: "center" }}>
+            <Pressable
+              onPress={onFocusOnMap}
+              disabled={place.lat == null || place.lng == null}
+              accessibilityRole="button"
+              accessibilityLabel={`${place.name} 지도에서 보기`}
+              accessibilityState={{
+                disabled: place.lat == null || place.lng == null,
+              }}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={({ pressed }) => [
+                pressed && { opacity: 0.6 },
+                (place.lat == null || place.lng == null) && { opacity: 0.3 },
+              ]}
+            >
+              <View
+                style={{
+                  width: 32,
+                  paddingVertical: 4,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <MapPin
+                  size={16}
+                  color={colors.text3}
+                  strokeWidth={strokeWidths.sm}
+                />
+              </View>
+            </Pressable>
           </View>
         </View>
       </Pressable>

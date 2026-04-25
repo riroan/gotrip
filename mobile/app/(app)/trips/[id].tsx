@@ -63,6 +63,10 @@ export default function TripDetail() {
   const [activeDayId, setActiveDayId] = useState<number | null>(null);
   // 상단 맵 strip 접기/펼치기.
   const [mapCollapsed, setMapCollapsed] = useState(false);
+  // 단일 item 핀 버튼 → 지도 줌 트리거. epoch 로 같은 좌표 재요청 시도 fit.
+  const [focusedCoord, setFocusedCoord] = useState<
+    { lat: number; lng: number; epoch: number } | null
+  >(null);
   const dayPositionsRef = useRef(
     new Map<number, { y: number; h: number }>(),
   );
@@ -180,6 +184,12 @@ export default function TripDetail() {
   const onEditItem = useCallback((item: TripDayItem, place: TripPlace) => {
     setItemSheet({ item, place });
   }, []);
+  // 행의 핀 버튼 — 좌표로 지도 fit + 접혀있으면 자동 펼침.
+  const onFocusOnMap = useCallback((place: TripPlace) => {
+    if (place.lat == null || place.lng == null) return;
+    setMapCollapsed(false);
+    setFocusedCoord({ lat: place.lat, lng: place.lng, epoch: Date.now() });
+  }, []);
 
   const todayIdx = trip ? todayDayIndex(trip.days, trip.timezone) : -1;
 
@@ -205,6 +215,7 @@ export default function TripDetail() {
           placeById={placeById}
           onAddPlace={onAddPlace}
           onEditItem={onEditItem}
+          onFocusOnMap={onFocusOnMap}
           registerItemRef={registerItemRef}
           registerDayRef={registerDayRef}
           onBeginDrag={beginDrag}
@@ -219,6 +230,7 @@ export default function TripDetail() {
       placeById,
       onAddPlace,
       onEditItem,
+      onFocusOnMap,
       registerItemRef,
       registerDayRef,
       beginDrag,
@@ -295,6 +307,7 @@ export default function TripDetail() {
           onPressItem={onEditItem}
           compact
           focusedDayId={activeDayId}
+          focusedCoord={focusedCoord}
         />
       </View>
       {/* Toggle — 라벨 달린 pill 탭. mono 'MAP' + chevron, 경계선 위에 떠 있음. */}

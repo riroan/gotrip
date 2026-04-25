@@ -170,9 +170,8 @@ export function PlaceSheet({
         await layoutMut.mutateAsync(layout);
       }
       qc.invalidateQueries({ queryKey: tripDetailKey(tripId) });
-      // 다음 검색 가능하게 query/predictions 비우기. 시트는 유지.
-      setQuery("");
-      places.clear();
+      // 추가 완료 → 시트 닫음.
+      onClose();
     } catch (e) {
       setErrorText(
         e instanceof ApiError
@@ -409,69 +408,6 @@ export function PlaceSheet({
             />
           </View>
           <View>
-            <Label>카테고리</Label>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {CATEGORY_OPTIONS.map((c) => {
-                const active = category === c.key;
-                return (
-                  <Pressable
-                    key={c.key}
-                    onPress={() => setCategory(c.key)}
-                    accessibilityRole="radio"
-                    accessibilityLabel={c.label}
-                    accessibilityState={{ selected: active }}
-                    hitSlop={6}
-                    style={({ pressed }) => [
-                      {
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 6,
-                        paddingHorizontal: 12,
-                        height: 32,
-                        borderRadius: radii.pill,
-                        borderWidth: 1,
-                        borderColor: active ? colors.text2 : colors.line,
-                        backgroundColor: active
-                          ? colors.elevated
-                          : "transparent",
-                      },
-                      pressed && { opacity: 0.85 },
-                    ]}
-                  >
-                    <View
-                      style={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: radii.pill,
-                        backgroundColor: c.dot,
-                      }}
-                    />
-                    <BodyS
-                      style={{
-                        color: active ? colors.text : colors.text3,
-                        fontWeight: "600",
-                        fontSize: 12,
-                      }}
-                    >
-                      {c.label}
-                    </BodyS>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-          <View>
-            <Label optional>링크</Label>
-            <Input
-              value={link}
-              onChangeText={setLink}
-              placeholder="https://…"
-              autoCapitalize="none"
-              keyboardType="url"
-              inputMode="url"
-            />
-          </View>
-          <View>
             <Label optional>메모</Label>
             <Textarea
               value={notes}
@@ -486,11 +422,12 @@ export function PlaceSheet({
         <BodyS style={{ color: colors.danger }}>{errorText}</BodyS>
       )}
 
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <Button variant="tonal" onPress={onClose} disabled={pending}>
-          {showForm ? "취소" : "닫기"}
-        </Button>
-        {showForm && (
+      {/* form 모드일 때만 액션 바. 검색 모드는 backdrop / grip 탭으로 닫기. */}
+      {showForm && (
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Button variant="tonal" onPress={onClose} disabled={pending}>
+            취소
+          </Button>
           <Button
             full
             loading={pending}
@@ -500,8 +437,8 @@ export function PlaceSheet({
           >
             {isEdit ? "저장" : "추가"}
           </Button>
-        )}
-      </View>
+        </View>
+      )}
     </AppBottomSheet>
   );
 }

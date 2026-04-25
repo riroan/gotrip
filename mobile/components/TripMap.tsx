@@ -16,6 +16,9 @@ type Props = {
   compact?: boolean;
   // 지정 시 해당 Day 의 좌표만으로 fit (다른 Day 의 핀/라인은 계속 표시).
   focusedDayId?: number | null;
+  // 단일 item 좌표 줌. 변경 시점마다 한 번 fit (epoch 로 트리거 — 같은
+  // 좌표 재요청 시도 동작하도록).
+  focusedCoord?: { lat: number; lng: number; epoch: number } | null;
 };
 
 // 모든 Day 의 좌표가 있는 item 들을 fit 시킬 region 계산.
@@ -45,6 +48,7 @@ export function TripMap({
   onPressItem,
   compact,
   focusedDayId,
+  focusedCoord,
 }: Props) {
   const mapRef = useRef<MapView>(null);
 
@@ -106,6 +110,21 @@ export function TripMap({
       animated: true,
     });
   }, [visibleCoords]);
+
+  // 단일 item 줌 — focusedCoord.epoch 변경마다 한 번 animate. Day 자동 fit
+  // 보다 우선 (마지막 useEffect 가 이김).
+  useEffect(() => {
+    if (!mapRef.current || !focusedCoord) return;
+    mapRef.current.animateToRegion(
+      {
+        latitude: focusedCoord.lat,
+        longitude: focusedCoord.lng,
+        latitudeDelta: 0.008,
+        longitudeDelta: 0.008,
+      },
+      500,
+    );
+  }, [focusedCoord]);
 
   if (visibleCoords.length === 0) {
     if (compact) {
