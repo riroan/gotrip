@@ -92,6 +92,19 @@ export type ChecklistItem = {
   order: number;
 };
 
+export type BookingKind = "flight" | "stay" | "transport";
+
+export type Booking = {
+  id: number;
+  kind: BookingKind | string; // 서버 검증, 런타임은 위 3개만 옴
+  title: string;
+  startAt: string; // ISO
+  endAt: string | null;
+  location: string | null;
+  code: string | null;
+  notes: string | null;
+};
+
 export type TripDetail = {
   id: number;
   title: string;
@@ -103,6 +116,7 @@ export type TripDetail = {
   days: TripDay[];
   places: TripPlace[];
   checklists: ChecklistItem[];
+  bookings: Booking[];
 };
 
 export const tripDetailKey = (id: number) => ["trip", id] as const;
@@ -449,6 +463,116 @@ export function useDeleteChecklist(tripId: number) {
         qc.setQueryData<TripDetail>(tripDetailKey(tripId), {
           ...prev,
           checklists: prev.checklists.filter((c) => c.id !== id),
+        });
+      }
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripDetailKey(tripId), ctx.prev);
+    },
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: tripDetailKey(tripId) }),
+  });
+}
+
+// ─── Booking CRUD ──────────────────────────────────────────────
+
+export type CreateBookingInput = {
+  kind: BookingKind;
+  title: string;
+  startAt: string; // ISO
+  endAt?: string | null;
+  location?: string | null;
+  code?: string | null;
+  notes?: string | null;
+};
+
+let _tmpBookingId = -1_000_000;
+
+export function useCreateBooking(tripId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateBookingInput) =>
+      api<Booking>("/api/booking", {
+        method: "POST",
+        body: { ...input, tripId },
+      }),
+    onMutate: async (input) => {
+      await qc.cancelQueries({ queryKey: tripDetailKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripDetailKey(tripId));
+      if (prev) {
+        const tmp: Booking = {
+          id: _tmpBookingId--,
+          kind: input.kind,
+          title: input.title,
+          startAt: input.startAt,
+          endAt: input.endAt ?? null,
+          location: input.location ?? null,
+          code: input.code ?? null,
+          notes: input.notes ?? null,
+        };
+        const merged = [...(prev.bookings ?? []), tmp].sort((a, b) =>
+          a.startAt.localeCompare(b.startAt),
+        );
+        qc.setQueryData<TripDetail>(tripDetailKey(tripId), {
+          ...prev,
+          bookings: merged,
+        });
+      }
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripDetailKey(tripId), ctx.prev);
+    },
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: tripDetailKey(tripId) }),
+  });
+}
+
+export function useUpdateBooking(tripId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: number } & Partial<CreateBookingInput>) => {
+      const { id, ...patch } = input;
+      return api<Booking>(`/api/booking/${id}`, {
+        method: "PATCH",
+        body: patch,
+      });
+    },
+    onMutate: async ({ id, ...patch }) => {
+      await qc.cancelQueries({ queryKey: tripDetailKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripDetailKey(tripId));
+      if (prev) {
+        const next = (prev.bookings ?? [])
+          .map((b) => (b.id === id ? { ...b, ...patch } : b))
+          .sort((a, b) => a.startAt.localeCompare(b.startAt));
+        qc.setQueryData<TripDetail>(tripDetailKey(tripId), {
+          ...prev,
+          bookings: next,
+        });
+      }
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripDetailKey(tripId), ctx.prev);
+    },
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: tripDetailKey(tripId) }),
+  });
+}
+
+export function useDeleteBooking(tripId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      api(`/api/booking/${id}`, { method: "DELETE" }),
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: tripDetailKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripDetailKey(tripId));
+      if (prev) {
+        qc.setQueryData<TripDetail>(tripDetailKey(tripId), {
+          ...prev,
+          bookings: (prev.bookings ?? []).filter((b) => b.id !== id),
         });
       }
       return { prev };

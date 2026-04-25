@@ -30,6 +30,7 @@ import { DayItemSheet } from "@/components/DayItemSheet";
 import { DragPreview } from "@/components/DragPreview";
 import { TripMap } from "@/components/TripMap";
 import { ChecklistTab } from "@/components/ChecklistTab";
+import { BookingTab } from "@/components/BookingTab";
 import { Title, MonoMeta, Eyebrow, Body } from "@/components/Text";
 import { dayAccent } from "@/lib/colors";
 import {
@@ -489,7 +490,11 @@ export default function TripDetail() {
           activeTab === "booking" ? null : { display: "none" },
         ]}
       >
-        <TabPlaceholder kind="booking" insets={insets} />
+        <BookingTab
+          tripId={tripId}
+          bookings={trip.bookings ?? []}
+          bottomInset={insets.bottom}
+        />
       </View>
 
       {/* === 체크리스트 탭 === */}
@@ -631,41 +636,6 @@ function TabBar({
           </Pressable>
         );
       })}
-    </View>
-  );
-}
-
-// 예약 / 체크리스트 탭 placeholder. 다음 단계에서 교체.
-function TabPlaceholder({
-  kind,
-  insets,
-}: {
-  kind: "booking" | "checklist";
-  insets: { bottom: number };
-}) {
-  const label = kind === "booking" ? "예약" : "체크리스트";
-  const hint =
-    kind === "booking"
-      ? "곧 추가 — 항공편 / 숙소 / 교통편 카드"
-      : "곧 추가 — 짐 / 출발 전 체크";
-  return (
-    <View
-      style={{
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 24,
-        paddingBottom: insets.bottom + 20,
-      }}
-    >
-      <Eyebrow style={{ color: colors.text3, marginBottom: 8 }}>
-        {label}
-      </Eyebrow>
-      <MonoMeta
-        style={{ color: colors.text4, textAlign: "center", fontSize: 11 }}
-      >
-        {hint}
-      </MonoMeta>
     </View>
   );
 }

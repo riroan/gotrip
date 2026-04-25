@@ -38,10 +38,30 @@ model Trip {
   days       Day[]
   places     Place[]
   checklists ChecklistItem[]
+  bookings   Booking[]
   createdAt  DateTime        @default(now())
   updatedAt  DateTime        @updatedAt
 
   @@index([userId])
+}
+
+// 항공편 / 숙소 / 교통편 — 시간이 있는 trip-scoped 카드.
+// startAt/endAt 은 Trip.timezone 의 현지 시간 의미. 클라이언트에서
+// timezone 적용해 표시 (DayItem 의 startTime 와 같은 패턴).
+model Booking {
+  id        Int      @id @default(autoincrement())
+  tripId    Int
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  kind      String // "flight" | "stay" | "transport"
+  title     String
+  startAt   DateTime
+  endAt     DateTime?
+  location  String?
+  code      String? // 편명 / 예약번호 / 호텔 confirmation
+  notes     String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([tripId])
 }
 
 // 출발 전 체크리스트 — Trip-scoped. 카테고리 free-form (UI 에서 그룹핑).

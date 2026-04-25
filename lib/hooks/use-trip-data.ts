@@ -47,6 +47,16 @@ export type TripDetail = {
     done: boolean;
     order: number;
   }>;
+  bookings: Array<{
+    id: number;
+    kind: string;
+    title: string;
+    startAt: string;
+    endAt: string | null;
+    location: string | null;
+    code: string | null;
+    notes: string | null;
+  }>;
 };
 
 export const tripKey = (id: number) => ["trip", id] as const;
