@@ -72,33 +72,62 @@ export default function TripDetail() {
     { item: TripDayItem; place: TripPlace } | null
   >(null);
 
-  // drax 의 dragged.payload 로 itemId / fromDayId 받음.
+  // 출발 위치 찾기 헬퍼.
+  const findFrom = (itemId: number) => {
+    if (!trip) return null;
+    for (const d of trip.days) {
+      const idx = d.items.findIndex((it) => it.id === itemId);
+      if (idx >= 0) return { fromDayId: d.id, fromIdx: idx };
+    }
+    return null;
+  };
+
+  // Day box 영역 (item 외 빈 공간) 으로 drop — 끝에 append.
+  // 같은 Day 면 reorder 시도지만 빈 공간이라 위치 모름 → 끝으로.
   const onDropToDay = (itemId: number, toDayId: number) => {
     if (!trip) return;
-    // toDayId 의 끝에 추가 (item-level drop 으로 위치 정밀 지정은 후속).
+    const from = findFrom(itemId);
+    if (!from) return;
     const target = trip.days.find((d) => d.id === toDayId);
     if (!target) return;
-    const layout = buildLayoutWithMovedItem(
-      trip,
-      itemId,
-      toDayId,
-      target.items.length,
-    );
+    // 같은 Day 의 마지막이면 변화 없음.
+    if (from.fromDayId === toDayId && from.fromIdx === target.items.length - 1)
+      return;
+    // 같은 Day 면 끝으로 보내는 idx = items.length - 1 (자신 제외 후 길이).
+    const toIdx =
+      from.fromDayId === toDayId
+        ? target.items.length - 1
+        : target.items.length;
+    const layout = buildLayoutWithMovedItem(trip, itemId, toDayId, toIdx);
     if (layout) layoutMut.mutate(layout);
   };
 
-  // item-level drop (특정 슬롯 앞에 끼움).
+  // 특정 item 위에 drop → 그 item 자리에 insert. 같은 Day 안에서도 동작.
+  // 같은 Day forward 이동 시 idx 보정 (자신 제거 후 array 가 한 칸 줄어듦).
   const onDropOnItem = (
     draggedItemId: number,
     targetDayId: number,
     targetIdx: number,
   ) => {
     if (!trip) return;
+    const from = findFrom(draggedItemId);
+    if (!from) return;
+    // 같은 자리 또는 바로 옆 (no-op)
+    if (
+      from.fromDayId === targetDayId &&
+      (from.fromIdx === targetIdx || from.fromIdx + 1 === targetIdx)
+    )
+      return;
+    // 같은 Day forward (앞→뒤) 이동: 자신 제거 후 idx 가 1 줄어드므로 -1 보정.
+    const adjustedIdx =
+      from.fromDayId === targetDayId && from.fromIdx < targetIdx
+        ? targetIdx - 1
+        : targetIdx;
     const layout = buildLayoutWithMovedItem(
       trip,
       draggedItemId,
       targetDayId,
-      targetIdx,
+      adjustedIdx,
     );
     if (layout) layoutMut.mutate(layout);
   };

@@ -105,8 +105,7 @@ export function DayBox({
       onReceiveDragDrop={({ dragged }) => {
         const payload = dragged.payload as DragPayload | undefined;
         if (!payload) return;
-        // 이미 같은 Day 면 no-op
-        if (payload.fromDayId === day.id) return;
+        // 같은 Day 의 빈 영역 drop 도 reorder 시도 (끝으로) — 핸들러가 no-op 판단.
         onDropToDay(payload.itemId, day.id);
       }}
       style={{
