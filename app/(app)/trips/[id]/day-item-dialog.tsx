@@ -3,7 +3,7 @@
 // Day 에 배치된 DayItem 의 시간·소요시간·메모 편집 시트.
 // Place 자체(이름/주소/카테고리)는 별도 PlaceDialog.
 import * as Dialog from "@radix-ui/react-dialog";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useDragControls } from "motion/react";
 import { useState, useEffect } from "react";
 import {
   useUpdateDayItem,
@@ -30,6 +30,8 @@ export function DayItemDialog({
   const [startTime, setStartTime] = useState("");
   const [durationMin, setDurationMin] = useState<string>("");
   const [memo, setMemo] = useState("");
+  // 드래그(스와이프-닫기)는 상단 grab 핸들 전용. 내용 영역은 네이티브 스크롤.
+  const dragControls = useDragControls();
 
   useEffect(() => {
     if (!open || !item) return;
@@ -70,13 +72,15 @@ export function DayItemDialog({
             </Dialog.Overlay>
             <Dialog.Content asChild onOpenAutoFocus={(e) => e.preventDefault()}>
               <motion.div
-                className="fixed z-50 left-0 right-0 bottom-0 max-h-[80dvh] overflow-y-auto rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)] pb-8"
+                className="fixed z-50 left-0 right-0 bottom-0 max-h-[80dvh] flex flex-col rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)]"
                 style={{ boxShadow: "var(--shadow-float)" }}
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
                 transition={{ type: "spring", damping: 28, stiffness: 280 }}
                 drag="y"
+                dragControls={dragControls}
+                dragListener={false}
                 dragConstraints={{ top: 0, bottom: 0 }}
                 dragElastic={{ top: 0, bottom: 0.2 }}
                 onDragEnd={(_, info) => {
@@ -84,11 +88,15 @@ export function DayItemDialog({
                     onOpenChange(false);
                 }}
               >
-                <div className="flex justify-center pt-3 pb-1">
+                <div
+                  onPointerDown={(e) => dragControls.start(e)}
+                  className="shrink-0 flex justify-center pt-3 pb-2 cursor-grab active:cursor-grabbing touch-none"
+                  style={{ touchAction: "none" }}
+                >
                   <div className="w-10 h-1 rounded-full bg-[var(--color-text-4)]" />
                 </div>
 
-                <div className="px-5">
+                <div className="px-5 pb-8 overflow-y-auto flex-1">
                   <Dialog.Title className="text-[var(--text-title)] font-bold truncate">
                     {place?.name ?? "항목 편집"}
                   </Dialog.Title>
@@ -98,7 +106,7 @@ export function DayItemDialog({
 
                   <form onSubmit={submit} className="space-y-5 mt-5">
                     <div className="grid grid-cols-2 gap-3">
-                      <div>
+                      <div className="min-w-0">
                         <Label htmlFor="di-time">시작 시간 (현지)</Label>
                         <Input
                           id="di-time"
@@ -107,7 +115,7 @@ export function DayItemDialog({
                           onChange={(e) => setStartTime(e.target.value)}
                         />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <Label htmlFor="di-dur">소요 (분)</Label>
                         <Input
                           id="di-dur"

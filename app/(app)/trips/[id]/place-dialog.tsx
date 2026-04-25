@@ -1,7 +1,7 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useDragControls } from "motion/react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   usePlacesAutocomplete,
@@ -172,6 +172,10 @@ export function PlaceDialog({
   const pending =
     createMut.isPending || updateMut.isPending || deleteMut.isPending;
 
+  // 드래그(스와이프-닫기)를 상단 grab 핸들에서만 시작하도록. 이전엔 sheet 전체가 drag 리스너라
+  // 내용 영역 세로 스크롤과 경합해 모바일에서 스크롤이 끊기던 문제 수정.
+  const dragControls = useDragControls();
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <AnimatePresence>
@@ -187,13 +191,15 @@ export function PlaceDialog({
             </Dialog.Overlay>
             <Dialog.Content asChild onOpenAutoFocus={(e) => e.preventDefault()}>
               <motion.div
-                className="fixed z-50 left-0 right-0 bottom-0 max-h-[92dvh] overflow-y-auto rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)] pb-8"
+                className="fixed z-50 left-0 right-0 bottom-0 max-h-[92dvh] flex flex-col rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)]"
                 style={{ boxShadow: "var(--shadow-float)" }}
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
                 transition={{ type: "spring", damping: 28, stiffness: 280 }}
                 drag="y"
+                dragControls={dragControls}
+                dragListener={false}
                 dragConstraints={{ top: 0, bottom: 0 }}
                 dragElastic={{ top: 0, bottom: 0.2 }}
                 onDragEnd={(_, info) => {
@@ -201,11 +207,16 @@ export function PlaceDialog({
                     onOpenChange(false);
                 }}
               >
-                <div className="flex justify-center pt-3 pb-1">
+                {/* 스와이프-닫기 전용 핸들 — 여기서만 드래그 시작. 내용 영역은 네이티브 스크롤. */}
+                <div
+                  onPointerDown={(e) => dragControls.start(e)}
+                  className="shrink-0 flex justify-center pt-3 pb-2 cursor-grab active:cursor-grabbing touch-none"
+                  style={{ touchAction: "none" }}
+                >
                   <div className="w-10 h-1 rounded-full bg-[var(--color-text-4)]" />
                 </div>
 
-                <div className="px-5">
+                <div className="px-5 pb-8 overflow-y-auto flex-1">
                   <Dialog.Title className="text-[var(--text-title)] font-bold mb-1">
                     {isEdit ? "장소 편집" : "장소 추가"}
                   </Dialog.Title>
