@@ -103,6 +103,7 @@ export async function getTripById(id: number) {
         include: { items: { include: { place: true }, orderBy: { order: "asc" } } },
       },
       places: { orderBy: { createdAt: "desc" } },
+      checklists: { orderBy: [{ order: "asc" }, { id: "asc" }] },
     },
   });
 }

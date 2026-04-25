@@ -51,6 +51,13 @@ export default async function TripPage({
       notes: p.notes,
       googlePlaceId: p.googlePlaceId,
     })),
+    checklists: trip.checklists.map((c) => ({
+      id: c.id,
+      text: c.text,
+      category: c.category,
+      done: c.done,
+      order: c.order,
+    })),
   };
 
   const flash = sp.created === "1" ? "created" : sp.updated === "1" ? "updated" : null;

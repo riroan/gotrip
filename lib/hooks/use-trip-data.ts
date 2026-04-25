@@ -40,6 +40,13 @@ export type TripDetail = {
     notes: string | null;
     googlePlaceId: string | null;
   }>;
+  checklists: Array<{
+    id: number;
+    text: string;
+    category: string | null;
+    done: boolean;
+    order: number;
+  }>;
 };
 
 export const tripKey = (id: number) => ["trip", id] as const;

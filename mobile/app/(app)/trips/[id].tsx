@@ -29,6 +29,7 @@ import { PlaceSheet } from "@/components/PlaceSheet";
 import { DayItemSheet } from "@/components/DayItemSheet";
 import { DragPreview } from "@/components/DragPreview";
 import { TripMap } from "@/components/TripMap";
+import { ChecklistTab } from "@/components/ChecklistTab";
 import { Title, MonoMeta, Eyebrow, Body } from "@/components/Text";
 import { dayAccent } from "@/lib/colors";
 import {
@@ -491,14 +492,18 @@ export default function TripDetail() {
         <TabPlaceholder kind="booking" insets={insets} />
       </View>
 
-      {/* === 체크리스트 탭 (placeholder) === */}
+      {/* === 체크리스트 탭 === */}
       <View
         style={[
           { flex: 1 },
           activeTab === "checklist" ? null : { display: "none" },
         ]}
       >
-        <TabPlaceholder kind="checklist" insets={insets} />
+        <ChecklistTab
+          tripId={tripId}
+          items={trip.checklists ?? []}
+          bottomInset={insets.bottom}
+        />
       </View>
 
       <PlaceSheet

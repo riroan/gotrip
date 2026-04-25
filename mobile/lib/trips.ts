@@ -84,6 +84,14 @@ export type TripDay = {
   items: TripDayItem[];
 };
 
+export type ChecklistItem = {
+  id: number;
+  text: string;
+  category: string | null;
+  done: boolean;
+  order: number;
+};
+
 export type TripDetail = {
   id: number;
   title: string;
@@ -94,6 +102,7 @@ export type TripDetail = {
   notes: string | null;
   days: TripDay[];
   places: TripPlace[];
+  checklists: ChecklistItem[];
 };
 
 export const tripDetailKey = (id: number) => ["trip", id] as const;
@@ -344,5 +353,110 @@ export function buildLayoutWithReorderedDay(
     const [moved] = next.splice(fromIdx, 1);
     next.splice(toIdx, 0, moved);
     return next;
+  });
+}
+
+// ─── ChecklistItem CRUD (낙관적 업데이트) ──────────────────────
+
+export type CreateChecklistInput = {
+  text: string;
+  category?: string | null;
+};
+
+// 낙관적 업데이트용 임시 음수 id (서버 응답 후 invalidate 로 교체).
+let _tmpChecklistId = -1;
+
+export function useCreateChecklist(tripId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateChecklistInput) =>
+      api<ChecklistItem>("/api/checklist", {
+        method: "POST",
+        body: { ...input, tripId },
+      }),
+    onMutate: async (input) => {
+      await qc.cancelQueries({ queryKey: tripDetailKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripDetailKey(tripId));
+      if (prev) {
+        const nextOrder =
+          prev.checklists.reduce((m, c) => Math.max(m, c.order), -1) + 1;
+        const tmp: ChecklistItem = {
+          id: _tmpChecklistId--,
+          text: input.text,
+          category: input.category ?? null,
+          done: false,
+          order: nextOrder,
+        };
+        qc.setQueryData<TripDetail>(tripDetailKey(tripId), {
+          ...prev,
+          checklists: [...prev.checklists, tmp],
+        });
+      }
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripDetailKey(tripId), ctx.prev);
+    },
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: tripDetailKey(tripId) }),
+  });
+}
+
+export function useUpdateChecklist(tripId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      id: number;
+      text?: string;
+      category?: string | null;
+      done?: boolean;
+    }) => {
+      const { id, ...patch } = input;
+      return api<ChecklistItem>(`/api/checklist/${id}`, {
+        method: "PATCH",
+        body: patch,
+      });
+    },
+    onMutate: async ({ id, ...patch }) => {
+      await qc.cancelQueries({ queryKey: tripDetailKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripDetailKey(tripId));
+      if (prev) {
+        qc.setQueryData<TripDetail>(tripDetailKey(tripId), {
+          ...prev,
+          checklists: prev.checklists.map((c) =>
+            c.id === id ? { ...c, ...patch } : c,
+          ),
+        });
+      }
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripDetailKey(tripId), ctx.prev);
+    },
+    // toggle 깜빡임 방지 — 서버 진실 재확인 안 함 (드래그 fix 197757b 패턴)
+  });
+}
+
+export function useDeleteChecklist(tripId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      api(`/api/checklist/${id}`, { method: "DELETE" }),
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: tripDetailKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripDetailKey(tripId));
+      if (prev) {
+        qc.setQueryData<TripDetail>(tripDetailKey(tripId), {
+          ...prev,
+          checklists: prev.checklists.filter((c) => c.id !== id),
+        });
+      }
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripDetailKey(tripId), ctx.prev);
+    },
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: tripDetailKey(tripId) }),
   });
 }

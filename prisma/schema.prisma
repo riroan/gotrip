@@ -26,21 +26,37 @@ model User {
 }
 
 model Trip {
-  id         Int      @id @default(autoincrement())
+  id         Int             @id @default(autoincrement())
   userId     Int
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   title      String
-  startDate  DateTime @db.Date
-  endDate    DateTime @db.Date
-  timezone   String   @default("Asia/Seoul")
+  startDate  DateTime        @db.Date
+  endDate    DateTime        @db.Date
+  timezone   String          @default("Asia/Seoul")
   coverColor String?
-  notes      String?  @db.Text
+  notes      String?         @db.Text
   days       Day[]
   places     Place[]
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  checklists ChecklistItem[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
 
   @@index([userId])
+}
+
+// 출발 전 체크리스트 — Trip-scoped. 카테고리 free-form (UI 에서 그룹핑).
+// 짐싸기 + 출발 전 체크 둘 다 흡수 (e.g. category="여권/환전" or "옷").
+model ChecklistItem {
+  id        Int      @id @default(autoincrement())
+  tripId    Int
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  text      String
+  category  String? // "서류" | "옷" | "전자" | "기타" | null — UI 그룹키
+  done      Boolean  @default(false)
+  order     Int // trip 내 순서 (0-based, 같은 카테고리 내에서 유지)
+  createdAt DateTime @default(now())
+
+  @@index([tripId])
 }
 
 model Day {
