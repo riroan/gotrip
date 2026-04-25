@@ -1,7 +1,13 @@
-import { View, Text, Pressable } from "react-native";
+import { View, Text, Pressable, Alert } from "react-native";
 import { useState } from "react";
 import { ChevronDown, Plus, MoreVertical, FileText } from "lucide-react-native";
-import type { TripDay, TripPlace, TripDayItem } from "@/lib/trips";
+import {
+  useDeletePlace,
+  type TripDay,
+  type TripPlace,
+  type TripDayItem,
+} from "@/lib/trips";
+import { SwipeRow } from "@/components/SwipeRow";
 
 const DAY_ACCENTS = ["#5eebdb", "#a78bfa", "#f5b041"] as const;
 const weekday = ["일", "월", "화", "수", "목", "금", "토"];
@@ -26,9 +32,26 @@ const catColor = (c: string | null): string => {
   }
 };
 
-// 한 Day 박스 — DAY 0N + 날짜 + (TODAY) + N Places + 펼침/접힘.
-// 본체 클릭 = 펼침/접힘. 아이템 행은 아래에 list. 마지막에 "+ 장소 추가" dashed 버튼.
+// surface 위에 accent 3% 알파 톤. RN 은 color-mix 미지원이라 hex 직접 계산.
+// 결과는 매우 미묘하지만 Day 마다 다른 톤이 깔려 시각 리듬을 줌.
+function tintedSurface(accent: string): string {
+  const surface: [number, number, number] = [0x12, 0x1a, 0x2b];
+  const accentRgb: Record<string, [number, number, number]> = {
+    "#5eebdb": [0x5e, 0xeb, 0xdb],
+    "#a78bfa": [0xa7, 0x8b, 0xfa],
+    "#f5b041": [0xf5, 0xb0, 0x41],
+  };
+  const a = accentRgb[accent] ?? surface;
+  const t = 0.04;
+  const r = Math.round(surface[0] * (1 - t) + a[0] * t);
+  const g = Math.round(surface[1] * (1 - t) + a[1] * t);
+  const b = Math.round(surface[2] * (1 - t) + a[2] * t);
+  return `rgb(${r},${g},${b})`;
+}
+
+// 한 Day 박스.
 type Props = {
+  tripId: number;
   day: TripDay;
   dayNumber: number;
   isToday: boolean;
@@ -38,6 +61,7 @@ type Props = {
 };
 
 export function DayBox({
+  tripId,
   day,
   dayNumber,
   isToday,
@@ -53,10 +77,8 @@ export function DayBox({
       style={{
         borderRadius: 20,
         borderWidth: 1,
-        borderColor: isToday
-          ? "#2c3a58"
-          : "#1f2a41",
-        backgroundColor: "#121a2b",
+        borderColor: isToday ? "#2c3a58" : "#1f2a41",
+        backgroundColor: tintedSurface(accent),
         padding: 12,
       }}
     >
@@ -143,6 +165,7 @@ export function DayBox({
             return (
               <DayItemRow
                 key={it.id}
+                tripId={tripId}
                 index={i + 1}
                 accent={accent}
                 item={it}
@@ -189,135 +212,161 @@ export function DayBox({
   );
 }
 
-// 한 줄 — 인덱스 / 카테고리 컬러바 / 이름·주소·시간 / ⋮ 메뉴.
+// 한 줄 — 인덱스 / 카테고리 컬러바 / 이름·주소·시간·메모 / ⋮.
+// 좌swipe → 빨간 trash → confirm → Place 자체 삭제 (후보풀 없는 모델이라 destructive).
 function DayItemRow({
+  tripId,
   index,
   accent,
   item,
   place,
   onPress,
 }: {
+  tripId: number;
   index: number;
   accent: string;
   item: TripDayItem;
   place: TripPlace;
   onPress: () => void;
 }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
+  const deleteMut = useDeletePlace(tripId);
+
+  const onDelete = () => {
+    Alert.alert(
+      "이 장소를 삭제할까?",
+      `"${place.name}" — Day 배치도 모두 사라져. 되돌릴 수 없음.`,
+      [
+        { text: "취소", style: "cancel" },
         {
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-          paddingHorizontal: 6,
-          paddingVertical: 8,
-          borderRadius: 12,
-          backgroundColor: "#0a111e",
-          borderWidth: 1,
-          borderColor: "#1f2a41",
+          text: "삭제",
+          style: "destructive",
+          onPress: () => deleteMut.mutate(place.id),
         },
-        pressed && { borderColor: "#2c3a58" },
-      ]}
-    >
-      <Text
-        style={{
-          color: accent,
-          fontFamily: "GeistMono",
-          fontWeight: "700",
-          fontSize: 13,
-          width: 20,
-          textAlign: "center",
-        }}
+      ],
+    );
+  };
+
+  return (
+    <SwipeRow onDelete={onDelete} radius={12}>
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [
+          {
+            flexDirection: "row",
+            alignItems: "stretch",
+            gap: 8,
+            paddingHorizontal: 4,
+            paddingVertical: 8,
+            // outer SwipeRow 의 borderRadius=12 가 시각적 둥근 모양 처리.
+            backgroundColor: "#0a111e",
+            borderWidth: 1,
+            borderColor: "#1f2a41",
+          },
+          pressed && { borderColor: "#2c3a58" },
+        ]}
       >
-        {index}
-      </Text>
-      <View
-        style={{
-          width: 4,
-          alignSelf: "stretch",
-          marginVertical: 2,
-          borderRadius: 9999,
-          backgroundColor: catColor(place.category),
-        }}
-      />
-      <View style={{ flex: 1, minWidth: 0 }}>
         <Text
-          numberOfLines={1}
           style={{
-            color: "#f4f6fa",
-            fontFamily: "Geist",
-            fontWeight: "500",
+            color: accent,
+            fontFamily: "GeistMono",
+            fontWeight: "700",
             fontSize: 13,
+            width: 20,
+            textAlign: "center",
+            // self-start 상응 — 위 정렬, 살짝 내려서 첫 줄과 baseline 맞춤.
+            alignSelf: "flex-start",
+            marginTop: 2,
           }}
         >
-          {place.name}
+          {index}
         </Text>
-        {!!place.address && (
+        <View
+          style={{
+            width: 4,
+            marginVertical: 2,
+            borderRadius: 9999,
+            backgroundColor: catColor(place.category),
+          }}
+        />
+        <View style={{ flex: 1, minWidth: 0, paddingRight: 4 }}>
           <Text
             numberOfLines={1}
             style={{
-              color: "#8a93a8",
+              color: "#f4f6fa",
               fontFamily: "Geist",
-              fontSize: 11,
-              marginTop: 2,
+              fontWeight: "500",
+              fontSize: 13,
+              lineHeight: 16,
             }}
           >
-            {place.address}
+            {place.name}
           </Text>
-        )}
+          {!!place.address && (
+            <Text
+              numberOfLines={1}
+              style={{
+                color: "#8a93a8",
+                fontFamily: "Geist",
+                fontSize: 11,
+                lineHeight: 14,
+                marginTop: 2,
+              }}
+            >
+              {place.address}
+            </Text>
+          )}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+              marginTop: 4,
+            }}
+          >
+            {item.startTime ? (
+              <Text
+                style={{
+                  color: "#c7ccd9",
+                  fontFamily: "GeistMono",
+                  fontWeight: "600",
+                  fontSize: 11,
+                }}
+              >
+                {item.startTime}
+                {item.durationMin != null && (
+                  <Text style={{ color: "#525c73", fontWeight: "400" }}>
+                    {"  "}+{item.durationMin}m
+                  </Text>
+                )}
+              </Text>
+            ) : (
+              <Text
+                style={{
+                  color: "#525c73",
+                  fontFamily: "GeistMono",
+                  fontSize: 11,
+                  letterSpacing: 0.8,
+                }}
+              >
+                + 시간 추가
+              </Text>
+            )}
+            {!!item.memo && (
+              <FileText size={12} color="#f5b041" strokeWidth={1.75} />
+            )}
+          </View>
+        </View>
         <View
           style={{
-            flexDirection: "row",
+            width: 32,
+            alignSelf: "center",
             alignItems: "center",
-            gap: 6,
-            marginTop: 4,
+            justifyContent: "center",
           }}
         >
-          {item.startTime ? (
-            <Text
-              style={{
-                color: "#c7ccd9",
-                fontFamily: "GeistMono",
-                fontWeight: "600",
-                fontSize: 11,
-              }}
-            >
-              {item.startTime}
-              {item.durationMin != null && (
-                <Text style={{ color: "#525c73", fontWeight: "400" }}>
-                  {"  "}+{item.durationMin}m
-                </Text>
-              )}
-            </Text>
-          ) : (
-            <Text
-              style={{
-                color: "#525c73",
-                fontFamily: "GeistMono",
-                fontSize: 11,
-                letterSpacing: 1.2,
-              }}
-            >
-              + 시간 추가
-            </Text>
-          )}
-          {!!item.memo && (
-            <FileText size={12} color="#f5b041" strokeWidth={1.75} />
-          )}
+          <MoreVertical size={16} color="#525c73" strokeWidth={2} />
         </View>
-      </View>
-      <View
-        style={{
-          width: 32,
-          height: 32,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <MoreVertical size={16} color="#525c73" strokeWidth={2} />
-      </View>
-    </Pressable>
+      </Pressable>
+    </SwipeRow>
   );
 }

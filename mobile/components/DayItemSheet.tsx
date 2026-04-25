@@ -184,7 +184,6 @@ export function DayItemSheet({
                   value={time}
                   mode="time"
                   display="compact"
-                  is24Hour
                   onChange={(_e, d) => d && setTime(d)}
                   themeVariant="dark"
                 />

@@ -192,6 +192,7 @@ export default function TripDetail() {
           {trip.days.map((d, idx) => (
             <DayBox
               key={d.id}
+              tripId={tripId}
               day={d}
               dayNumber={idx + 1}
               isToday={idx === todayIdx}

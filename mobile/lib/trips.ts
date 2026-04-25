@@ -41,6 +41,17 @@ export function useCreateTrip() {
   });
 }
 
+export function useDeleteTrip() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      api(`/api/trips/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: tripsKey });
+    },
+  });
+}
+
 // ─── 상세 ──────────────────────────────────────────────────
 // 웹 lib/hooks/use-trip-data.ts 의 TripDetail 과 동일 형태.
 

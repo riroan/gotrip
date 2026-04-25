@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/auth-server";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import { revalidatePath } from "next/cache";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -69,4 +70,25 @@ export async function GET(_req: Request, { params }: Ctx) {
   };
 
   return NextResponse.json(serialized);
+}
+
+// DELETE /api/trips/[id] — 트립 삭제. Day / DayItem / Place 모두 cascade 삭제.
+export async function DELETE(_req: Request, { params }: Ctx) {
+  let userId: number;
+  try {
+    userId = await requireUserId();
+  } catch {
+    return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+  }
+  const { id: raw } = await params;
+  const id = Number.parseInt(raw, 10);
+  if (!Number.isFinite(id)) {
+    return NextResponse.json({ error: "invalid_id" }, { status: 400 });
+  }
+  const result = await prisma.trip.deleteMany({ where: { id, userId } });
+  if (result.count === 0) {
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
+  revalidatePath("/");
+  return new Response(null, { status: 204 });
 }

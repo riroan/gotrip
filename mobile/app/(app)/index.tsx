@@ -73,48 +73,64 @@ export default function Home() {
           />
         </View>
       ) : (
-        <FlatList
-          data={data}
-          keyExtractor={(t) => String(t.id)}
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 24,
-            paddingBottom: insets.bottom + 96, // FAB 가림 방지
-            gap: 12,
-          }}
-          ListHeaderComponent={
-            <View
-              className="flex-row items-baseline justify-between"
-              style={{ marginBottom: 16 }}
+        <>
+          {/* sticky 페이지 타이틀 — 스크롤해도 고정. */}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "baseline",
+              justifyContent: "space-between",
+              paddingHorizontal: 20,
+              paddingTop: 24,
+              paddingBottom: 16,
+            }}
+          >
+            <Text
+              style={{
+                color: "#f4f6fa",
+                fontFamily: "Geist",
+                fontWeight: "700",
+                fontSize: 26,
+                letterSpacing: -0.6,
+              }}
             >
-              <Text
-                className="text-text font-bold text-display"
-                style={{ letterSpacing: -0.6 }}
-              >
-                내 여행
-              </Text>
-              <Text
-                className="text-text-4 text-micro font-mono uppercase"
-                style={{ letterSpacing: 1.5 }}
-              >
-                {data.length}
-              </Text>
-            </View>
-          }
-          renderItem={({ item }) => (
-            <TripCard
-              trip={item}
-              onPress={() => router.push(`/(app)/trips/${item.id}`)}
-            />
-          )}
-          refreshControl={
-            <RefreshControl
-              refreshing={trips.isFetching && !isInitial}
-              onRefresh={() => trips.refetch()}
-              tintColor="#5eebdb"
-            />
-          }
-        />
+              내 여행
+            </Text>
+            <Text
+              style={{
+                color: "#525c73",
+                fontFamily: "GeistMono",
+                fontSize: 11,
+                letterSpacing: 1.5,
+                textTransform: "uppercase",
+              }}
+            >
+              {data.length}
+            </Text>
+          </View>
+          <FlatList
+            data={data}
+            keyExtractor={(t) => String(t.id)}
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingBottom: insets.bottom + 96,
+              gap: 12,
+            }}
+            renderItem={({ item }) => (
+              <TripCard
+                trip={item}
+                onPress={() => router.push(`/(app)/trips/${item.id}`)}
+              />
+            )}
+            refreshControl={
+              <RefreshControl
+                refreshing={trips.isFetching && !isInitial}
+                onRefresh={() => trips.refetch()}
+                tintColor="#5eebdb"
+              />
+            }
+          />
+        </>
       )}
 
       {/* FAB — 항상 노출 (로딩 중이라도). 모바일 액션 일관성. */}
