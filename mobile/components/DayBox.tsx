@@ -440,9 +440,11 @@ function DayItemRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id]);
 
-  // grip long-press → drag. activateAfterLongPress(180) → 짧은 탭은 무시.
+  // grip 위에서 약간만 (8px) 움직이면 즉시 drag 활성. long-press 는 손가락 떨림에
+  // 민감해 안정적으로 안 잡혀 — pan minDistance 가 더 신뢰할 만함.
+  // grip 은 24px 폭으로 작아서 의도적 탭 외엔 잘 안 닿음.
   const dragGesture = Gesture.Pan()
-    .activateAfterLongPress(180)
+    .minDistance(8)
     .onStart((e) => {
       runOnJS(onBeginDrag)(
         {
@@ -460,10 +462,6 @@ function DayItemRow({
     })
     .onEnd((e) => {
       runOnJS(onEndDrag)(e.absoluteY);
-    })
-    .onFinalize((e, success) => {
-      // 캔슬되면 drag 도 종료.
-      if (!success) runOnJS(onEndDrag)(e.absoluteY);
     });
 
   return (
