@@ -123,10 +123,11 @@ function DayTabs({
 }) {
   return (
     <div
-      className="absolute top-3 left-3 flex gap-0.5 rounded-[var(--radius-pill)] backdrop-blur border border-[var(--color-line)] p-1"
+      className="absolute top-3 left-3 right-3 flex gap-0.5 rounded-[var(--radius-pill)] backdrop-blur border border-[var(--color-line)] p-1 overflow-x-auto scrollbar-hidden"
       style={{
         background: "color-mix(in oklab, var(--color-app) 72%, transparent)",
         boxShadow: "var(--shadow-2)",
+        maxWidth: "fit-content",
       }}
     >
       {Array.from({ length: days }).map((_, i) => {
@@ -137,7 +138,7 @@ function DayTabs({
             key={i}
             type="button"
             onClick={() => onChange(i)}
-            className="pressable px-2.5 h-6 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono font-bold tracking-wider transition-colors"
+            className="pressable shrink-0 px-2.5 h-6 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono font-bold tracking-wider transition-colors"
             style={{
               color: active ? "var(--color-app)" : accent,
               background: active ? accent : "transparent",
@@ -334,7 +335,7 @@ function SelectedCard({
         )}
       </div>
 
-      <IconButton label="Plan 뷰에서 열기" onClick={onBack} size="sm">
+      <IconButton label="Plan 뷰에서 열기" onClick={onBack} size="md">
         <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
           <path
             d="M9 5l-7 7 7 7M22 12H2"
@@ -345,7 +346,7 @@ function SelectedCard({
           />
         </svg>
       </IconButton>
-      <IconButton label="선택 해제" onClick={onClose} size="sm">
+      <IconButton label="선택 해제" onClick={onClose} size="md">
         <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
           <path
             d="M18 6 6 18M6 6l12 12"

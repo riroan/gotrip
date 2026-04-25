@@ -57,8 +57,8 @@ export function NewTripForm() {
       </section>
 
       <section>
-        <div className="grid grid-cols-2 gap-3 mb-2">
-          <div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2">
+          <div className="min-w-0">
             <Label htmlFor="startDate">시작일</Label>
             <Input
               id="startDate"
@@ -74,7 +74,7 @@ export function NewTripForm() {
               }}
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <Label htmlFor="endDate">종료일</Label>
             <Input
               id="endDate"
