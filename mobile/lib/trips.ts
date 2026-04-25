@@ -190,6 +190,43 @@ export type TripLayout = {
   days: Array<{ dayId: number; items: DayItemLayout[] }>;
 };
 
+// Optimistic update — drop 시 즉시 cache 에 적용, 서버 응답 후 invalidate 로 동기화.
+function applyLayout(trip: TripDetail, layout: TripLayout): TripDetail {
+  const allItems = new Map<number, TripDayItem>();
+  for (const d of trip.days) for (const it of d.items) allItems.set(it.id, it);
+  return {
+    ...trip,
+    days: trip.days.map((d) => {
+      const ld = layout.days.find((x) => x.dayId === d.id);
+      if (!ld) return d;
+      const items: TripDayItem[] = ld.items.map((li, i) => {
+        if (li.id != null) {
+          const existing = allItems.get(li.id);
+          if (existing) {
+            return {
+              ...existing,
+              order: i,
+              startTime: li.startTime,
+              durationMin: li.durationMin,
+              memo: li.memo,
+            };
+          }
+        }
+        // 새 item (id 없음) — 임시 음수 id.
+        return {
+          id: -Math.floor(Math.random() * 1_000_000_000),
+          placeId: li.placeId,
+          order: i,
+          startTime: li.startTime,
+          durationMin: li.durationMin,
+          memo: li.memo,
+        };
+      });
+      return { ...d, items };
+    }),
+  };
+}
+
 export function useLayoutMutation(tripId: number) {
   const qc = useQueryClient();
   return useMutation({
@@ -198,6 +235,18 @@ export function useLayoutMutation(tripId: number) {
         method: "PATCH",
         body: layout,
       }),
+    onMutate: async (layout) => {
+      await qc.cancelQueries({ queryKey: tripDetailKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripDetailKey(tripId));
+      if (prev) {
+        qc.setQueryData<TripDetail>(tripDetailKey(tripId), applyLayout(prev, layout));
+      }
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      // 실패 시 롤백
+      if (ctx?.prev) qc.setQueryData(tripDetailKey(tripId), ctx.prev);
+    },
     onSettled: () =>
       qc.invalidateQueries({ queryKey: tripDetailKey(tripId) }),
   });
