@@ -67,9 +67,9 @@ export default function TripDetail() {
   const [focusedCoord, setFocusedCoord] = useState<
     { lat: number; lng: number; epoch: number } | null
   >(null);
-  const dayPositionsRef = useRef(
-    new Map<number, { y: number; h: number }>(),
-  );
+  // 각 Day wrapper 의 측정 높이 — onLayout 의 layout.y 는 CellRenderer 기준이라
+  // 못 쓰지만 height 는 정상. 누적합으로 content offset 을 직접 계산.
+  const dayHeightsRef = useRef(new Map<number, number>());
   const [placeSheet, setPlaceSheet] = useState<PlaceSheetState>(null);
   const [itemSheet, setItemSheet] = useState<
     { item: TripDayItem; place: TripPlace } | null
@@ -157,20 +157,25 @@ export default function TripDetail() {
     [layoutMut],
   );
 
-  // 스크롤 → active Day 갱신. 가장 위에 보이는 Day (top 이 scrollY + 100 이하
-  // 인 것 중 가장 아래쪽) 를 active 로.
+  // 스크롤 → active Day 갱신. trip.days 순서로 누적 높이 계산, probe = scrollY +
+  // 100 까지 도달하기 직전 Day 가 winner. height 미측정 Day 는 0 으로 취급.
+  // contentContainer paddingTop = 20, gap = 12 (FlatList 설정과 동기화).
+  const PADDING_TOP = 20;
+  const GAP = 12;
   const onScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const t = tripRef.current;
+      if (!t) return;
       const scrollY = e.nativeEvent.contentOffset.y;
       const probe = scrollY + 100;
-      let bestId: number | null = null;
-      let bestY = -Infinity;
-      for (const [id, pos] of dayPositionsRef.current) {
-        if (pos.y <= probe && pos.y > bestY) {
-          bestId = id;
-          bestY = pos.y;
-        }
+      let offset = PADDING_TOP;
+      let bestId: number | null = t.days[0]?.id ?? null;
+      for (const day of t.days) {
+        if (offset > probe) break;
+        bestId = day.id;
+        offset += (dayHeightsRef.current.get(day.id) ?? 0) + GAP;
       }
+      if (bestId == null) return;
       setActiveDayId((prev) => (prev === bestId ? prev : bestId));
     },
     [],
@@ -197,11 +202,9 @@ export default function TripDetail() {
     ({ item: d, index: idx }) => (
       <View
         onLayout={(e) => {
-          dayPositionsRef.current.set(d.id, {
-            y: e.nativeEvent.layout.y,
-            h: e.nativeEvent.layout.height,
-          });
-          // 첫 렌더 시 active 미설정이면 첫 Day 로 초기화.
+          // 높이 변경 (Day 접기/펼치기, item 추가/삭제) 시마다 갱신.
+          dayHeightsRef.current.set(d.id, e.nativeEvent.layout.height);
+          // 첫 Day 는 즉시 active — onScroll 전에 지도 fit 되도록.
           setActiveDayId((prev) =>
             prev == null && idx === 0 ? d.id : prev,
           );
@@ -376,8 +379,8 @@ export default function TripDetail() {
             tintColor={colors.cyan}
           />
         }
-        // 드래그 중 dayPositionsRef 가 활성 Day 추적용으로 살아 있어야 — 화면
-        // 밖 Day 도 측정 정보 유지 위해 windowSize 넉넉히, removeClipped 끔.
+        // 드래그 drop 시점에 모든 Day 를 fresh measureInWindow — 화면 밖 Day 도
+        // ref 가 살아 있어야 측정 가능 → windowSize 넉넉히, removeClipped 끔.
         removeClippedSubviews={false}
         windowSize={11}
       />
