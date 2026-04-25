@@ -145,6 +145,33 @@ export const DayBox = memo(function DayBox({
 
       {!collapsed && (
         <View style={{ marginTop: 10, gap: 6 }}>
+          {/* 빈 Day — 첫 장소 가이드. 신규 사용자가 막히지 않도록. */}
+          {day.items.length === 0 && (
+            <MetaSm
+              style={{
+                color: colors.text3,
+                textAlign: "center",
+                marginTop: 4,
+                marginBottom: 2,
+              }}
+            >
+              아직 장소가 없어 — 검색하거나 직접 입력해 추가
+            </MetaSm>
+          )}
+          {/* 2+ items — 드래그 힌트. 처음 보는 사용자가 그립을 인지하도록. */}
+          {day.items.length >= 2 && (
+            <MetaSm
+              style={{
+                color: colors.text4,
+                fontSize: 10,
+                marginTop: -2,
+                marginBottom: 2,
+                paddingLeft: 4,
+              }}
+            >
+              · 그립을 길게 눌러 순서/Day 이동
+            </MetaSm>
+          )}
           {day.items.map((it, i) => {
             const place = placeById.get(it.placeId);
             if (!place) return null;

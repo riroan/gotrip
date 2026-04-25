@@ -216,6 +216,67 @@ export function PlaceSheet({
             places.predictions.length === 0 && (
               <Meta style={{ marginTop: 6 }}>검색 중…</Meta>
             )}
+          {/* 검색 결과 0 — 명확한 'no results' 카드 + 직접 입력 CTA. */}
+          {!places.loading &&
+            !places.error &&
+            query.trim().length > 0 &&
+            places.predictions.length === 0 && (
+              <Pressable
+                onPress={() => setShowManual(true)}
+                accessibilityRole="button"
+                accessibilityLabel="직접 입력하기"
+                style={({ pressed }) => [
+                  {
+                    marginTop: 8,
+                    borderRadius: radii.md,
+                    borderWidth: 1,
+                    borderColor: colors.line,
+                    backgroundColor: colors.surface,
+                    paddingHorizontal: 14,
+                    paddingVertical: 14,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 12,
+                  },
+                  pressed && { opacity: 0.85 },
+                ]}
+              >
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Body
+                    numberOfLines={1}
+                    style={{ fontWeight: "600", fontSize: 13 }}
+                  >
+                    "{query.trim()}" 결과 없음
+                  </Body>
+                  <BodyS
+                    numberOfLines={1}
+                    style={{
+                      color: colors.text3,
+                      fontSize: 11,
+                      marginTop: 2,
+                    }}
+                  >
+                    직접 입력으로 추가
+                  </BodyS>
+                </View>
+                <View
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: radii.pill,
+                    backgroundColor: colors.elevated,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Edit3
+                    size={14}
+                    color={colors.cyan}
+                    strokeWidth={strokeWidths.sm}
+                  />
+                </View>
+              </Pressable>
+            )}
           {places.predictions.length > 0 && (
             <View
               style={{

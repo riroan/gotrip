@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { View, Pressable, Modal } from "react-native";
+import { View, Pressable, Modal, Alert } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Label, Textarea } from "@/components/Input";
 import { Button } from "@/components/Button";
@@ -7,8 +8,10 @@ import { AppBottomSheet } from "@/components/AppBottomSheet";
 import { Title, BodyS, Text } from "@/components/Text";
 import {
   useUpdateDayItem,
+  tripDetailKey,
   type TripDayItem,
   type TripPlace,
+  type TripDetail,
 } from "@/lib/trips";
 import { ApiError } from "@/lib/api";
 import { fmtHm, parseHm } from "@/lib/format";
@@ -22,6 +25,38 @@ function fmtDuration(min: number): string {
   if (h === 0) return `${m}분`;
   if (m === 0) return `${h}시간`;
   return `${h}시간 ${m}분`;
+}
+
+// "HH:mm" → 자정으로부터 분. 충돌 검사 등 산술 용.
+function hmToMin(hm: string): number {
+  const [h, m] = hm.split(":").map(Number);
+  return (h ?? 0) * 60 + (m ?? 0);
+}
+
+// 같은 Day 안의 다른 items 와 [start, start+duration) 가 겹치는지 검사.
+// 겹치면 첫 충돌 item 반환, 없으면 null. duration 없으면 instant (point).
+function findTimeConflict(
+  startTime: string | null,
+  durationMin: number | null,
+  siblings: TripDayItem[],
+  excludeId: number,
+): TripDayItem | null {
+  if (!startTime) return null;
+  const aS = hmToMin(startTime);
+  const aE = aS + (durationMin ?? 0);
+  for (const s of siblings) {
+    if (s.id === excludeId) continue;
+    if (!s.startTime) continue;
+    const bS = hmToMin(s.startTime);
+    const bE = bS + (s.durationMin ?? 0);
+    // 점(0min)끼리는 같은 시각만 충돌.
+    if (aE === aS && bE === bS) {
+      if (aS === bS) return s;
+      continue;
+    }
+    if (aS < bE && aE > bS) return s;
+  }
+  return null;
 }
 
 // "minutes" 를 picker 가 받는 Date (시:분) 로. 24시간 cap.
@@ -43,6 +78,7 @@ export function DayItemSheet({
   onClose: () => void;
 }) {
   const updateMut = useUpdateDayItem(tripId);
+  const qc = useQueryClient();
 
   const [hasTime, setHasTime] = useState(false);
   const [time, setTime] = useState<Date>(new Date());
@@ -65,9 +101,25 @@ export function DayItemSheet({
 
   const pending = updateMut.isPending;
 
-  async function submit() {
+  // 같은 Day 의 다른 items 와 시간 충돌 검사. 차단 X — 경고만 (사용자 결정).
+  function checkConflict(): TripDayItem | null {
+    if (!state) return null;
+    const trip = qc.getQueryData<TripDetail>(tripDetailKey(tripId));
+    if (!trip) return null;
+    const day = trip.days.find((d) =>
+      d.items.some((it) => it.id === state.item.id),
+    );
+    if (!day) return null;
+    return findTimeConflict(
+      hasTime ? fmtHm(time) : null,
+      durationMin,
+      day.items,
+      state.item.id,
+    );
+  }
+
+  async function persist() {
     if (!state) return;
-    setErrorText(null);
     try {
       await updateMut.mutateAsync({
         id: state.item.id,
@@ -83,6 +135,27 @@ export function DayItemSheet({
           : "네트워크 오류 — 잠시 후 다시 시도해줘.",
       );
     }
+  }
+
+  async function submit() {
+    if (!state) return;
+    setErrorText(null);
+    const conflict = checkConflict();
+    if (conflict) {
+      const range = conflict.durationMin
+        ? `${conflict.startTime} (+${conflict.durationMin}분)`
+        : conflict.startTime;
+      Alert.alert(
+        "시간이 겹쳐",
+        `같은 Day 의 다른 일정과 시간이 겹쳐: ${range}\n\n그래도 저장할까?`,
+        [
+          { text: "취소", style: "cancel" },
+          { text: "저장", onPress: () => void persist() },
+        ],
+      );
+      return;
+    }
+    await persist();
   }
 
   return (
