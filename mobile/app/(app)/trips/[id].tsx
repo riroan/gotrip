@@ -5,22 +5,31 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from "react-native";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSharedValue } from "react-native-reanimated";
 import { ChevronLeft, Edit3 } from "lucide-react-native";
 import { IconButton } from "@/components/IconButton";
 import { DayBox } from "@/components/DayBox";
 import { PlaceSheet } from "@/components/PlaceSheet";
 import { DayItemSheet } from "@/components/DayItemSheet";
+import { DragPreview } from "@/components/DragPreview";
 import {
   useTripDetail,
   useLayoutMutation,
+  buildLayoutWithMovedItem,
   type TripPlace,
   type TripDayItem,
   type TripLayout,
   type DayItemLayout,
 } from "@/lib/trips";
+import {
+  computeDropTarget,
+  type ItemBound,
+  type DayBound,
+  type DragState,
+} from "@/lib/drag";
 
 type PlaceSheetState =
   | { kind: "create"; dayId: number }
@@ -69,6 +78,57 @@ export default function TripDetail() {
   const [itemSheet, setItemSheet] = useState<
     { item: TripDayItem; place: TripPlace } | null
   >(null);
+
+  // ─── cross-list drag state ─────────────────────────
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const fingerY = useSharedValue(0);
+  const itemBoundsRef = useRef(new Map<number, ItemBound>());
+  const dayBoundsRef = useRef(new Map<number, DayBound>());
+
+  const registerItemBounds = (id: number, b: ItemBound | null) => {
+    if (b) itemBoundsRef.current.set(id, b);
+    else itemBoundsRef.current.delete(id);
+  };
+  const registerDayBounds = (id: number, b: DayBound | null) => {
+    if (b) dayBoundsRef.current.set(id, b);
+    else dayBoundsRef.current.delete(id);
+  };
+
+  const beginDrag = (info: DragState, startY: number) => {
+    setDrag(info);
+    fingerY.value = startY;
+  };
+  const updateFinger = (y: number) => {
+    fingerY.value = y;
+  };
+  const endDrag = (endY: number) => {
+    const cur = drag;
+    setDrag(null);
+    if (!cur || !trip) return;
+    const target = computeDropTarget(
+      endY,
+      itemBoundsRef.current,
+      dayBoundsRef.current,
+    );
+    if (!target) return;
+    // 같은 위치면 no-op
+    if (
+      target.dayId === cur.fromDayId &&
+      (target.idx === cur.fromIdx || target.idx === cur.fromIdx + 1)
+    ) {
+      return;
+    }
+    const layout = buildLayoutWithMovedItem(
+      trip,
+      cur.itemId,
+      target.dayId,
+      // 같은 Day 안에서 뒤로 이동 시 idx 보정 (출발지 빼면서 idx 가 1 줄어듦)
+      target.dayId === cur.fromDayId && target.idx > cur.fromIdx
+        ? target.idx - 1
+        : target.idx,
+    );
+    if (layout) layoutMut.mutate(layout);
+  };
 
   const trip = tripQ.data;
   const placeById = useMemo(() => {
@@ -210,6 +270,8 @@ export default function TripDetail() {
       {/* tab placeholder — Phase 6.4 에서 Map 추가 */}
       {tab === "plan" && (
         <ScrollView
+          // 드래그 중엔 외부 스크롤 잠금 — 좌표 캐시가 invalid 되지 않게.
+          scrollEnabled={!drag}
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 20,
@@ -237,10 +299,24 @@ export default function TripDetail() {
               onEditItem={onEditItem}
               onEditPlace={(place) => setPlaceSheet({ kind: "edit", place })}
               onMoveItem={onMoveItem}
+              registerItemBounds={registerItemBounds}
+              registerDayBounds={registerDayBounds}
+              onBeginDrag={beginDrag}
+              onUpdateFinger={updateFinger}
+              onEndDrag={endDrag}
+              draggingItemId={drag?.itemId ?? null}
             />
           ))}
         </ScrollView>
       )}
+
+      {/* 드래그 중 floating 프리뷰 */}
+      <DragPreview
+        fingerY={fingerY}
+        visible={!!drag}
+        placeName={drag?.placeName ?? ""}
+        category={drag?.category ?? null}
+      />
 
       {/* Sheets — 항상 마운트, state 가 null 이면 dismiss. */}
       <PlaceSheet

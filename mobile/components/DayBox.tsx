@@ -1,11 +1,13 @@
 import { View, Text, Pressable, Alert, ActionSheetIOS, Platform } from "react-native";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Plus,
   MoreHorizontal,
   FileText,
   GripVertical,
 } from "lucide-react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { runOnJS } from "react-native-reanimated";
 import {
   useDeletePlace,
   type TripDay,
@@ -13,6 +15,7 @@ import {
   type TripDayItem,
 } from "@/lib/trips";
 import { SwipeRow } from "@/components/SwipeRow";
+import type { ItemBound, DayBound, DragState } from "@/lib/drag";
 
 const DAY_ACCENTS = ["#5eebdb", "#a78bfa", "#f5b041"] as const;
 const weekday = ["일", "월", "화", "수", "목", "금", "토"];
@@ -67,6 +70,13 @@ type Props = {
   onEditItem: (item: TripDayItem, place: TripPlace) => void;
   onEditPlace: (place: TripPlace) => void;
   onMoveItem: (item: TripDayItem, fromDayId: number, toDayId: number) => void;
+  // ─── drag ─────────────────────────
+  registerItemBounds: (id: number, b: ItemBound | null) => void;
+  registerDayBounds: (id: number, b: DayBound | null) => void;
+  onBeginDrag: (info: DragState, startY: number) => void;
+  onUpdateFinger: (y: number) => void;
+  onEndDrag: (endY: number) => void;
+  draggingItemId: number | null;
 };
 
 export function DayBox({
@@ -80,12 +90,60 @@ export function DayBox({
   onEditItem,
   onEditPlace,
   onMoveItem,
+  registerItemBounds,
+  registerDayBounds,
+  onBeginDrag,
+  onUpdateFinger,
+  onEndDrag,
+  draggingItemId,
 }: Props) {
   const accent = DAY_ACCENTS[(dayNumber - 1) % DAY_ACCENTS.length];
   const [collapsed, setCollapsed] = useState(false);
+  const boxRef = useRef<View>(null);
+  const itemsRef = useRef<View>(null);
+
+  // Day 박스 / 아이템 영역 bounds 등록 — drag drop target 계산용.
+  // onLayout 으로 좌표 변경 감지 후 measureInWindow 로 절대 Y 캐시.
+  const measureBox = () => {
+    boxRef.current?.measureInWindow((_, y, __, h) => {
+      const itemsTop = (() => {
+        // itemsRef 가 잡히기 전이면 box 의 약 50% 지점으로 fallback.
+        return undefined as unknown as number;
+      })();
+      const cur = registerDayBounds;
+      // box 만 우선 등록, items 영역은 별도.
+      // 통합 update — itemsRef 측정 후에만 정식 등록.
+      cur(day.id, {
+        boxTop: y,
+        boxBottom: y + h,
+        itemsTop: y, // 임시
+        itemsBottom: y + h,
+      });
+    });
+  };
+  const measureItemsArea = () => {
+    boxRef.current?.measureInWindow((_, by, __, bh) => {
+      itemsRef.current?.measureInWindow((___, iy, ____, ih) => {
+        registerDayBounds(day.id, {
+          boxTop: by,
+          boxBottom: by + bh,
+          itemsTop: iy,
+          itemsBottom: iy + ih,
+        });
+      });
+    });
+  };
+
+  // 마운트 / 언마운트 시 bounds 등록 / 해제.
+  useEffect(() => {
+    return () => registerDayBounds(day.id, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [day.id]);
 
   return (
     <View
+      ref={boxRef}
+      onLayout={measureBox}
       style={{
         borderRadius: 20,
         borderWidth: 1,
@@ -173,7 +231,11 @@ export function DayBox({
       </Pressable>
 
       {!collapsed && (
-        <View style={{ marginTop: 10, gap: 6 }}>
+        <View
+          ref={itemsRef}
+          onLayout={measureItemsArea}
+          style={{ marginTop: 10, gap: 6 }}
+        >
           {day.items.map((it, i) => {
             const place = placeById.get(it.placeId);
             if (!place) return null;
@@ -181,6 +243,7 @@ export function DayBox({
               <DayItemRow
                 key={it.id}
                 tripId={tripId}
+                dayId={day.id}
                 index={i + 1}
                 accent={accent}
                 item={it}
@@ -190,6 +253,11 @@ export function DayBox({
                 onPress={() => onEditItem(it, place)}
                 onEditPlace={() => onEditPlace(place)}
                 onMoveTo={(toDayId) => onMoveItem(it, day.id, toDayId)}
+                registerItemBounds={registerItemBounds}
+                onBeginDrag={onBeginDrag}
+                onUpdateFinger={onUpdateFinger}
+                onEndDrag={onEndDrag}
+                isDragging={draggingItemId === it.id}
               />
             );
           })}
@@ -238,6 +306,7 @@ export function DayBox({
 // ⋯ kebab → ActionSheet (iOS) 또는 Alert (Android) → 장소 편집 / 삭제.
 function DayItemRow({
   tripId,
+  dayId,
   index,
   accent,
   item,
@@ -247,8 +316,14 @@ function DayItemRow({
   onPress,
   onEditPlace,
   onMoveTo,
+  registerItemBounds,
+  onBeginDrag,
+  onUpdateFinger,
+  onEndDrag,
+  isDragging,
 }: {
   tripId: number;
+  dayId: number;
   index: number;
   accent: string;
   item: TripDayItem;
@@ -258,6 +333,11 @@ function DayItemRow({
   onPress: () => void;
   onEditPlace: () => void;
   onMoveTo: (toDayId: number) => void;
+  registerItemBounds: (id: number, b: ItemBound | null) => void;
+  onBeginDrag: (info: DragState, startY: number) => void;
+  onUpdateFinger: (y: number) => void;
+  onEndDrag: (endY: number) => void;
+  isDragging: boolean;
 }) {
   const deleteMut = useDeletePlace(tripId);
 
@@ -343,6 +423,49 @@ function DayItemRow({
     }
   };
 
+  // 행 ref + onLayout 으로 bounds 등록. 좌표는 measureInWindow 비동기.
+  const rowRef = useRef<View>(null);
+  const measureSelf = () => {
+    rowRef.current?.measureInWindow((_, y, __, h) => {
+      registerItemBounds(item.id, {
+        dayId,
+        idx: index - 1,
+        top: y,
+        bottom: y + h,
+      });
+    });
+  };
+  useEffect(() => {
+    return () => registerItemBounds(item.id, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.id]);
+
+  // grip long-press → drag. activateAfterLongPress(180) → 짧은 탭은 무시.
+  const dragGesture = Gesture.Pan()
+    .activateAfterLongPress(180)
+    .onStart((e) => {
+      runOnJS(onBeginDrag)(
+        {
+          itemId: item.id,
+          fromDayId: dayId,
+          fromIdx: index - 1,
+          placeName: place.name,
+          category: place.category,
+        },
+        e.absoluteY,
+      );
+    })
+    .onUpdate((e) => {
+      runOnJS(onUpdateFinger)(e.absoluteY);
+    })
+    .onEnd((e) => {
+      runOnJS(onEndDrag)(e.absoluteY);
+    })
+    .onFinalize((e, success) => {
+      // 캔슬되면 drag 도 종료.
+      if (!success) runOnJS(onEndDrag)(e.absoluteY);
+    });
+
   return (
     <SwipeRow onDelete={onDelete} radius={12}>
       {/* Pressable 의 style 함수형이 일부 환경에서 flexDirection 을 무시하는 버그 회피.
@@ -352,6 +475,8 @@ function DayItemRow({
         style={({ pressed }) => [pressed && { opacity: 0.92 }]}
       >
         <View
+          ref={rowRef}
+          onLayout={measureSelf}
           style={{
             flexDirection: "row",
             alignItems: "stretch",
@@ -360,19 +485,22 @@ function DayItemRow({
             paddingVertical: 8,
             backgroundColor: "#0a111e",
             borderWidth: 1,
-            borderColor: "#1f2a41",
+            borderColor: isDragging ? "#5eebdb" : "#1f2a41",
+            opacity: isDragging ? 0.4 : 1,
           }}
         >
-        {/* 좌측 grip — 웹의 드래그 핸들과 동일 시각. drag 는 Phase 후속에 추가. */}
-        <View
-          style={{
-            width: 24,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <GripVertical size={14} color="#525c73" strokeWidth={1.75} />
-        </View>
+        {/* 좌측 grip — long-press 로 drag 활성. data-no-swipe 동등. */}
+        <GestureDetector gesture={dragGesture}>
+          <View
+            style={{
+              width: 24,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <GripVertical size={14} color="#525c73" strokeWidth={1.75} />
+          </View>
+        </GestureDetector>
         <Text
           style={{
             color: accent,
