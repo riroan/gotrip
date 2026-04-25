@@ -1,11 +1,10 @@
 import {
   View,
   Text,
-  ScrollView,
   ActivityIndicator,
   RefreshControl,
-  Dimensions,
 } from "react-native";
+import { ScrollView } from "react-native-gesture-handler";
 import {
   useCallback,
   useEffect,
@@ -219,30 +218,8 @@ export default function TripDetail() {
     [layoutMut],
   );
 
-  // ─── auto-scroll: 드래그 중 손가락이 화면 위/아래 80px 영역에 들어가면 자동 스크롤
+  // auto-scroll 은 일시 제거 — 드래그 활성/취소 디버그용. 동작 확인 후 재추가.
   const scrollRef = useRef<ScrollView>(null);
-  const scrollOffsetRef = useRef(0);
-  useEffect(() => {
-    if (!drag) return;
-    const screenH = Dimensions.get("window").height;
-    const id = setInterval(() => {
-      const y = fingerY.value;
-      if (y < insets.top + 80) {
-        scrollOffsetRef.current = Math.max(0, scrollOffsetRef.current - 8);
-        scrollRef.current?.scrollTo({
-          y: scrollOffsetRef.current,
-          animated: false,
-        });
-      } else if (y > screenH - 80) {
-        scrollOffsetRef.current += 8;
-        scrollRef.current?.scrollTo({
-          y: scrollOffsetRef.current,
-          animated: false,
-        });
-      }
-    }, 16);
-    return () => clearInterval(id);
-  }, [drag, fingerY, insets.top]);
 
   if (tripQ.isLoading || !trip) {
     return (
@@ -354,11 +331,7 @@ export default function TripDetail() {
       {tab === "plan" && (
         <ScrollView
           ref={scrollRef}
-          // 스크롤 항상 활성 — drop 시 fresh measureInWindow 로 정확. 토글 불필요.
-          onScroll={(e) => {
-            scrollOffsetRef.current = e.nativeEvent.contentOffset.y;
-          }}
-          scrollEventThrottle={16}
+          // 스크롤 항상 활성. drop 시 fresh measureInWindow 로 좌표 정확.
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 20,
