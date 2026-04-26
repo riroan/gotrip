@@ -227,12 +227,18 @@ button,
 
 /* ─── safe-area 유틸 ─────────────────────────────────
    viewport-fit=cover 인 환경에서 노치/Dynamic Island/홈 인디케이터를
-   피해 콘텐츠를 배치하기 위한 표준 유틸. 헤더, 바텀 시트, FAB 에 사용. */
+   피해 콘텐츠를 배치하기 위한 표준 유틸. 헤더, 바텀 시트, FAB 에 사용.
+
+   주의: 이 utility 는 tailwind 의 `.px-*`/`.pl-*` 와 같은 padding 속성을
+   set 하므로 같이 쓰면 source order 상 이 utility 가 우선해 override 한다.
+   호출처가 "최소 padding" 을 보장하고 싶을 땐 `--pl-safe-min` 같은 변수
+   를 set 하면 max(env, min) 으로 결합된다. 변수 미설정 시 0 fallback —
+   기존 동작과 동일. */
 @layer utilities {
-  .pt-safe { padding-top: env(safe-area-inset-top); }
-  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
-  .pl-safe { padding-left: env(safe-area-inset-left); }
-  .pr-safe { padding-right: env(safe-area-inset-right); }
+  .pt-safe { padding-top: max(env(safe-area-inset-top), var(--pt-safe-min, 0px)); }
+  .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), var(--pb-safe-min, 0px)); }
+  .pl-safe { padding-left: max(env(safe-area-inset-left), var(--pl-safe-min, 0px)); }
+  .pr-safe { padding-right: max(env(safe-area-inset-right), var(--pr-safe-min, 0px)); }
   .mb-safe { margin-bottom: env(safe-area-inset-bottom); }
   .mr-safe { margin-right: env(safe-area-inset-right); }
   .bottom-safe { bottom: env(safe-area-inset-bottom); }
