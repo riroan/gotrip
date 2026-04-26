@@ -31,8 +31,8 @@ export default async function AppLayout({
             style={{
               paddingTop: "max(env(safe-area-inset-top), 0.75rem)",
               paddingBottom: "0.75rem",
-              paddingLeft: "max(env(safe-area-inset-left), 2rem)",
-              paddingRight: "max(env(safe-area-inset-right), 2rem)",
+              paddingLeft: "max(env(safe-area-inset-left), 1.5rem)",
+              paddingRight: "max(env(safe-area-inset-right), 1.5rem)",
             }}
             className="sticky top-0 z-30 flex items-center justify-between
                        bg-[color-mix(in_oklab,var(--color-app)_82%,transparent)]
