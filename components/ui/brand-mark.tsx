@@ -27,7 +27,8 @@ export function BrandMark({
         <span className="block w-1.5 h-1.5 rounded-full bg-[var(--color-violet)]" />
         <span className="block w-1.5 h-1.5 rounded-full bg-[var(--color-amber)]" />
       </span>
-      {showWordmark && <span>gotrip</span>}
+      {/* leading-none: 폰트 line-height 영향 제거 → dot column 과 visual center 가 정확히 맞음. */}
+      {showWordmark && <span className="leading-none">gotrip</span>}
     </span>
   );
 }
