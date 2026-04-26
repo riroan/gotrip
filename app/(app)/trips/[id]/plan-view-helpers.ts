@@ -103,3 +103,10 @@ export function findOriginalItem(trip: TripDetail, itemId: number) {
 export const DRAG_HINT_KEY = "gotrip-drag-hint-seen-v1";
 export const COLLAPSE_KEY = (tripId: number) =>
   `gotrip-day-collapse-${tripId}`;
+
+// dnd-kit DragOverlay 의 drop 애니메이션. inline object 였던 것을 상수로 빼서
+// 매 render 마다 새 객체 참조가 만들어지는 것을 방지.
+export const DROP_ANIMATION = {
+  duration: 180,
+  easing: "cubic-bezier(0.2, 0, 0, 1)",
+} as const;

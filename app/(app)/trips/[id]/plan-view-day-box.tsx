@@ -2,6 +2,10 @@
 
 // Day 한 칸 — 헤더(접기/펼치기) + 아이템 목록 + "+ 장소 추가" 버튼.
 // dnd-kit useDroppable 사용하므로 plan-view 의 DndContext 안에서 렌더되어야 함.
+//
+// callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
+// 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
+import { memo } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { cn } from "@/lib/utils";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
@@ -12,7 +16,7 @@ import {
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
 
-export function DayBox({
+function DayBoxImpl({
   day,
   dayNumber,
   accent,
@@ -21,7 +25,7 @@ export function DayBox({
   onToggleCollapse,
   placeById,
   selectedPlaceId,
-  rowRefs,
+  onRegisterRowRef,
   onFocusMap,
   onEditItem,
   onDeletePlace,
@@ -33,10 +37,12 @@ export function DayBox({
   accent: string;
   isToday: boolean;
   isCollapsed: boolean;
-  onToggleCollapse: () => void;
+  onToggleCollapse: (dayId: number) => void;
   placeById: Map<number, TripDetail["places"][number]>;
   selectedPlaceId: number | null;
-  rowRefs: React.MutableRefObject<Map<number, HTMLLIElement | null>>;
+  // 부모(plan-view) 가 placeId → row HTMLLIElement 매핑을 들고 자동 스크롤에 사용.
+  // (placeId, el | null) 시그니처로 자식이 직접 호출 → DayBox 안의 람다 만들지 않음.
+  onRegisterRowRef: (placeId: number, el: HTMLLIElement | null) => void;
   onFocusMap: (placeId: number) => void;
   onEditItem: (itemId: number, placeId: number) => void;
   onDeletePlace: (placeId: number, placeName: string) => void;
@@ -65,7 +71,7 @@ export function DayBox({
       <header className="flex items-baseline justify-between px-1 pb-2.5">
         <button
           type="button"
-          onClick={onToggleCollapse}
+          onClick={() => onToggleCollapse(day.id)}
           // tap-target: Day 헤더 인라인 내용은 baseline 정렬이라 시각 사이즈가 작음 → 모바일 hit area 보장.
           className="tap-target flex items-baseline gap-2.5 text-left flex-1 min-w-0 py-1"
           aria-expanded={!isCollapsed}
@@ -125,13 +131,10 @@ export function DayBox({
                     place={place}
                     selected={selectedPlaceId === place.id}
                     timeState={timeState}
-                    onRegisterRef={(el) => {
-                      if (el) rowRefs.current.set(place.id, el);
-                      else rowRefs.current.delete(place.id);
-                    }}
-                    onEdit={() => onEditItem(it.id, place.id)}
-                    onFocusMap={() => onFocusMap(place.id)}
-                    onDelete={() => onDeletePlace(place.id, place.name)}
+                    onRegisterRef={onRegisterRowRef}
+                    onEdit={onEditItem}
+                    onFocusMap={onFocusMap}
+                    onDelete={onDeletePlace}
                   />
                 );
               })}
@@ -169,3 +172,6 @@ export function DayBox({
     </section>
   );
 }
+
+// 부모(plan-view) 가 useCallback 으로 콜백 안정화하면 같은 day/플래그/now 일 때 skip.
+export const DayBox = memo(DayBoxImpl);

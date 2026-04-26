@@ -6,7 +6,7 @@
 //   - plan-view-day-box.tsx         (Day 박스 + droppable)
 //   - plan-view-day-item-row.tsx    (item row + draggable + grip / drag preview)
 //   - lib/hooks/use-plan-view-state (드래그 힌트 + Day 접기/펼치기 영속 상태)
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   MouseSensor,
@@ -37,6 +37,7 @@ import { PlaceDialog } from "./place-dialog";
 import { DayItemDialog } from "./day-item-dialog";
 import {
   DAY_ACCENTS,
+  DROP_ANIMATION,
   findOriginalItem,
   makeParseOver,
   parseDraggable,
@@ -258,16 +259,37 @@ export function PlanView({
   // ---- swipe-to-delete 핸들러 ----
   // Day item swipe → Place 자체 삭제 (파괴적, danger confirm). 후보풀 개념이 없으므로
   // Day 에서 빼는 비파괴 동작은 의미가 없음 → swipe 는 곧 destructive delete.
-  async function deletePlace(placeId: number, placeName: string) {
-    const ok = await confirm({
-      title: "이 장소를 삭제할까?",
-      description: `"${placeName}" — Day 배치도 모두 사라져. 되돌릴 수 없음.`,
-      confirmLabel: "삭제",
-      tone: "danger",
-    });
-    if (!ok) return;
-    deletePlaceMut.mutate(placeId);
-  }
+  const deletePlace = useCallback(
+    async (placeId: number, placeName: string) => {
+      const ok = await confirm({
+        title: "이 장소를 삭제할까?",
+        description: `"${placeName}" — Day 배치도 모두 사라져. 되돌릴 수 없음.`,
+        confirmLabel: "삭제",
+        tone: "danger",
+      });
+      if (!ok) return;
+      deletePlaceMut.mutate(placeId);
+    },
+    [confirm, deletePlaceMut],
+  );
+
+  // DayBox / DayItemRow 가 자기 정보로 호출 — 부모는 한 번만 useCallback.
+  // Day item 편집 다이얼로그 열기.
+  const onEditItem = useCallback((itemId: number, placeId: number) => {
+    setItemDialog({ open: true, itemId, placeId });
+  }, []);
+  // Day 별 "+ 장소 추가" 다이얼로그 열기.
+  const onAddPlace = useCallback((dayId: number) => {
+    setCreateDialog({ open: true, dayId });
+  }, []);
+  // 자동 스크롤용 row ref 등록 — placeId 별 매핑 유지.
+  const onRegisterRowRef = useCallback(
+    (placeId: number, el: HTMLLIElement | null) => {
+      if (el) rowRefs.current.set(placeId, el);
+      else rowRefs.current.delete(placeId);
+    },
+    [],
+  );
 
   return (
     <>
@@ -333,31 +355,22 @@ export function PlanView({
                   accent={accent}
                   isToday={idx === todayIdx}
                   isCollapsed={!!collapsed[d.id]}
-                  onToggleCollapse={() => toggleCollapse(d.id)}
+                  onToggleCollapse={toggleCollapse}
                   placeById={placeById}
                   now={now ?? null}
                   selectedPlaceId={selectedPlaceId}
-                  rowRefs={rowRefs}
+                  onRegisterRowRef={onRegisterRowRef}
                   onFocusMap={onFocusMap}
-                  onEditItem={(itemId, placeId) =>
-                    setItemDialog({ open: true, itemId, placeId })
-                  }
+                  onEditItem={onEditItem}
                   onDeletePlace={deletePlace}
-                  onAddPlace={(dayId) =>
-                    setCreateDialog({ open: true, dayId })
-                  }
+                  onAddPlace={onAddPlace}
                 />
               </div>
             );
           })}
         </div>
 
-        <DragOverlay
-          dropAnimation={{
-            duration: 180,
-            easing: "cubic-bezier(0.2, 0, 0, 1)",
-          }}
-        >
+        <DragOverlay dropAnimation={DROP_ANIMATION}>
           {dragging && (
             <DragPreview
               src={dragging}

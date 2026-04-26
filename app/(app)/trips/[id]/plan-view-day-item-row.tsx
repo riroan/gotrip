@@ -2,6 +2,11 @@
 
 // Day 내 한 row + 드래그 미리보기 + grip 아이콘.
 // dnd-kit 의 useDroppable / useDraggable 를 사용하므로 plan-view 의 DndContext 안에서만 렌더.
+//
+// callback prop 들은 "인자 받는" 형태 — 자식이 자기 정보(item.id / place.id 등)로 호출.
+// 이렇게 하면 부모가 useCallback 으로 한 번만 만들어 안정적으로 prop 전달 가능 →
+// React.memo 가 실제로 props 변경을 skip 할 수 있음.
+import { memo } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { SwipeRow } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -32,7 +37,7 @@ export function GripIcon({ className }: { className?: string }) {
   );
 }
 
-export function DayItemRow({
+function DayItemRowImpl({
   item,
   index,
   accent,
@@ -51,10 +56,10 @@ export function DayItemRow({
   selected: boolean;
   // Today 탭: 시간 기반 상태. undefined = 적용 안 함 (Plan 탭 기본 노말).
   timeState?: ItemTimeState;
-  onRegisterRef: (el: HTMLLIElement | null) => void;
-  onEdit: () => void;
-  onFocusMap: () => void;
-  onDelete: () => void;
+  onRegisterRef: (placeId: number, el: HTMLLIElement | null) => void;
+  onEdit: (itemId: number, placeId: number) => void;
+  onFocusMap: (placeId: number) => void;
+  onDelete: (placeId: number, placeName: string) => void;
 }) {
   const droppable = useDroppable({ id: `item-${item.id}` });
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -65,7 +70,7 @@ export function DayItemRow({
     <li
       ref={(el) => {
         droppable.setNodeRef(el);
-        onRegisterRef(el);
+        onRegisterRef(place.id, el);
       }}
     >
       {/* SwipeRow: 좌로 swipe → 우측 trash 아이콘. Place 자체 삭제 (danger confirm).
@@ -77,7 +82,7 @@ export function DayItemRow({
         actions={
           <button
             type="button"
-            onClick={onDelete}
+            onClick={() => onDelete(place.id, place.name)}
             aria-label={`${place.name} 삭제`}
             className="pressable w-full h-full flex items-center justify-center bg-[var(--color-danger)] text-[var(--color-app)] cursor-pointer"
           >
@@ -102,11 +107,11 @@ export function DayItemRow({
           // hover 강조는 CSS 만으로 처리 (selectedPlaceId 변경 X, 자동 scroll 부작용 없음).
           role="button"
           tabIndex={0}
-          onClick={onEdit}
+          onClick={() => onEdit(item.id, place.id)}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              onEdit();
+              onEdit(item.id, place.id);
             }
           }}
           aria-label={`${place.name} 편집`}
@@ -172,7 +177,7 @@ export function DayItemRow({
                 data-no-swipe
                 onClick={(e) => {
                   e.stopPropagation();
-                  onEdit();
+                  onEdit(item.id, place.id);
                 }}
                 aria-label={`${place.name} 편집`}
                 className="pressable shrink-0 -my-0.5 px-1 py-0.5 -mx-1 rounded-[var(--radius-xs)] hover:bg-[var(--color-elevated)] transition-colors"
@@ -218,7 +223,7 @@ export function DayItemRow({
               data-no-swipe
               onClick={(e) => {
                 e.stopPropagation();
-                onFocusMap();
+                onFocusMap(place.id);
               }}
               aria-label={`${place.name} 지도에서 보기`}
               className="pressable tap-target shrink-0 w-8 h-8 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] transition"
@@ -249,6 +254,9 @@ export function DayItemRow({
     </li>
   );
 }
+
+// 부모(DayBox)가 useCallback 으로 콜백 안정화하면 같은 item/place/selected 일 때 skip.
+export const DayItemRow = memo(DayItemRowImpl);
 
 export function DragPreview({
   src,
