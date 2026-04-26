@@ -100,33 +100,6 @@ body {
   letter-spacing: -0.002em;
 }
 
-/* 헤딩 시맨틱 기본값 — Tailwind v4 Preflight 가 native heading 크기를 reset 해서
-   h1~h3 이 모두 body 14px 으로 떨어짐. 또한 코드베이스 전반에서 사용되던
-   text-[var(--text-display)] Tailwind arbitrary 표기는 size 가 아닌 color 로
-   해석되어 (var() 만 들어있으면 Tailwind 가 type 추론 실패 → color fallback)
-   사실상 무효 — 그래서 화면에 hierarchy 가 없었음. 여기서 element-level 기본을
-   복구하고, 페이지가 명시적으로 더 크게 쓰고 싶으면 text-display / text-heading
-   utility (token 매핑된 진짜 클래스) 를 쓰면 override 됨. */
-@layer base {
-  h1 {
-    font-size: var(--text-heading);
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: -0.012em;
-  }
-  h2 {
-    font-size: var(--text-title);
-    font-weight: 700;
-    line-height: 1.25;
-    letter-spacing: -0.008em;
-  }
-  h3 {
-    font-size: var(--text-title);
-    font-weight: 700;
-    line-height: 1.3;
-  }
-}
-
 /* 모바일 선택 컬러 */
 ::selection {
   background: color-mix(in oklab, var(--color-cyan) 30%, transparent);
