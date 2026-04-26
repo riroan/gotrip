@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { useTripData, type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -25,11 +25,10 @@ export function TripDetailClient({ initial, flash }: Props) {
   const { data: trip } = useTripData(initial.id, initial);
   const [tab, setTab] = useState<TripTabValue>("plan");
   const [selectedPlaceId, setSelectedPlaceId] = useState<number | null>(null);
-  // Plan 탭 상단의 작은 지도 strip 접기/펼치기. 기본 펼침.
+  // Plan 탭 상단의 작은 지도 strip 접기/펼치기. 기본 펼침. 사용자 토글로만 변경 —
+  // 이전엔 스크롤 240px 초과시 자동 collapse 였으나, 사용자가 "지도가 사라졌다 / 전체화면 진입
+  // 경로가 없어졌다" 고 인지하던 회귀 (collapse 시 expand icon 까지 같이 가려짐). 통제권 회수.
   const [planMapCollapsed, setPlanMapCollapsed] = useState(false);
-  // 사용자가 직접 토글한 시각. 토글 후 1.5s 동안은 스크롤 자동 collapse 무시 —
-  // 사용자가 펼쳤는데 곧바로 스크롤로 다시 접히면 의도 무시당한 느낌.
-  const userToggledAtRef = useRef<number>(0);
   // Plan 스크롤 → strip 지도 동기화용 활성 Day.
   const [activeDayIdx, setActiveDayIdx] = useState<number | "all">(0);
   // 전체 지도 Dialog (Map 탭 대체). Plan/Today 의 expand 버튼,
@@ -55,32 +54,6 @@ export function TripDetailClient({ initial, flash }: Props) {
     // flash 는 URL 에서 온 값이라 재실행 없음
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flash]);
-
-  // Plan 탭에서 스크롤 시 미니맵 자동 collapse — sticky 영역이 화면의 ~45% 차지하던
-  // 문제 완화. 임계: 스크롤 240px 초과 → collapse, 80px 미만 → expand. 히스테리시스로
-  // 경계 흔들림 방지. 사용자 직접 토글 후 1.5s 는 무시.
-  useEffect(() => {
-    if (tab !== "plan") return;
-    let ticking = false;
-    function detect() {
-      ticking = false;
-      // 사용자가 막 토글했으면 자동 동작 skip
-      if (Date.now() - userToggledAtRef.current < 1500) return;
-      const y = window.scrollY;
-      setPlanMapCollapsed((cur) => {
-        if (!cur && y > 240) return true; // 깊이 스크롤 → 접기
-        if (cur && y < 80) return false; // 위로 복귀 → 펼치기
-        return cur;
-      });
-    }
-    function onScroll() {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(detect);
-    }
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [tab]);
 
   const totalPlaces = effective.places.length;
   const todayIdx = todayDayIndex(effective.days, effective.timezone);
@@ -212,10 +185,7 @@ export function TripDetailClient({ initial, flash }: Props) {
                   h-7 (28px) + tap-target 으로 hit area 40px 확보 — 자주 누르는 영역이라 24px 은 부족. */}
               <button
                 type="button"
-                onClick={() => {
-                  userToggledAtRef.current = Date.now();
-                  setPlanMapCollapsed((c) => !c);
-                }}
+                onClick={() => setPlanMapCollapsed((c) => !c)}
                 aria-label={planMapCollapsed ? "지도 펼치기" : "지도 접기"}
                 aria-expanded={!planMapCollapsed}
                 className="pressable tap-target w-full h-7 flex items-center justify-center border-b border-[var(--color-line)] bg-[var(--color-app)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)] transition-colors"
