@@ -10,8 +10,6 @@ import {
 } from "@/lib/hooks/use-places-autocomplete";
 import {
   useCreatePlace,
-  useUpdatePlace,
-  useDeletePlace,
   useLayoutMutation,
   tripKey,
   type TripDetail,
@@ -20,62 +18,40 @@ import type { TripLayout, DayItemLayout } from "@/lib/schemas/layout";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
-import { Button, Input, Textarea, Label, useConfirm } from "@/components/ui";
+import { Button, Input, Textarea, Label } from "@/components/ui";
 
 type Category = "food" | "sight" | "cafe" | "stay" | "etc";
-const CATEGORIES: Array<{ key: Category; label: string; dot: string }> = [
-  { key: "food", label: "식당", dot: "var(--color-food)" },
-  { key: "sight", label: "관광", dot: "var(--color-sight)" },
-  { key: "cafe", label: "카페", dot: "var(--color-cafe)" },
-  { key: "stay", label: "숙소", dot: "var(--color-stay)" },
-  { key: "etc", label: "기타", dot: "var(--color-text-3)" },
-];
-
-type Mode =
-  | { kind: "create"; dayId: number }
-  | { kind: "edit"; place: TripDetail["places"][number] };
 
 export function PlaceDialog({
   tripId,
   open,
   onOpenChange,
-  mode,
+  dayId,
 }: {
   tripId: number;
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  mode: Mode;
+  dayId: number;
 }) {
-  const isEdit = mode.kind === "edit";
-  const init = isEdit ? mode.place : null;
-
   const [query, setQuery] = useState("");
-  const [name, setName] = useState(init?.name ?? "");
-  const [address, setAddress] = useState(init?.address ?? "");
-  const [category, setCategory] = useState<Category>(
-    (init?.category as Category) ?? "etc",
-  );
-  const [link, setLink] = useState(init?.link ?? "");
-  const [notes, setNotes] = useState(init?.notes ?? "");
-  const [lat, setLat] = useState<number | null>(init === null ? null : init.lat);
-  const [lng, setLng] = useState<number | null>(init === null ? null : init.lng);
-  const [googlePlaceId, setGooglePlaceId] = useState<string | null>(
-    init?.googlePlaceId ?? null,
-  );
+  const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
+  const [category, setCategory] = useState<Category>("etc");
+  const [link, setLink] = useState("");
+  const [notes, setNotes] = useState("");
+  const [lat, setLat] = useState<number | null>(null);
+  const [lng, setLng] = useState<number | null>(null);
+  const [googlePlaceId, setGooglePlaceId] = useState<string | null>(null);
 
   const createMut = useCreatePlace(tripId);
-  const updateMut = useUpdatePlace(tripId);
-  const deleteMut = useDeletePlace(tripId);
   const layoutMut = useLayoutMutation(tripId);
   const qc = useQueryClient();
-  const confirm = useConfirm();
   const { show } = useToast();
 
-  // create 모드의 target Day 라벨 (토스트·헤더용)
+  // target Day 라벨 (토스트·헤더용)
   const targetDayLabel = (() => {
-    if (mode.kind !== "create") return null;
     const trip = qc.getQueryData<TripDetail>(tripKey(tripId));
-    const day = trip?.days.find((d) => d.id === mode.dayId);
+    const day = trip?.days.find((d) => d.id === dayId);
     return day ? `Day ${day.order + 1}` : "Day";
   })();
 
@@ -83,8 +59,6 @@ export function PlaceDialog({
   // createMut 이후 호출 — qc 에 새 Place 가 invalidate-refetch 되기 전이라도
   // placeId 만 알면 layout 만 갱신해 서버에서 reconcile.
   async function appendPlaceToTargetDay(newPlaceId: number) {
-    if (mode.kind !== "create") return;
-    const dayId = mode.dayId;
     const trip = qc.getQueryData<TripDetail>(tripKey(tripId));
     if (!trip) return;
     const layout: TripLayout = {
@@ -112,7 +86,7 @@ export function PlaceDialog({
 
   // 검색 input ref — 시트 열림과 quick add 후 자동 focus.
   const searchInputRef = useRef<HTMLInputElement>(null);
-  // create 모드에서 form 펼침 여부. 기본 닫힘 — 사용자가 "직접 입력" 클릭 시 펼쳐짐.
+  // form 펼침 여부. 기본 닫힘 — 사용자가 "직접 입력" 클릭 시 펼쳐짐.
   const [showManual, setShowManual] = useState(false);
   // 추가 중인 prediction placeId — 항목별 spinner / disabled 표시용.
   const [addingId, setAddingId] = useState<string | null>(null);
@@ -122,7 +96,7 @@ export function PlaceDialog({
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    if (!ready || isEdit) return;
+    if (!ready) return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       if (query.trim()) search(query);
@@ -131,10 +105,10 @@ export function PlaceDialog({
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [query, ready, isEdit, search, clear]);
+  }, [query, ready, search, clear]);
 
   // 검색 결과 탭 → form 입력 단계 생략하고 즉시 저장. 시트는 유지하여 연속 추가 가능.
-  // 카테고리/메모 등 세부 편집은 추가된 칩을 다시 탭해서 편집 시트로 진입.
+  // 카테고리/메모 등 세부 편집은 추가된 칩을 다시 탭해서 통합 편집 시트로 진입.
   const quickAddFromPrediction = useCallback(
     async (p: AutocompletePrediction) => {
       if (addingId) return; // 중복 방지
@@ -159,7 +133,7 @@ export function PlaceDialog({
         await appendPlaceToTargetDay(created.id);
         show({
           variant: "success",
-          title: `${targetDayLabel ?? "Day"} 에 추가됨`,
+          title: `${targetDayLabel} 에 추가됨`,
           description: inferredName,
         });
         setQuery("");
@@ -172,9 +146,9 @@ export function PlaceDialog({
         setAddingId(null);
       }
     },
-    // appendPlaceToTargetDay 는 closure 로 mode/qc 참조 — 의존성에 mode 만 추가
+    // appendPlaceToTargetDay 는 closure 로 dayId/qc 참조
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [addingId, getDetails, createMut, show, clear, mode],
+    [addingId, getDetails, createMut, show, clear, dayId],
   );
 
   const reset = useCallback(() => {
@@ -192,27 +166,14 @@ export function PlaceDialog({
   }, [clear]);
 
   useEffect(() => {
-    if (open && mode.kind === "create") {
-      reset();
-      // 시트 진입 모션 끝난 뒤 검색창 focus → 즉시 입력 가능.
-      // iOS Safari 는 user gesture 외 focus 시 키보드를 띄우지 않지만
-      // 데스크탑/Android 에선 흐름 단축됨.
-      const t = setTimeout(() => searchInputRef.current?.focus(), 250);
-      return () => clearTimeout(t);
-    }
-    if (open && mode.kind === "edit") {
-      const p = mode.place;
-      setName(p.name);
-      setAddress(p.address ?? "");
-      setCategory((p.category as Category) ?? "etc");
-      setLink(p.link ?? "");
-      setNotes(p.notes ?? "");
-      setLat(p.lat ?? null);
-      setLng(p.lng ?? null);
-      setGooglePlaceId(p.googlePlaceId ?? null);
-      setShowManual(true);
-    }
-  }, [open, mode, reset]);
+    if (!open) return;
+    reset();
+    // 시트 진입 모션 끝난 뒤 검색창 focus → 즉시 입력 가능.
+    // iOS Safari 는 user gesture 외 focus 시 키보드를 띄우지 않지만
+    // 데스크탑/Android 에선 흐름 단축됨.
+    const t = setTimeout(() => searchInputRef.current?.focus(), 250);
+    return () => clearTimeout(t);
+  }, [open, reset]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -228,46 +189,20 @@ export function PlaceDialog({
       googlePlaceId,
     };
     try {
-      if (isEdit) {
-        await updateMut.mutateAsync({
-          id: (mode.place as TripDetail["places"][number]).id,
-          ...payload,
-        });
-      } else {
-        const created = await createMut.mutateAsync(payload);
-        await appendPlaceToTargetDay(created.id);
-        show({
-          variant: "success",
-          title: `${targetDayLabel ?? "Day"} 에 추가됨`,
-          description: payload.name,
-        });
-      }
+      const created = await createMut.mutateAsync(payload);
+      await appendPlaceToTargetDay(created.id);
+      show({
+        variant: "success",
+        title: `${targetDayLabel} 에 추가됨`,
+        description: payload.name,
+      });
       onOpenChange(false);
     } catch {
       /* 토스트는 훅에서 */
     }
   }
 
-  async function onDelete() {
-    if (!isEdit) return;
-    const ok = await confirm({
-      title: `"${mode.place.name}" 을 삭제할까?`,
-      description:
-        "이 장소가 배치된 모든 Day에서도 함께 제거됨. 되돌릴 수 없음.",
-      confirmLabel: "삭제",
-      tone: "danger",
-    });
-    if (!ok) return;
-    try {
-      await deleteMut.mutateAsync(mode.place.id);
-      onOpenChange(false);
-    } catch {
-      /* 토스트 */
-    }
-  }
-
-  const pending =
-    createMut.isPending || updateMut.isPending || deleteMut.isPending;
+  const pending = createMut.isPending;
 
   // 드래그(스와이프-닫기)를 상단 grab 핸들에서만 시작하도록. 이전엔 sheet 전체가 drag 리스너라
   // 내용 영역 세로 스크롤과 경합해 모바일에서 스크롤이 끊기던 문제 수정.
@@ -319,131 +254,120 @@ export function PlaceDialog({
                   className="px-5 overflow-y-auto flex-1"
                 >
                   <Dialog.Title className="text-[var(--text-title)] font-bold">
-                    {isEdit
-                      ? "장소 편집"
-                      : `${targetDayLabel ?? "Day"} 에 장소 추가`}
+                    {`${targetDayLabel} 에 장소 추가`}
                   </Dialog.Title>
-                  <Dialog.Description
-                    className={cn(
-                      "text-[var(--text-micro)] text-[var(--color-text-3)] mt-1",
-                      isEdit && "sr-only",
-                    )}
-                  >
-                    {isEdit
-                      ? "장소 정보를 수정"
-                      : "검색 결과를 탭하면 즉시 추가됨"}
+                  <Dialog.Description className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1">
+                    검색 결과를 탭하면 즉시 추가됨
                   </Dialog.Description>
 
-                  {/* ── 검색 (create 모드 메인 경로) ── */}
-                  {!isEdit && (
-                    <div className="mt-4">
-                      <Input
-                        ref={searchInputRef}
-                        type="text"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder={
-                          ready
-                            ? "장소·주소 검색…"
-                            : (error ?? "Places 로딩 중…")
-                        }
-                        disabled={!ready}
-                        autoComplete="off"
-                        enterKeyHint="search"
-                      />
-                      {error && (
-                        <p className="text-[var(--text-micro)] text-[var(--color-danger)] mt-1.5">
-                          {error}
-                        </p>
-                      )}
-                      {loading && query && predictions.length === 0 && (
-                        <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
-                          검색 중…
-                        </p>
-                      )}
-                      {predictions.length > 0 && (
-                        <ul className="mt-2 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)] overflow-hidden">
-                          {predictions.map((p) => {
-                            const isAdding = addingId === p.placeId;
-                            const isAnyAdding = addingId !== null;
-                            return (
-                              <li key={p.placeId}>
-                                <button
-                                  type="button"
-                                  onClick={() => quickAddFromPrediction(p)}
-                                  disabled={isAnyAdding}
-                                  className={cn(
-                                    "pressable w-full text-left px-3 py-3 min-h-[56px]",
-                                    "flex items-center gap-3 transition",
-                                    "hover:bg-[var(--color-elevated)] active:bg-[var(--color-elevated)]",
-                                    "disabled:opacity-60 disabled:cursor-not-allowed",
-                                  )}
-                                  aria-label={`${p.mainText} ${targetDayLabel ?? "Day"} 에 추가`}
-                                >
-                                  <div className="flex-1 min-w-0">
-                                    <div className="font-medium text-[var(--text-body-s)] leading-tight truncate">
-                                      {p.mainText}
-                                    </div>
-                                    <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5">
-                                      {p.secondaryText}
-                                    </div>
+                  {/* ── 검색 (메인 경로) ── */}
+                  <div className="mt-4">
+                    <Input
+                      ref={searchInputRef}
+                      type="text"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder={
+                        ready
+                          ? "장소·주소 검색…"
+                          : (error ?? "Places 로딩 중…")
+                      }
+                      disabled={!ready}
+                      autoComplete="off"
+                      enterKeyHint="search"
+                    />
+                    {error && (
+                      <p className="text-[var(--text-micro)] text-[var(--color-danger)] mt-1.5">
+                        {error}
+                      </p>
+                    )}
+                    {loading && query && predictions.length === 0 && (
+                      <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
+                        검색 중…
+                      </p>
+                    )}
+                    {predictions.length > 0 && (
+                      <ul className="mt-2 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)] overflow-hidden">
+                        {predictions.map((p) => {
+                          const isAdding = addingId === p.placeId;
+                          const isAnyAdding = addingId !== null;
+                          return (
+                            <li key={p.placeId}>
+                              <button
+                                type="button"
+                                onClick={() => quickAddFromPrediction(p)}
+                                disabled={isAnyAdding}
+                                className={cn(
+                                  "pressable w-full text-left px-3 py-3 min-h-[56px]",
+                                  "flex items-center gap-3 transition",
+                                  "hover:bg-[var(--color-elevated)] active:bg-[var(--color-elevated)]",
+                                  "disabled:opacity-60 disabled:cursor-not-allowed",
+                                )}
+                                aria-label={`${p.mainText} ${targetDayLabel} 에 추가`}
+                              >
+                                <div className="flex-1 min-w-0">
+                                  <div className="font-medium text-[var(--text-body-s)] leading-tight truncate">
+                                    {p.mainText}
                                   </div>
-                                  <span
-                                    aria-hidden
-                                    className="shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-full bg-[var(--color-elevated)] text-[var(--color-cyan)]"
-                                  >
-                                    {isAdding ? (
-                                      <svg
-                                        viewBox="0 0 24 24"
-                                        className="w-4 h-4 animate-spin"
-                                        fill="none"
-                                      >
-                                        <circle
-                                          cx="12"
-                                          cy="12"
-                                          r="9"
-                                          stroke="currentColor"
-                                          strokeWidth="2"
-                                          strokeOpacity="0.25"
-                                        />
-                                        <path
-                                          d="M21 12a9 9 0 0 1-9 9"
-                                          stroke="currentColor"
-                                          strokeWidth="2"
-                                          strokeLinecap="round"
-                                        />
-                                      </svg>
-                                    ) : (
-                                      <svg
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        className="w-4 h-4"
-                                      >
-                                        <path
-                                          d="M12 5v14M5 12h14"
-                                          stroke="currentColor"
-                                          strokeWidth="2"
-                                          strokeLinecap="round"
-                                        />
-                                      </svg>
-                                    )}
-                                  </span>
-                                </button>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
-                      {ready && !query && predictions.length === 0 && (
-                        <p className="text-[var(--text-micro)] text-[var(--color-text-4)] mt-2 leading-relaxed">
-                          예: 이노다 커피, Kyoto Tower, 강남역
-                        </p>
-                      )}
-                    </div>
-                  )}
+                                  <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5">
+                                    {p.secondaryText}
+                                  </div>
+                                </div>
+                                <span
+                                  aria-hidden
+                                  className="shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-full bg-[var(--color-elevated)] text-[var(--color-cyan)]"
+                                >
+                                  {isAdding ? (
+                                    <svg
+                                      viewBox="0 0 24 24"
+                                      className="w-4 h-4 animate-spin"
+                                      fill="none"
+                                    >
+                                      <circle
+                                        cx="12"
+                                        cy="12"
+                                        r="9"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeOpacity="0.25"
+                                      />
+                                      <path
+                                        d="M21 12a9 9 0 0 1-9 9"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                      />
+                                    </svg>
+                                  ) : (
+                                    <svg
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      className="w-4 h-4"
+                                    >
+                                      <path
+                                        d="M12 5v14M5 12h14"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                      />
+                                    </svg>
+                                  )}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    {ready && !query && predictions.length === 0 && (
+                      <p className="text-[var(--text-micro)] text-[var(--color-text-4)] mt-2 leading-relaxed">
+                        예: 이노다 커피, Kyoto Tower, 강남역
+                      </p>
+                    )}
+                  </div>
 
-                  {/* ── 직접 입력 disclosure (create 모드) / 항상 노출 (edit 모드) ── */}
-                  {!isEdit && !showManual && (
+                  {/* ── 직접 입력 disclosure ── */}
+                  {!showManual && (
                     <button
                       type="button"
                       onClick={() => setShowManual(true)}
@@ -462,7 +386,7 @@ export function PlaceDialog({
                     </button>
                   )}
 
-                  {(isEdit || showManual) && (
+                  {showManual && (
                     <form onSubmit={submit} className="space-y-5 mt-5">
                       <div>
                         <Label htmlFor="pd-name">이름</Label>
@@ -486,45 +410,6 @@ export function PlaceDialog({
                       </div>
 
                       <div>
-                        <Label>카테고리</Label>
-                        <div className="flex gap-1.5 flex-wrap">
-                          {CATEGORIES.map((c) => (
-                            <button
-                              key={c.key}
-                              type="button"
-                              onClick={() => setCategory(c.key)}
-                              className={cn(
-                                // 32px 시각 사이즈 유지 + 모바일 hit area 44px (tap-target).
-                                "pressable tap-target px-3 h-8 rounded-[var(--radius-pill)] text-[var(--text-caption)] font-semibold border inline-flex items-center gap-1.5 transition-colors",
-                                category === c.key
-                                  ? "border-[var(--color-text-2)] bg-[var(--color-elevated)] text-[var(--color-text)]"
-                                  : "border-[var(--color-line)] text-[var(--color-text-3)] hover:border-[var(--color-line-2)] hover:text-[var(--color-text-2)]",
-                              )}
-                            >
-                              <span
-                                className="w-1.5 h-1.5 rounded-full"
-                                style={{ background: c.dot }}
-                              />
-                              {c.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="pd-link" optional>
-                          링크
-                        </Label>
-                        <Input
-                          id="pd-link"
-                          type="url"
-                          value={link}
-                          onChange={(e) => setLink(e.target.value)}
-                          placeholder="https://…"
-                        />
-                      </div>
-
-                      <div>
                         <Label htmlFor="pd-notes" optional>
                           메모
                         </Label>
@@ -537,24 +422,13 @@ export function PlaceDialog({
                       </div>
 
                       <div className="flex gap-2 pt-2">
-                        {isEdit && (
-                          <Button
-                            type="button"
-                            variant="danger"
-                            size="md"
-                            onClick={onDelete}
-                            disabled={pending}
-                          >
-                            삭제
-                          </Button>
-                        )}
                         <Button
                           type="submit"
                           size="md"
                           disabled={pending || !name.trim()}
                           className="flex-1"
                         >
-                          {pending ? "저장 중…" : isEdit ? "저장" : "추가"}
+                          {pending ? "저장 중…" : "추가"}
                         </Button>
                       </div>
                     </form>

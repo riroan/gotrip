@@ -1,12 +1,13 @@
 "use client";
 
-// Day 에 배치된 DayItem 의 시간·소요시간·메모 편집 시트.
-// Place 자체(이름/주소/카테고리)는 별도 PlaceDialog.
+// Place + DayItem 통합 편집 시트.
+// 한 row 의 정보를 한 곳에서 편집 — 이름·주소는 검색 결과에서 자동 채워지므로 read-only.
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion, AnimatePresence, useDragControls } from "motion/react";
 import { useState, useEffect } from "react";
 import {
   useUpdateDayItem,
+  useUpdatePlace,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
 import { Button, Input, Textarea, Label } from "@/components/ui";
@@ -26,36 +27,45 @@ export function DayItemDialog({
   item,
   place,
 }: Props) {
-  const update = useUpdateDayItem(tripId);
+  const updateItem = useUpdateDayItem(tripId);
+  const updatePlace = useUpdatePlace(tripId);
   const [startTime, setStartTime] = useState("");
   const [durationMin, setDurationMin] = useState<string>("");
-  const [memo, setMemo] = useState("");
+  const [notes, setNotes] = useState("");
   // 드래그(스와이프-닫기)는 상단 grab 핸들 전용. 내용 영역은 네이티브 스크롤.
   const dragControls = useDragControls();
 
   useEffect(() => {
-    if (!open || !item) return;
-    setStartTime(item.startTime ?? "");
-    setDurationMin(item.durationMin != null ? String(item.durationMin) : "");
-    setMemo(item.memo ?? "");
-  }, [open, item]);
+    if (!open) return;
+    setStartTime(item?.startTime ?? "");
+    setDurationMin(item?.durationMin != null ? String(item.durationMin) : "");
+    setNotes(place?.notes ?? "");
+  }, [open, item, place]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!item) return;
+    if (!item || !place) return;
     const dur = durationMin.trim() ? Number.parseInt(durationMin, 10) : null;
+    const nextNotes = notes.trim() || null;
+    const placeChanged = nextNotes !== (place.notes ?? null);
     try {
-      await update.mutateAsync({
-        id: item.id,
-        startTime: startTime.trim() || null,
-        durationMin: Number.isFinite(dur) ? dur : null,
-        memo: memo.trim() || null,
-      });
+      await Promise.all([
+        updateItem.mutateAsync({
+          id: item.id,
+          startTime: startTime.trim() || null,
+          durationMin: Number.isFinite(dur) ? dur : null,
+        }),
+        placeChanged
+          ? updatePlace.mutateAsync({ id: place.id, notes: nextNotes })
+          : Promise.resolve(),
+      ]);
       onOpenChange(false);
     } catch {
       /* toast from hook */
     }
   }
+
+  const pending = updateItem.isPending || updatePlace.isPending;
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -72,7 +82,7 @@ export function DayItemDialog({
             </Dialog.Overlay>
             <Dialog.Content asChild onOpenAutoFocus={(e) => e.preventDefault()}>
               <motion.div
-                className="fixed z-50 left-0 right-0 bottom-0 max-h-[80dvh] flex flex-col rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)]"
+                className="fixed z-50 left-0 right-0 bottom-0 max-h-[88dvh] flex flex-col rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)]"
                 style={{ boxShadow: "var(--shadow-float)" }}
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
@@ -104,8 +114,13 @@ export function DayItemDialog({
                   <Dialog.Title className="text-[var(--text-title)] font-bold truncate">
                     {place?.name ?? "항목 편집"}
                   </Dialog.Title>
+                  {place?.address && (
+                    <p className="text-[var(--text-micro)] text-[var(--color-text-4)] mt-1 truncate">
+                      {place.address}
+                    </p>
+                  )}
                   <Dialog.Description className="sr-only">
-                    이 Day 의 시간·메모 편집.
+                    시간·소요시간·메모 편집.
                   </Dialog.Description>
 
                   <form onSubmit={submit} className="space-y-4 mt-4">
@@ -137,15 +152,14 @@ export function DayItemDialog({
                     </div>
 
                     <div>
-                      <Label htmlFor="di-memo" optional>
-                        메모 (이 방문 한정)
+                      <Label htmlFor="di-notes" optional>
+                        메모
                       </Label>
                       <Textarea
-                        id="di-memo"
-                        rows={2}
-                        value={memo}
-                        onChange={(e) => setMemo(e.target.value)}
-                        placeholder="예: 대기 길면 스킵, 2층 좌석"
+                        id="di-notes"
+                        rows={3}
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
                       />
                     </div>
 
@@ -153,9 +167,9 @@ export function DayItemDialog({
                       type="submit"
                       size="md"
                       full
-                      disabled={update.isPending}
+                      disabled={pending}
                     >
-                      {update.isPending ? "저장 중…" : "저장"}
+                      {pending ? "저장 중…" : "저장"}
                     </Button>
                   </form>
                 </div>

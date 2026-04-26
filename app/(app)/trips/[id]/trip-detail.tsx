@@ -8,11 +8,15 @@ import { useTripData, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { PlanView } from "./plan-view";
 import { BookingTab } from "./booking-tab";
 import { ChecklistTab } from "./checklist-tab";
+import { TodayView } from "./today-view";
+import { TripTabBar, type TripTabValue } from "./trip-tab-bar";
+import { MapFullscreenDialog } from "./map-fullscreen";
 import { IconButton } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
-// loading 컨테이너는 부모 폭/높이를 따라가도록 — strip(220px) 과 full(60vh) 양쪽에서 자연스럽게.
+// 미니지도용 dynamic import — Plan 탭 sticky strip 에서만 사용. 전체 지도는
+// MapFullscreenDialog 가 별도로 dynamic import.
 const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), {
   ssr: false,
   loading: () => (
@@ -21,15 +25,6 @@ const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), {
     </div>
   ),
 });
-
-type TripTab = "plan" | "booking" | "checklist" | "map";
-
-const TAB_OPTIONS: ReadonlyArray<{ value: TripTab; label: string }> = [
-  { value: "plan", label: "Plan" },
-  { value: "booking", label: "Booking" },
-  { value: "checklist", label: "Checklist" },
-  { value: "map", label: "Map" },
-];
 
 const weekday = ["일", "월", "화", "수", "목", "금", "토"];
 function dayMarker(iso: string) {
@@ -68,12 +63,15 @@ type Props = {
 
 export function TripDetailClient({ initial, flash }: Props) {
   const { data: trip } = useTripData(initial.id, initial);
-  const [tab, setTab] = useState<TripTab>("plan");
+  const [tab, setTab] = useState<TripTabValue>("plan");
   const [selectedPlaceId, setSelectedPlaceId] = useState<number | null>(null);
   // Plan 탭 상단의 작은 지도 strip 접기/펼치기. 기본 펼침.
   const [planMapCollapsed, setPlanMapCollapsed] = useState(false);
-  // Plan 스크롤 → strip 지도 동기화용 활성 Day. Map 탭은 자체 internal state 유지.
+  // Plan 스크롤 → strip 지도 동기화용 활성 Day.
   const [activeDayIdx, setActiveDayIdx] = useState<number | "all">(0);
+  // 전체 지도 Dialog (Map 탭 대체). Plan/Today 의 expand 버튼,
+  // DayItemRow "지도에서 보기" 메뉴가 모두 이 Dialog 를 띄움.
+  const [mapDialogOpen, setMapDialogOpen] = useState(false);
   const { show } = useToast();
   const effective = trip ?? initial;
 
@@ -163,48 +161,29 @@ export function TripDetailClient({ initial, flash }: Props) {
         </div>
       </div>
 
-      {/* 탭 바 — 헤더와 분리된 자체 행. 4개 탭이 등분되어 화면 폭에 자연스럽게 맞음.
-          활성 탭은 하단 cyan 인디케이터로 표시 (세그먼트 컨트롤이 좁은 폭에서 깨지던 문제 해결). */}
-      <div
-        role="tablist"
-        className="sticky top-0 z-10 flex items-stretch border-b border-[var(--color-line)] bg-[var(--color-app)]/95 backdrop-blur"
-      >
-        {TAB_OPTIONS.map((o) => {
-          const active = o.value === tab;
-          return (
-            <button
-              key={o.value}
-              role="tab"
-              aria-selected={active}
-              onClick={() => setTab(o.value)}
-              className={cn(
-                "pressable tap-target flex-1 min-w-0 h-11 text-[var(--text-caption)] font-semibold transition-colors relative",
-                active
-                  ? "text-[var(--color-text)]"
-                  : "text-[var(--color-text-3)] hover:text-[var(--color-text-2)]",
-              )}
-            >
-              {o.label}
-              {/* 활성 인디케이터 */}
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute left-3 right-3 -bottom-px h-[2px] rounded-full transition-opacity",
-                  active ? "bg-[var(--color-cyan)] opacity-100" : "opacity-0",
-                )}
-              />
-            </button>
-          );
-        })}
-      </div>
+      {/* 탭 바 — 데스크탑 top underline / 모바일 bottom nav. responsive Tailwind 분기. */}
+      <TripTabBar value={tab} onChange={setTab} />
 
       <div className="flex-1 flex flex-col">
         {tab === "plan" && (
           <>
-            {/* 스티키 지도 strip + 토글. 탭바(44px) 바로 아래 고정. */}
+            {/* 스티키 지도 strip + 토글. 글로벌 header(sticky top-0, pt-safe + py-3 + 44px content) 아래 정렬.
+                top 을 env(safe-area-inset-top) + 2.75rem 으로 고정 — 모바일 (notch 환경) 과
+                데스크탑 (env=0) 모두에서 header 직하단에 붙음. 기존 mobile top-0 은 header 뒤에
+                지도 상단이 가려지는 버그가 있었음.
+                z-[20] + isolation:isolate: SwipeRow children 의 stacking-context 들이 sticky 위로
+                침범하지 않도록.
+                willChange:"transform": iOS Safari 가 sticky 도 GPU 합성 레이어로 승격하도록 —
+                SwipeRow action 패널(absolute + overflow-hidden + inherited border-radius)이
+                자체 GPU 레이어로 올라가서 sticky(CPU) 위에 그려지던 버그 방어. 같은 레이어 종류면
+                z-index 가 정상 적용. transform 자체는 sticky 동작을 깨므로 willChange 만 사용. */}
             <div
-              className="sticky z-[9] bg-[var(--color-app)]"
-              style={{ top: 44 }}
+              className="sticky z-[20] bg-[var(--color-app)]"
+              style={{
+                top: "calc(env(safe-area-inset-top) + 2.75rem)",
+                isolation: "isolate",
+                willChange: "transform",
+              }}
             >
               <div
                 className="overflow-hidden transition-[height] duration-200"
@@ -216,7 +195,7 @@ export function TripDetailClient({ initial, flash }: Props) {
                   onSelectPlace={setSelectedPlaceId}
                   onBackToPlan={setSelectedPlaceId}
                   compact
-                  onExpandFull={() => setTab("map")}
+                  onExpandFull={() => setMapDialogOpen(true)}
                   dayIdx={activeDayIdx}
                   onDayIdxChange={setActiveDayIdx}
                 />
@@ -248,19 +227,32 @@ export function TripDetailClient({ initial, flash }: Props) {
                 </svg>
               </button>
             </div>
-            <div className="px-5 pt-5 pb-28">
+            <div className="px-5 pt-5 pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-28">
               <PlanView
                 trip={effective}
                 todayIdx={todayIdx}
                 selectedPlaceId={selectedPlaceId}
                 onFocusMap={(placeId) => {
                   setSelectedPlaceId(placeId);
-                  setTab("map");
+                  setMapDialogOpen(true);
                 }}
                 onActiveDayChange={(idx) => setActiveDayIdx(idx)}
               />
             </div>
           </>
+        )}
+        {tab === "today" && (
+          <TodayView
+            trip={effective}
+            todayIdx={todayIdx}
+            selectedPlaceId={selectedPlaceId}
+            onSelectPlace={setSelectedPlaceId}
+            onFocusMap={(placeId) => {
+              setSelectedPlaceId(placeId);
+              setMapDialogOpen(true);
+            }}
+            onExpandFullMap={() => setMapDialogOpen(true)}
+          />
         )}
         {tab === "booking" && (
           <BookingTab tripId={effective.id} bookings={effective.bookings} />
@@ -268,20 +260,16 @@ export function TripDetailClient({ initial, flash }: Props) {
         {tab === "checklist" && (
           <ChecklistTab tripId={effective.id} items={effective.checklists} />
         )}
-        {tab === "map" && (
-          <MapView
-            trip={effective}
-            selectedPlaceId={selectedPlaceId}
-            onSelectPlace={(id) => {
-              setSelectedPlaceId(id);
-            }}
-            onBackToPlan={(placeId) => {
-              setSelectedPlaceId(placeId);
-              setTab("plan");
-            }}
-          />
-        )}
       </div>
+
+      {/* 전체 지도 Dialog — Map 탭 대체. mapDialogOpen 으로 통제. */}
+      <MapFullscreenDialog
+        open={mapDialogOpen}
+        onOpenChange={setMapDialogOpen}
+        trip={effective}
+        selectedPlaceId={selectedPlaceId}
+        onSelectPlace={setSelectedPlaceId}
+      />
     </div>
   );
 
