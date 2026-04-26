@@ -1,0 +1,183 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  useUpdateChecklist,
+  type TripDetail,
+} from "@/lib/hooks/use-trip-data";
+import { Button, EmptyState } from "@/components/ui";
+import { cn } from "@/lib/utils";
+import { ChecklistDialog } from "./checklist-dialog";
+
+type ChecklistItem = TripDetail["checklists"][number];
+
+type Mode = { kind: "create" } | { kind: "edit"; item: ChecklistItem };
+
+export function ChecklistTab({
+  tripId,
+  items,
+}: {
+  tripId: number;
+  items: ChecklistItem[];
+}) {
+  const [mode, setMode] = useState<Mode | null>(null);
+  const updateMut = useUpdateChecklist(tripId);
+
+  const total = items.length;
+  const done = useMemo(() => items.filter((c) => c.done).length, [items]);
+  const ratio = total === 0 ? 0 : done / total;
+
+  if (total === 0) {
+    return (
+      <>
+        <EmptyState
+          title="출발 전 체크리스트를 시작해"
+          description="여권, 환전, 짐 등 떠오르는 것부터."
+          action={
+            <Button onClick={() => setMode({ kind: "create" })}>
+              <PlusIcon /> 추가
+            </Button>
+          }
+        />
+        <ChecklistDialog
+          tripId={tripId}
+          open={mode != null}
+          onOpenChange={(v) => !v && setMode(null)}
+          mode={mode ?? { kind: "create" }}
+        />
+      </>
+    );
+  }
+
+  return (
+    <div className="flex-1 flex flex-col">
+      <div className="px-5 pt-3 pb-3 border-b border-[var(--color-line)] flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text)]">
+            {done} / {total} 완료
+            {done === total && (
+              <CheckIcon className="w-3.5 h-3.5 text-[var(--color-cyan)]" />
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setMode({ kind: "create" })}
+            className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_18%,transparent)] text-[var(--text-micro)] font-mono tracking-wider uppercase"
+          >
+            <PlusIcon className="w-3 h-3" /> 추가
+          </button>
+        </div>
+        <div className="h-[2px] rounded-full bg-[color-mix(in_oklab,var(--color-cyan)_30%,transparent)] overflow-hidden">
+          <div
+            className="h-full bg-[var(--color-cyan)] transition-[width]"
+            style={{ width: `${ratio * 100}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="px-5 pt-4 pb-28 flex flex-col gap-2">
+        {items.map((item) => (
+          <ChecklistRow
+            key={item.id}
+            item={item}
+            onToggle={() =>
+              updateMut.mutate({ id: item.id, done: !item.done })
+            }
+            onEdit={() => setMode({ kind: "edit", item })}
+          />
+        ))}
+      </div>
+
+      <ChecklistDialog
+        tripId={tripId}
+        open={mode != null}
+        onOpenChange={(v) => !v && setMode(null)}
+        mode={mode ?? { kind: "create" }}
+      />
+    </div>
+  );
+}
+
+function ChecklistRow({
+  item,
+  onToggle,
+  onEdit,
+}: {
+  item: ChecklistItem;
+  onToggle: () => void;
+  onEdit: () => void;
+}) {
+  return (
+    <div className="group flex items-center gap-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="pressable tap-target shrink-0 pl-3 py-2.5 flex items-center"
+        aria-label={item.done ? "완료 취소" : "완료"}
+        aria-pressed={item.done}
+      >
+        <span
+          className={cn(
+            "w-5 h-5 rounded-[var(--radius-sm)] border-[1.5px] flex items-center justify-center transition-colors",
+            item.done
+              ? "bg-[var(--color-cyan)] border-[var(--color-cyan)]"
+              : "border-[var(--color-line-2)] bg-transparent",
+          )}
+        >
+          {item.done && (
+            <CheckIcon className="w-3 h-3 text-[var(--color-app)]" strokeWidth={3} />
+          )}
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={onEdit}
+        className="pressable flex-1 text-left py-2.5 pr-3 min-h-[44px]"
+      >
+        <span
+          className={cn(
+            "text-[var(--text-body)]",
+            item.done
+              ? "line-through text-[var(--color-text-3)]"
+              : "text-[var(--color-text)]",
+          )}
+        >
+          {item.text}
+        </span>
+      </button>
+    </div>
+  );
+}
+
+function PlusIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className ?? "w-4 h-4"} aria-hidden>
+      <path
+        d="M12 5v14M5 12h14"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function CheckIcon({
+  className,
+  strokeWidth = 2,
+}: {
+  className?: string;
+  strokeWidth?: number;
+}) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
+      <path
+        d="M5 12l5 5L20 7"
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

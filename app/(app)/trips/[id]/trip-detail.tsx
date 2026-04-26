@@ -3,20 +3,33 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { APIProvider } from "@vis.gl/react-google-maps";
 import { useTripData, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { PlanView } from "./plan-view";
-import { IconButton, Tabs } from "@/components/ui";
+import { BookingTab } from "./booking-tab";
+import { ChecklistTab } from "./checklist-tab";
+import { IconButton } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
+// loading 컨테이너는 부모 폭/높이를 따라가도록 — strip(220px) 과 full(60vh) 양쪽에서 자연스럽게.
 const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), {
   ssr: false,
   loading: () => (
-    <div className="mx-5 my-5 h-[60vh] rounded-[var(--radius-xl)] bg-[var(--color-surface)] border border-[var(--color-line)] flex items-center justify-center text-[var(--text-caption)] text-[var(--color-text-3)]">
+    <div className="w-full h-full min-h-[200px] bg-[var(--color-surface)] border-y border-[var(--color-line)] flex items-center justify-center text-[var(--text-caption)] text-[var(--color-text-3)]">
       지도 로딩 중…
     </div>
   ),
 });
+
+type TripTab = "plan" | "booking" | "checklist" | "map";
+
+const TAB_OPTIONS: ReadonlyArray<{ value: TripTab; label: string }> = [
+  { value: "plan", label: "Plan" },
+  { value: "booking", label: "Booking" },
+  { value: "checklist", label: "Checklist" },
+  { value: "map", label: "Map" },
+];
 
 const weekday = ["일", "월", "화", "수", "목", "금", "토"];
 function dayMarker(iso: string) {
@@ -55,8 +68,12 @@ type Props = {
 
 export function TripDetailClient({ initial, flash }: Props) {
   const { data: trip } = useTripData(initial.id, initial);
-  const [tab, setTab] = useState<"plan" | "map">("plan");
+  const [tab, setTab] = useState<TripTab>("plan");
   const [selectedPlaceId, setSelectedPlaceId] = useState<number | null>(null);
+  // Plan 탭 상단의 작은 지도 strip 접기/펼치기. 기본 펼침.
+  const [planMapCollapsed, setPlanMapCollapsed] = useState(false);
+  // Plan 스크롤 → strip 지도 동기화용 활성 Day. Map 탭은 자체 internal state 유지.
+  const [activeDayIdx, setActiveDayIdx] = useState<number | "all">(0);
   const { show } = useToast();
   const effective = trip ?? initial;
 
@@ -80,8 +97,12 @@ export function TripDetailClient({ initial, flash }: Props) {
 
   const totalPlaces = effective.places.length;
   const todayIdx = todayDayIndex(effective.days, effective.timezone);
+  // Google Maps API key. APIProvider 는 페이지에 단 하나만 — 탭 전환으로
+  // 인스턴스가 unmount/remount 되면 google.maps.importLibrary 가 깨짐
+  // ("google.maps.Map is not a constructor"). 그래서 여기 한 곳에서만 mount.
+  const mapsApiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
-  return (
+  const content = (
     <div className="flex-1 flex flex-col">
       <div className="px-5 pt-4 pb-4 border-b border-[var(--color-line)]">
         <div className="flex items-center gap-2 mb-3">
@@ -124,53 +145,130 @@ export function TripDetailClient({ initial, flash }: Props) {
           </Link>
         </div>
 
-        <div className="flex items-center gap-3">
-          {/* stats — 가로 스크롤 대신 flex-wrap 으로 자연스럽게 2줄 래핑. 좁은 폭에서 공간이
-              모자라면 칩이 다음 줄로 떨어지고 Tabs 는 shrink-0 으로 오른쪽 고정. */}
-          <div className="flex-1 min-w-0 flex items-center gap-x-2.5 gap-y-1.5 flex-wrap text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text-3)]">
-            <Stat>
-              <b className="text-[var(--color-text)] font-semibold">{effective.days.length}</b>{" "}
-              days
+        {/* stats — 한 줄 가로 스크롤. 좁은 폭에서 칩이 잘려도 가로 스크롤로 노출. */}
+        <div className="-mx-1 px-1 flex items-center gap-2 overflow-x-auto text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text-3)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <Stat>
+            <b className="text-[var(--color-text)] font-semibold">{effective.days.length}</b>{" "}
+            days
+          </Stat>
+          <Stat>
+            <b className="text-[var(--color-text)] font-semibold">{totalPlaces}</b>{" "}
+            places
+          </Stat>
+          {todayIdx >= 0 && (
+            <Stat tone="live">
+              TODAY · D{todayIdx + 1}
             </Stat>
-            <Stat>
-              <b className="text-[var(--color-text)] font-semibold">{totalPlaces}</b>{" "}
-              places
-            </Stat>
-            {todayIdx >= 0 && (
-              <Stat tone="live">
-                TODAY · D{todayIdx + 1}
-              </Stat>
-            )}
-          </div>
-
-          <div className="shrink-0">
-            <Tabs
-              value={tab}
-              onChange={setTab}
-              size="md"
-              options={[
-                { value: "plan", label: "Plan" },
-                { value: "map", label: "Map" },
-              ]}
-            />
-          </div>
+          )}
         </div>
       </div>
 
+      {/* 탭 바 — 헤더와 분리된 자체 행. 4개 탭이 등분되어 화면 폭에 자연스럽게 맞음.
+          활성 탭은 하단 cyan 인디케이터로 표시 (세그먼트 컨트롤이 좁은 폭에서 깨지던 문제 해결). */}
+      <div
+        role="tablist"
+        className="sticky top-0 z-10 flex items-stretch border-b border-[var(--color-line)] bg-[var(--color-app)]/95 backdrop-blur"
+      >
+        {TAB_OPTIONS.map((o) => {
+          const active = o.value === tab;
+          return (
+            <button
+              key={o.value}
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(o.value)}
+              className={cn(
+                "pressable tap-target flex-1 min-w-0 h-11 text-[var(--text-caption)] font-semibold transition-colors relative",
+                active
+                  ? "text-[var(--color-text)]"
+                  : "text-[var(--color-text-3)] hover:text-[var(--color-text-2)]",
+              )}
+            >
+              {o.label}
+              {/* 활성 인디케이터 */}
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute left-3 right-3 -bottom-px h-[2px] rounded-full transition-opacity",
+                  active ? "bg-[var(--color-cyan)] opacity-100" : "opacity-0",
+                )}
+              />
+            </button>
+          );
+        })}
+      </div>
+
       <div className="flex-1 flex flex-col">
-        {tab === "plan" ? (
-          <div className="px-5 pt-5 pb-28">
-            <PlanView
-              trip={effective}
-              todayIdx={todayIdx}
-              selectedPlaceId={selectedPlaceId}
-              onFocusMap={(placeId) => {
-                setSelectedPlaceId(placeId);
-                setTab("map");
-              }}
-            />
-          </div>
-        ) : (
+        {tab === "plan" && (
+          <>
+            {/* 스티키 지도 strip + 토글. 탭바(44px) 바로 아래 고정. */}
+            <div
+              className="sticky z-[9] bg-[var(--color-app)]"
+              style={{ top: 44 }}
+            >
+              <div
+                className="overflow-hidden transition-[height] duration-200"
+                style={{ height: planMapCollapsed ? 0 : 220 }}
+              >
+                <MapView
+                  trip={effective}
+                  selectedPlaceId={selectedPlaceId}
+                  onSelectPlace={setSelectedPlaceId}
+                  onBackToPlan={setSelectedPlaceId}
+                  compact
+                  onExpandFull={() => setTab("map")}
+                  dayIdx={activeDayIdx}
+                  onDayIdxChange={setActiveDayIdx}
+                />
+              </div>
+              {/* 접기/펼치기 토글 — 화살표만, 배경 없음. 행 전체가 터치 영역. */}
+              <button
+                type="button"
+                onClick={() => setPlanMapCollapsed((c) => !c)}
+                aria-label={planMapCollapsed ? "지도 펼치기" : "지도 접기"}
+                aria-expanded={!planMapCollapsed}
+                className="pressable w-full h-6 flex items-center justify-center border-b border-[var(--color-line)] bg-[var(--color-app)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)] transition-colors"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="w-4 h-4 transition-transform"
+                  style={{
+                    transform: planMapCollapsed ? "rotate(180deg)" : undefined,
+                  }}
+                  aria-hidden
+                >
+                  <path
+                    d="M6 15l6-6 6 6"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div className="px-5 pt-5 pb-28">
+              <PlanView
+                trip={effective}
+                todayIdx={todayIdx}
+                selectedPlaceId={selectedPlaceId}
+                onFocusMap={(placeId) => {
+                  setSelectedPlaceId(placeId);
+                  setTab("map");
+                }}
+                onActiveDayChange={(idx) => setActiveDayIdx(idx)}
+              />
+            </div>
+          </>
+        )}
+        {tab === "booking" && (
+          <BookingTab tripId={effective.id} bookings={effective.bookings} />
+        )}
+        {tab === "checklist" && (
+          <ChecklistTab tripId={effective.id} items={effective.checklists} />
+        )}
+        {tab === "map" && (
           <MapView
             trip={effective}
             selectedPlaceId={selectedPlaceId}
@@ -185,6 +283,13 @@ export function TripDetailClient({ initial, flash }: Props) {
         )}
       </div>
     </div>
+  );
+
+  if (!mapsApiKey) return content;
+  return (
+    <APIProvider apiKey={mapsApiKey} language="ko" region="KR">
+      {content}
+    </APIProvider>
   );
 }
 

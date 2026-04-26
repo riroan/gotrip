@@ -97,6 +97,9 @@ type Props = {
   // 외부(Map → Plan 전환 등)에서 set 된 강조 대상 placeId. hover 로는 이제 변경되지 않음.
   selectedPlaceId: number | null;
   onFocusMap: (placeId: number) => void;
+  // 스크롤 스파이 — 현재 화면 상단에 가장 가까운 Day index 를 부모에 전달
+  // (sticky 지도 strip 동기화용).
+  onActiveDayChange?: (dayIdx: number) => void;
 };
 
 const DRAG_HINT_KEY = "gotrip-drag-hint-seen-v1";
@@ -107,6 +110,7 @@ export function PlanView({
   todayIdx,
   selectedPlaceId,
   onFocusMap,
+  onActiveDayChange,
 }: Props) {
   const qc = useQueryClient();
   const layoutMut = useLayoutMutation(trip.id);
@@ -179,6 +183,47 @@ export function PlanView({
     const el = rowRefs.current.get(selectedPlaceId);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [selectedPlaceId]);
+
+  // 스크롤 스파이 — 화면 상단(스티키 헤더+탭+지도 아래) 에 가장 가까운 Day section 을
+  // 활성 Day 로 판정. rAF throttle.
+  const dayRefs = useRef<Map<number, HTMLElement | null>>(new Map());
+  const lastReportedDayIdx = useRef<number>(-1);
+  useEffect(() => {
+    if (!onActiveDayChange) return;
+    const cb = onActiveDayChange;
+    let ticking = false;
+    function detect() {
+      ticking = false;
+      // 스티키 영역 아래 ~24px 근처의 Y 라인을 활성 기준점으로 사용.
+      // 스티키 높이가 동적이라 정확한 측정이 까다로워서, "viewport 상단에서 가장 가까운
+      // 위에 있는 day section" 룰로 단순화. → 시각적으로 자연스럽게 동작.
+      const triggerY = 280;
+      let bestIdx = 0;
+      let bestTop = -Infinity;
+      trip.days.forEach((d, idx) => {
+        const el = dayRefs.current.get(d.id);
+        if (!el) return;
+        const top = el.getBoundingClientRect().top;
+        // top 이 triggerY 이하 (= 트리거 라인을 이미 지난 day) 중 가장 큰 top.
+        if (top <= triggerY && top > bestTop) {
+          bestTop = top;
+          bestIdx = idx;
+        }
+      });
+      if (bestIdx !== lastReportedDayIdx.current) {
+        lastReportedDayIdx.current = bestIdx;
+        cb(bestIdx);
+      }
+    }
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(detect);
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    detect();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [trip.days, onActiveDayChange]);
 
   // 데스크탑(마우스)와 모바일(터치)로 명확히 분리. 예전엔 PointerSensor+TouchSensor 조합이었는데
   // 두 센서가 동일 touch 에 대해 경합하면서 모바일에서 드래그가 발동되지 않던 문제 있음.
@@ -372,8 +417,14 @@ export function PlanView({
           {trip.days.map((d, idx) => {
             const accent = DAY_ACCENTS[idx % DAY_ACCENTS.length];
             return (
-              <DayBox
+              <div
                 key={d.id}
+                ref={(el) => {
+                  if (el) dayRefs.current.set(d.id, el);
+                  else dayRefs.current.delete(d.id);
+                }}
+              >
+              <DayBox
                 day={d}
                 dayNumber={idx + 1}
                 accent={accent}
@@ -398,6 +449,7 @@ export function PlanView({
                   })
                 }
               />
+              </div>
             );
           })}
         </div>

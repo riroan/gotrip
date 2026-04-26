@@ -4,7 +4,6 @@
 // Day 선택별 동선 폴리라인 + 번호 핀 + Plan↔Map 양방향 동기화.
 // Map 이라는 이름은 globalThis.Map 과 충돌하므로 GMap 으로 alias
 import {
-  APIProvider,
   Map as GMap,
   AdvancedMarker,
   Pin,
@@ -19,6 +18,14 @@ type Props = {
   selectedPlaceId: number | null;
   onSelectPlace: (id: number | null) => void;
   onBackToPlan: (placeId: number | null) => void;
+  // Plan 탭의 작은 지도 strip 모드. 높이를 컨테이너 풀로 채우고 SelectedCard 숨김.
+  compact?: boolean;
+  // compact 모드에서 우상단 확장 버튼 클릭 시.
+  onExpandFull?: () => void;
+  // 외부에서 활성 Day 를 제어하고 싶을 때 (Plan 스크롤 동기화).
+  // 둘 다 제공되면 controlled, 아니면 내부 state.
+  dayIdx?: number | "all";
+  onDayIdxChange?: (v: number | "all") => void;
 };
 
 const DAY_ACCENTS = ["#5EEBDB", "#A78BFA", "#F5B041"];
@@ -28,11 +35,23 @@ export function MapView({
   selectedPlaceId,
   onSelectPlace,
   onBackToPlan,
+  compact,
+  onExpandFull,
+  dayIdx,
+  onDayIdxChange,
 }: Props) {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-  const [selectedDayIdx, setSelectedDayIdx] = useState<number | "all">(0);
+  const [internalDayIdx, setInternalDayIdx] = useState<number | "all">(0);
+  // controlled 면 외부 prop, 아니면 내부 state.
+  const controlled = dayIdx !== undefined && onDayIdxChange !== undefined;
+  const selectedDayIdx = controlled ? dayIdx : internalDayIdx;
+  const setSelectedDayIdx = controlled ? onDayIdxChange : setInternalDayIdx;
 
   if (!apiKey) {
+    if (compact) {
+      // strip 모드에선 경고 카드 자리 안 잡고 조용히 빠짐.
+      return null;
+    }
     return (
       <div className="mx-5 mt-5 rounded-[var(--radius-xl)] border border-dashed border-[var(--color-warn)]/40 bg-[color-mix(in_oklab,var(--color-warn)_8%,transparent)] p-6">
         <div className="flex gap-3">
@@ -73,25 +92,33 @@ export function MapView({
   }
 
   return (
-    <div className="relative h-[calc(100dvh-200px)] min-h-[440px] mx-5 my-5">
-      <APIProvider apiKey={apiKey} language="ko" region="KR">
-        <GMap
-          mapId="gotrip-dark"
-          defaultCenter={{ lat: 35.01, lng: 135.77 }}
-          defaultZoom={12}
-          gestureHandling="greedy"
-          disableDefaultUI
-          colorScheme="DARK"
-          className="dark-map w-full h-full rounded-[var(--radius-xl)] overflow-hidden border border-[var(--color-line)]"
-        >
-          <DayPins
-            trip={trip}
-            selectedDayIdx={selectedDayIdx}
-            selectedPlaceId={selectedPlaceId}
-            onSelectPlace={onSelectPlace}
-          />
-        </GMap>
-      </APIProvider>
+    <div
+      className={
+        compact
+          ? "relative h-full w-full"
+          : "relative h-[calc(100dvh-200px)] min-h-[440px] mx-5 my-5"
+      }
+    >
+      <GMap
+        mapId="gotrip-dark"
+        defaultCenter={{ lat: 35.01, lng: 135.77 }}
+        defaultZoom={12}
+        gestureHandling="greedy"
+        disableDefaultUI
+        colorScheme="DARK"
+        className={
+          compact
+            ? "dark-map w-full h-full overflow-hidden border-y border-[var(--color-line)]"
+            : "dark-map w-full h-full rounded-[var(--radius-xl)] overflow-hidden border border-[var(--color-line)]"
+        }
+      >
+        <DayPins
+          trip={trip}
+          selectedDayIdx={selectedDayIdx}
+          selectedPlaceId={selectedPlaceId}
+          onSelectPlace={onSelectPlace}
+        />
+      </GMap>
 
       <DayTabs
         days={trip.days.length}
@@ -99,8 +126,33 @@ export function MapView({
         onChange={setSelectedDayIdx}
       />
 
-      {/* 선택된 핀 정보 카드 — Plan 으로 돌아가기 CTA 포함 */}
-      {selectedPlaceId != null && (
+      {/* compact 모드: 우상단 확장 버튼 → 전체 Map 탭으로 이동 */}
+      {compact && onExpandFull && (
+        <button
+          type="button"
+          onClick={onExpandFull}
+          aria-label="전체 지도 보기"
+          className="pressable absolute top-3 right-3 w-8 h-8 rounded-[var(--radius-pill)] inline-flex items-center justify-center backdrop-blur border border-[var(--color-line)]"
+          style={{
+            background: "color-mix(in oklab, var(--color-app) 72%, transparent)",
+            boxShadow: "var(--shadow-2)",
+            color: "var(--color-text-2)",
+          }}
+        >
+          <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+            <path
+              d="M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      )}
+
+      {/* 선택된 핀 정보 카드 — full 뷰에서만. Plan 으로 돌아가기 CTA 포함 */}
+      {!compact && selectedPlaceId != null && (
         <SelectedCard
           trip={trip}
           placeId={selectedPlaceId}

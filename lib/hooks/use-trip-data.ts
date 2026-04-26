@@ -274,3 +274,250 @@ export function useLayoutMutation(tripId: number) {
   });
   return mut;
 }
+
+// ---- Checklist mutations ----
+
+export type ChecklistInput = {
+  text: string;
+  category?: string | null;
+};
+
+let _tmpChecklistId = -1;
+
+export function useCreateChecklist(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  return useMutation({
+    mutationFn: async (input: ChecklistInput) => {
+      const res = await fetch(`/api/checklist`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...input, tripId }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "create failed");
+      return (await res.json()) as TripDetail["checklists"][number];
+    },
+    onMutate: async (input) => {
+      await qc.cancelQueries({ queryKey: tripKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      if (prev) {
+        const nextOrder =
+          prev.checklists.reduce((m, c) => Math.max(m, c.order), -1) + 1;
+        const tmp: TripDetail["checklists"][number] = {
+          id: _tmpChecklistId--,
+          text: input.text,
+          category: input.category ?? null,
+          done: false,
+          order: nextOrder,
+        };
+        qc.setQueryData<TripDetail>(tripKey(tripId), {
+          ...prev,
+          checklists: [...prev.checklists, tmp],
+        });
+      }
+      return { prev };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripKey(tripId), ctx.prev);
+      show({ variant: "error", title: "체크리스트 추가 실패", description: String(err.message ?? err) });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
+  });
+}
+
+export function useUpdateChecklist(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...patch
+    }: {
+      id: number;
+      text?: string;
+      category?: string | null;
+      done?: boolean;
+    }) => {
+      const res = await fetch(`/api/checklist/${id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "update failed");
+      return (await res.json()) as TripDetail["checklists"][number];
+    },
+    onMutate: async ({ id, ...patch }) => {
+      await qc.cancelQueries({ queryKey: tripKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      if (prev) {
+        qc.setQueryData<TripDetail>(tripKey(tripId), {
+          ...prev,
+          checklists: prev.checklists.map((c) =>
+            c.id === id ? { ...c, ...patch } : c,
+          ),
+        });
+      }
+      return { prev };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripKey(tripId), ctx.prev);
+      show({ variant: "error", title: "체크리스트 저장 실패", description: String(err.message ?? err) });
+    },
+    // toggle 깜빡임 방지 — 서버 진실 재확인 안 함.
+  });
+}
+
+export function useDeleteChecklist(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const res = await fetch(`/api/checklist/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "delete failed");
+      return id;
+    },
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: tripKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      if (prev) {
+        qc.setQueryData<TripDetail>(tripKey(tripId), {
+          ...prev,
+          checklists: prev.checklists.filter((c) => c.id !== id),
+        });
+      }
+      return { prev };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripKey(tripId), ctx.prev);
+      show({ variant: "error", title: "삭제 실패", description: String(err.message ?? err) });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
+  });
+}
+
+// ---- Booking mutations ----
+
+export type BookingKind = "flight" | "stay" | "transport";
+
+export type BookingInput = {
+  kind: BookingKind;
+  title: string;
+  startAt: string; // ISO
+  endAt?: string | null;
+  location?: string | null;
+  code?: string | null;
+  notes?: string | null;
+};
+
+let _tmpBookingId = -1_000_000;
+
+export function useCreateBooking(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  return useMutation({
+    mutationFn: async (input: BookingInput) => {
+      const res = await fetch(`/api/booking`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...input, tripId }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "create failed");
+      return (await res.json()) as TripDetail["bookings"][number];
+    },
+    onMutate: async (input) => {
+      await qc.cancelQueries({ queryKey: tripKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      if (prev) {
+        const tmp: TripDetail["bookings"][number] = {
+          id: _tmpBookingId--,
+          kind: input.kind,
+          title: input.title,
+          startAt: input.startAt,
+          endAt: input.endAt ?? null,
+          location: input.location ?? null,
+          code: input.code ?? null,
+          notes: input.notes ?? null,
+        };
+        const merged = [...prev.bookings, tmp].sort((a, b) =>
+          a.startAt.localeCompare(b.startAt),
+        );
+        qc.setQueryData<TripDetail>(tripKey(tripId), {
+          ...prev,
+          bookings: merged,
+        });
+      }
+      return { prev };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripKey(tripId), ctx.prev);
+      show({ variant: "error", title: "예약 추가 실패", description: String(err.message ?? err) });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
+  });
+}
+
+export function useUpdateBooking(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...patch
+    }: { id: number } & Partial<BookingInput>) => {
+      const res = await fetch(`/api/booking/${id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "update failed");
+      return (await res.json()) as TripDetail["bookings"][number];
+    },
+    onMutate: async ({ id, ...patch }) => {
+      await qc.cancelQueries({ queryKey: tripKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      if (prev) {
+        const next = prev.bookings
+          .map((b) => (b.id === id ? { ...b, ...patch } : b))
+          .sort((a, b) => a.startAt.localeCompare(b.startAt));
+        qc.setQueryData<TripDetail>(tripKey(tripId), {
+          ...prev,
+          bookings: next,
+        });
+      }
+      return { prev };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripKey(tripId), ctx.prev);
+      show({ variant: "error", title: "예약 저장 실패", description: String(err.message ?? err) });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
+  });
+}
+
+export function useDeleteBooking(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const res = await fetch(`/api/booking/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "delete failed");
+      return id;
+    },
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: tripKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      if (prev) {
+        qc.setQueryData<TripDetail>(tripKey(tripId), {
+          ...prev,
+          bookings: prev.bookings.filter((b) => b.id !== id),
+        });
+      }
+      return { prev };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripKey(tripId), ctx.prev);
+      show({ variant: "error", title: "삭제 실패", description: String(err.message ?? err) });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
+  });
+}

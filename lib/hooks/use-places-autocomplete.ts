@@ -1,7 +1,10 @@
 "use client";
 
-// @googlemaps/js-api-loader v2 functional API. Loader 클래스는 deprecated.
-import { setOptions, importLibrary } from "@googlemaps/js-api-loader";
+// @vis.gl/react-google-maps 의 useMapsLibrary 로 places 모듈 로드.
+// 이전엔 @googlemaps/js-api-loader 를 별도로 썼지만 APIProvider 와 두 개의 loader 가
+// google.maps 네임스페이스를 동시에 건드려 "Cannot read properties of undefined
+// (reading 'getInstance')" 가 발생. 이제 APIProvider 가 단일 진입점.
+import { useMapsLibrary } from "@vis.gl/react-google-maps";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 
 export type AutocompletePrediction = {
@@ -32,11 +35,14 @@ type AutocompleteState = {
 // - Details 필드는 Basic tier 만 요청 (name/formatted_address/geometry/place_id/types).
 // - Atmosphere/Contact tier 호출 금지 (요금 tier 상승).
 // - 쿼리 디바운스는 호출자 쪽에서 함 (onChange 에서 타이밍 관리).
-export function usePlacesAutocomplete(options?: {
+export function usePlacesAutocomplete(_options?: {
   region?: string;
   language?: string;
 }) {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  // APIProvider 가 트리에 있어야 함. 없으면 placesLib 는 영원히 null.
+  // language/region 은 APIProvider props 로 설정 (트립 디테일에서 ko/KR).
+  const placesLib = useMapsLibrary("places");
   const autocompleteServiceRef = useRef<google.maps.places.AutocompleteService | null>(null);
   const placesServiceRef = useRef<google.maps.places.PlacesService | null>(null);
   const sessionTokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
@@ -52,33 +58,14 @@ export function usePlacesAutocomplete(options?: {
       setState((s) => ({ ...s, error: "Google Maps API 키 없음 (.env 확인)" }));
       return;
     }
-    let cancelled = false;
-    // setOptions 는 idempotent — 여러 hook 호출 시 중복 호출돼도 OK.
-    setOptions({
-      key: apiKey,
-      v: "weekly",
-      language: options?.language ?? "ko",
-      region: options?.region ?? "KR",
-    });
-    importLibrary("places")
-      .then(() => {
-        if (cancelled) return;
-        autocompleteServiceRef.current = new google.maps.places.AutocompleteService();
-        // PlacesService 는 DOM 엘리먼트 필요. 안 보이는 div 사용.
-        const div = document.createElement("div");
-        placesServiceRef.current = new google.maps.places.PlacesService(div);
-        sessionTokenRef.current = new google.maps.places.AutocompleteSessionToken();
-        setState((s) => ({ ...s, ready: true, error: null }));
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        const msg = err instanceof Error ? err.message : "Places 로딩 실패";
-        setState((s) => ({ ...s, error: msg }));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [apiKey, options?.region, options?.language]);
+    if (!placesLib) return;
+    autocompleteServiceRef.current = new placesLib.AutocompleteService();
+    // PlacesService 는 DOM 엘리먼트 필요. 안 보이는 div 사용.
+    const div = document.createElement("div");
+    placesServiceRef.current = new placesLib.PlacesService(div);
+    sessionTokenRef.current = new placesLib.AutocompleteSessionToken();
+    setState((s) => ({ ...s, ready: true, error: null }));
+  }, [apiKey, placesLib]);
 
   const search = useCallback(async (input: string) => {
     if (!autocompleteServiceRef.current || !sessionTokenRef.current) return;
