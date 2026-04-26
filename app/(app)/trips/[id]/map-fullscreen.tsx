@@ -43,7 +43,7 @@ export function MapFullscreenDialog({
                 // transition top: Dynamic Island 동적 변동(라이브 액티비티) 점프 완화.
                 style={{
                   top: "max(56px, calc(env(safe-area-inset-top) + 2.75rem))",
-                  transition: "top 0.2s var(--ease-out)",
+                  transition: "top var(--duration-standard) var(--ease-out)",
                   opacity: overlayOpacity,
                 }}
                 initial={{ opacity: 0 }}

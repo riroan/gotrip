@@ -83,7 +83,7 @@ export function TodayView({
       <div
         className="sticky top-[max(56px,calc(env(safe-area-inset-top)+2.75rem))] md:top-11 z-[9] bg-[var(--color-app)]"
         // Dynamic Island 가 라이브 액티비티로 길어질 때 env top 점프 완화.
-        style={{ transition: "top 0.2s var(--ease-out)" }}
+        style={{ transition: "top var(--duration-standard) var(--ease-out)" }}
       >
         <div className="overflow-hidden" style={{ height: 220 }}>
           <LazyMapView
