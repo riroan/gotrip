@@ -194,19 +194,20 @@ export function PlanView({
     let ticking = false;
     function detect() {
       ticking = false;
-      // 스티키 영역 아래 ~24px 근처의 Y 라인을 활성 기준점으로 사용.
-      // 스티키 높이가 동적이라 정확한 측정이 까다로워서, "viewport 상단에서 가장 가까운
-      // 위에 있는 day section" 룰로 단순화. → 시각적으로 자연스럽게 동작.
-      const triggerY = 280;
+      // 스티키 영역(탭 44 + 지도 220 + 토글 22 = 286) 아래의 가시 영역과
+      // 가장 많이 겹치는 Day 를 활성으로. "트리거 라인 통과" 방식보다 직관적 —
+      // 사용자가 보고 있는 Day 가 곧 활성 Day.
+      const stickyBottom = 286;
+      const vh = window.innerHeight;
       let bestIdx = 0;
-      let bestTop = -Infinity;
+      let bestOverlap = -Infinity;
       trip.days.forEach((d, idx) => {
         const el = dayRefs.current.get(d.id);
         if (!el) return;
-        const top = el.getBoundingClientRect().top;
-        // top 이 triggerY 이하 (= 트리거 라인을 이미 지난 day) 중 가장 큰 top.
-        if (top <= triggerY && top > bestTop) {
-          bestTop = top;
+        const r = el.getBoundingClientRect();
+        const overlap = Math.min(r.bottom, vh) - Math.max(r.top, stickyBottom);
+        if (overlap > bestOverlap) {
+          bestOverlap = overlap;
           bestIdx = idx;
         }
       });
