@@ -146,7 +146,10 @@ export function PlanView({
       activationConstraint: { distance: 4 },
     }),
     useSensor(TouchSensor, {
-      activationConstraint: { delay: 180, tolerance: 12 },
+      // delay 250: 180ms 였을 때 iPhone PWA 에서 grip 위에서 시작한 빠른 세로 스크롤이
+      // 드래그로 잡히는 케이스가 있었음 (iOS 의 자연 탭 인식 ~200ms). 250 으로 올리되
+      // Apple long-press 기본 500 보다는 빨라 "끌려고 했는데 안 끌리는" 답답함은 회피.
+      activationConstraint: { delay: 250, tolerance: 12 },
     }),
     useSensor(KeyboardSensor),
   );

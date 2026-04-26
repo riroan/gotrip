@@ -138,7 +138,7 @@ function DayItemRowImpl({
             data-no-swipe
             aria-label={`${place.name} 드래그로 이동`}
             onClick={(e) => e.stopPropagation()}
-            className="tap-target shrink-0 w-6 h-9 flex items-center justify-center rounded-[var(--radius-xs)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] cursor-grab active:cursor-grabbing transition"
+            className="grip-warming tap-target shrink-0 w-6 h-9 flex items-center justify-center rounded-[var(--radius-xs)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] cursor-grab active:cursor-grabbing transition"
             style={{ touchAction: "none" }}
           >
             <GripIcon className="w-3.5 h-3.5" />

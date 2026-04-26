@@ -25,6 +25,12 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
     title: "gotrip",
   },
+  // 다크 onlt UI — Safari 가 폼 컨트롤·스크롤바·기본 배경을 다크 톤으로 그림.
+  // 이 hint 가 없으면 input/select 의 native chrome 이 라이트 모드 기본값으로 떠
+  // 페이지 다크 배경 위에 흰 박스가 박힘.
+  other: {
+    "color-scheme": "dark",
+  },
 };
 
 export const viewport: Viewport = {
@@ -32,7 +38,6 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  userScalable: false,
 };
 
 export default function RootLayout({

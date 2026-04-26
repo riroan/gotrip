@@ -40,7 +40,7 @@ export default async function AppLayout({
           >
             <Link
               href="/"
-              className="flex items-center"
+              className="tap-target flex items-center"
               aria-label="홈으로"
             >
               <BrandMark className="text-[var(--text-title)]" />

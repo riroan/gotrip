@@ -89,7 +89,7 @@ export function TripTabBar({ value, onChange, options = TRIP_TAB_OPTIONS }: Prop
               </span>
               <span
                 className={cn(
-                  "text-[11px] leading-none font-semibold tracking-wide",
+                  "text-[12px] leading-none font-semibold tracking-tight",
                   active
                     ? "text-[var(--color-text)]"
                     : "text-[var(--color-text-4)]",

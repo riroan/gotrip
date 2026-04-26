@@ -9,9 +9,11 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "여행 일정 플래너",
     start_url: "/",
     display: "standalone",
-    orientation: "portrait",
-    background_color: "#0b1220",
-    theme_color: "#0b1220",
+    // orientation 미지정 — 가로 회전 허용. 지도 fullscreen 에서 가로가 더 유용하고
+    // landscape safe-area 좌우 인셋 처리(layout, map-view, OfflineIndicator)는 이미 됨.
+    // 본문 --color-app 과 동일. 다른 값을 쓰면 iOS PWA 진입 splash → 첫 페인트 사이에 색차 flash.
+    background_color: "#0a111e",
+    theme_color: "#0a111e",
     icons: [
       { src: "/icon", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icon", sizes: "512x512", type: "image/png", purpose: "maskable" },

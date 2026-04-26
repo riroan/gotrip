@@ -64,9 +64,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {items.map((t) => (
           <ToastItem key={t.id} t={t} onRemove={() => remove(t.id)} />
         ))}
-        {/* 모바일은 화면 하단 좌우 padded, 데스크탑은 우하단 고정 카드 폭. */}
+        {/* 모바일: bottom nav (~88px + safe-area) 위로 띄움 — 토스트가 탭바에 가려지면 안 됨.
+            데스크탑(sm+)은 bottom nav 없으므로 24px 만 띄움.
+            inset 계산은 inline style 로 (calc + env). sm:bottom-6 으로 desktop override. */}
         <Toast.Viewport
-          className="fixed z-[100] bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 sm:w-[min(380px,calc(100vw-3rem))] flex flex-col gap-2 m-0 list-none outline-none"
+          className="fixed z-[100] left-4 right-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] sm:left-auto sm:right-6 sm:bottom-6 sm:w-[min(380px,calc(100vw-3rem))] flex flex-col gap-2 m-0 list-none outline-none"
         />
       </Toast.Provider>
     </ToastContext.Provider>

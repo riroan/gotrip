@@ -112,7 +112,11 @@ export function MapView({
         mapId="gotrip-dark"
         defaultCenter={{ lat: 35.01, lng: 135.77 }}
         defaultZoom={12}
-        gestureHandling="greedy"
+        // compact (Plan/Today 상단 미니지도 strip): cooperative — 한 손가락 = 페이지 스크롤,
+        // 두 손가락 = 지도 팬. iPhone PWA 에서 220px sticky strip 위에서 시작한 스크롤이
+        // greedy 로 잡혀 페이지가 안 움직이던 문제 해결.
+        // fullscreen / Map 탭: greedy — 지도가 viewport 의 메인 콘텐츠라 한 손가락 팬이 자연.
+        gestureHandling={compact ? "cooperative" : "greedy"}
         disableDefaultUI
         colorScheme="DARK"
         className={
@@ -152,7 +156,7 @@ export function MapView({
           type="button"
           onClick={onExpandFull}
           aria-label="전체 지도 보기"
-          className="pressable absolute top-3 right-3 w-8 h-8 rounded-[var(--radius-pill)] inline-flex items-center justify-center backdrop-blur border border-[var(--color-line)]"
+          className="pressable tap-target absolute top-3 right-3 w-8 h-8 rounded-[var(--radius-pill)] inline-flex items-center justify-center backdrop-blur border border-[var(--color-line)]"
           style={{
             background: "color-mix(in oklab, var(--color-app) 72%, transparent)",
             boxShadow: "var(--shadow-2)",
@@ -210,7 +214,7 @@ function DayTabs({
             key={i}
             type="button"
             onClick={() => onChange(i)}
-            className="pressable shrink-0 px-2.5 h-6 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono font-bold tracking-wider transition-colors"
+            className="pressable tap-target shrink-0 px-2.5 h-6 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono font-bold tracking-wider transition-colors"
             style={{
               color: active ? "var(--color-app)" : accent,
               background: active ? accent : "transparent",
@@ -223,7 +227,7 @@ function DayTabs({
       <button
         type="button"
         onClick={() => onChange("all")}
-        className="pressable px-2.5 h-6 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono font-bold tracking-wider transition-colors"
+        className="pressable tap-target px-2.5 h-6 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono font-bold tracking-wider transition-colors"
         style={{
           color: value === "all" ? "var(--color-app)" : "var(--color-text-3)",
           background: value === "all" ? "var(--color-text-2)" : "transparent",
@@ -386,8 +390,15 @@ function SelectedCard({
 
   return (
     <div
-      className="absolute bottom-3 left-3 right-3 rounded-[var(--radius-lg)] bg-[var(--color-overlay)] border border-[var(--color-line-2)] p-3 flex items-center gap-3"
-      style={{ boxShadow: "var(--shadow-float)" }}
+      // bottom 에 safe-area 가산 — fullscreen Dialog 안에서 카드 하단이 iPhone 홈 인디케이터(34px)
+      // 에 가리던 문제 해결. left/right 도 landscape safe-inset 회피.
+      className="absolute rounded-[var(--radius-lg)] bg-[var(--color-overlay)] border border-[var(--color-line-2)] p-3 flex items-center gap-3"
+      style={{
+        boxShadow: "var(--shadow-float)",
+        bottom: "calc(env(safe-area-inset-bottom) + 12px)",
+        left: "calc(env(safe-area-inset-left) + 12px)",
+        right: "calc(env(safe-area-inset-right) + 12px)",
+      }}
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">

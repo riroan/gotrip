@@ -4,7 +4,7 @@
 // Plan / Today 탭의 mini-map 확장 버튼, DayItemRow "지도에서 보기" 메뉴
 // 모두 이 Dialog 를 띄움. selectedPlaceId 는 부모(trip-detail.tsx) 가 소유.
 import * as Dialog from "@radix-ui/react-dialog";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useMotionValue, useTransform } from "motion/react";
 import { IconButton } from "@/components/ui";
 import { LazyMapView } from "./map-view-lazy";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
@@ -24,6 +24,13 @@ export function MapFullscreenDialog({
   selectedPlaceId,
   onSelectPlace,
 }: Props) {
+  // swipe-down to dismiss — 지도 자체는 panning 이 필요하므로 dialog 전체를 draggable
+  // 하게 만들 수 없음. 상단 drag handle 영역에서만 drag y 를 받아 닫기 트리거.
+  // y motion value 를 dialog 컨테이너에 적용해 drag 따라 시각적으로 내려감.
+  const y = useMotionValue(0);
+  // overlay 도 drag 진행도에 따라 살짝 fade — 닫히는 중임을 시각적으로 명확히.
+  const overlayOpacity = useTransform(y, [0, 240], [1, 0.4]);
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <AnimatePresence>
@@ -32,7 +39,13 @@ export function MapFullscreenDialog({
             <Dialog.Overlay asChild>
               <motion.div
                 className="fixed left-0 right-0 bottom-0 z-40 bg-black/80 backdrop-blur-[2px]"
-                style={{ top: "calc(env(safe-area-inset-top) + 2.75rem)" }}
+                // 헤더 실 높이 = max(56px, env+44px). 이전 env+56 은 노치 환경에서 12px sliver gap.
+                // transition top: Dynamic Island 동적 변동(라이브 액티비티) 점프 완화.
+                style={{
+                  top: "max(56px, calc(env(safe-area-inset-top) + 2.75rem))",
+                  transition: "top 0.2s var(--ease-out)",
+                  opacity: overlayOpacity,
+                }}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -40,24 +53,55 @@ export function MapFullscreenDialog({
             </Dialog.Overlay>
             <Dialog.Content asChild onOpenAutoFocus={(e) => e.preventDefault()}>
               <motion.div
-                // 글로벌 header (sticky top-0, env(safe) + 2.75rem 높이) 아래에서 시작.
-                // 이전엔 inset-0 으로 header 까지 덮었으나, 사용자 요청에 따라 header 가시성 유지.
+                // 글로벌 header 아래에서 시작 — 사용자 요청으로 header 가시성 유지.
+                // top: max(56px, env+44px) 로 데탑(env=0) / 노치 모두 헤더 실 높이와 일치.
                 className="fixed left-0 right-0 bottom-0 z-50 flex flex-col bg-[var(--color-app)]"
-                style={{ top: "calc(env(safe-area-inset-top) + 2.75rem)" }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
+                style={{
+                  top: "max(56px, calc(env(safe-area-inset-top) + 2.75rem))",
+                  y,
+                }}
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 24 }}
+                transition={{ duration: 0.18 }}
               >
                 <Dialog.Title className="sr-only">전체 지도</Dialog.Title>
                 <Dialog.Description className="sr-only">
-                  Trip 의 전체 일정이 핀과 동선으로 표시됨.
+                  Trip 의 전체 일정이 핀과 동선으로 표시됨. 위 드래그 핸들을
+                  아래로 끌어 닫을 수 있음.
                 </Dialog.Description>
+
+                {/* 상단 drag handle — 시각적 grabber + swipe-down dismiss 영역.
+                    지도 자체는 두 손가락 panning 이라 한 손가락 drag 와 분리.
+                    36px 시각, py-2.5 + grabber → 약 24~28px 높이 → 한 손가락 swipe 영역. */}
+                <motion.div
+                  drag="y"
+                  dragConstraints={{ top: 0, bottom: 0 }}
+                  dragElastic={{ top: 0, bottom: 0.6 }}
+                  dragMomentum={false}
+                  onDrag={(_, info) => {
+                    // 드래그 중엔 negative 로 못 가게 (위로 끌면 0 유지)
+                    if (info.offset.y < 0) y.set(0);
+                  }}
+                  onDragEnd={(_, info) => {
+                    // 임계: 100px 이상 끌었거나 빠르게 아래로 던지면 닫기
+                    if (info.offset.y > 100 || info.velocity.y > 600) {
+                      onOpenChange(false);
+                    } else {
+                      // 임계 미만이면 spring back
+                      y.set(0);
+                    }
+                  }}
+                  className="shrink-0 w-full flex flex-col items-center pt-2.5 pb-2 cursor-grab active:cursor-grabbing select-none touch-none"
+                  aria-hidden
+                >
+                  <span className="block w-10 h-1 rounded-full bg-[var(--color-text-4)]" />
+                </motion.div>
 
                 {/* 닫기 버튼 — 우상단. dialog 자체가 header 아래부터 시작하므로
                     safe-area top inset 은 불필요, right inset 만 유지. */}
                 <div
-                  className="absolute top-3 right-3 z-10"
+                  className="absolute top-2 right-3 z-10"
                   style={{
                     right: "calc(env(safe-area-inset-right) + 12px)",
                   }}

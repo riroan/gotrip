@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { useTripData, type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -27,6 +27,9 @@ export function TripDetailClient({ initial, flash }: Props) {
   const [selectedPlaceId, setSelectedPlaceId] = useState<number | null>(null);
   // Plan 탭 상단의 작은 지도 strip 접기/펼치기. 기본 펼침.
   const [planMapCollapsed, setPlanMapCollapsed] = useState(false);
+  // 사용자가 직접 토글한 시각. 토글 후 1.5s 동안은 스크롤 자동 collapse 무시 —
+  // 사용자가 펼쳤는데 곧바로 스크롤로 다시 접히면 의도 무시당한 느낌.
+  const userToggledAtRef = useRef<number>(0);
   // Plan 스크롤 → strip 지도 동기화용 활성 Day.
   const [activeDayIdx, setActiveDayIdx] = useState<number | "all">(0);
   // 전체 지도 Dialog (Map 탭 대체). Plan/Today 의 expand 버튼,
@@ -52,6 +55,32 @@ export function TripDetailClient({ initial, flash }: Props) {
     // flash 는 URL 에서 온 값이라 재실행 없음
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flash]);
+
+  // Plan 탭에서 스크롤 시 미니맵 자동 collapse — sticky 영역이 화면의 ~45% 차지하던
+  // 문제 완화. 임계: 스크롤 240px 초과 → collapse, 80px 미만 → expand. 히스테리시스로
+  // 경계 흔들림 방지. 사용자 직접 토글 후 1.5s 는 무시.
+  useEffect(() => {
+    if (tab !== "plan") return;
+    let ticking = false;
+    function detect() {
+      ticking = false;
+      // 사용자가 막 토글했으면 자동 동작 skip
+      if (Date.now() - userToggledAtRef.current < 1500) return;
+      const y = window.scrollY;
+      setPlanMapCollapsed((cur) => {
+        if (!cur && y > 240) return true; // 깊이 스크롤 → 접기
+        if (cur && y < 80) return false; // 위로 복귀 → 펼치기
+        return cur;
+      });
+    }
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(detect);
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [tab]);
 
   const totalPlaces = effective.places.length;
   const todayIdx = todayDayIndex(effective.days, effective.timezone);
@@ -127,10 +156,13 @@ export function TripDetailClient({ initial, flash }: Props) {
       <div className="flex-1 flex flex-col">
         {tab === "plan" && (
           <>
-            {/* 스티키 지도 strip + 토글. 글로벌 header(sticky top-0, pt-safe + py-3 + 44px content) 아래 정렬.
-                top 을 env(safe-area-inset-top) + 2.75rem 으로 고정 — 모바일 (notch 환경) 과
+            {/* 스티키 지도 strip + 토글. 글로벌 header(sticky top-0, pt-safe + py-3 + 56px content) 아래 정렬.
+                top 을 env(safe-area-inset-top) + 3.5rem 으로 고정 — 모바일 (notch 환경) 과
                 데스크탑 (env=0) 모두에서 header 직하단에 붙음. 기존 mobile top-0 은 header 뒤에
                 지도 상단이 가려지는 버그가 있었음.
+                3.5rem (56px) = py-3 (12+12) + IconButton h-8 (32). iPhone 16 Pro 의 Dynamic Island
+                (safe-top ~59px) 환경에서 헤더 실제 높이와 정확히 일치 → 미니지도 상단이 헤더 뒤에
+                안 들어감.
                 z-[20] + isolation:isolate: SwipeRow children 의 stacking-context 들이 sticky 위로
                 침범하지 않도록.
                 willChange:"transform": iOS Safari 가 sticky 도 GPU 합성 레이어로 승격하도록 —
@@ -140,14 +172,30 @@ export function TripDetailClient({ initial, flash }: Props) {
             <div
               className="sticky z-[20] bg-[var(--color-app)]"
               style={{
-                top: "calc(env(safe-area-inset-top) + 2.75rem)",
+                // 헤더 실 높이 = paddingTop(max(env, 12px)) + IconButton(32px) + paddingBottom(12px)
+                //   - 노치 없는 환경(env=0): 12+32+12 = 56px
+                //   - iPhone 16 Pro(env~59px): 59+32+12 = 103px
+                // 이전엔 calc(env + 56) 으로 두 환경 다 잘못 — 노치 환경에서 12px sliver gap.
+                // max() 로 두 케이스 다 헤더 실 높이와 정확히 정렬.
+                // transition: top — Dynamic Island 가 라이브 액티비티/통화로 길어질 때
+                // env(safe-area-inset-top) 이 동적으로 바뀌면 sticky 가 점프. 0.2s 트랜지션으로 완화.
+                top: "max(56px, calc(env(safe-area-inset-top) + 2.75rem))",
+                transition: "top 0.2s var(--ease-out)",
                 isolation: "isolate",
                 willChange: "transform",
               }}
             >
               <div
-                className="overflow-hidden transition-[height] duration-200"
-                style={{ height: planMapCollapsed ? 0 : 220 }}
+                className="overflow-hidden"
+                // height + opacity 동시 트랜지션으로 collapse 가 더 부드럽게 보임.
+                // height 만 transition 시 220→0 사이 빈 공간이 잠깐 깜빡거림.
+                // ease-out 으로 마지막에 settle — 사용자 의도 반영된 느낌.
+                style={{
+                  height: planMapCollapsed ? 0 : 220,
+                  opacity: planMapCollapsed ? 0 : 1,
+                  transition:
+                    "height 220ms var(--ease-out), opacity 160ms var(--ease-out)",
+                }}
               >
                 <LazyMapView
                   trip={effective}
@@ -160,13 +208,17 @@ export function TripDetailClient({ initial, flash }: Props) {
                   onDayIdxChange={setActiveDayIdx}
                 />
               </div>
-              {/* 접기/펼치기 토글 — 화살표만, 배경 없음. 행 전체가 터치 영역. */}
+              {/* 접기/펼치기 토글 — 화살표만, 배경 없음. 행 전체가 터치 영역.
+                  h-7 (28px) + tap-target 으로 hit area 40px 확보 — 자주 누르는 영역이라 24px 은 부족. */}
               <button
                 type="button"
-                onClick={() => setPlanMapCollapsed((c) => !c)}
+                onClick={() => {
+                  userToggledAtRef.current = Date.now();
+                  setPlanMapCollapsed((c) => !c);
+                }}
                 aria-label={planMapCollapsed ? "지도 펼치기" : "지도 접기"}
                 aria-expanded={!planMapCollapsed}
-                className="pressable w-full h-6 flex items-center justify-center border-b border-[var(--color-line)] bg-[var(--color-app)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)] transition-colors"
+                className="pressable tap-target w-full h-7 flex items-center justify-center border-b border-[var(--color-line)] bg-[var(--color-app)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)] transition-colors"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -187,7 +239,7 @@ export function TripDetailClient({ initial, flash }: Props) {
                 </svg>
               </button>
             </div>
-            <div className="px-5 pt-5 pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-28">
+            <div className="px-5 pt-5 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28">
               <PlanView
                 trip={effective}
                 todayIdx={todayIdx}
