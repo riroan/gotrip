@@ -9,6 +9,7 @@ import {
 } from "../../actions";
 import { dayCountInclusive } from "@/lib/schemas/trip";
 import { Button, Input, Label, DateRangePreview, useConfirm } from "@/components/ui";
+import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
 
 const TZ_PRESETS = [
   "Asia/Seoul",
@@ -30,14 +31,7 @@ const TZ_PRESETS = [
   "UTC",
 ];
 
-const COLOR_PRESETS = [
-  "#5EEBDB",
-  "#A78BFA",
-  "#F5B041",
-  "#FF7A99",
-  "#6DD39B",
-  "#7BA9D4",
-];
+const COLOR_PRESETS = TRIP_COLOR_PRESETS;
 
 const initial: TripUpdateState = { error: null };
 

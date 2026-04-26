@@ -6,6 +6,7 @@ import { createTripAction, type TripCreateState } from "../actions";
 import { Button, Input, Label, DateRangePreview } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { formatDayMarker } from "@/lib/trip-helpers";
+import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
 
 const initial: TripCreateState = { error: null };
 
@@ -29,14 +30,7 @@ const TZ_PRESETS = [
   "UTC",
 ];
 
-const COLOR_PRESETS = [
-  "#5EEBDB",
-  "#A78BFA",
-  "#F5B041",
-  "#FF7A99",
-  "#6DD39B",
-  "#7BA9D4",
-];
+const COLOR_PRESETS = TRIP_COLOR_PRESETS;
 
 const STEPS = ["제목", "기간", "색"] as const;
 

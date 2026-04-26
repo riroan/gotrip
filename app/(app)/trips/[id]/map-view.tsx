@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { IconButton } from "@/components/ui";
+import { DAY_ACCENTS, BRAND } from "@/lib/brand-colors";
 
 type Props = {
   trip: TripDetail;
@@ -35,7 +36,6 @@ type Props = {
   fullscreen?: boolean;
 };
 
-const DAY_ACCENTS = ["#5EEBDB", "#A78BFA", "#F5B041"];
 
 export function MapView({
   trip,
@@ -324,7 +324,7 @@ function DayPins({
       const poly = new google.maps.Polyline({
         path,
         geodesic: true,
-        strokeColor: accentByDay.get(dayIdx) ?? "#5EEBDB",
+        strokeColor: accentByDay.get(dayIdx) ?? BRAND.cyan,
         strokeOpacity: 0.9,
         strokeWeight: 2.5,
         icons: [

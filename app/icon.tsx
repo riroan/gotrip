@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { BRAND } from "@/lib/brand-colors";
 
 // 동적 favicon + PWA 아이콘. Next.js 가 빌드 시 정적으로 내보냄.
 // Remix v1 팔레트 (navy bg + cyan/violet/amber Day 컬러).
@@ -32,9 +33,9 @@ export default function Icon() {
             position: "relative",
           }}
         >
-          <div style={{ width: 70, height: 70, borderRadius: 9999, background: "#5EEBDB" }} />
-          <div style={{ width: 70, height: 70, borderRadius: 9999, background: "#A78BFA" }} />
-          <div style={{ width: 70, height: 70, borderRadius: 9999, background: "#F5B041" }} />
+          <div style={{ width: 70, height: 70, borderRadius: 9999, background: BRAND.cyan }} />
+          <div style={{ width: 70, height: 70, borderRadius: 9999, background: BRAND.violet }} />
+          <div style={{ width: 70, height: 70, borderRadius: 9999, background: BRAND.amber }} />
         </div>
       </div>
     ),
