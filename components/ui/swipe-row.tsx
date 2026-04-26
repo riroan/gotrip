@@ -45,6 +45,11 @@ export function SwipeRow({
   const decided = useRef<"horizontal" | "vertical" | null>(null);
   const dragging = useRef(false);
 
+  // 상시 will-change: transform 은 iOS Safari 에서 카드를 GPU 합성 레이어로 강제 승격시켜
+  // sticky 형제(낮은 z-index 라도) 위로 올라가 보이게 만든다 — Plan 탭의 sticky 미니지도 위를
+  // 카드가 가리는 사례. 인터랙션 시점에만 켜고, snap 끝나면 끔.
+  const [interacting, setInteracting] = useState(false);
+
   function applyTransform(x: number, animated: boolean) {
     const el = fgRef.current;
     if (!el) return;
@@ -95,6 +100,7 @@ export function SwipeRow({
     startOffset.current = currentOffset.current;
     dragging.current = true;
     decided.current = null;
+    setInteracting(true);
   }
 
   function onPointerMove(e: PointerEvent<HTMLDivElement>) {
@@ -121,6 +127,8 @@ export function SwipeRow({
       snapTo(currentOffset.current < -openDistance / 2 ? -1 : 0);
     }
     decided.current = null;
+    // snap 트랜지션이 끝난 뒤 will-change 해제 — 너무 일찍 끄면 트랜지션 중 깜빡임.
+    window.setTimeout(() => setInteracting(false), 240);
   }
 
   return (
@@ -145,7 +153,10 @@ export function SwipeRow({
         {actions}
       </div>
 
-      {/* 전경 — translateX 로 좌측 슬라이드 */}
+      {/* 전경 — translateX 로 좌측 슬라이드.
+          relative 필수: 정적(static) 자식은 positioned(absolute) 형제보다 먼저 페인트됨 →
+          actions 패널이 항상 전경 위로 새어나와 trash 가 그냥 보이는 버그. relative 로 만들어
+          positioned 페인팅 단계에 합류하면 DOM 순서상 actions 다음이라 자동으로 위에 그려진다. */}
       <div
         ref={fgRef}
         onPointerDown={onPointerDown}
@@ -160,8 +171,14 @@ export function SwipeRow({
             snapTo(0);
           }
         }}
-        // pan-y: 브라우저는 세로만 처리, 가로는 JS 가 받음
-        style={{ touchAction: "pan-y", willChange: "transform" }}
+        className="relative"
+        // pan-y: 브라우저는 세로만 처리, 가로는 JS 가 받음.
+        // willChange 는 인터랙션 중에만 — 상시면 iOS Safari 가 항상 GPU 레이어로 승격해서
+        // sticky 형제 위에 그려버림 (Plan 탭 미니지도 가리는 버그 원인).
+        style={{
+          touchAction: "pan-y",
+          willChange: interacting || open ? "transform" : "auto",
+        }}
       >
         {children}
       </div>
