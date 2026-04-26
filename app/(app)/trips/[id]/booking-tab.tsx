@@ -68,7 +68,7 @@ export function BookingTab({
     <div className="flex-1 flex flex-col">
       <div className="px-5 pt-3 pb-3 border-b border-[var(--color-line)] flex items-center justify-between gap-3">
         <span className="text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text-3)]">
-          {bookings.length} ITEMS
+          {bookings.length} {bookings.length === 1 ? "ITEM" : "ITEMS"}
         </span>
         <button
           type="button"
