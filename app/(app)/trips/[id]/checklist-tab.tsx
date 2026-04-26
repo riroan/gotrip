@@ -75,7 +75,7 @@ export function ChecklistTab({
         </div>
       </div>
 
-      <div className="px-5 pt-4 pb-28 flex flex-col gap-2">
+      <div className="px-5 pt-4 pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2">
         {items.map((item) => (
           <ChecklistRow
             key={item.id}

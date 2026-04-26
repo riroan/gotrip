@@ -26,6 +26,13 @@ type Props = {
   // 둘 다 제공되면 controlled, 아니면 내부 state.
   dayIdx?: number | "all";
   onDayIdxChange?: (v: number | "all") => void;
+  // 사용자 현재 위치 핀 (Today 탭). fitBounds 에서 제외 — trip 영역 밖이면
+  // 지도가 엉뚱하게 zoom-out 되는 문제 방지. 단순 표시용.
+  userLocation?: { lat: number; lng: number } | null;
+  // Map 전체화면 Dialog 안에서 사용. compact 처럼 컨테이너를 100% 채우지만
+  // SelectedCard 는 보임 (큰 공간이라). 외부 Dialog 의 닫기 버튼이 따로 있어
+  // expand 버튼은 안 그림.
+  fullscreen?: boolean;
 };
 
 const DAY_ACCENTS = ["#5EEBDB", "#A78BFA", "#F5B041"];
@@ -39,6 +46,8 @@ export function MapView({
   onExpandFull,
   dayIdx,
   onDayIdxChange,
+  userLocation,
+  fullscreen,
 }: Props) {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   const [internalDayIdx, setInternalDayIdx] = useState<number | "all">(0);
@@ -94,7 +103,7 @@ export function MapView({
   return (
     <div
       className={
-        compact
+        compact || fullscreen
           ? "relative h-full w-full"
           : "relative h-[calc(100dvh-200px)] min-h-[440px] mx-5 my-5"
       }
@@ -109,7 +118,9 @@ export function MapView({
         className={
           compact
             ? "dark-map w-full h-full overflow-hidden border-y border-[var(--color-line)]"
-            : "dark-map w-full h-full rounded-[var(--radius-xl)] overflow-hidden border border-[var(--color-line)]"
+            : fullscreen
+              ? "dark-map w-full h-full overflow-hidden"
+              : "dark-map w-full h-full rounded-[var(--radius-xl)] overflow-hidden border border-[var(--color-line)]"
         }
       >
         <DayPins
@@ -118,6 +129,15 @@ export function MapView({
           selectedPlaceId={selectedPlaceId}
           onSelectPlace={onSelectPlace}
         />
+        {userLocation && (
+          <AdvancedMarker
+            position={userLocation}
+            title="현재 위치"
+            zIndex={9999}
+          >
+            <UserLocationDot />
+          </AdvancedMarker>
+        )}
       </GMap>
 
       <DayTabs
@@ -151,7 +171,7 @@ export function MapView({
         </button>
       )}
 
-      {/* 선택된 핀 정보 카드 — full 뷰에서만. Plan 으로 돌아가기 CTA 포함 */}
+      {/* 선택된 핀 정보 카드 — compact 외(Map 탭/fullscreen Dialog) 에서 표시 */}
       {!compact && selectedPlaceId != null && (
         <SelectedCard
           trip={trip}
@@ -409,5 +429,20 @@ function SelectedCard({
         </svg>
       </IconButton>
     </div>
+  );
+}
+
+// 현재 위치 마커 시각: cyan 점 + 펄스. AdvancedMarker 자식으로 렌더.
+// 핀 모양 대신 작은 dot 으로 — 일정 핀(numbered)과 시각적 구분.
+function UserLocationDot() {
+  return (
+    <span
+      aria-hidden
+      className="block w-3 h-3 rounded-full bg-[var(--color-cyan)]"
+      style={{
+        boxShadow:
+          "0 0 0 3px var(--color-app), 0 0 0 6px color-mix(in oklab, var(--color-cyan) 35%, transparent)",
+      }}
+    />
   );
 }

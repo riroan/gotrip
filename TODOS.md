@@ -70,3 +70,9 @@
 **Recommendation.** (a). 혼자 쓰는데 실제 충돌 드뭄. 발생 시 "다시 로드" 토스트로 수동 해결.
 **When.** 실제 두 기기 동시 편집 경험하고 짜증나면.
 **Effort.** S-M · **Priority.** P3.
+
+### Today 탭 — 위치 권한 거부 복구 UI (eng-review T1, 2026-04-26)
+**Context.** Today 탭 v1은 권한 거부 시 조용히 핀만 빠지고 복구 UI 없음. iOS Safari는 한 번 deny면 다시 prompt 안 뜨므로 사용자가 설정 앱 경로 모르면 막힘. 첫 여행에서 실수로 deny 눌릴 수 있는 risk 의식적으로 수용.
+**Action.** Today 탭에서 useGeolocation status === 'denied' 일 때 지도 우상단에 "위치 권한 켜기" 작은 레이어 → 탭하면 iOS 설정 → Safari → 위치 경로 안내 (deep-link 안 되니 텍스트 안내).
+**When.** 첫 진짜 여행 dogfood 완료 후. "실수 거부의 고통"이 실제 확인되면 즉시 처리.
+**Effort.** S (~5min) · **Priority.** P3.

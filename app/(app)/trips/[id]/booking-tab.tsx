@@ -78,7 +78,7 @@ export function BookingTab({
         </button>
       </div>
 
-      <div className="px-5 pt-4 pb-28 flex flex-col gap-2.5">
+      <div className="px-5 pt-4 pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2.5">
         {bookings.map((b) => (
           <BookingRow
             key={b.id}
