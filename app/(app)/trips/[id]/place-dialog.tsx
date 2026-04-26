@@ -1,5 +1,8 @@
 "use client";
 
+// 새 장소를 target Day 에 추가하는 시트.
+// 검색 결과 탭 → 즉시 저장 (단일 경로). 카테고리/메모 등 세부 편집은 추가된 row 를
+// 다시 탭해 통합 편집 시트(DayItemDialog) 로 진입.
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   usePlacesAutocomplete,
@@ -16,15 +19,7 @@ import type { TripLayout, DayItemLayout } from "@/lib/schemas/layout";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
-import {
-  Button,
-  Input,
-  Textarea,
-  Label,
-  DraggableSheet,
-} from "@/components/ui";
-
-type Category = "food" | "sight" | "cafe" | "stay" | "etc";
+import { Input, DraggableSheet } from "@/components/ui";
 
 export function PlaceDialog({
   tripId,
@@ -38,14 +33,8 @@ export function PlaceDialog({
   dayId: number;
 }) {
   const [query, setQuery] = useState("");
-  const [name, setName] = useState("");
-  const [address, setAddress] = useState("");
-  const [category, setCategory] = useState<Category>("etc");
-  const [link, setLink] = useState("");
-  const [notes, setNotes] = useState("");
-  const [lat, setLat] = useState<number | null>(null);
-  const [lng, setLng] = useState<number | null>(null);
-  const [googlePlaceId, setGooglePlaceId] = useState<string | null>(null);
+  // 추가 중인 prediction placeId — 항목별 spinner / disabled 표시용.
+  const [addingId, setAddingId] = useState<string | null>(null);
 
   const createMut = useCreatePlace(tripId);
   const layoutMut = useLayoutMutation(tripId);
@@ -90,10 +79,6 @@ export function PlaceDialog({
 
   // 검색 input ref — 시트 열림과 quick add 후 자동 focus.
   const searchInputRef = useRef<HTMLInputElement>(null);
-  // form 펼침 여부. 기본 닫힘 — 사용자가 "직접 입력" 클릭 시 펼쳐짐.
-  const [showManual, setShowManual] = useState(false);
-  // 추가 중인 prediction placeId — 항목별 spinner / disabled 표시용.
-  const [addingId, setAddingId] = useState<string | null>(null);
 
   const { ready, predictions, loading, error, search, clear, getDetails } =
     usePlacesAutocomplete();
@@ -112,7 +97,6 @@ export function PlaceDialog({
   }, [query, ready, search, clear]);
 
   // 검색 결과 탭 → form 입력 단계 생략하고 즉시 저장. 시트는 유지하여 연속 추가 가능.
-  // 카테고리/메모 등 세부 편집은 추가된 칩을 다시 탭해서 통합 편집 시트로 진입.
   const quickAddFromPrediction = useCallback(
     async (p: AutocompletePrediction) => {
       if (addingId) return; // 중복 방지
@@ -155,58 +139,16 @@ export function PlaceDialog({
     [addingId, getDetails, createMut, show, clear, dayId],
   );
 
-  const reset = useCallback(() => {
-    setQuery("");
-    setName("");
-    setAddress("");
-    setCategory("etc");
-    setLink("");
-    setNotes("");
-    setLat(null);
-    setLng(null);
-    setGooglePlaceId(null);
-    setShowManual(false);
-    clear();
-  }, [clear]);
-
   useEffect(() => {
     if (!open) return;
-    reset();
+    setQuery("");
+    clear();
     // 시트 진입 모션 끝난 뒤 검색창 focus → 즉시 입력 가능.
     // iOS Safari 는 user gesture 외 focus 시 키보드를 띄우지 않지만
     // 데스크탑/Android 에선 흐름 단축됨.
     const t = setTimeout(() => searchInputRef.current?.focus(), 250);
     return () => clearTimeout(t);
-  }, [open, reset]);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!name.trim()) return;
-    const payload = {
-      name: name.trim(),
-      address: address.trim() || null,
-      lat,
-      lng,
-      category,
-      link: link.trim() || null,
-      notes: notes.trim() || null,
-      googlePlaceId,
-    };
-    try {
-      const created = await createMut.mutateAsync(payload);
-      await appendPlaceToTargetDay(created.id);
-      show({
-        variant: "success",
-        title: `${targetDayLabel} 에 추가됨`,
-        description: payload.name,
-      });
-      onOpenChange(false);
-    } catch {
-      /* 토스트는 훅에서 */
-    }
-  }
-
-  const pending = createMut.isPending;
+  }, [open, clear]);
 
   return (
     <DraggableSheet
@@ -215,7 +157,6 @@ export function PlaceDialog({
       title={`${targetDayLabel} 에 장소 추가`}
       description="검색 결과를 탭하면 즉시 추가됨"
     >
-      {/* ── 검색 (메인 경로) ── */}
       <div className="mt-4">
         <Input
           ref={searchInputRef}
@@ -318,74 +259,6 @@ export function PlaceDialog({
           </p>
         )}
       </div>
-
-      {/* ── 직접 입력 disclosure ── */}
-      {!showManual && (
-        <button
-          type="button"
-          onClick={() => setShowManual(true)}
-          className="pressable tap-target mt-5 w-full text-left text-[var(--text-body-s)] text-[var(--color-text-3)] hover:text-[var(--color-text)] py-2 inline-flex items-center gap-2"
-        >
-          <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
-            <path
-              d="M12 20h9M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          직접 입력하기
-        </button>
-      )}
-
-      {showManual && (
-        <form onSubmit={submit} className="space-y-5 mt-5">
-          <div>
-            <Label htmlFor="pd-name">이름</Label>
-            <Input
-              id="pd-name"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="pd-address" optional>
-              주소
-            </Label>
-            <Input
-              id="pd-address"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="pd-notes" optional>
-              메모
-            </Label>
-            <Textarea
-              id="pd-notes"
-              rows={3}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </div>
-
-          <div className="flex gap-2 pt-2">
-            <Button
-              type="submit"
-              size="md"
-              disabled={pending || !name.trim()}
-              className="flex-1"
-            >
-              {pending ? "저장 중…" : "추가"}
-            </Button>
-          </div>
-        </form>
-      )}
     </DraggableSheet>
   );
 }
