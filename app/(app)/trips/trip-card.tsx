@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTransition } from "react";
 import { SwipeRow, useConfirm } from "@/components/ui";
 import { useToast } from "@/lib/toast";
+import { formatDayMarker } from "@/lib/trip-helpers";
 import { deleteTripAction } from "./actions";
 
 type TripCardProps = {
@@ -17,12 +18,6 @@ type TripCardProps = {
     _count: { places: number };
   };
 };
-
-const weekday = ["일", "월", "화", "수", "목", "금", "토"];
-
-function fmt(d: Date) {
-  return `${d.getUTCMonth() + 1}.${d.getUTCDate()} ${weekday[d.getUTCDay()]}`;
-}
 
 function daysBetween(a: Date, b: Date) {
   return Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24));
@@ -113,7 +108,7 @@ export function TripCard({ trip }: TripCardProps) {
             </div>
             <div className="mt-1.5 flex items-center gap-2 text-[var(--text-caption)] text-[var(--color-text-3)]">
               <span className="font-mono">
-                {fmt(trip.startDate)} – {fmt(trip.endDate)}
+                {formatDayMarker(trip.startDate)} – {formatDayMarker(trip.endDate)}
               </span>
               <span className="opacity-40">·</span>
               <span>{trip.timezone.replace("Asia/", "")}</span>

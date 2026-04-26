@@ -14,6 +14,7 @@ import { MapFullscreenDialog } from "./map-fullscreen";
 import { IconButton } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { formatDayMarker, todayDayIndex } from "@/lib/trip-helpers";
 
 // 미니지도용 dynamic import — Plan 탭 sticky strip 에서만 사용. 전체 지도는
 // MapFullscreenDialog 가 별도로 dynamic import.
@@ -25,36 +26,6 @@ const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), {
     </div>
   ),
 });
-
-const weekday = ["일", "월", "화", "수", "목", "금", "토"];
-function dayMarker(iso: string) {
-  const d = new Date(iso);
-  return `${d.getUTCMonth() + 1}.${d.getUTCDate()} ${weekday[d.getUTCDay()]}`;
-}
-
-// 오늘이 어느 Day 인지 계산 (Trip.timezone 기준).
-// Day.date 는 UTC 자정으로 저장된 해당 날짜. 현지 기준의 "오늘"을
-// 같은 UTC 자정 문자열로 변환해서 매칭.
-function todayDayIndex(days: TripDetail["days"], timezone: string): number {
-  try {
-    const now = new Date();
-    // Intl 로 현지 YYYY-MM-DD 추출
-    const fmt = new Intl.DateTimeFormat("en-CA", {
-      timeZone: timezone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
-    const localISO = fmt.format(now);
-    for (let i = 0; i < days.length; i += 1) {
-      const dayISO = days[i].date.slice(0, 10);
-      if (dayISO === localISO) return i;
-    }
-    return -1;
-  } catch {
-    return -1;
-  }
-}
 
 type Props = {
   initial: TripDetail;
@@ -123,7 +94,7 @@ export function TripDetailClient({ initial, flash }: Props) {
               {effective.title}
             </h1>
             <p className="text-[var(--text-micro)] text-[var(--color-text-3)] font-mono mt-0.5">
-              {dayMarker(effective.startDate)} – {dayMarker(effective.endDate)} ·{" "}
+              {formatDayMarker(effective.startDate)} – {formatDayMarker(effective.endDate)} ·{" "}
               {effective.timezone.replace("Asia/", "")}
             </p>
           </div>

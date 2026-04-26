@@ -25,11 +25,8 @@ export const DAY_ACCENTS = [
   "var(--color-amber)",
 ];
 
-const weekday = ["일", "월", "화", "수", "목", "금", "토"];
-export function dayMarker(iso: string) {
-  const d = new Date(iso);
-  return `${d.getUTCMonth() + 1}.${d.getUTCDate()} ${weekday[d.getUTCDay()]}`;
-}
+// Day 박스 헤더용 한 줄 마커. lib/trip-helpers.ts 의 공용 포맷터로 통합.
+export { formatDayMarker as dayMarker } from "@/lib/trip-helpers";
 
 // Today 탭 전용: item 의 시간 상태 (past / now / upcoming).
 // startTime 없으면 upcoming 기본 (review issue 4 답변 A — minimal).

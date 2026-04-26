@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createTripAction, type TripCreateState } from "../actions";
 import { Button, Input, Label, DateRangePreview } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { formatDayMarker } from "@/lib/trip-helpers";
 
 const initial: TripCreateState = { error: null };
 
@@ -287,11 +288,11 @@ function CoverColorPicker({
   );
 }
 
-const weekday = ["일", "월", "화", "수", "목", "금", "토"];
+// `iso` 가 빈 문자열일 수 있어 (입력 전) 별도 분기. T00:00:00Z 부착으로
+// "YYYY-MM-DD" date-only 도 UTC 자정으로 강제 → formatDayMarker 와 동일 의미.
 function fmtDate(iso: string) {
   if (!iso) return "—";
-  const d = new Date(iso + "T00:00:00Z");
-  return `${d.getUTCMonth() + 1}.${d.getUTCDate()} ${weekday[d.getUTCDay()]}`;
+  return formatDayMarker(iso + "T00:00:00Z");
 }
 
 function SummaryCard({
