@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { useTripData, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { PlanView } from "./plan-view";
@@ -11,21 +10,11 @@ import { ChecklistTab } from "./checklist-tab";
 import { TodayView } from "./today-view";
 import { TripTabBar, type TripTabValue } from "./trip-tab-bar";
 import { MapFullscreenDialog } from "./map-fullscreen";
+import { LazyMapView } from "./map-view-lazy";
 import { IconButton } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { formatDayMarker, todayDayIndex } from "@/lib/trip-helpers";
-
-// 미니지도용 dynamic import — Plan 탭 sticky strip 에서만 사용. 전체 지도는
-// MapFullscreenDialog 가 별도로 dynamic import.
-const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), {
-  ssr: false,
-  loading: () => (
-    <div className="w-full h-full min-h-[200px] bg-[var(--color-surface)] border-y border-[var(--color-line)] flex items-center justify-center text-[var(--text-caption)] text-[var(--color-text-3)]">
-      지도 로딩 중…
-    </div>
-  ),
-});
 
 type Props = {
   initial: TripDetail;
@@ -160,7 +149,7 @@ export function TripDetailClient({ initial, flash }: Props) {
                 className="overflow-hidden transition-[height] duration-200"
                 style={{ height: planMapCollapsed ? 0 : 220 }}
               >
-                <MapView
+                <LazyMapView
                   trip={effective}
                   selectedPlaceId={selectedPlaceId}
                   onSelectPlace={setSelectedPlaceId}

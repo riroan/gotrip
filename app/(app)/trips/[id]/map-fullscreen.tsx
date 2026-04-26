@@ -5,18 +5,9 @@
 // 모두 이 Dialog 를 띄움. selectedPlaceId 는 부모(trip-detail.tsx) 가 소유.
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion, AnimatePresence } from "motion/react";
-import dynamic from "next/dynamic";
 import { IconButton } from "@/components/ui";
+import { LazyMapView } from "./map-view-lazy";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
-
-const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), {
-  ssr: false,
-  loading: () => (
-    <div className="w-full h-full bg-[var(--color-surface)] flex items-center justify-center text-[var(--text-caption)] text-[var(--color-text-3)]">
-      지도 로딩 중…
-    </div>
-  ),
-});
 
 type Props = {
   open: boolean;
@@ -91,7 +82,7 @@ export function MapFullscreenDialog({
                 </div>
 
                 <div className="flex-1 min-h-0">
-                  <MapView
+                  <LazyMapView
                     trip={trip}
                     selectedPlaceId={selectedPlaceId}
                     onSelectPlace={onSelectPlace}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { type TripDetail } from "@/lib/hooks/use-trip-data";
 import { Button, EmptyState } from "@/components/ui";
 import { BookingDialog } from "./booking-dialog";
+import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 
 type Booking = TripDetail["bookings"][number];
 
@@ -173,45 +174,3 @@ function PlusIcon({ className }: { className?: string }) {
   );
 }
 
-function PlaneIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
-      <path
-        d="M2 16l8-3 4-9 2 0 -2 8 6 -2 0 2 -7 3 -1 6 -2 0 -1 -5 -7 2z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function HotelIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
-      <path
-        d="M3 21V7h11a4 4 0 0 1 4 4v10M3 14h18M7 10h3"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function TrainIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
-      <rect x="5" y="3" width="14" height="14" rx="3" stroke="currentColor" strokeWidth="1.6" />
-      <path
-        d="M5 10h14M9 17l-2 4M15 17l2 4M9 14h.01M15 14h.01"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}

@@ -5,21 +5,12 @@
 // - PlanView(singleDayIdx={todayIdx}, now=...) 로 오늘 Day 1개만 렌더 + 시간 상태
 // - todayIdx<0 → EmptyState (여행 전/후)
 // 설계: ~/.gstack/projects/gotrip/riroan-main-design-20260426-202305.md
-import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { PlanView } from "./plan-view";
+import { LazyMapView } from "./map-view-lazy";
 import { EmptyState } from "@/components/ui";
 import { useGeolocation } from "@/lib/hooks/use-geolocation";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
-
-const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), {
-  ssr: false,
-  loading: () => (
-    <div className="w-full h-full min-h-[200px] bg-[var(--color-surface)] border-y border-[var(--color-line)] flex items-center justify-center text-[var(--text-caption)] text-[var(--color-text-3)]">
-      지도 로딩 중…
-    </div>
-  ),
-});
 
 type Props = {
   trip: TripDetail;
@@ -89,7 +80,7 @@ export function TodayView({
       {/* 상단 sticky 미니지도. 데스크탑 탭바 아래(44), 모바일 top:0 (top tab 없음, bottom nav 사용). */}
       <div className="sticky top-0 md:top-11 z-[9] bg-[var(--color-app)]">
         <div className="overflow-hidden" style={{ height: 220 }}>
-          <MapView
+          <LazyMapView
             trip={trip}
             selectedPlaceId={selectedPlaceId}
             onSelectPlace={onSelectPlace}
