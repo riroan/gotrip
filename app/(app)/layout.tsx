@@ -23,14 +23,14 @@ export default async function AppLayout({
         <OfflineIndicator />
         <div className="min-h-dvh flex flex-col">
           <header
-            // pt-safe / pl-safe / pr-safe: 노치·Dynamic Island 환경에서 로고/로그아웃이 잘리지 않게.
-            // pl-safe / pr-safe 가 globals 에서 max(env, var(--*-safe-min)) 로 정의돼 있어
-            // 아래 변수로 portrait(env=0) 에서도 최소 padding 을 보장 — 가장자리에 붙어
-            // 잘려 보이는 인상 방지. 가로모드 노치(env>0) 면 노치만큼 자동 확장.
-            className="sticky top-0 z-30 flex items-center justify-between py-3 pt-safe pl-safe pr-safe
-                       [--pl-safe-min:1.5rem] [--pr-safe-min:1.5rem]
-                       sm:[--pl-safe-min:2rem] sm:[--pr-safe-min:2rem]
-                       lg:[--pl-safe-min:3rem] lg:[--pr-safe-min:3rem]
+            // pt-safe 는 className 으로 (env=0 fallback OK).
+            // 좌우는 inline style — utility 우선순위 / hot-reload 캐시 문제와 무관하게
+            // 무조건 적용됨. portrait(env=0) 에서도 최소 2rem, 가로모드 노치는 자동 확장.
+            style={{
+              paddingLeft: "max(env(safe-area-inset-left), 2rem)",
+              paddingRight: "max(env(safe-area-inset-right), 2rem)",
+            }}
+            className="sticky top-0 z-30 flex items-center justify-between py-3 pt-safe
                        bg-[color-mix(in_oklab,var(--color-app)_82%,transparent)]
                        backdrop-blur-md border-b border-[var(--color-line)]"
           >
