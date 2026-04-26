@@ -263,18 +263,7 @@ export default function TripDetail() {
   );
 
   if (tripQ.isLoading || !trip) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: colors.app,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <ActivityIndicator color={colors.cyan} />
-      </View>
-    );
+    return <TripDetailLoading />;
   }
 
   const totalPlaces = trip.places.length;
@@ -851,6 +840,34 @@ function MapBottomPanel({
             ) : null}
           </View>
         </View>
+      )}
+    </View>
+  );
+}
+
+// 로딩 — 평소 즉각 응답하지만 8초 넘어가면 안내 문구 노출.
+function TripDetailLoading() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.app,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 12,
+        paddingHorizontal: 24,
+      }}
+    >
+      <ActivityIndicator color={colors.cyan} />
+      {slow && (
+        <MonoMeta style={{ color: colors.text3, textAlign: "center" }}>
+          느린 연결 — 잠시만 기다려줘
+        </MonoMeta>
       )}
     </View>
   );

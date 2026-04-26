@@ -294,8 +294,8 @@ function DayItemRow({
 
   const onDelete = () => {
     Alert.alert(
-      "이 장소를 삭제할까?",
-      `"${place.name}" — Day 배치도 모두 사라져. 되돌릴 수 없음.`,
+      `"${place.name}" 삭제할까?`,
+      "장소 자체가 trip에서 사라져 — 다른 Day 에도 있다면 함께 제거됨.",
       [
         { text: "취소", style: "cancel" },
         {

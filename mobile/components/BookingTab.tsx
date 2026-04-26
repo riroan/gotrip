@@ -146,7 +146,7 @@ function BookingRow({
         style={{
           flexDirection: "row",
           gap: 12,
-          padding: 14,
+          padding: 16,
           borderRadius: radii.lg,
           backgroundColor: colors.surface,
           borderWidth: 1,

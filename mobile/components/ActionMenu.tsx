@@ -98,7 +98,7 @@ export function ActionMenu({
                 style={{
                   paddingHorizontal: 20,
                   paddingTop: 6,
-                  paddingBottom: 14,
+                  paddingBottom: 12,
                   borderBottomWidth: StyleSheet.hairlineWidth,
                   borderBottomColor: colors.line2,
                   alignItems: "center",
@@ -115,7 +115,7 @@ export function ActionMenu({
                     style={{
                       color: colors.text,
                       fontWeight: "600",
-                      fontSize: 14,
+                      fontSize: 13,
                       marginTop: 4,
                     }}
                   >
@@ -147,7 +147,7 @@ export function ActionMenu({
                   ]}
                 >
                   {Icon && (
-                    <View style={{ width: 20, marginRight: 14 }}>
+                    <View style={{ width: 20, marginRight: 12 }}>
                       <Icon size={18} color={tint} strokeWidth={1.75} />
                     </View>
                   )}

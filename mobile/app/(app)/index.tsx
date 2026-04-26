@@ -1,7 +1,6 @@
 import {
   View,
   FlatList,
-  ActivityIndicator,
   RefreshControl,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -10,6 +9,7 @@ import { LogOut } from "lucide-react-native";
 import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/Button";
 import { TripCard } from "@/components/TripCard";
+import { TripCardSkeleton } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { Fab } from "@/components/Fab";
 import { IconButton } from "@/components/IconButton";
@@ -50,8 +50,16 @@ export default function Home() {
       </View>
 
       {isInitial ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={colors.cyan} />
+        <View
+          style={{
+            paddingHorizontal: 20,
+            paddingTop: 16,
+            gap: 12,
+          }}
+        >
+          <TripCardSkeleton />
+          <TripCardSkeleton />
+          <TripCardSkeleton />
         </View>
       ) : data.length === 0 ? (
         <View
@@ -68,7 +76,7 @@ export default function Home() {
                 size="lg"
                 onPress={() => router.push("/(app)/trips/new")}
               >
-                새 여행 만들기
+                새 여행
               </Button>
             }
           />

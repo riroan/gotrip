@@ -64,9 +64,8 @@ export function SwipeRow({
                 style={({ pressed }) => [pressed && { opacity: 0.85 }]}
                 hitSlop={12}
               >
-                {/* destructive 빨강 위 아이콘 — 화이트 고정. theme 의 어떤
-                    토큰도 흰색이 아니므로 hex 직접 사용. */}
-                <Trash2 size={22} color="#ffffff" strokeWidth={2} />
+                {/* destructive 빨강 위 아이콘 — 화이트 고정 (다크모드 무관). */}
+                <Trash2 size={22} color={colors.white} strokeWidth={2} />
               </Pressable>
             </View>
           </View>

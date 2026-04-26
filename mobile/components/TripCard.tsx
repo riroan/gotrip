@@ -45,7 +45,7 @@ export function TripCard({
         <View
           style={{
             flexDirection: "row",
-            gap: 14,
+            gap: 12,
             padding: 16,
             // 내부 borderRadius 제거 — SwipeRow 의 outer mask 가 둥근 모양 처리.
             // foreground 가 자체 라운드 가지면 swipe 열렸을 때 우측 코너로 빨간 배경 비침.

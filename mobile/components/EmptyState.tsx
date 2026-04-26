@@ -13,7 +13,7 @@ export function EmptyState({ title, description, action }: Props) {
       <View
         className="rounded-xl border border-line bg-surface mb-6"
         style={{
-          padding: 18,
+          padding: 16,
           gap: 6,
           alignItems: "center",
         }}

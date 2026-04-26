@@ -9,11 +9,13 @@ export const colors = {
   elevated: "#1a2438",
   overlay: "#243049",
 
-  // text
+  // text — 모두 surface(#121a2b) 위에서 ≥3:1 (WCAG AA 대형 텍스트) 보장.
   text: "#f4f6fa",
   text2: "#c7ccd9",
   text3: "#8a93a8",
-  text4: "#525c73",
+  text4: "#6a7485",
+  // 항상 흰색 — destructive 위 아이콘 등 (다크모드와 무관한 고정 흰).
+  white: "#ffffff",
 
   // line
   line: "#1f2a41",

@@ -142,9 +142,17 @@ export function DayItemSheet({
     setErrorText(null);
     const conflict = checkConflict();
     if (conflict) {
-      const range = conflict.durationMin
-        ? `${conflict.startTime} (+${conflict.durationMin}분)`
-        : conflict.startTime;
+      const range = (() => {
+        const start = conflict.startTime ?? "";
+        if (!conflict.durationMin || !start) return start;
+        // "HH:mm" + 분 → "HH:mm ~ HH:mm" 으로 변환.
+        const [sh, sm] = start.split(":").map(Number);
+        const total = sh * 60 + sm + conflict.durationMin;
+        const eh = Math.floor((total % (24 * 60)) / 60);
+        const em = total % 60;
+        const pad = (n: number) => String(n).padStart(2, "0");
+        return `${start} ~ ${pad(eh)}:${pad(em)}`;
+      })();
       Alert.alert(
         "시간이 겹쳐",
         `같은 Day 의 다른 일정과 시간이 겹쳐: ${range}\n\n그래도 저장할까?`,
@@ -195,7 +203,7 @@ export function DayItemSheet({
                 borderWidth: 1,
                 borderColor: colors.line,
                 backgroundColor: colors.surface,
-                paddingHorizontal: 14,
+                paddingHorizontal: 12,
               },
               pressed && { opacity: 0.85 },
             ]}
@@ -326,7 +334,7 @@ export function DayItemSheet({
                 borderWidth: 1,
                 borderColor: colors.line,
                 backgroundColor: colors.surface,
-                paddingHorizontal: 14,
+                paddingHorizontal: 12,
               },
               pressed && { opacity: 0.85 },
             ]}

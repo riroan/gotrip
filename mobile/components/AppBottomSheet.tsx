@@ -86,7 +86,7 @@ export function AppBottomSheet({ visible, onClose, children }: Props) {
                 paddingHorizontal: 20,
                 paddingTop: 8,
                 paddingBottom: insets.bottom + 24,
-                gap: 18,
+                gap: 16,
               }}
             >
               {children}

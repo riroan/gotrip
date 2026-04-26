@@ -9,10 +9,12 @@ import { colors } from "@/lib/theme";
 
 type Props = Omit<TextInputProps, "style"> & {
   className?: string;
+  // 검증 실패 시 빨간 보더. 외부에서 제어 (validation 메시지는 별도 노출).
+  error?: boolean;
 };
 
 export const Input = forwardRef<TextInput, Props>(function Input(
-  { className, onFocus, onBlur, ...props },
+  { className, onFocus, onBlur, error, ...props },
   ref,
 ) {
   const [focused, setFocused] = useState(false);
@@ -28,10 +30,14 @@ export const Input = forwardRef<TextInput, Props>(function Input(
         onBlur?.(e);
       }}
       placeholderTextColor={colors.text3}
-      selectionColor={colors.cyan}
+      selectionColor={error ? colors.danger : colors.cyan}
       className={cn(
         "h-12 rounded-md border bg-surface text-text px-3.5 text-body",
-        focused ? "border-cyan" : "border-line",
+        error
+          ? "border-danger"
+          : focused
+            ? "border-cyan"
+            : "border-line",
         className as string,
       )}
       {...props}
@@ -60,7 +66,10 @@ export function Label({
 
 // 다행 텍스트 — 메모 입력용. min height 으로 시각 안정.
 export const Textarea = forwardRef<TextInput, Props & { rows?: number }>(
-  function Textarea({ className, rows = 3, onFocus, onBlur, ...props }, ref) {
+  function Textarea(
+    { className, rows = 3, onFocus, onBlur, error, ...props },
+    ref,
+  ) {
     const [focused, setFocused] = useState(false);
     return (
       <TextInput
@@ -77,10 +86,14 @@ export const Textarea = forwardRef<TextInput, Props & { rows?: number }>(
           onBlur?.(e);
         }}
         placeholderTextColor={colors.text3}
-        selectionColor={colors.cyan}
+        selectionColor={error ? colors.danger : colors.cyan}
         className={cn(
           "rounded-md border bg-surface text-text px-3.5 py-2.5 text-body-s leading-relaxed",
-          focused ? "border-cyan" : "border-line",
+          error
+            ? "border-danger"
+            : focused
+              ? "border-cyan"
+              : "border-line",
           className as string,
         )}
         style={{ minHeight: rows * 22 + 16 }}
