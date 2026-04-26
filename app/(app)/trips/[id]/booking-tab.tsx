@@ -124,24 +124,32 @@ function BookingRow({
         <Icon className="w-4.5 h-4.5" />
       </span>
       <div className="flex-1 min-w-0 flex flex-col gap-1">
-        <div className="flex items-center gap-1.5 font-mono text-[var(--text-caption)] tracking-wider">
-          <span className="text-[var(--color-text)] font-semibold">{startStr}</span>
-          {endStr && (
-            <>
-              <span className="text-[var(--color-text-4)]">→</span>
-              <span className="text-[var(--color-text-2)]">{endStr}</span>
-            </>
-          )}
-          <span className="flex-1" />
+        {/* 1줄: title (flex-1 truncate) + 종류 라벨 (우측 끝). 모바일에서 시간 row 와
+            한 줄에 같이 두면 좁은 폭에 라벨이 한 글자씩 wrap 되던 문제 분리 해결. */}
+        <div className="flex items-baseline gap-2">
+          <span className="flex-1 min-w-0 truncate text-[var(--text-body)] text-[var(--color-text)] font-semibold">
+            {booking.title}
+          </span>
           <span
-            className="text-[var(--text-micro)] uppercase"
+            className="shrink-0 text-[var(--text-micro)] uppercase tracking-wider whitespace-nowrap"
             style={{ color }}
           >
             {label}
           </span>
         </div>
-        <div className="text-[var(--text-body)] text-[var(--color-text)] font-semibold truncate">
-          {booking.title}
+        {/* 2줄: 시간. 단일 시작이면 한 chunk, 시작→종료면 wrap 허용해 좁은 폭에서도 깔끔. */}
+        <div className="font-mono text-[var(--text-caption)] tracking-wider flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <span className="text-[var(--color-text)] font-semibold whitespace-nowrap">
+            {startStr}
+          </span>
+          {endStr && (
+            <>
+              <span className="text-[var(--color-text-4)]">→</span>
+              <span className="text-[var(--color-text-2)] whitespace-nowrap">
+                {endStr}
+              </span>
+            </>
+          )}
         </div>
         {(booking.code || booking.location) && (
           <div className="flex items-center gap-2 min-w-0 text-[var(--text-micro)] text-[var(--color-text-3)]">
