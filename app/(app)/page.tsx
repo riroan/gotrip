@@ -21,7 +21,7 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="flex-1 px-5 pt-8 pb-28">
+    <div className="flex-1 px-5 pt-8 pb-28 max-w-md mx-auto w-full">
       <div className="flex items-baseline justify-between mb-6">
         <h1 className="text-[var(--text-display)] font-bold tracking-tight">
           내 여행
