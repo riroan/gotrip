@@ -150,28 +150,30 @@ export function MapView({
         onChange={setSelectedDayIdx}
       />
 
-      {/* compact 모드: 우상단 확장 버튼 → 전체 Map 탭으로 이동 */}
+      {/* compact 모드: 우상단 확장 → 전체 Dialog. 아이콘 only 였는데 사용자가 인지 못함
+          (DayTabs 와 시각 충돌, fullscreen entry 못 찾음) → 라벨 pill 로 명확화. */}
       {compact && onExpandFull && (
         <button
           type="button"
           onClick={onExpandFull}
           aria-label="전체 지도 보기"
-          className="pressable tap-target absolute top-3 right-3 w-8 h-8 rounded-[var(--radius-pill)] inline-flex items-center justify-center backdrop-blur border border-[var(--color-line)]"
+          className="pressable tap-target absolute top-3 right-3 h-8 px-2.5 rounded-[var(--radius-pill)] inline-flex items-center gap-1 backdrop-blur border border-[var(--color-line)] text-[var(--text-micro)] font-mono font-bold tracking-wider uppercase"
           style={{
             background: "color-mix(in oklab, var(--color-app) 72%, transparent)",
             boxShadow: "var(--shadow-2)",
             color: "var(--color-text-2)",
           }}
         >
-          <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+          <svg viewBox="0 0 24 24" fill="none" className="w-3.5 h-3.5" aria-hidden>
             <path
               d="M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7"
               stroke="currentColor"
-              strokeWidth="1.75"
+              strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           </svg>
+          전체
         </button>
       )}
 
