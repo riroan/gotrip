@@ -23,14 +23,18 @@ export default async function AppLayout({
         <OfflineIndicator />
         <div className="min-h-dvh flex flex-col">
           <header
-            // pt-safe 는 className 으로 (env=0 fallback OK).
-            // 좌우는 inline style — utility 우선순위 / hot-reload 캐시 문제와 무관하게
-            // 무조건 적용됨. portrait(env=0) 에서도 최소 2rem, 가로모드 노치는 자동 확장.
+            // padding 4 방향 모두 inline style — utility 의 .pt-safe / .pl-safe 가 portrait
+            // (env=0) 에서 0 으로 전개되며 .py-3 / .px-* 를 override 하던 문제 일괄 회피.
+            // 위: max(env, 0.75rem) — 노치 영역 회피 + portrait 에서도 최소 12px (py-3 동등)
+            // 아래: 0.75rem 고정 — 헤더 아래는 노치 없음
+            // 좌우: max(env, 2rem) — 가로 노치(landscape) 회피 + portrait 32px 인셋
             style={{
+              paddingTop: "max(env(safe-area-inset-top), 0.75rem)",
+              paddingBottom: "0.75rem",
               paddingLeft: "max(env(safe-area-inset-left), 2rem)",
               paddingRight: "max(env(safe-area-inset-right), 2rem)",
             }}
-            className="sticky top-0 z-30 flex items-center justify-between py-3 pt-safe
+            className="sticky top-0 z-30 flex items-center justify-between
                        bg-[color-mix(in_oklab,var(--color-app)_82%,transparent)]
                        backdrop-blur-md border-b border-[var(--color-line)]"
           >
