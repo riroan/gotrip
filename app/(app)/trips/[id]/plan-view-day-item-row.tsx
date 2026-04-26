@@ -1,0 +1,276 @@
+"use client";
+
+// Day 내 한 row + 드래그 미리보기 + grip 아이콘.
+// dnd-kit 의 useDroppable / useDraggable 를 사용하므로 plan-view 의 DndContext 안에서만 렌더.
+import { useDraggable, useDroppable } from "@dnd-kit/core";
+import { SwipeRow } from "@/components/ui";
+import { cn } from "@/lib/utils";
+import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import {
+  catColor,
+  type Category,
+  type DragSource,
+  type ItemTimeState,
+} from "./plan-view-helpers";
+
+// 6점 grip 핸들 아이콘. Notion / Linear 패턴 (2 columns × 3 rows).
+export function GripIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      className={className}
+      aria-hidden
+    >
+      <circle cx="6" cy="3.5" r="1.25" />
+      <circle cx="10" cy="3.5" r="1.25" />
+      <circle cx="6" cy="8" r="1.25" />
+      <circle cx="10" cy="8" r="1.25" />
+      <circle cx="6" cy="12.5" r="1.25" />
+      <circle cx="10" cy="12.5" r="1.25" />
+    </svg>
+  );
+}
+
+export function DayItemRow({
+  item,
+  index,
+  accent,
+  place,
+  selected,
+  timeState,
+  onRegisterRef,
+  onEdit,
+  onFocusMap,
+  onDelete,
+}: {
+  item: TripDetail["days"][number]["items"][number];
+  index: number;
+  accent: string;
+  place: TripDetail["places"][number];
+  selected: boolean;
+  // Today 탭: 시간 기반 상태. undefined = 적용 안 함 (Plan 탭 기본 노말).
+  timeState?: ItemTimeState;
+  onRegisterRef: (el: HTMLLIElement | null) => void;
+  onEdit: () => void;
+  onFocusMap: () => void;
+  onDelete: () => void;
+}) {
+  const droppable = useDroppable({ id: `item-${item.id}` });
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `item-${item.id}`,
+  });
+  const hasCoord = place.lat != null && place.lng != null;
+  return (
+    <li
+      ref={(el) => {
+        droppable.setNodeRef(el);
+        onRegisterRef(el);
+      }}
+    >
+      {/* SwipeRow: 좌로 swipe → 우측 trash 아이콘. Place 자체 삭제 (danger confirm).
+          후보풀 개념이 없으므로 swipe = destructive delete.
+          grip / 메뉴 트리거는 data-no-swipe 로 dnd-kit 드래그·메뉴 탭 제스처와 분리. */}
+      <SwipeRow
+        className="rounded-[var(--radius-md)]"
+        overlap={12}
+        actions={
+          <button
+            type="button"
+            onClick={onDelete}
+            aria-label={`${place.name} 삭제`}
+            className="pressable w-full h-full flex items-center justify-center bg-[var(--color-danger)] text-[var(--color-app)] cursor-pointer"
+          >
+            <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
+              <path
+                d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        }
+      >
+        <div
+          ref={setNodeRef}
+          // 행 본체 click → 통합 편집 dialog (장소 + DayItem). 우측 지도 아이콘·좌측 grip 은
+          // stopPropagation 으로 본체 click 과 분리.
+          // 드래그 listeners 는 좌측 grip 에만, touch-action: none 도 grip 에만 →
+          // 모바일에서 행 위로 페이지 스크롤이 자연스럽게 동작.
+          // hover 강조는 CSS 만으로 처리 (selectedPlaceId 변경 X, 자동 scroll 부작용 없음).
+          role="button"
+          tabIndex={0}
+          onClick={onEdit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onEdit();
+            }
+          }}
+          aria-label={`${place.name} 편집`}
+          className={cn(
+            // 우측 rounded 제거 — SwipeRow 마스크가 시각적 둥근 우측 처리. bite 로 뒷 빨간 패널 노출 방지.
+            "group flex items-center gap-2 pl-1 pr-1 py-2 rounded-l-[var(--radius-md)] cursor-pointer",
+            "bg-[var(--color-app)] border transition-[border-color,box-shadow]",
+            selected || timeState === "now"
+              ? "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]"
+              : "border-[var(--color-line)] hover:border-[var(--color-line-2)]",
+            isDragging && "opacity-30",
+            droppable.isOver &&
+              "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]",
+            // Today 탭 시각 상태: past 는 흐림, now 는 cyan border (위에서 처리됨).
+            timeState === "past" && "opacity-50",
+          )}
+        >
+          {/* 좌측 grip 핸들 — 드래그 전용. click bubble 막아 본체 dialog 가 열리지 않게.
+              data-no-swipe: SwipeRow 의 가로 swipe 와 dnd-kit 드래그 제스처 충돌 방지. */}
+          <button
+            {...attributes}
+            {...listeners}
+            type="button"
+            data-no-swipe
+            aria-label={`${place.name} 드래그로 이동`}
+            onClick={(e) => e.stopPropagation()}
+            className="tap-target shrink-0 w-6 h-9 flex items-center justify-center rounded-[var(--radius-xs)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] cursor-grab active:cursor-grabbing transition"
+            style={{ touchAction: "none" }}
+          >
+            <GripIcon className="w-3.5 h-3.5" />
+          </button>
+          <span
+            className="font-mono font-bold text-[var(--text-body-s)] tabular-nums select-none w-5 text-center shrink-0 self-start mt-0.5"
+            style={{ color: accent }}
+          >
+            {index + 1}
+          </span>
+          <span
+            className="w-1 self-stretch rounded-full shrink-0 my-0.5"
+            style={{ background: catColor(place.category as Category) }}
+            aria-hidden
+          />
+          {/* 메타 3줄: 장소명 / 주소 / 시간. 주소·메모 없으면 해당 줄 omit. */}
+          <div className="flex-1 min-w-0">
+            <div
+              className={cn(
+                "text-[var(--text-body-s)] font-medium truncate leading-tight",
+                timeState === "past" && "line-through",
+              )}
+            >
+              {place.name}
+            </div>
+            {place.address && (
+              <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5 leading-tight">
+                {place.address}
+              </div>
+            )}
+            <div className="text-[var(--text-micro)] leading-tight mt-1 flex items-center gap-1.5 min-w-0">
+              {/* 시간 칩 — 본체 click 과 동일하게 통합 편집 dialog 진입. 별도 stopPropagation 불필요.
+                  data-no-swipe 만 두면 SwipeRow 의 가로 swipe 와 분리. */}
+              <button
+                type="button"
+                data-no-swipe
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit();
+                }}
+                aria-label={`${place.name} 편집`}
+                className="pressable shrink-0 -my-0.5 px-1 py-0.5 -mx-1 rounded-[var(--radius-xs)] hover:bg-[var(--color-elevated)] transition-colors"
+              >
+                {item.startTime ? (
+                  <span className="font-mono tabular-nums font-semibold text-[var(--color-text-2)]">
+                    {item.startTime}
+                    {item.durationMin != null && (
+                      <span className="text-[var(--color-text-4)] ml-1 font-normal">
+                        +{item.durationMin}m
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="font-mono tracking-wider text-[var(--color-text-4)]">
+                    + 시간 추가
+                  </span>
+                )}
+              </button>
+              {item.memo && (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="w-3 h-3 text-[var(--color-amber)] shrink-0"
+                  aria-label="메모 있음"
+                >
+                  <path
+                    d="M8 6h12M8 12h12M8 18h8M4 6h.01M4 12h.01M4 18h.01"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              )}
+            </div>
+          </div>
+
+          {/* 우측 지도 아이콘 — 클릭 시 지도에서 해당 장소 포커스.
+              좌표 없으면 비활성. data-no-swipe + stopPropagation 으로 swipe·본체 click 과 분리. */}
+          {hasCoord && (
+            <button
+              type="button"
+              data-no-swipe
+              onClick={(e) => {
+                e.stopPropagation();
+                onFocusMap();
+              }}
+              aria-label={`${place.name} 지도에서 보기`}
+              className="pressable tap-target shrink-0 w-8 h-8 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] transition"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                className="w-4 h-4"
+                aria-hidden
+              >
+                <path
+                  d="M12 21c-4 0-7-4-7-8a7 7 0 0 1 14 0c0 4-3 8-7 8Z"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+                <circle
+                  cx="12"
+                  cy="11"
+                  r="2.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+              </svg>
+            </button>
+          )}
+        </div>
+      </SwipeRow>
+    </li>
+  );
+}
+
+export function DragPreview({
+  src,
+  placeById,
+  itemIndex,
+}: {
+  src: DragSource;
+  placeById: Map<number, TripDetail["places"][number]>;
+  itemIndex: Map<
+    number,
+    { dayId: number; orderIndex: number; placeId: number }
+  >;
+}) {
+  const placeId = itemIndex.get(src.itemId)?.placeId;
+  const place = placeId ? placeById.get(placeId) : null;
+  if (!place) return null;
+  return (
+    <div
+      className="rounded-[var(--radius-md)] bg-[var(--color-elevated)] border border-[var(--color-cyan)] px-3 py-2 text-[var(--text-body-s)] font-medium"
+      style={{ boxShadow: "var(--shadow-float)" }}
+    >
+      {place.name}
+    </div>
+  );
+}

@@ -1,15 +1,12 @@
 "use client";
 
-// Plan 뷰: Day 벤토 박스 + 드래그앤드롭 + UX 폴리싱
-// - 드래그 힌트 배너 (최초 1회, localStorage 해제)
-// - Day 접기/펼치기 (localStorage 기억)
-// - 오늘 Day 하이라이트 (Trip.timezone 기준)
-// - DayItemRow 메모/소요시간 인디케이터
-// - Plan↔Map 양방향 선택 동기화
-// - dnd-kit KeyboardSensor (접근성)
-// - 각 Day 하단 "+ 장소 추가" 버튼 → PlaceDialog (해당 Day target)
-// - 드래그: Day 간 이동 + Day 내 reorder. 후보지/풀 개념 없음.
-import { useMemo, useState, useEffect, useCallback, useRef } from "react";
+// Plan 뷰 코디네이터: DndContext 셋업 + 드래그 종료 시 layout reconcile +
+// 자동 스크롤 + 스크롤 스파이 + 다이얼로그 트리거. 시각/순수 로직은 형제 파일들로 분리:
+//   - plan-view-helpers.ts          (parseDraggable / parseOver / 시간 상태 / 색 / 상수)
+//   - plan-view-day-box.tsx         (Day 박스 + droppable)
+//   - plan-view-day-item-row.tsx    (item row + draggable + grip / drag preview)
+//   - lib/hooks/use-plan-view-state (드래그 힌트 + Day 접기/펼치기 영속 상태)
+import { useMemo, useState, useEffect, useRef } from "react";
 import {
   DndContext,
   MouseSensor,
@@ -18,8 +15,6 @@ import {
   useSensor,
   useSensors,
   closestCorners,
-  useDroppable,
-  useDraggable,
   DragOverlay,
   type DragStartEvent,
   type DragEndEvent,
@@ -32,82 +27,23 @@ import {
   useDeletePlace,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
+import {
+  usePlanHint,
+  useDayCollapse,
+} from "@/lib/hooks/use-plan-view-state";
 import type { TripLayout, DayItemLayout } from "@/lib/schemas/layout";
-import { cn } from "@/lib/utils";
+import { useConfirm } from "@/components/ui";
 import { PlaceDialog } from "./place-dialog";
 import { DayItemDialog } from "./day-item-dialog";
-import { SwipeRow, useConfirm } from "@/components/ui";
-
-type Category = "food" | "sight" | "cafe" | "stay" | "etc" | null;
-const catColor = (c: Category): string => {
-  switch (c) {
-    case "food":
-      return "var(--color-food)";
-    case "sight":
-      return "var(--color-sight)";
-    case "cafe":
-      return "var(--color-cafe)";
-    case "stay":
-      return "var(--color-stay)";
-    default:
-      return "var(--color-text-3)";
-  }
-};
-
-const DAY_ACCENTS = [
-  "var(--color-cyan)",
-  "var(--color-violet)",
-  "var(--color-amber)",
-];
-
-const weekday = ["일", "월", "화", "수", "목", "금", "토"];
-function dayMarker(iso: string) {
-  const d = new Date(iso);
-  return `${d.getUTCMonth() + 1}.${d.getUTCDate()} ${weekday[d.getUTCDay()]}`;
-}
-
-// Today 탭 전용: item 의 시간 상태 (past / now / upcoming).
-// startTime 없으면 upcoming 기본 (review issue 4 답변 A — minimal).
-// 자정 넘는 일정은 end 를 23:59 로 cap (다음 Day 로 안 흘러가게).
-type ItemTimeState = "past" | "now" | "upcoming";
-function computeItemTimeState(
-  startTime: string | null,
-  durationMin: number | null,
-  dayDateISO: string,
-  now: Date,
-): ItemTimeState {
-  if (!startTime) return "upcoming";
-  const ymd = dayDateISO.slice(0, 10);
-  const start = new Date(`${ymd}T${startTime}:00`);
-  if (Number.isNaN(start.getTime())) return "upcoming";
-  const dur = durationMin ?? 60;
-  let end = new Date(start.getTime() + dur * 60_000);
-  if (start.getDate() !== end.getDate()) {
-    end = new Date(start);
-    end.setHours(23, 59, 59, 999);
-  }
-  if (now >= end) return "past";
-  if (now >= start) return "now";
-  return "upcoming";
-}
-
-// ---- 드래그 식별자 규칙 ----
-// Drag source: DayItem 만 (후보지 풀 개념 없음).
-// Drop target: 다른 Day 또는 같은 Day 내 다른 item 앞 (reorder).
-type DragSource = { itemId: number; fromDayId: number };
-
-function parseDraggable(id: string | number): DragSource | null {
-  const s = String(id);
-  if (s.startsWith("item-")) {
-    const itemId = Number(s.slice(5));
-    return { itemId, fromDayId: 0 };
-  }
-  return null;
-}
-
-type DropTarget =
-  | { kind: "day"; dayId: number }
-  | { kind: "itemBefore"; itemId: number; dayId: number };
+import {
+  DAY_ACCENTS,
+  findOriginalItem,
+  makeParseOver,
+  parseDraggable,
+  type DragSource,
+} from "./plan-view-helpers";
+import { DayBox } from "./plan-view-day-box";
+import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
 type Props = {
   trip: TripDetail;
@@ -125,9 +61,6 @@ type Props = {
   // undefined 면 시각 상태 적용 안 함 (Plan 탭 기본).
   now?: Date | null;
 };
-
-const DRAG_HINT_KEY = "gotrip-drag-hint-seen-v1";
-const COLLAPSE_KEY = (tripId: number) => `gotrip-day-collapse-${tripId}`;
 
 export function PlanView({
   trip,
@@ -148,53 +81,11 @@ export function PlanView({
     { open: false } | { open: true; dayId: number }
   >({ open: false });
   const [itemDialog, setItemDialog] = useState<
-    | { open: false }
-    | { open: true; itemId: number; placeId: number }
+    { open: false } | { open: true; itemId: number; placeId: number }
   >({ open: false });
 
-  // 드래그 힌트 (1회)
-  const [hintOpen, setHintOpen] = useState(false);
-  useEffect(() => {
-    try {
-      const seen = localStorage.getItem(DRAG_HINT_KEY);
-      if (!seen) setHintOpen(true);
-    } catch {
-      // 프라이빗 모드 등 실패해도 UI 정상
-    }
-  }, []);
-  const dismissHint = useCallback(() => {
-    setHintOpen(false);
-    try {
-      localStorage.setItem(DRAG_HINT_KEY, "1");
-    } catch {
-      /* noop */
-    }
-  }, []);
-
-  // Day 접기 상태 (id → collapsed)
-  const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(COLLAPSE_KEY(trip.id));
-      if (raw) setCollapsed(JSON.parse(raw));
-    } catch {
-      /* noop */
-    }
-  }, [trip.id]);
-  const toggleCollapse = useCallback(
-    (dayId: number) => {
-      setCollapsed((cur) => {
-        const next = { ...cur, [dayId]: !cur[dayId] };
-        try {
-          localStorage.setItem(COLLAPSE_KEY(trip.id), JSON.stringify(next));
-        } catch {
-          /* noop */
-        }
-        return next;
-      });
-    },
-    [trip.id],
-  );
+  const { hintOpen, dismissHint } = usePlanHint();
+  const { collapsed, toggleCollapse } = useDayCollapse(trip.id);
 
   // 선택된 항목이 바뀌면 해당 요소로 스크롤
   const rowRefs = useRef<Map<number, HTMLLIElement | null>>(new Map());
@@ -279,6 +170,8 @@ export function PlanView({
     return m;
   }, [trip.places]);
 
+  const parseOver = useMemo(() => makeParseOver(itemIndex), [itemIndex]);
+
   function onDragStart(e: DragStartEvent) {
     const src = parseDraggable(e.active.id);
     if (src) {
@@ -295,18 +188,6 @@ export function PlanView({
         /* 일부 브라우저는 user activation 정책 위반 시 throw — 무시. */
       }
     }
-  }
-
-  function parseOver(id: string | number | undefined): DropTarget | null {
-    if (id == null) return null;
-    const s = String(id);
-    if (s.startsWith("day-")) return { kind: "day", dayId: Number(s.slice(4)) };
-    if (s.startsWith("item-")) {
-      const itemId = Number(s.slice(5));
-      const idx = itemIndex.get(itemId);
-      if (idx) return { kind: "itemBefore", itemId, dayId: idx.dayId };
-    }
-    return null;
   }
 
   function onDragEnd(e: DragEndEvent) {
@@ -446,26 +327,26 @@ export function PlanView({
                   else dayRefs.current.delete(d.id);
                 }}
               >
-              <DayBox
-                day={d}
-                dayNumber={idx + 1}
-                accent={accent}
-                isToday={idx === todayIdx}
-                isCollapsed={!!collapsed[d.id]}
-                onToggleCollapse={() => toggleCollapse(d.id)}
-                placeById={placeById}
-                now={now ?? null}
-                selectedPlaceId={selectedPlaceId}
-                rowRefs={rowRefs}
-                onFocusMap={onFocusMap}
-                onEditItem={(itemId, placeId) =>
-                  setItemDialog({ open: true, itemId, placeId })
-                }
-                onDeletePlace={deletePlace}
-                onAddPlace={(dayId) =>
-                  setCreateDialog({ open: true, dayId })
-                }
-              />
+                <DayBox
+                  day={d}
+                  dayNumber={idx + 1}
+                  accent={accent}
+                  isToday={idx === todayIdx}
+                  isCollapsed={!!collapsed[d.id]}
+                  onToggleCollapse={() => toggleCollapse(d.id)}
+                  placeById={placeById}
+                  now={now ?? null}
+                  selectedPlaceId={selectedPlaceId}
+                  rowRefs={rowRefs}
+                  onFocusMap={onFocusMap}
+                  onEditItem={(itemId, placeId) =>
+                    setItemDialog({ open: true, itemId, placeId })
+                  }
+                  onDeletePlace={deletePlace}
+                  onAddPlace={(dayId) =>
+                    setCreateDialog({ open: true, dayId })
+                  }
+                />
               </div>
             );
           })}
@@ -513,432 +394,5 @@ export function PlanView({
         }
       />
     </>
-  );
-}
-
-function findOriginalItem(trip: TripDetail, itemId: number) {
-  for (const d of trip.days) {
-    for (const it of d.items) if (it.id === itemId) return it;
-  }
-  return null;
-}
-
-// ---- 6점 grip 핸들 아이콘 ----
-// 2 columns × 3 rows. drag handle 시각 단서. Notion/Linear 패턴.
-function GripIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="currentColor" className={className} aria-hidden>
-      <circle cx="6" cy="3.5" r="1.25" />
-      <circle cx="10" cy="3.5" r="1.25" />
-      <circle cx="6" cy="8" r="1.25" />
-      <circle cx="10" cy="8" r="1.25" />
-      <circle cx="6" cy="12.5" r="1.25" />
-      <circle cx="10" cy="12.5" r="1.25" />
-    </svg>
-  );
-}
-
-// ---- Day 박스 ----
-
-function DayBox({
-  day,
-  dayNumber,
-  accent,
-  isToday,
-  isCollapsed,
-  onToggleCollapse,
-  placeById,
-  selectedPlaceId,
-  rowRefs,
-  onFocusMap,
-  onEditItem,
-  onDeletePlace,
-  onAddPlace,
-  now,
-}: {
-  day: TripDetail["days"][number];
-  dayNumber: number;
-  accent: string;
-  isToday: boolean;
-  isCollapsed: boolean;
-  onToggleCollapse: () => void;
-  placeById: Map<number, TripDetail["places"][number]>;
-  selectedPlaceId: number | null;
-  rowRefs: React.MutableRefObject<Map<number, HTMLLIElement | null>>;
-  onFocusMap: (placeId: number) => void;
-  onEditItem: (itemId: number, placeId: number) => void;
-  onDeletePlace: (placeId: number, placeName: string) => void;
-  onAddPlace: (dayId: number) => void;
-  now: Date | null;
-}) {
-  const { isOver, setNodeRef } = useDroppable({ id: `day-${day.id}` });
-  return (
-    <section
-      ref={setNodeRef}
-      className={cn(
-        "rounded-[var(--radius-xl)] border p-3 transition-[background-color,border-color,box-shadow] duration-200",
-        isOver
-          ? "border-[var(--color-cyan)]"
-          : isToday
-            ? "border-[color-mix(in_oklab,var(--color-cyan)_38%,var(--color-line))]"
-            : "border-[var(--color-line)]",
-      )}
-      style={{
-        background: isOver
-          ? `color-mix(in oklab, ${accent} 6%, var(--color-surface))`
-          : `color-mix(in oklab, ${accent} 3%, var(--color-surface))`,
-        boxShadow: isOver ? "var(--shadow-glow-cyan)" : undefined,
-      }}
-    >
-      <header className="flex items-baseline justify-between px-1 pb-2.5">
-        <button
-          type="button"
-          onClick={onToggleCollapse}
-          // tap-target: Day 헤더 인라인 내용은 baseline 정렬이라 시각 사이즈가 작음 → 모바일 hit area 보장.
-          className="tap-target flex items-baseline gap-2.5 text-left flex-1 min-w-0 py-1"
-          aria-expanded={!isCollapsed}
-          aria-label={`Day ${dayNumber} ${isCollapsed ? "펼치기" : "접기"}`}
-        >
-          <span
-            className={cn(
-              "font-mono text-[var(--text-caption)] tracking-[0.14em] font-bold transition-transform",
-              isCollapsed ? "-rotate-90" : "rotate-0",
-            )}
-            style={{ color: accent }}
-          >
-            ▼
-          </span>
-          <span
-            className="font-mono text-[var(--text-caption)] tracking-[0.14em] font-bold"
-            style={{ color: accent }}
-          >
-            DAY {String(dayNumber).padStart(2, "0")}
-          </span>
-          <span className="text-[var(--text-body-s)] text-[var(--color-text-2)]">
-            {dayMarker(day.date)}
-          </span>
-          {isToday && (
-            <span className="font-mono text-[var(--text-micro)] tracking-wider font-bold px-1.5 py-0.5 rounded bg-[var(--color-cyan)] text-[var(--color-app)]">
-              TODAY
-            </span>
-          )}
-        </button>
-        <span className="text-[var(--text-micro)] font-mono text-[var(--color-text-4)] tracking-wider tabular-nums shrink-0 ml-3">
-          {day.items.length} Places
-        </span>
-      </header>
-
-      {!isCollapsed && (
-        <>
-          {day.items.length > 0 && (
-            <ul className="space-y-1.5">
-              {day.items.map((it, i) => {
-                const place = placeById.get(it.placeId);
-                if (!place) return null;
-                const timeState =
-                  now && isToday
-                    ? computeItemTimeState(
-                        it.startTime,
-                        it.durationMin,
-                        day.date,
-                        now,
-                      )
-                    : undefined;
-                return (
-                  <DayItemRow
-                    key={it.id}
-                    item={it}
-                    index={i}
-                    accent={accent}
-                    place={place}
-                    selected={selectedPlaceId === place.id}
-                    timeState={timeState}
-                    onRegisterRef={(el) => {
-                      if (el) rowRefs.current.set(place.id, el);
-                      else rowRefs.current.delete(place.id);
-                    }}
-                    onEdit={() => onEditItem(it.id, place.id)}
-                    onFocusMap={() => onFocusMap(place.id)}
-                    onDelete={() => onDeletePlace(place.id, place.name)}
-                  />
-                );
-              })}
-            </ul>
-          )}
-          {/* Day 마다 하단에 + 장소 추가. 빈 Day 일 땐 큼직한 placeholder, 아이템 있으면 살짝 떨어진 버튼. */}
-          <button
-            type="button"
-            onClick={() => onAddPlace(day.id)}
-            className={cn(
-              "pressable w-full flex items-center justify-center gap-1.5",
-              "rounded-[var(--radius-md)] border border-dashed",
-              "border-[var(--color-line)] text-[var(--color-text-3)]",
-              "hover:border-[var(--color-line-2)] hover:text-[var(--color-text)]",
-              "hover:bg-[color-mix(in_oklab,var(--color-elevated)_60%,transparent)]",
-              "transition-[border-color,background-color,color]",
-              day.items.length === 0
-                ? "py-6 text-[var(--text-body-s)]"
-                : "py-2.5 mt-1.5 text-[var(--text-caption)]",
-            )}
-            aria-label={`Day ${dayNumber} 에 장소 추가`}
-          >
-            <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
-              <path
-                d="M12 5v14M5 12h14"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-              />
-            </svg>
-            장소 추가
-          </button>
-        </>
-      )}
-    </section>
-  );
-}
-
-// ---- Day 내 아이템 ----
-
-function DayItemRow({
-  item,
-  index,
-  accent,
-  place,
-  selected,
-  timeState,
-  onRegisterRef,
-  onEdit,
-  onFocusMap,
-  onDelete,
-}: {
-  item: TripDetail["days"][number]["items"][number];
-  index: number;
-  accent: string;
-  place: TripDetail["places"][number];
-  selected: boolean;
-  // Today 탭: 시간 기반 상태. undefined = 적용 안 함 (Plan 탭 기본 노말).
-  timeState?: ItemTimeState;
-  onRegisterRef: (el: HTMLLIElement | null) => void;
-  onEdit: () => void;
-  onFocusMap: () => void;
-  onDelete: () => void;
-}) {
-  const droppable = useDroppable({ id: `item-${item.id}` });
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `item-${item.id}`,
-  });
-  const hasCoord = place.lat != null && place.lng != null;
-  return (
-    <li
-      ref={(el) => {
-        droppable.setNodeRef(el);
-        onRegisterRef(el);
-      }}
-    >
-      {/* SwipeRow: 좌로 swipe → 우측 trash 아이콘. Place 자체 삭제 (danger confirm).
-          후보풀 개념이 없으므로 swipe = destructive delete.
-          grip / 메뉴 트리거는 data-no-swipe 로 dnd-kit 드래그·메뉴 탭 제스처와 분리. */}
-      <SwipeRow
-        className="rounded-[var(--radius-md)]"
-        overlap={12}
-        actions={
-          <button
-            type="button"
-            onClick={onDelete}
-            aria-label={`${place.name} 삭제`}
-            className="pressable w-full h-full flex items-center justify-center bg-[var(--color-danger)] text-[var(--color-app)] cursor-pointer"
-          >
-            <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
-              <path
-                d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-        }
-      >
-        <div
-          ref={setNodeRef}
-          // 행 본체 click → 통합 편집 dialog (장소 + DayItem). 우측 지도 아이콘·좌측 grip 은
-          // stopPropagation 으로 본체 click 과 분리.
-          // 드래그 listeners 는 좌측 grip 에만, touch-action: none 도 grip 에만 →
-          // 모바일에서 행 위로 페이지 스크롤이 자연스럽게 동작.
-          // hover 강조는 CSS 만으로 처리 (selectedPlaceId 변경 X, 자동 scroll 부작용 없음).
-          role="button"
-          tabIndex={0}
-          onClick={onEdit}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              onEdit();
-            }
-          }}
-          aria-label={`${place.name} 편집`}
-          className={cn(
-            // 우측 rounded 제거 — SwipeRow 마스크가 시각적 둥근 우측 처리. bite 로 뒷 빨간 패널 노출 방지.
-            "group flex items-center gap-2 pl-1 pr-1 py-2 rounded-l-[var(--radius-md)] cursor-pointer",
-            "bg-[var(--color-app)] border transition-[border-color,box-shadow]",
-            selected || timeState === "now"
-              ? "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]"
-              : "border-[var(--color-line)] hover:border-[var(--color-line-2)]",
-            isDragging && "opacity-30",
-            droppable.isOver &&
-              "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]",
-            // Today 탭 시각 상태: past 는 흐림, now 는 cyan border (위에서 처리됨).
-            timeState === "past" && "opacity-50",
-          )}
-        >
-          {/* 좌측 grip 핸들 — 드래그 전용. click bubble 막아 본체 dialog 가 열리지 않게.
-              data-no-swipe: SwipeRow 의 가로 swipe 와 dnd-kit 드래그 제스처 충돌 방지. */}
-          <button
-            {...attributes}
-            {...listeners}
-            type="button"
-            data-no-swipe
-            aria-label={`${place.name} 드래그로 이동`}
-            onClick={(e) => e.stopPropagation()}
-            className="tap-target shrink-0 w-6 h-9 flex items-center justify-center rounded-[var(--radius-xs)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] cursor-grab active:cursor-grabbing transition"
-            style={{ touchAction: "none" }}
-          >
-            <GripIcon className="w-3.5 h-3.5" />
-          </button>
-          <span
-            className="font-mono font-bold text-[var(--text-body-s)] tabular-nums select-none w-5 text-center shrink-0 self-start mt-0.5"
-            style={{ color: accent }}
-          >
-            {index + 1}
-          </span>
-          <span
-            className="w-1 self-stretch rounded-full shrink-0 my-0.5"
-            style={{ background: catColor(place.category as Category) }}
-            aria-hidden
-          />
-          {/* 메타 3줄: 장소명 / 주소 / 시간. 주소·메모 없으면 해당 줄 omit. */}
-          <div className="flex-1 min-w-0">
-            <div
-              className={cn(
-                "text-[var(--text-body-s)] font-medium truncate leading-tight",
-                timeState === "past" && "line-through",
-              )}
-            >
-              {place.name}
-            </div>
-            {place.address && (
-              <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5 leading-tight">
-                {place.address}
-              </div>
-            )}
-            <div className="text-[var(--text-micro)] leading-tight mt-1 flex items-center gap-1.5 min-w-0">
-              {/* 시간 칩 — 본체 click 과 동일하게 통합 편집 dialog 진입. 별도 stopPropagation 불필요.
-                  data-no-swipe 만 두면 SwipeRow 의 가로 swipe 와 분리. */}
-              <button
-                type="button"
-                data-no-swipe
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onEdit();
-                }}
-                aria-label={`${place.name} 편집`}
-                className="pressable shrink-0 -my-0.5 px-1 py-0.5 -mx-1 rounded-[var(--radius-xs)] hover:bg-[var(--color-elevated)] transition-colors"
-              >
-                {item.startTime ? (
-                  <span className="font-mono tabular-nums font-semibold text-[var(--color-text-2)]">
-                    {item.startTime}
-                    {item.durationMin != null && (
-                      <span className="text-[var(--color-text-4)] ml-1 font-normal">
-                        +{item.durationMin}m
-                      </span>
-                    )}
-                  </span>
-                ) : (
-                  <span className="font-mono tracking-wider text-[var(--color-text-4)]">
-                    + 시간 추가
-                  </span>
-                )}
-              </button>
-              {item.memo && (
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  className="w-3 h-3 text-[var(--color-amber)] shrink-0"
-                  aria-label="메모 있음"
-                >
-                  <path
-                    d="M8 6h12M8 12h12M8 18h8M4 6h.01M4 12h.01M4 18h.01"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              )}
-            </div>
-          </div>
-
-          {/* 우측 지도 아이콘 — 클릭 시 지도에서 해당 장소 포커스.
-              좌표 없으면 비활성. data-no-swipe + stopPropagation 으로 swipe·본체 click 과 분리. */}
-          {hasCoord && (
-            <button
-              type="button"
-              data-no-swipe
-              onClick={(e) => {
-                e.stopPropagation();
-                onFocusMap();
-              }}
-              aria-label={`${place.name} 지도에서 보기`}
-              className="pressable tap-target shrink-0 w-8 h-8 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] transition"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                className="w-4 h-4"
-                aria-hidden
-              >
-                <path
-                  d="M12 21c-4 0-7-4-7-8a7 7 0 0 1 14 0c0 4-3 8-7 8Z"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-                <circle
-                  cx="12"
-                  cy="11"
-                  r="2.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-              </svg>
-            </button>
-          )}
-        </div>
-      </SwipeRow>
-    </li>
-  );
-}
-
-function DragPreview({
-  src,
-  placeById,
-  itemIndex,
-}: {
-  src: DragSource;
-  placeById: Map<number, TripDetail["places"][number]>;
-  itemIndex: Map<
-    number,
-    { dayId: number; orderIndex: number; placeId: number }
-  >;
-}) {
-  const placeId = itemIndex.get(src.itemId)?.placeId;
-  const place = placeId ? placeById.get(placeId) : null;
-  if (!place) return null;
-  return (
-    <div
-      className="rounded-[var(--radius-md)] bg-[var(--color-elevated)] border border-[var(--color-cyan)] px-3 py-2 text-[var(--text-body-s)] font-medium"
-      style={{ boxShadow: "var(--shadow-float)" }}
-    >
-      {place.name}
-    </div>
   );
 }

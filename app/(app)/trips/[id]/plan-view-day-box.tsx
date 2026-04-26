@@ -1,0 +1,171 @@
+"use client";
+
+// Day 한 칸 — 헤더(접기/펼치기) + 아이템 목록 + "+ 장소 추가" 버튼.
+// dnd-kit useDroppable 사용하므로 plan-view 의 DndContext 안에서 렌더되어야 함.
+import { useDroppable } from "@dnd-kit/core";
+import { cn } from "@/lib/utils";
+import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import {
+  computeItemTimeState,
+  dayMarker,
+  type ItemTimeState,
+} from "./plan-view-helpers";
+import { DayItemRow } from "./plan-view-day-item-row";
+
+export function DayBox({
+  day,
+  dayNumber,
+  accent,
+  isToday,
+  isCollapsed,
+  onToggleCollapse,
+  placeById,
+  selectedPlaceId,
+  rowRefs,
+  onFocusMap,
+  onEditItem,
+  onDeletePlace,
+  onAddPlace,
+  now,
+}: {
+  day: TripDetail["days"][number];
+  dayNumber: number;
+  accent: string;
+  isToday: boolean;
+  isCollapsed: boolean;
+  onToggleCollapse: () => void;
+  placeById: Map<number, TripDetail["places"][number]>;
+  selectedPlaceId: number | null;
+  rowRefs: React.MutableRefObject<Map<number, HTMLLIElement | null>>;
+  onFocusMap: (placeId: number) => void;
+  onEditItem: (itemId: number, placeId: number) => void;
+  onDeletePlace: (placeId: number, placeName: string) => void;
+  onAddPlace: (dayId: number) => void;
+  now: Date | null;
+}) {
+  const { isOver, setNodeRef } = useDroppable({ id: `day-${day.id}` });
+  return (
+    <section
+      ref={setNodeRef}
+      className={cn(
+        "rounded-[var(--radius-xl)] border p-3 transition-[background-color,border-color,box-shadow] duration-200",
+        isOver
+          ? "border-[var(--color-cyan)]"
+          : isToday
+            ? "border-[color-mix(in_oklab,var(--color-cyan)_38%,var(--color-line))]"
+            : "border-[var(--color-line)]",
+      )}
+      style={{
+        background: isOver
+          ? `color-mix(in oklab, ${accent} 6%, var(--color-surface))`
+          : `color-mix(in oklab, ${accent} 3%, var(--color-surface))`,
+        boxShadow: isOver ? "var(--shadow-glow-cyan)" : undefined,
+      }}
+    >
+      <header className="flex items-baseline justify-between px-1 pb-2.5">
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          // tap-target: Day 헤더 인라인 내용은 baseline 정렬이라 시각 사이즈가 작음 → 모바일 hit area 보장.
+          className="tap-target flex items-baseline gap-2.5 text-left flex-1 min-w-0 py-1"
+          aria-expanded={!isCollapsed}
+          aria-label={`Day ${dayNumber} ${isCollapsed ? "펼치기" : "접기"}`}
+        >
+          <span
+            className={cn(
+              "font-mono text-[var(--text-caption)] tracking-[0.14em] font-bold transition-transform",
+              isCollapsed ? "-rotate-90" : "rotate-0",
+            )}
+            style={{ color: accent }}
+          >
+            ▼
+          </span>
+          <span
+            className="font-mono text-[var(--text-caption)] tracking-[0.14em] font-bold"
+            style={{ color: accent }}
+          >
+            DAY {String(dayNumber).padStart(2, "0")}
+          </span>
+          <span className="text-[var(--text-body-s)] text-[var(--color-text-2)]">
+            {dayMarker(day.date)}
+          </span>
+          {isToday && (
+            <span className="font-mono text-[var(--text-micro)] tracking-wider font-bold px-1.5 py-0.5 rounded bg-[var(--color-cyan)] text-[var(--color-app)]">
+              TODAY
+            </span>
+          )}
+        </button>
+        <span className="text-[var(--text-micro)] font-mono text-[var(--color-text-4)] tracking-wider tabular-nums shrink-0 ml-3">
+          {day.items.length} Places
+        </span>
+      </header>
+
+      {!isCollapsed && (
+        <>
+          {day.items.length > 0 && (
+            <ul className="space-y-1.5">
+              {day.items.map((it, i) => {
+                const place = placeById.get(it.placeId);
+                if (!place) return null;
+                const timeState: ItemTimeState | undefined =
+                  now && isToday
+                    ? computeItemTimeState(
+                        it.startTime,
+                        it.durationMin,
+                        day.date,
+                        now,
+                      )
+                    : undefined;
+                return (
+                  <DayItemRow
+                    key={it.id}
+                    item={it}
+                    index={i}
+                    accent={accent}
+                    place={place}
+                    selected={selectedPlaceId === place.id}
+                    timeState={timeState}
+                    onRegisterRef={(el) => {
+                      if (el) rowRefs.current.set(place.id, el);
+                      else rowRefs.current.delete(place.id);
+                    }}
+                    onEdit={() => onEditItem(it.id, place.id)}
+                    onFocusMap={() => onFocusMap(place.id)}
+                    onDelete={() => onDeletePlace(place.id, place.name)}
+                  />
+                );
+              })}
+            </ul>
+          )}
+          {/* Day 마다 하단에 + 장소 추가. 빈 Day 일 땐 큼직한 placeholder, 아이템 있으면 살짝 떨어진 버튼. */}
+          <button
+            type="button"
+            onClick={() => onAddPlace(day.id)}
+            className={cn(
+              "pressable w-full flex items-center justify-center gap-1.5",
+              "rounded-[var(--radius-md)] border border-dashed",
+              "border-[var(--color-line)] text-[var(--color-text-3)]",
+              "hover:border-[var(--color-line-2)] hover:text-[var(--color-text)]",
+              "hover:bg-[color-mix(in_oklab,var(--color-elevated)_60%,transparent)]",
+              "transition-[border-color,background-color,color]",
+              day.items.length === 0
+                ? "py-6 text-[var(--text-body-s)]"
+                : "py-2.5 mt-1.5 text-[var(--text-caption)]",
+            )}
+            aria-label={`Day ${dayNumber} 에 장소 추가`}
+          >
+            <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+              <path
+                d="M12 5v14M5 12h14"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+              />
+            </svg>
+            장소 추가
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
