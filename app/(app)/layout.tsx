@@ -70,7 +70,10 @@ export default async function AppLayout({
             </form>
           </header>
 
-          <main className="flex-1 flex flex-col">{children}</main>
+          {/* overflow-x:clip — 모바일에서 자식 어딘가가 viewport 폭 넘기는 경우
+              페이지 자체로 가로 스크롤 새는 거 차단. clip 은 hidden 과 달리 scroll
+              container 안 만들어서 sticky 자식 동작 보존. */}
+          <main className="flex-1 flex flex-col overflow-x-clip">{children}</main>
         </div>
         </ConfirmProvider>
       </ToastProvider>
