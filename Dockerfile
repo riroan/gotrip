@@ -21,6 +21,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN npx prisma generate
 RUN npm run build
+# 빌드 끝나면 dev deps 제거 → node_modules 가 production-only 로 줄어듦.
+# init container 의 prisma CLI 가 c12 / effect 등 transitive 까지 필요해서
+# Next standalone subset 만으로 부족 — prune 결과를 runner 가 통째로 가져감.
+RUN npm prune --omit=dev
 
 # ---------- runner ----------
 FROM node:20-alpine AS runner
@@ -42,10 +46,13 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 # 런타임에는 사용하지 않지만 이미지 하나로 init·app 둘 다 돌릴 수 있게.
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/prisma.config.ts ./prisma.config.ts
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.bin/prisma ./node_modules/.bin/prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/prisma ./node_modules/prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/dotenv ./node_modules/dotenv
+
+# Production node_modules 통째 — Next standalone 위에 덮음.
+# standalone 은 앱이 import 한 모듈 subset 만 가지므로 prisma CLI 와 그 transitive
+# (c12 / effect / @standard-schema/spec 등) 누락 → init container ENOENT.
+# builder 끝의 npm prune --omit=dev 결과라 prod-only 라 이미지 비대화 최소.
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
+
 # generated client는 빌드 산출물에 포함되지만 명시적으로도 복사 (런타임 안전성)
 COPY --from=builder --chown=nextjs:nodejs /app/lib/generated ./lib/generated
 
