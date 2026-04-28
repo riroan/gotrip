@@ -16,8 +16,14 @@ COPY . .
 # 빌드 시에는 로컬 placeholder ENV 사용. 실제 값은 런타임에 주입되어 재확인됨.
 ENV DATABASE_URL="mysql://build:build@localhost:3306/build"
 ENV AUTH_SECRET="build-time-placeholder-secret-at-least-16-chars"
-ENV NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=""
 ENV NEXT_TELEMETRY_DISABLED=1
+
+# NEXT_PUBLIC_* 는 Next.js 가 빌드 시점에 클라이언트 번들로 인라인 →
+# 런타임 env 로 덮어써지지 않음. 빌드 시점에 build-arg 로 진짜 키 주입.
+# 비워두면 클라이언트 측 지도가 안 뜸 (서버 API 만 동작).
+# CI 에서: docker build --build-arg NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=$KEY ...
+ARG NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=""
+ENV NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}
 
 RUN npx prisma generate
 RUN npm run build
