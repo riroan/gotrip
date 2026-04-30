@@ -295,14 +295,16 @@ function VisitedChip({
   readOnly?: boolean;
   onClick?: () => void;
 }) {
+  // 시각 hierarchy 강화: 16→20px, 미방문 outline 색 cyan-tinted 로 affordance 강화 (회색 outline 으론
+  // "여기 누르면 다녀왔다 표시" 신호 너무 약함). visited 면 cyan fill + 흰 체크.
   const tone = visited
     ? "bg-[var(--color-cyan)] text-[var(--color-app)]"
-    : "border border-[var(--color-line-2)] text-[var(--color-text-4)]";
+    : "border-2 border-[color-mix(in_oklab,var(--color-cyan)_42%,var(--color-line-2))] text-[var(--color-cyan)]";
   if (readOnly) {
     return (
       <span
         className={cn(
-          "shrink-0 inline-flex items-center justify-center w-4 h-4 rounded-full",
+          "shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full",
           tone,
         )}
         aria-label={visited ? "다녀옴" : "미방문"}
@@ -320,7 +322,7 @@ function VisitedChip({
         onClick?.();
       }}
       className={cn(
-        "tap-target shrink-0 inline-flex items-center justify-center w-4 h-4 rounded-full transition-colors",
+        "tap-target shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full transition-colors",
         tone,
       )}
       aria-label={visited ? "방문 취소" : "다녀왔어!"}
@@ -333,14 +335,15 @@ function VisitedChip({
 
 function CheckIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className="w-2.5 h-2.5" aria-hidden>
+    <svg viewBox="0 0 24 24" fill="none" className="w-3 h-3" aria-hidden>
       <path d="M5 12l5 5L20 7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 // 5별 rating — readOnly = Plan 탭 회고 표시, 아니면 Today 탭 입력.
-// star 한 개 = 12px, 5개 = ~60px, gap 1px 포함 ~64px. text-micro 11px 라인 안에 fit.
+// 시각 hierarchy 강화: 12→14px, gap-px→0.5, 미평가 outline 도 amber/40 으로 의도 신호 (회색이면 "비활성"
+// 으로 오인). visited 인 row 만 노출되니 amber tint 로 "여기 점수 매김" affordance.
 function RatingStars({
   value,
   readOnly,
@@ -352,7 +355,7 @@ function RatingStars({
 }) {
   const stars = [1, 2, 3, 4, 5];
   return (
-    <span className="shrink-0 inline-flex items-center gap-px" aria-label={value != null ? `별점 ${value} / 5` : "별점 없음"}>
+    <span className="shrink-0 inline-flex items-center gap-0.5" aria-label={value != null ? `별점 ${value} / 5` : "별점 없음"}>
       {stars.map((n) => {
         const filled = value != null && n <= value;
         if (readOnly) {
@@ -369,7 +372,7 @@ function RatingStars({
               e.stopPropagation();
               onChange?.(n);
             }}
-            className="tap-target inline-flex items-center justify-center w-3 h-3"
+            className="tap-target inline-flex items-center justify-center w-3.5 h-3.5"
             aria-label={`${n} 점`}
           >
             <Star filled={filled} />
@@ -385,12 +388,14 @@ function Star({ filled }: { filled: boolean }) {
     <svg
       viewBox="0 0 24 24"
       className={cn(
-        "w-3 h-3",
-        filled ? "text-[var(--color-amber)] fill-current" : "text-[var(--color-text-4)]",
+        "w-3.5 h-3.5",
+        filled
+          ? "text-[var(--color-amber)] fill-current"
+          : "text-[color-mix(in_oklab,var(--color-amber)_42%,var(--color-text-4))]",
       )}
       fill={filled ? "currentColor" : "none"}
       stroke="currentColor"
-      strokeWidth="1.5"
+      strokeWidth="1.75"
       aria-hidden
     >
       <path d="M12 2l2.9 6.9L22 10l-5.5 4.8L18 22l-6-3.6L6 22l1.5-7.2L2 10l7.1-1.1z" strokeLinejoin="round" />
