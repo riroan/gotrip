@@ -26,6 +26,18 @@
 
 ## P2 · v1 중에 처리 권장
 
+### 여행 기록 v2 Stage 3 — 장소별 사진 첨부
+**Context.** 2026-04-30 office-hours design (`~/.gstack/projects/gotrip/riroan-main-design-20260430-174507.md`) 의 4단계 중 사진만 미구현. Stage 1·2·4 (visited+rating, Day 일기, PDF) 는 ship 완료. 사진은 인프라 변경 (PVC 마운트) 부담 때문에 보류.
+**What.** (1) `Photo(dayItemId, storagePath, contentType, bytes, createdAt)` 새 테이블 + DayItem.photos 관계, (2) `app/api/trips/[id]/items/[itemId]/photos` POST/DELETE multipart route, (3) `app/api/photos/[id]` 인증 후 stream serving, (4) DayItemRow 사진 strip + lightbox, (5) "다녀왔어!" sheet 안에 카메라/갤러리 input 두 개 분리 (iOS `multiple`+`capture` 양립 불가), (6) k3s deployment manifest 에 PVC 1Gi RWO + `strategy: Recreate` 명시 (RollingUpdate 면 새 pod Pending), (7) PDF 에 사진 포함 layout 통합 (Stage 4 와 합치기).
+**Why.** 도쿄 라멘집 다녀와서 사진 한 장 첨부 → 회고 가치 ↑. 텍스트만으로는 시각 기억 못 살림.
+**Decisions.** Sharp 안 씀 (원본 50-200MB 예산이라 충분, Alpine 빌드 함정 회피). EXIF/`takenAt` 안 씀 (createdAt 으로 충분).
+**Effort.** M (human ~1-2d / CC ~60min) · **Priority.** P2 · **Trigger.** 도쿄 여행 직전 또는 다녀온 후 진짜 필요 검증된 시점.
+
+### 사진 PVC 백업 cron
+**Context.** Stage 3 사진 ship 후 같이. PVC 1인 노드 손실 = 사진 손실.
+**Action.** MySQL dump cron (TODOS P1) 와 같은 작업으로 묶어서 `/data/photos` tar → 외부 저장소 (S3/R2/NAS). 매일 1회.
+**Effort.** S (~30min) · **Priority.** P2 · **Blocked by:** Stage 3 사진 ship.
+
 ### 최소 테스트 세트 구축
 **What.** (1) dnd-kit reorder 로직 unit, (2) Prisma migration smoke (staging에서 up/down), (3) 낙관적 업데이트 rollback path.
 **Why.** 드래그 로직은 v1 복잡도 최상. 회귀 없이 리팩토링 가능하려면 테스트 없이는 불안.
