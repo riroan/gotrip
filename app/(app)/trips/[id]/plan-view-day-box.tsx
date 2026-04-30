@@ -15,7 +15,10 @@ import {
   type ItemTimeState,
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
-import { DayJournal } from "./plan-view-day-journal";
+// 여행 기록 v2 Stage 2 일기 — 일단 UI 숨김. 백엔드(Day.notes·useUpdateDayNotes·/api/days/[id])
+// + DayJournal 컴포넌트 코드 다 살아있음. 다시 켜려면 이 import 와 아래 <DayJournal/> 두 줄
+// uncomment.
+// import { DayJournal } from "./plan-view-day-journal";
 
 function DayBoxImpl({
   day,
@@ -116,9 +119,11 @@ function DayBoxImpl({
         </span>
       </header>
 
+      {/* 일기 UI 숨김 — 위 import 주석과 같이 풀어주면 복귀.
       {!isCollapsed && (
         <DayJournal tripId={tripId} dayId={day.id} notes={day.notes} />
       )}
+      */}
 
       {!isCollapsed && (
         <>
