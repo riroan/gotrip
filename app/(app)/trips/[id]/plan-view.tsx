@@ -330,9 +330,10 @@ export function PlanView({
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
       >
-        {/* 드래그 힌트 배너 */}
+        {/* 드래그 힌트 배너 — Today 탭 (singleDayIdx 정의됨, recordMode 활성) 에선 숨김.
+            Today 는 1 day 만 보이고 Day 간 이동도 의미 없음. "Day 간 이동 가능" 메시지가 거짓. */}
         <AnimatePresence>
-          {hintOpen && (
+          {hintOpen && singleDayIdx === undefined && (
             <motion.div
               key="hint"
               initial={{ opacity: 0, y: -6 }}
