@@ -91,22 +91,24 @@ export function TripDetailClient({ initial, flash }: Props) {
           </div>
 
           {/* PDF 내보내기 — 여행 기록 v2 Stage 4. <a download> 으로 다운로드 강제.
-              iOS Safari blob 적대성 회피 위해 직접 GET 링크. */}
+              iOS Safari blob 적대성 회피 위해 직접 GET 링크.
+              아이콘 only 가 affordance 약해서 "PDF" 라벨 pill 로 (mini-map "전체 ↗" 와 같은 패턴). */}
           <a
             href={`/api/trips/${effective.id}/pdf`}
             download
             aria-label="PDF 내보내기"
-            className="tap-target inline-flex items-center justify-center w-10 h-10 rounded-full text-[var(--color-text-2)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)] transition-colors"
+            className="tap-target inline-flex items-center justify-center gap-1 h-8 px-2.5 rounded-[var(--radius-pill)] border border-[var(--color-line)] text-[var(--text-micro)] font-mono font-bold tracking-wider uppercase text-[var(--color-text-2)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)] transition-colors"
           >
-            <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+            <svg viewBox="0 0 24 24" fill="none" className="w-3.5 h-3.5" aria-hidden>
               <path
                 d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"
                 stroke="currentColor"
-                strokeWidth="1.5"
+                strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </svg>
+            PDF
           </a>
 
           <Link href={`/trips/${effective.id}/edit`}>
