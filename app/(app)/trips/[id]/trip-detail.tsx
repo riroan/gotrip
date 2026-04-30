@@ -90,9 +90,9 @@ export function TripDetailClient({ initial, flash }: Props) {
             </p>
           </div>
 
-          {/* PDF 내보내기 — 여행 기록 v2 Stage 4. <a download> 으로 다운로드 강제.
-              iOS Safari blob 적대성 회피 위해 직접 GET 링크.
-              아이콘 only 가 affordance 약해서 "PDF" 라벨 pill 로 (mini-map "전체 ↗" 와 같은 패턴). */}
+          {/* PDF 내보내기 — 여행 기록 v2 Stage 4. UI 일단 숨김 (사용자 결정).
+              backend (/api/trips/[id]/pdf, lib/pdf/trip-export.tsx, NotoSansKR 폰트) 그대로 살아있음.
+              직접 URL 로는 여전히 다운로드 가능. 다시 노출하려면 아래 block uncomment.
           <a
             href={`/api/trips/${effective.id}/pdf`}
             download
@@ -110,6 +110,7 @@ export function TripDetailClient({ initial, flash }: Props) {
             </svg>
             PDF
           </a>
+          */}
 
           <Link href={`/trips/${effective.id}/edit`}>
             <IconButton label="편집" size="md">
