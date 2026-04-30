@@ -5,11 +5,14 @@ import { requireUserId } from "@/lib/auth-server";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// DayItem 편집 전용 (order·dayId는 layout API에서). 시간·메모만 건드림.
+// DayItem 편집 전용 (order·dayId는 layout API에서). 시간·메모·방문기록 (visitedAt·rating) 만 건드림.
+// visitedAt: ISO datetime 문자열 또는 null. rating: 1-5 또는 null.
 const dayItemPatchSchema = z.object({
   startTime: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
   durationMin: z.number().int().min(0).max(24 * 60).optional().nullable(),
   memo: z.string().max(1000).optional().nullable(),
+  visitedAt: z.string().datetime().optional().nullable(),
+  rating: z.number().int().min(1).max(5).optional().nullable(),
 });
 
 async function resolveOwned(itemId: number, userId: number) {
@@ -49,6 +52,10 @@ export async function PATCH(req: Request, { params }: Ctx) {
       ...(data.startTime !== undefined ? { startTime: data.startTime } : {}),
       ...(data.durationMin !== undefined ? { durationMin: data.durationMin } : {}),
       ...(data.memo !== undefined ? { memo: data.memo } : {}),
+      ...(data.visitedAt !== undefined
+        ? { visitedAt: data.visitedAt ? new Date(data.visitedAt) : null }
+        : {}),
+      ...(data.rating !== undefined ? { rating: data.rating } : {}),
     },
   });
   return NextResponse.json(item);

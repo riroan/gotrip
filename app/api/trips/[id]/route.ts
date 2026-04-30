@@ -56,6 +56,8 @@ export async function GET(_req: Request, { params }: Ctx) {
         startTime: it.startTime,
         durationMin: it.durationMin,
         memo: it.memo,
+        visitedAt: it.visitedAt ? it.visitedAt.toISOString() : null,
+        rating: it.rating,
       })),
     })),
     places: trip.places.map((p) => ({

@@ -25,6 +25,7 @@ import {
   tripKey,
   useLayoutMutation,
   useDeletePlace,
+  useUpdateDayItem,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
 import {
@@ -61,6 +62,8 @@ type Props = {
   // Today 탭에서 사용: 현재 시각 기준으로 item 시각 상태 계산 (past/now/upcoming).
   // undefined 면 시각 상태 적용 안 함 (Plan 탭 기본).
   now?: Date | null;
+  // 여행 기록 v2 — Today 탭이 true 로 넘김. DayItemRow 의 visited/rating 인터랙션 활성.
+  recordMode?: boolean;
 };
 
 export function PlanView({
@@ -71,10 +74,12 @@ export function PlanView({
   onActiveDayChange,
   singleDayIdx,
   now,
+  recordMode,
 }: Props) {
   const qc = useQueryClient();
   const layoutMut = useLayoutMutation(trip.id);
   const deletePlaceMut = useDeletePlace(trip.id);
+  const updateDayItemMut = useUpdateDayItem(trip.id);
   const confirm = useConfirm();
 
   const [dragging, setDragging] = useState<DragSource | null>(null);
@@ -294,6 +299,29 @@ export function PlanView({
     [],
   );
 
+  // 여행 기록 v2 — recordMode (Today 탭) 일 때만 호출됨.
+  // visited 토글: 현재 visitedAt 값 보고 null ↔ now ISO 문자열 swap.
+  const onToggleVisited = useCallback(
+    (itemId: number) => {
+      const item = trip.days
+        .flatMap((d) => d.items)
+        .find((it) => it.id === itemId);
+      if (!item) return;
+      updateDayItemMut.mutate({
+        id: itemId,
+        visitedAt: item.visitedAt == null ? new Date().toISOString() : null,
+      });
+    },
+    [trip, updateDayItemMut],
+  );
+  // 별점 set — visited 가 아니면 자동 visited 처리도 같이 (UI 상 별점 자체가 visited 일 때만 노출됨)
+  const onSetRating = useCallback(
+    (itemId: number, rating: number) => {
+      updateDayItemMut.mutate({ id: itemId, rating });
+    },
+    [updateDayItemMut],
+  );
+
   return (
     <>
       <DndContext
@@ -367,6 +395,9 @@ export function PlanView({
                   onEditItem={onEditItem}
                   onDeletePlace={deletePlace}
                   onAddPlace={onAddPlace}
+                  recordMode={recordMode}
+                  onToggleVisited={onToggleVisited}
+                  onSetRating={onSetRating}
                 />
               </div>
             );

@@ -38,6 +38,8 @@ export default async function TripPage({
         startTime: it.startTime,
         durationMin: it.durationMin,
         memo: it.memo,
+        visitedAt: it.visitedAt ? it.visitedAt.toISOString() : null,
+        rating: it.rating,
       })),
     })),
     places: trip.places.map((p) => ({

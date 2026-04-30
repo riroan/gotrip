@@ -112,6 +112,7 @@ export function TodayView({
           onFocusMap={onFocusMap}
           singleDayIdx={todayIdx}
           now={now}
+          recordMode
         />
       </div>
     </div>

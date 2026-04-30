@@ -31,6 +31,9 @@ function DayBoxImpl({
   onDeletePlace,
   onAddPlace,
   now,
+  recordMode,
+  onToggleVisited,
+  onSetRating,
 }: {
   day: TripDetail["days"][number];
   dayNumber: number;
@@ -48,6 +51,10 @@ function DayBoxImpl({
   onDeletePlace: (placeId: number, placeName: string) => void;
   onAddPlace: (dayId: number) => void;
   now: Date | null;
+  // 여행 기록 v2 — Today 탭에서만 true. Plan 탭은 visited/rating read-only 표시.
+  recordMode?: boolean;
+  onToggleVisited?: (itemId: number) => void;
+  onSetRating?: (itemId: number, rating: number) => void;
 }) {
   const { isOver, setNodeRef } = useDroppable({ id: `day-${day.id}` });
   return (
@@ -131,10 +138,13 @@ function DayBoxImpl({
                     place={place}
                     selected={selectedPlaceId === place.id}
                     timeState={timeState}
+                    recordMode={recordMode}
                     onRegisterRef={onRegisterRowRef}
                     onEdit={onEditItem}
                     onFocusMap={onFocusMap}
                     onDelete={onDeletePlace}
+                    onToggleVisited={onToggleVisited}
+                    onSetRating={onSetRating}
                   />
                 );
               })}

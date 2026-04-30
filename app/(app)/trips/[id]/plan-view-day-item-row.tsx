@@ -44,10 +44,13 @@ function DayItemRowImpl({
   place,
   selected,
   timeState,
+  recordMode,
   onRegisterRef,
   onEdit,
   onFocusMap,
   onDelete,
+  onToggleVisited,
+  onSetRating,
 }: {
   item: TripDetail["days"][number]["items"][number];
   index: number;
@@ -56,10 +59,15 @@ function DayItemRowImpl({
   selected: boolean;
   // Today 탭: 시간 기반 상태. undefined = 적용 안 함 (Plan 탭 기본 노말).
   timeState?: ItemTimeState;
+  // Today 탭: 방문체크·별점 인터랙션 활성. Plan 탭: read-only 표시만.
+  recordMode?: boolean;
   onRegisterRef: (placeId: number, el: HTMLLIElement | null) => void;
   onEdit: (itemId: number, placeId: number) => void;
   onFocusMap: (placeId: number) => void;
   onDelete: (placeId: number, placeName: string) => void;
+  // recordMode === true 일 때만 호출됨. visitedAt 토글 (null ↔ NOW), rating 1-5 set.
+  onToggleVisited?: (itemId: number) => void;
+  onSetRating?: (itemId: number, rating: number) => void;
 }) {
   const droppable = useDroppable({ id: `item-${item.id}` });
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -212,6 +220,24 @@ function DayItemRowImpl({
                   />
                 </svg>
               )}
+              {/* 방문 기록 — recordMode (Today 탭) 면 인터랙티브, 아니면 read-only 표시.
+                  미방문 + Plan 탭 = 아무것도 안 보임. */}
+              {recordMode && (
+                <VisitedChip
+                  visited={item.visitedAt != null}
+                  onClick={() => onToggleVisited?.(item.id)}
+                />
+              )}
+              {!recordMode && item.visitedAt != null && (
+                <VisitedChip visited readOnly />
+              )}
+              {item.visitedAt != null && (
+                <RatingStars
+                  value={item.rating}
+                  readOnly={!recordMode}
+                  onChange={(r) => onSetRating?.(item.id, r)}
+                />
+              )}
             </div>
           </div>
 
@@ -257,6 +283,120 @@ function DayItemRowImpl({
 
 // 부모(DayBox)가 useCallback 으로 콜백 안정화하면 같은 item/place/selected 일 때 skip.
 export const DayItemRow = memo(DayItemRowImpl);
+
+// 방문 체크 chip — Today 탭에서 한 번 탭으로 visitedAt 토글, Plan 탭에선 read-only 배지.
+// data-no-swipe + stopPropagation 로 SwipeRow 가로 swipe 와 본체 click 분리.
+function VisitedChip({
+  visited,
+  readOnly,
+  onClick,
+}: {
+  visited: boolean;
+  readOnly?: boolean;
+  onClick?: () => void;
+}) {
+  const tone = visited
+    ? "bg-[var(--color-cyan)] text-[var(--color-app)]"
+    : "border border-[var(--color-line-2)] text-[var(--color-text-4)]";
+  if (readOnly) {
+    return (
+      <span
+        className={cn(
+          "shrink-0 inline-flex items-center justify-center w-4 h-4 rounded-full",
+          tone,
+        )}
+        aria-label={visited ? "다녀옴" : "미방문"}
+      >
+        <CheckIcon />
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      data-no-swipe
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick?.();
+      }}
+      className={cn(
+        "tap-target shrink-0 inline-flex items-center justify-center w-4 h-4 rounded-full transition-colors",
+        tone,
+      )}
+      aria-label={visited ? "방문 취소" : "다녀왔어!"}
+      aria-pressed={visited}
+    >
+      <CheckIcon />
+    </button>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="w-2.5 h-2.5" aria-hidden>
+      <path d="M5 12l5 5L20 7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+// 5별 rating — readOnly = Plan 탭 회고 표시, 아니면 Today 탭 입력.
+// star 한 개 = 12px, 5개 = ~60px, gap 1px 포함 ~64px. text-micro 11px 라인 안에 fit.
+function RatingStars({
+  value,
+  readOnly,
+  onChange,
+}: {
+  value: number | null;
+  readOnly?: boolean;
+  onChange?: (r: number) => void;
+}) {
+  const stars = [1, 2, 3, 4, 5];
+  return (
+    <span className="shrink-0 inline-flex items-center gap-px" aria-label={value != null ? `별점 ${value} / 5` : "별점 없음"}>
+      {stars.map((n) => {
+        const filled = value != null && n <= value;
+        if (readOnly) {
+          return (
+            <Star key={n} filled={filled} />
+          );
+        }
+        return (
+          <button
+            key={n}
+            type="button"
+            data-no-swipe
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange?.(n);
+            }}
+            className="tap-target inline-flex items-center justify-center w-3 h-3"
+            aria-label={`${n} 점`}
+          >
+            <Star filled={filled} />
+          </button>
+        );
+      })}
+    </span>
+  );
+}
+
+function Star({ filled }: { filled: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={cn(
+        "w-3 h-3",
+        filled ? "text-[var(--color-amber)] fill-current" : "text-[var(--color-text-4)]",
+      )}
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden
+    >
+      <path d="M12 2l2.9 6.9L22 10l-5.5 4.8L18 22l-6-3.6L6 22l1.5-7.2L2 10l7.1-1.1z" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export function DragPreview({
   src,

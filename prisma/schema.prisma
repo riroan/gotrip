@@ -120,6 +120,12 @@ model DayItem {
   startTime   String? // "HH:mm" (현지 시간 해석, Trip.timezone 기준)
   durationMin Int?
   memo        String?
+  // 여행 기록 v2 (디자인: design-20260430-174507).
+  // visitedAt = null → 미방문, NOW() → 그 시각에 다녀옴 표시. Today 탭에서 한 번 탭으로 토글.
+  // rating = 1~5 별점, null = 미평가. visited 일 때만 UI 노출.
+  // Place onDelete:Cascade 로 Place 삭제 시 동반 삭제 — 의도된 동작 (방문기록은 trip-scoped).
+  visitedAt   DateTime?
+  rating      Int?
 
   @@unique([dayId, order])
   @@index([dayId])

@@ -27,6 +27,9 @@ export type TripDetail = {
       startTime: string | null;
       durationMin: number | null;
       memo: string | null;
+      // 여행 기록 v2 — null 이면 미방문 / 미평가
+      visitedAt: string | null;
+      rating: number | null;
     }>;
   }>;
   places: Array<{
@@ -218,6 +221,8 @@ export function useUpdateDayItem(tripId: number) {
       startTime?: string | null;
       durationMin?: number | null;
       memo?: string | null;
+      visitedAt?: string | null;
+      rating?: number | null;
     }) =>
       apiJson<unknown>(`/api/day-items/${id}`, {
         method: "PATCH",
