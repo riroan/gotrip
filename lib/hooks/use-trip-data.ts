@@ -263,6 +263,40 @@ export function useUpdateDayItem(tripId: number) {
   });
 }
 
+// Day 일기 (Day.notes) 편집 — 여행 기록 v2 Stage 2.
+// debounce 500ms 후 호출되는 패턴 (호출자가 직접 debounce). 낙관적 update.
+export function useUpdateDayNotes(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  return useMutation({
+    mutationFn: ({ id, notes }: { id: number; notes: string | null }) =>
+      apiJson<unknown>(`/api/days/${id}`, {
+        method: "PATCH",
+        body: { notes },
+      }),
+    onMutate: async ({ id, notes }) => {
+      await qc.cancelQueries({ queryKey: tripKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      if (prev) {
+        qc.setQueryData<TripDetail>(tripKey(tripId), {
+          ...prev,
+          days: prev.days.map((d) => (d.id === id ? { ...d, notes } : d)),
+        });
+      }
+      return { prev };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripKey(tripId), ctx.prev);
+      show({
+        variant: "error",
+        title: "일기 저장 실패",
+        description: String(err.message ?? err),
+      });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
+  });
+}
+
 // ---- Layout mutation (드래그·재배치) ----
 
 export function useLayoutMutation(tripId: number) {

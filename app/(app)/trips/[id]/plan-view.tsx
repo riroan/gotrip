@@ -398,6 +398,7 @@ export function PlanView({
                   recordMode={recordMode}
                   onToggleVisited={onToggleVisited}
                   onSetRating={onSetRating}
+                  tripId={trip.id}
                 />
               </div>
             );

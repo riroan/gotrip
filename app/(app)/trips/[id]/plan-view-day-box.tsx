@@ -15,6 +15,7 @@ import {
   type ItemTimeState,
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
+import { DayJournal } from "./plan-view-day-journal";
 
 function DayBoxImpl({
   day,
@@ -34,6 +35,7 @@ function DayBoxImpl({
   recordMode,
   onToggleVisited,
   onSetRating,
+  tripId,
 }: {
   day: TripDetail["days"][number];
   dayNumber: number;
@@ -43,6 +45,7 @@ function DayBoxImpl({
   onToggleCollapse: (dayId: number) => void;
   placeById: Map<number, TripDetail["places"][number]>;
   selectedPlaceId: number | null;
+  tripId: number;
   // 부모(plan-view) 가 placeId → row HTMLLIElement 매핑을 들고 자동 스크롤에 사용.
   // (placeId, el | null) 시그니처로 자식이 직접 호출 → DayBox 안의 람다 만들지 않음.
   onRegisterRowRef: (placeId: number, el: HTMLLIElement | null) => void;
@@ -112,6 +115,10 @@ function DayBoxImpl({
           {day.items.length} Places
         </span>
       </header>
+
+      {!isCollapsed && (
+        <DayJournal tripId={tripId} dayId={day.id} notes={day.notes} />
+      )}
 
       {!isCollapsed && (
         <>
