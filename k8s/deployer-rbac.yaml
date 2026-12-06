@@ -1,0 +1,49 @@
+# GitHub Deploy workflow 전용 계정: gotrip-web Deployment 의 이미지만 바꾸고
+# rollout 을 지켜볼 수 있다. 그 외 권한 없음 (Secret 조회 불가).
+#   kubectl apply -f k8s/deployer-rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: github-deployer
+  namespace: gotrip
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: github-deployer
+  namespace: gotrip
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["gotrip-web"]
+    verbs: ["get", "patch", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: github-deployer
+  namespace: gotrip
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: github-deployer
+subjects:
+  - kind: ServiceAccount
+    name: github-deployer
+    namespace: gotrip
+---
+# kubeconfig 용 장기 토큰
+apiVersion: v1
+kind: Secret
+metadata:
+  name: github-deployer-token
+  namespace: gotrip
+  annotations:
+    kubernetes.io/service-account.name: github-deployer
+type: kubernetes.io/service-account-token
