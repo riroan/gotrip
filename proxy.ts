@@ -61,7 +61,10 @@ export const config = {
      * - _next/image (이미지 최적화)
      * - favicon.ico, manifest.json, icon.png 등 공개 파일
      * - api/auth/* (로그인/로그아웃은 자체 처리, 위 pathname 조건과 이중 가드)
+     * - manifest.webmanifest, icon, apple-icon: iOS "홈 화면에 추가" 는 로그인 화면에서도
+     *   할 수 있어야 함 — 세션 없이 /login 으로 리다이렉트되면 앱 이름·standalone·아이콘을 못 읽음
+     * - sw.js: service worker 스크립트는 리다이렉트 응답이면 등록/업데이트 실패
      */
-    "/((?!_next/static|_next/image|favicon.ico|manifest.json|icon.png|apple-icon.png|api/auth).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.json|manifest.webmanifest|icon|apple-icon|sw\\.js|api/auth).*)",
   ],
 };

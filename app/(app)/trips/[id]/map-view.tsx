@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { IconButton } from "@/components/ui";
 import { DAY_ACCENTS, BRAND } from "@/lib/brand-colors";
+import { DirectionsMenu } from "./directions-menu";
 
 type Props = {
   trip: TripDetail;
@@ -420,6 +421,7 @@ function SelectedCard({
         )}
       </div>
 
+      <DirectionsMenu place={place} variant="pill" />
       <IconButton label="Plan 뷰에서 열기" onClick={onBack} size="md">
         <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
           <path

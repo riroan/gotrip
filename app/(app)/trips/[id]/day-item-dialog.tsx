@@ -7,6 +7,8 @@ import {
   useUpdateDayItem,
   useUpdatePlace,
   type TripDetail,
+  settleUnlessOffline,
+  isBusy,
 } from "@/lib/hooks/use-trip-data";
 import {
   Button,
@@ -51,7 +53,7 @@ export function DayItemDialog({
     const nextNotes = notes.trim() || null;
     const placeChanged = nextNotes !== (place.notes ?? null);
     try {
-      await Promise.all([
+      const save = Promise.all([
         updateItem.mutateAsync({
           id: item.id,
           startTime: startTime.trim() || null,
@@ -61,13 +63,14 @@ export function DayItemDialog({
           ? updatePlace.mutateAsync({ id: place.id, notes: nextNotes })
           : Promise.resolve(),
       ]);
+      await settleUnlessOffline(save);
       onOpenChange(false);
     } catch {
       /* toast from hook */
     }
   }
 
-  const pending = updateItem.isPending || updatePlace.isPending;
+  const pending = isBusy(updateItem) || isBusy(updatePlace);
 
   return (
     <DraggableSheet

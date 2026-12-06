@@ -2,7 +2,13 @@
 
 // Trip 상세 데이터 형태. 서버가 getTripById 로 준 것을 그대로 캐시.
 // dnd-kit 작업 중에는 TanStack Query 캐시가 진실 원천.
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  onlineManager,
+  type QueryClient,
+} from "@tanstack/react-query";
 import type { TripLayout } from "@/lib/schemas/layout";
 import type { PlaceCreateInput, PlaceUpdateInput } from "@/lib/schemas/place";
 import { useToast } from "@/lib/toast";
@@ -96,6 +102,149 @@ function makeOptimisticId(): number {
   return _nextOptimisticId--;
 }
 
+// ---- 오프라인 내구성 mutation 레지스트리 ----
+//
+// 여행 중 신호가 없을 때 "다녀왔어 ✓" / 체크리스트 토글 등이 사라지지 않게:
+// - networkMode 'online'(기본) 이라 오프라인이면 mutation 은 실패 대신 pause.
+// - pause 된 mutation 은 query-client 의 persister 가 IndexedDB 에 함께 저장.
+// - 앱이 iOS 에 의해 종료됐다가 다시 열려도, 복원 후 mutationKey 로 아래 함수를
+//   찾아 재전송 (closure 는 직렬화 안 되므로 변수만으로 요청을 재구성할 수 있어야 함).
+// - 같은 trip 의 mutation 은 scope 로 직렬 실행 → 순서 보존.
+const MUT = "trip-mut" as const;
+
+export const tripMutationFns = {
+  createPlace: (tripId: number, input: Omit<PlaceCreateInput, "tripId">) =>
+    apiJson<TripDetail["places"][number]>(`/api/places`, {
+      method: "POST",
+      body: { ...input, tripId },
+    }),
+  updatePlace: (_tripId: number, { id, ...input }: { id: number } & PlaceUpdateInput) =>
+    apiJson<TripDetail["places"][number]>(`/api/places/${id}`, {
+      method: "PATCH",
+      body: input,
+    }),
+  deletePlace: async (_tripId: number, id: number) => {
+    await apiJson<void>(`/api/places/${id}`, { method: "DELETE" });
+    return id;
+  },
+  updateDayItem: (
+    _tripId: number,
+    {
+      id,
+      ...patch
+    }: {
+      id: number;
+      startTime?: string | null;
+      durationMin?: number | null;
+      memo?: string | null;
+      visitedAt?: string | null;
+      rating?: number | null;
+    },
+  ) =>
+    apiJson<unknown>(`/api/day-items/${id}`, { method: "PATCH", body: patch }),
+  updateDayNotes: (
+    _tripId: number,
+    { id, notes }: { id: number; notes: string | null },
+  ) => apiJson<unknown>(`/api/days/${id}`, { method: "PATCH", body: { notes } }),
+  layout: async (tripId: number, layout: TripLayout) => {
+    await apiJson<unknown>(`/api/trips/${tripId}/layout`, {
+      method: "PATCH",
+      body: layout,
+    });
+    return layout;
+  },
+  createChecklist: (tripId: number, input: ChecklistInput) =>
+    apiJson<TripDetail["checklists"][number]>(`/api/checklist`, {
+      method: "POST",
+      body: { ...input, tripId },
+    }),
+  updateChecklist: (
+    _tripId: number,
+    {
+      id,
+      ...patch
+    }: { id: number; text?: string; category?: string | null; done?: boolean },
+  ) =>
+    apiJson<TripDetail["checklists"][number]>(`/api/checklist/${id}`, {
+      method: "PATCH",
+      body: patch,
+    }),
+  deleteChecklist: async (_tripId: number, id: number) => {
+    await apiJson<void>(`/api/checklist/${id}`, { method: "DELETE" });
+    return id;
+  },
+  createBooking: (tripId: number, input: BookingInput) =>
+    apiJson<TripDetail["bookings"][number]>(`/api/booking`, {
+      method: "POST",
+      body: { ...input, tripId },
+    }),
+  updateBooking: (
+    _tripId: number,
+    { id, ...patch }: { id: number } & Partial<BookingInput>,
+  ) =>
+    apiJson<TripDetail["bookings"][number]>(`/api/booking/${id}`, {
+      method: "PATCH",
+      body: patch,
+    }),
+  deleteBooking: async (_tripId: number, id: number) => {
+    await apiJson<void>(`/api/booking/${id}`, { method: "DELETE" });
+    return id;
+  },
+};
+
+type MutFns = typeof tripMutationFns;
+type MutName = keyof MutFns;
+
+// 각 hook 공통: key(재개용 식별) + fn + scope(직렬화).
+function mutOpts<K extends MutName>(name: K, tripId: number) {
+  const fn = tripMutationFns[name] as (
+    tripId: number,
+    vars: Parameters<MutFns[K]>[1],
+  ) => ReturnType<MutFns[K]>;
+  return {
+    mutationKey: [MUT, name, tripId] as const,
+    mutationFn: (vars: Parameters<MutFns[K]>[1]) => fn(tripId, vars),
+    scope: { id: `trip-${tripId}` },
+  };
+}
+
+// QueryClient 생성 직후 1회. 앱 재시작 후 복원된 paused mutation 은 hook 의 closure 가
+// 없으므로 이 defaults 의 mutationFn / onSettled 로 실행된다.
+export function registerTripMutationDefaults(client: QueryClient) {
+  for (const name of Object.keys(tripMutationFns) as MutName[]) {
+    client.setMutationDefaults([MUT, name], {
+      mutationFn: (vars: unknown, ctx) => {
+        const tripId = Number(ctx.mutationKey?.[2]);
+        return (
+          tripMutationFns[name] as (t: number, v: unknown) => Promise<unknown>
+        )(tripId, vars);
+      },
+      onSettled: (_d, _e, _v, _r, ctx) => {
+        const tripId = Number(ctx.mutationKey?.[2]);
+        if (Number.isFinite(tripId)) {
+          client.invalidateQueries({ queryKey: tripKey(tripId) });
+        }
+      },
+    });
+  }
+}
+
+// 다이얼로그 저장 헬퍼. 오프라인이면 mutation 이 pause 되어 promise 가 온라인 복귀까지
+// resolve 되지 않음 → await 하면 시트가 "저장 중" 으로 멈춤. 낙관적 업데이트는 이미
+// 반영됐으니 오프라인이면 기다리지 않고 바로 반환(= 시트 닫기).
+export async function settleUnlessOffline<T>(p: Promise<T>): Promise<void> {
+  if (!onlineManager.isOnline()) {
+    p.catch(() => undefined);
+    return;
+  }
+  await p;
+}
+
+// 버튼 disable 용 — paused(오프라인 대기) 는 "진행 중" 으로 보지 않음.
+export function isBusy(m: { isPending: boolean; isPaused: boolean }) {
+  return m.isPending && !m.isPaused;
+}
+
 // ---- Query ----
 
 export function useTripData(tripId: number, initial: TripDetail) {
@@ -113,11 +262,7 @@ export function useCreatePlace(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();
   return useMutation({
-    mutationFn: (input: Omit<PlaceCreateInput, "tripId">) =>
-      apiJson<TripDetail["places"][number]>(`/api/places`, {
-        method: "POST",
-        body: { ...input, tripId },
-      }),
+    ...mutOpts("createPlace", tripId),
     onError: (err) => {
       show({
         variant: "error",
@@ -135,11 +280,7 @@ export function useUpdatePlace(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();
   return useMutation({
-    mutationFn: ({ id, ...input }: { id: number } & PlaceUpdateInput) =>
-      apiJson<TripDetail["places"][number]>(`/api/places/${id}`, {
-        method: "PATCH",
-        body: input,
-      }),
+    ...mutOpts("updatePlace", tripId),
     onMutate: async ({ id, ...patch }) => {
       await qc.cancelQueries({ queryKey: tripKey(tripId) });
       const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
@@ -176,10 +317,7 @@ export function useDeletePlace(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();
   return useMutation({
-    mutationFn: async (id: number) => {
-      await apiJson<void>(`/api/places/${id}`, { method: "DELETE" });
-      return id;
-    },
+    ...mutOpts("deletePlace", tripId),
     onMutate: async (id) => {
       await qc.cancelQueries({ queryKey: tripKey(tripId) });
       const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
@@ -213,21 +351,7 @@ export function useUpdateDayItem(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();
   return useMutation({
-    mutationFn: ({
-      id,
-      ...patch
-    }: {
-      id: number;
-      startTime?: string | null;
-      durationMin?: number | null;
-      memo?: string | null;
-      visitedAt?: string | null;
-      rating?: number | null;
-    }) =>
-      apiJson<unknown>(`/api/day-items/${id}`, {
-        method: "PATCH",
-        body: patch,
-      }),
+    ...mutOpts("updateDayItem", tripId),
     onMutate: async ({ id, ...patch }) => {
       await qc.cancelQueries({ queryKey: tripKey(tripId) });
       const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
@@ -269,11 +393,7 @@ export function useUpdateDayNotes(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();
   return useMutation({
-    mutationFn: ({ id, notes }: { id: number; notes: string | null }) =>
-      apiJson<unknown>(`/api/days/${id}`, {
-        method: "PATCH",
-        body: { notes },
-      }),
+    ...mutOpts("updateDayNotes", tripId),
     onMutate: async ({ id, notes }) => {
       await qc.cancelQueries({ queryKey: tripKey(tripId) });
       const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
@@ -303,13 +423,7 @@ export function useLayoutMutation(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();
   const mut = useMutation({
-    mutationFn: async (layout: TripLayout) => {
-      await apiJson<unknown>(`/api/trips/${tripId}/layout`, {
-        method: "PATCH",
-        body: layout,
-      });
-      return layout;
-    },
+    ...mutOpts("layout", tripId),
     onMutate: async (layout) => {
       // 실패 시 재시도 버튼을 위해 이전 스냅샷 저장 (비록 onSettled 에서 invalidate 하지만
       // 재시도 시에는 현재 클라이언트 낙관적 상태가 유지되어야 함)
@@ -351,11 +465,7 @@ export function useCreateChecklist(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();
   return useMutation({
-    mutationFn: (input: ChecklistInput) =>
-      apiJson<TripDetail["checklists"][number]>(`/api/checklist`, {
-        method: "POST",
-        body: { ...input, tripId },
-      }),
+    ...mutOpts("createChecklist", tripId),
     onMutate: async (input) => {
       await qc.cancelQueries({ queryKey: tripKey(tripId) });
       const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
@@ -392,19 +502,7 @@ export function useUpdateChecklist(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();
   return useMutation({
-    mutationFn: ({
-      id,
-      ...patch
-    }: {
-      id: number;
-      text?: string;
-      category?: string | null;
-      done?: boolean;
-    }) =>
-      apiJson<TripDetail["checklists"][number]>(`/api/checklist/${id}`, {
-        method: "PATCH",
-        body: patch,
-      }),
+    ...mutOpts("updateChecklist", tripId),
     onMutate: async ({ id, ...patch }) => {
       await qc.cancelQueries({ queryKey: tripKey(tripId) });
       const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
@@ -427,6 +525,9 @@ export function useUpdateChecklist(tripId: number) {
       });
     },
     // toggle 깜빡임 방지 — 서버 진실 재확인 안 함.
+    // (no-op 으로 명시해 defaults 의 invalidate onSettled 를 덮어씀. 앱 재시작 후 재개된
+    //  mutation 만 defaults 를 타서 invalidate.)
+    onSettled: () => undefined,
   });
 }
 
@@ -434,10 +535,7 @@ export function useDeleteChecklist(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();
   return useMutation({
-    mutationFn: async (id: number) => {
-      await apiJson<void>(`/api/checklist/${id}`, { method: "DELETE" });
-      return id;
-    },
+    ...mutOpts("deleteChecklist", tripId),
     onMutate: async (id) => {
       await qc.cancelQueries({ queryKey: tripKey(tripId) });
       const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
@@ -479,11 +577,7 @@ export function useCreateBooking(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();
   return useMutation({
-    mutationFn: (input: BookingInput) =>
-      apiJson<TripDetail["bookings"][number]>(`/api/booking`, {
-        method: "POST",
-        body: { ...input, tripId },
-      }),
+    ...mutOpts("createBooking", tripId),
     onMutate: async (input) => {
       await qc.cancelQueries({ queryKey: tripKey(tripId) });
       const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
@@ -524,14 +618,7 @@ export function useUpdateBooking(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();
   return useMutation({
-    mutationFn: ({
-      id,
-      ...patch
-    }: { id: number } & Partial<BookingInput>) =>
-      apiJson<TripDetail["bookings"][number]>(`/api/booking/${id}`, {
-        method: "PATCH",
-        body: patch,
-      }),
+    ...mutOpts("updateBooking", tripId),
     onMutate: async ({ id, ...patch }) => {
       await qc.cancelQueries({ queryKey: tripKey(tripId) });
       const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
@@ -562,10 +649,7 @@ export function useDeleteBooking(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();
   return useMutation({
-    mutationFn: async (id: number) => {
-      await apiJson<void>(`/api/booking/${id}`, { method: "DELETE" });
-      return id;
-    },
+    ...mutOpts("deleteBooking", tripId),
     onMutate: async (id) => {
       await qc.cancelQueries({ queryKey: tripKey(tripId) });
       const prev = qc.getQueryData<TripDetail>(tripKey(tripId));

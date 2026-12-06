@@ -45,6 +45,9 @@ type MenuItemProps = {
   onSelect?: () => void;
   tone?: "default" | "danger";
   disabled?: boolean;
+  // 외부 링크 항목. 실제 <a> 로 렌더 — iOS 는 사용자가 탭한 링크여야 universal link
+  // (Google 지도 앱, Apple 지도 앱 등) 로 넘겨줌. window.open 은 앱 전환이 불안정.
+  href?: string;
 };
 
 export function MenuItem({
@@ -52,11 +55,15 @@ export function MenuItem({
   onSelect,
   tone = "default",
   disabled,
+  href,
 }: MenuItemProps) {
   return (
     <DropdownMenu.Item
       disabled={disabled}
+      asChild={href != null}
       onSelect={(e) => {
+        // 링크 항목은 기본 동작(이동)을 막지 않음 — 메뉴는 Radix 가 닫음.
+        if (href != null) return;
         e.preventDefault();
         onSelect?.();
       }}
@@ -70,7 +77,13 @@ export function MenuItem({
           : "text-[var(--color-text-2)] data-[highlighted]:bg-[var(--color-elevated)] data-[highlighted]:text-[var(--color-text)]",
       )}
     >
-      {children}
+      {href != null ? (
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {children}
+        </a>
+      ) : (
+        children
+      )}
     </DropdownMenu.Item>
   );
 }

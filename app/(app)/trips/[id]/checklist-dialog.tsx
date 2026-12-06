@@ -6,6 +6,8 @@ import {
   useUpdateChecklist,
   useDeleteChecklist,
   type TripDetail,
+  settleUnlessOffline,
+  isBusy,
 } from "@/lib/hooks/use-trip-data";
 import {
   Button,
@@ -49,9 +51,9 @@ export function ChecklistDialog({
     if (!trimmed) return;
     try {
       if (mode.kind === "create") {
-        await createMut.mutateAsync({ text: trimmed });
+        await settleUnlessOffline(createMut.mutateAsync({ text: trimmed }));
       } else {
-        await updateMut.mutateAsync({ id: mode.item.id, text: trimmed });
+        await settleUnlessOffline(updateMut.mutateAsync({ id: mode.item.id, text: trimmed }));
       }
       onOpenChange(false);
     } catch {
@@ -68,15 +70,15 @@ export function ChecklistDialog({
     });
     if (!ok) return;
     try {
-      await deleteMut.mutateAsync(mode.item.id);
+      await settleUnlessOffline(deleteMut.mutateAsync(mode.item.id));
       onOpenChange(false);
     } catch {
       /* toast */
     }
   }
 
-  const pending =
-    createMut.isPending || updateMut.isPending || deleteMut.isPending;
+  // paused(오프라인 대기) 는 busy 아님 — 시트 재오픈 시 버튼이 잠기지 않게.
+  const pending = isBusy(createMut) || isBusy(updateMut) || isBusy(deleteMut);
 
   return (
     <DraggableSheet

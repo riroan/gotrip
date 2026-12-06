@@ -121,6 +121,20 @@ button,
   -webkit-user-select: none;
 }
 
+/* iOS 입력 포커스 자동 확대 방지.
+   iOS Safari 는 font-size < 16px 인 입력에 포커스하면 화면을 확대하고, 사용자가 손으로
+   다시 줄여야 함 (PWA standalone 도 동일). Input(15px)·Textarea(13px) 디자인 토큰은 그대로
+   두고 터치 기기에서만 16px 로 올림. maximum-scale=1 로 확대 자체를 막는 방식은 핀치 줌
+   접근성을 해쳐서 쓰지 않음.
+   @layer 밖(unlayered) 선언이라 Tailwind utilities 의 text-[...] 보다 우선. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
 /* 접근성 — 애니메이션 최소 모드 */
 @media (prefers-reduced-motion: reduce) {
   *,

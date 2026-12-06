@@ -28,7 +28,13 @@ export function LoginForm({
           name="email"
           type="email"
           required
-          autoComplete="email"
+          // "username" — iCloud 키체인이 이 필드를 계정 식별자로 보고 저장된 비밀번호와
+          // 짝지어 자동 완성 제안. iOS PWA 는 Safari 와 쿠키를 공유하지 않아 홈 화면 앱에서
+          // 로그인을 따로 하게 되므로 키체인 자동 완성이 특히 중요.
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           placeholder="you@example.com"
         />
       </div>

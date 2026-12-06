@@ -4,6 +4,7 @@ import { logoutAction } from "./actions";
 import { QueryProvider } from "@/lib/query-client";
 import { ToastProvider } from "@/lib/toast";
 import { OfflineIndicator } from "@/lib/offline-indicator";
+import { PullToRefresh } from "@/lib/pull-to-refresh";
 import { BrandMark, IconButton, ConfirmProvider } from "@/components/ui";
 
 // 보호된 루트의 공통 쉘. proxy 가 모든 경로에 세션을 강제.
@@ -21,6 +22,7 @@ export default async function AppLayout({
       <ToastProvider>
         <ConfirmProvider>
         <OfflineIndicator />
+        <PullToRefresh />
         <div className="min-h-dvh flex flex-col">
           <header
             // padding 4 방향 모두 inline style — utility 의 .pt-safe / .pl-safe 가 portrait

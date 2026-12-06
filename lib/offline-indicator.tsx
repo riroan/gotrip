@@ -2,12 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { useMutationState } from "@tanstack/react-query";
 
 // navigator.onLine 을 구독. 오프라인 전환 시 상단 얇은 배너.
-// 쓰기 mutation 은 TanStack Query 가 네트워크 실패로 onError → 토스트 띄움.
-// 이 배너는 "지금 왜 실패하는지" 사전에 알려주는 역할.
+// 쓰기 mutation 은 오프라인이면 pause → IndexedDB 에 보관 → 온라인 복귀 시 자동 전송.
+// 이 배너는 "지금 저장이 대기 중" 임을 알려주는 역할.
 export function OfflineIndicator() {
   const [online, setOnline] = useState(true);
+  // 오프라인 대기 중인 저장 건수 (앱 재시작 후 복원된 것 포함).
+  const pendingCount = useMutationState({
+    filters: { predicate: (m) => m.state.isPaused },
+  }).length;
 
   useEffect(() => {
     if (typeof navigator === "undefined") return;
@@ -46,7 +51,9 @@ export function OfflineIndicator() {
           />
           {/* 본문 띠 — amber + dark text. font-semibold + 더 두꺼운 띠로 가독성 ↑. */}
           <div className="bg-[color:var(--color-amber)] text-[color:var(--color-app)] text-center text-xs font-bold py-2 px-4 tracking-wide">
-            오프라인 — 마지막 캐시 표시 중 · 저장은 온라인 시 재시도
+            {pendingCount > 0
+              ? `오프라인 — 변경 ${pendingCount}건 대기 · 연결되면 자동 저장`
+              : "오프라인 — 저장된 일정 표시 중 · 변경은 연결되면 자동 저장"}
           </div>
         </motion.div>
       )}

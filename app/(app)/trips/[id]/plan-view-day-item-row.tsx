@@ -17,6 +17,7 @@ import {
   type DragSource,
   type ItemTimeState,
 } from "./plan-view-helpers";
+import { DirectionsMenu } from "./directions-menu";
 
 // 6점 grip 핸들 아이콘. Notion / Linear 패턴 (2 columns × 3 rows).
 export function GripIcon({ className }: { className?: string }) {
@@ -240,6 +241,10 @@ function DayItemRowImpl({
               )}
             </div>
           </div>
+
+          {/* Today 탭(현장): 길찾기 — Google/Apple 지도 앱으로 넘김. Plan 탭은 행을 compact 하게
+              유지하려고 숨김 (지도 카드에서 접근 가능). */}
+          {recordMode && <DirectionsMenu place={place} />}
 
           {/* 우측 지도 아이콘 — 클릭 시 지도에서 해당 장소 포커스.
               좌표 없으면 비활성. data-no-swipe + stopPropagation 으로 swipe·본체 click 과 분리. */}
