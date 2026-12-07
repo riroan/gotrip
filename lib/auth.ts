@@ -15,3 +15,11 @@ export async function hashPassword(plain: string): Promise<string> {
 export async function verifyPassword(plain: string, hash: string): Promise<boolean> {
   return bcrypt.compare(plain, hash);
 }
+
+// 존재하지 않는 계정 로그인 시에도 bcrypt.compare 를 한 번 수행해 응답 시간을 맞추기 위한
+// 더미 해시 (같은 cost). 최초 1회만 생성.
+let dummyHash: Promise<string> | null = null;
+export function getDummyPasswordHash(): Promise<string> {
+  dummyHash ??= bcrypt.hash("gotrip-dummy-password-for-timing", BCRYPT_COST);
+  return dummyHash;
+}
