@@ -93,7 +93,6 @@ function isSafeInternalPath(p: string | undefined): boolean {
   if (!p.startsWith("/")) return false;
   if (p.startsWith("//")) return false;
   if (p.includes("\\")) return false;
-  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(p)) return false;
   try {
     const base = "http://gotrip.internal";
