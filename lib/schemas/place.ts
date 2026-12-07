@@ -7,6 +7,8 @@ export const placeCategory = z
 export const placeCreateSchema = z.object({
   tripId: z.number().int().positive(),
   name: z.string().trim().min(1).max(200),
+  // 빈 문자열은 API 에서 null 로 정규화 (transform 을 쓰면 생략된 필드까지 null 이 돼 PATCH 가 별명을 지움).
+  alias: z.string().trim().max(100).optional().nullable(),
   address: z.string().max(500).optional().nullable(),
   lat: z.number().finite().gte(-90).lte(90).optional().nullable(),
   lng: z.number().finite().gte(-180).lte(180).optional().nullable(),
@@ -18,6 +20,8 @@ export const placeCreateSchema = z.object({
 
 export const placeUpdateSchema = z.object({
   name: z.string().trim().min(1).max(200).optional(),
+  // 빈 문자열은 API 에서 null 로 정규화 (transform 을 쓰면 생략된 필드까지 null 이 돼 PATCH 가 별명을 지움).
+  alias: z.string().trim().max(100).optional().nullable(),
   address: z.string().max(500).optional().nullable(),
   lat: z.number().finite().gte(-90).lte(90).optional().nullable(),
   lng: z.number().finite().gte(-180).lte(180).optional().nullable(),

@@ -97,6 +97,9 @@ model Place {
   tripId        Int
   trip          Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
   name          String
+  // 사용자가 붙이는 별명 ("우리 숙소", "공항 리무진 정류장"). 있으면 목록·지도에서 name 대신 표시.
+  // 주소 검색으로 추가한 장소는 name 이 주소 문자열이라 알아보기 힘든 문제 해결용.
+  alias         String?   @db.VarChar(100)
   address       String?
   lat           Float?
   lng           Float?

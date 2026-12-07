@@ -3,6 +3,7 @@ import { renderToStream } from "@react-pdf/renderer";
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/auth-server";
 import { TripPDF } from "@/lib/pdf/trip-export";
+import { placeLabel } from "@/lib/place-label";
 
 // Node 런타임 강제 — react-pdf 가 node-only API (fs, stream) 사용.
 export const runtime = "nodejs";
@@ -52,7 +53,7 @@ export async function GET(_req: Request, { params }: Ctx) {
       date: d.date.toISOString(),
       notes: d.notes,
       items: d.items.map((it) => ({
-        placeName: it.place.name,
+        placeName: placeLabel(it.place),
         placeAddress: it.place.address,
         startTime: it.startTime,
         durationMin: it.durationMin,

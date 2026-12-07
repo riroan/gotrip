@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useTransition } from "react";
 import { SwipeRow, useConfirm } from "@/components/ui";
 import { useToast } from "@/lib/toast";
-import { formatDayMarker } from "@/lib/trip-helpers";
+import { formatDayMarker, type TripStatus } from "@/lib/trip-helpers";
+import { cn } from "@/lib/utils";
 import { deleteTripAction } from "./actions";
 
 type TripCardProps = {
@@ -17,13 +18,16 @@ type TripCardProps = {
     timezone: string;
     _count: { places: number };
   };
+  status?: TripStatus;
 };
 
 function daysBetween(a: Date, b: Date) {
   return Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-export function TripCard({ trip }: TripCardProps) {
+export function TripCard({ trip, status }: TripCardProps) {
+  const ongoing = status?.kind === "ongoing";
+  const past = status?.kind === "past";
   const nights = daysBetween(trip.startDate, trip.endDate);
   const days = nights + 1;
   const bar = trip.coverColor ?? "var(--color-cyan)";
@@ -87,10 +91,17 @@ export function TripCard({ trip }: TripCardProps) {
           href={`/trips/${trip.id}`}
           // 우측 rounded 제거 — 자체 둥근 모서리의 "bite" 가 뒤의 빨간 패널을 노출시키는 문제 회피.
           // 시각적 둥근 우측은 SwipeRow 마스크(overflow-hidden + rounded-lg)가 처리.
-          className="liftable group flex gap-4 p-4 rounded-l-[var(--radius-lg)]
-                     bg-[var(--color-surface)] border border-[var(--color-line)]
-                     hover:border-[var(--color-line-2)] hover:bg-[var(--color-elevated)]
-                     focus-visible:border-[var(--color-cyan)]"
+          className={cn(
+            "liftable group flex gap-4 p-4 rounded-l-[var(--radius-lg)]",
+            "bg-[var(--color-surface)] border hover:bg-[var(--color-elevated)] focus-visible:border-[var(--color-cyan)]",
+            // 여행 중: cyan 테두리 + 글로우로 목록에서 바로 눈에 띄게.
+            ongoing
+              ? "border-[var(--color-cyan)] shadow-[var(--shadow-glow-cyan)] py-5"
+              : "border-[var(--color-line)] hover:border-[var(--color-line-2)]",
+            // 지난 여행은 흐리게 — 카드 자체에 opacity 를 주면 뒤의 SwipeRow 빨간 삭제 패널이
+            // 비쳐 보이므로 배경은 불투명하게 두고 내용만 흐림.
+            past && "[&>*]:opacity-60",
+          )}
         >
           <div
             aria-hidden
@@ -98,6 +109,7 @@ export function TripCard({ trip }: TripCardProps) {
             style={{ background: bar }}
           />
           <div className="flex-1 min-w-0">
+            {status && status.kind !== "past" && <StatusBadge status={status} />}
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="text-[var(--text-title)] font-bold truncate tracking-tight">
                 {trip.title}
@@ -122,4 +134,24 @@ export function TripCard({ trip }: TripCardProps) {
       </SwipeRow>
     </li>
   );
+}
+
+// 여행 중: "여행 중 · DAY 3/5", 다가오는: "D-12" (내일이면 "내일 출발").
+function StatusBadge({ status }: { status: TripStatus }) {
+  if (status.kind === "ongoing") {
+    return (
+      <span className="inline-flex items-center gap-1.5 mb-2 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-cyan)] text-[var(--color-app)] text-[var(--text-micro)] font-mono font-bold tracking-wider">
+        <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-[var(--color-app)] animate-pulse" />
+        여행 중 · DAY {status.dayNumber}/{status.totalDays}
+      </span>
+    );
+  }
+  if (status.kind === "upcoming") {
+    return (
+      <span className="inline-flex mb-1.5 text-[var(--text-micro)] font-mono font-bold tracking-wider text-[var(--color-cyan)]">
+        {status.daysUntil === 1 ? "내일 출발" : `D-${status.daysUntil}`}
+      </span>
+    );
+  }
+  return null;
 }

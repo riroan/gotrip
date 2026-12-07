@@ -6,7 +6,8 @@
 // 같은 데이터를 두 분기에서 렌더 (CSS-only 분기, SSR-safe).
 import { cn } from "@/lib/utils";
 
-export type TripTabValue = "plan" | "today" | "booking" | "checklist";
+import type { TripTabValue } from "@/lib/trip-helpers";
+export type { TripTabValue };
 
 export type TripTabOption = {
   value: TripTabValue;

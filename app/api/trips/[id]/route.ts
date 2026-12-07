@@ -63,6 +63,7 @@ export async function GET(_req: Request, { params }: Ctx) {
     places: trip.places.map((p) => ({
       id: p.id,
       name: p.name,
+      alias: p.alias,
       address: p.address,
       lat: p.lat,
       lng: p.lng,

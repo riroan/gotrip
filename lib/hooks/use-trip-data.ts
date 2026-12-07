@@ -41,6 +41,7 @@ export type TripDetail = {
   places: Array<{
     id: number;
     name: string;
+    alias: string | null;
     address: string | null;
     lat: number | null;
     lng: number | null;

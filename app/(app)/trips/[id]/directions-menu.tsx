@@ -5,11 +5,12 @@
 // https URL(universal link) 을 쓰면 앱이 설치돼 있으면 앱으로, 아니면 웹으로 열린다.
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { placeLabel } from "@/lib/place-label";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 
 type Place = Pick<
   TripDetail["places"][number],
-  "name" | "address" | "lat" | "lng" | "googlePlaceId"
+  "name" | "alias" | "address" | "lat" | "lng" | "googlePlaceId"
 >;
 
 function hasCoord(p: Place): p is Place & { lat: number; lng: number } {
@@ -33,7 +34,7 @@ export function appleDirectionsUrl(p: Place) {
   // daddr = 목적지. q 는 핀 라벨(장소 이름) 표시용.
   const params = new URLSearchParams();
   params.set("daddr", hasCoord(p) ? `${p.lat},${p.lng}` : textQuery(p));
-  params.set("q", p.name);
+  params.set("q", placeLabel(p));
   return `https://maps.apple.com/?${params.toString()}`;
 }
 
@@ -81,7 +82,7 @@ export function DirectionsMenu({
           // DayItemRow 안에서 쓰일 때: 행 본체 click(편집 시트)·SwipeRow 가로 swipe 와 분리.
           data-no-swipe
           onClick={(e) => e.stopPropagation()}
-          aria-label={`${place.name} 길찾기`}
+          aria-label={`${placeLabel(place)} 길찾기`}
           className={cn(
             "pressable tap-target shrink-0 inline-flex items-center justify-center transition",
             variant === "icon"

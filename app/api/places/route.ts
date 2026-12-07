@@ -34,6 +34,7 @@ export async function POST(req: Request) {
     data: {
       tripId: trip.id,
       name: input.name,
+      alias: input.alias || null,
       address: input.address ?? null,
       lat: input.lat ?? null,
       lng: input.lng ?? null,

@@ -325,6 +325,9 @@ export function PlanView({
   return (
     <>
       <DndContext
+        // 고정 id — 없으면 dnd-kit 이 전역 카운터로 aria-describedby id 를 만들어
+        // 서버/클라이언트 값이 달라 hydration mismatch 경고.
+        id={`trip-dnd-${trip.id}`}
         sensors={sensors}
         collisionDetection={closestCorners}
         onDragStart={onDragStart}

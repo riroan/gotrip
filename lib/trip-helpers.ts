@@ -33,3 +33,57 @@ export function todayDayIndex(
     return -1;
   }
 }
+
+// Trip 상세 탭. 서버 컴포넌트(page.tsx)에서도 쓰므로 "use client" 모듈이 아닌 여기 둠.
+export type TripTabValue = "plan" | "today" | "booking" | "checklist";
+
+const TAB_VALUES: ReadonlyArray<TripTabValue> = ["plan", "today", "booking", "checklist"];
+
+// URL ?tab= 값 검증. 모르는 값이면 null.
+export function parseTripTab(v: string | null | undefined): TripTabValue | null {
+  return TAB_VALUES.includes(v as TripTabValue) ? (v as TripTabValue) : null;
+}
+
+// 여행 상태 — 홈 목록 그룹핑·배지용. Trip.timezone 기준 "오늘" 로 판단.
+// startDate/endDate 는 UTC 자정으로 저장된 날짜 (formatDayMarker 와 같은 규약).
+export type TripStatus =
+  | { kind: "ongoing"; dayNumber: number; totalDays: number }
+  | { kind: "upcoming"; daysUntil: number }
+  | { kind: "past" };
+
+const DAY_MS = 86_400_000;
+
+function localTodayUtcMs(timezone: string, now: Date): number {
+  let iso: string;
+  try {
+    iso = new Intl.DateTimeFormat("en-CA", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(now);
+  } catch {
+    iso = now.toISOString().slice(0, 10);
+  }
+  return Date.parse(`${iso}T00:00:00Z`);
+}
+
+export function tripStatus(
+  startDate: Date | string,
+  endDate: Date | string,
+  timezone: string,
+  now: Date = new Date(),
+): TripStatus {
+  const start = Date.parse(new Date(startDate).toISOString().slice(0, 10) + "T00:00:00Z");
+  const end = Date.parse(new Date(endDate).toISOString().slice(0, 10) + "T00:00:00Z");
+  const today = localTodayUtcMs(timezone, now);
+  if (today < start) {
+    return { kind: "upcoming", daysUntil: Math.round((start - today) / DAY_MS) };
+  }
+  if (today > end) return { kind: "past" };
+  return {
+    kind: "ongoing",
+    dayNumber: Math.round((today - start) / DAY_MS) + 1,
+    totalDays: Math.round((end - start) / DAY_MS) + 1,
+  };
+}
