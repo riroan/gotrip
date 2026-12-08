@@ -39,6 +39,7 @@ function DayBoxImpl({
   recordMode,
   onToggleVisited,
   onSetRating,
+  onOptimize,
   // 숨김 처리된 DayJournal 이 사용 (아래 주석 블록). 다시 켜면 _ 떼기.
   tripId: _tripId,
 }: {
@@ -63,6 +64,8 @@ function DayBoxImpl({
   recordMode?: boolean;
   onToggleVisited?: (itemId: number) => void;
   onSetRating?: (itemId: number, rating: number) => void;
+  // Plan 탭: 하루 동선 정리 (좌표 있는 장소 3곳 이상일 때만 버튼 노출)
+  onOptimize?: (dayId: number) => void;
 }) {
   const { isOver, setNodeRef } = useDroppable({ id: `day-${day.id}` });
   // 이전 장소 → 이 장소 직선거리 (index i 의 leg = items[i-1] → items[i]). 좌표 없으면 null.
@@ -73,6 +76,13 @@ function DayBoxImpl({
     return a && b ? haversineKm(a, b) : null;
   });
   const totalKm = legs.reduce<number>((sum, km) => sum + (km ?? 0), 0);
+  const canOptimize =
+    !!onOptimize &&
+    !recordMode &&
+    day.items.filter((it) => {
+      const p = placeById.get(it.placeId);
+      return p?.lat != null && p?.lng != null;
+    }).length >= 3;
   return (
     <section
       ref={setNodeRef}
@@ -124,6 +134,23 @@ function DayBoxImpl({
             </span>
           )}
         </button>
+        {canOptimize && !isCollapsed && (
+          <button
+            type="button"
+            onClick={() => onOptimize!(day.id)}
+            aria-label={`Day ${dayNumber} 동선 정리`}
+            title="가까운 순서로 동선 정리"
+            className="pressable tap-target shrink-0 ml-2 self-center w-7 h-7 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
+          >
+            {/* 지그재그 → 곧은 경로 아이콘 */}
+            <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+              <circle cx="5" cy="18" r="2" stroke="currentColor" strokeWidth="1.75" />
+              <circle cx="19" cy="6" r="2" stroke="currentColor" strokeWidth="1.75" />
+              <path d="M7 16.5 17 7.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeDasharray="2 3" />
+              <path d="M13 4h6v6" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
         <span className="text-[var(--text-micro)] font-mono text-[var(--color-text-4)] tracking-wider tabular-nums shrink-0 ml-3 whitespace-nowrap">
           {day.items.length}곳
           {totalKm >= 0.05 && <> · {formatKm(totalKm)}</>}

@@ -148,3 +148,27 @@ describe("offsetMinutes", () => {
     expect(offsetMinutes("America/Los_Angeles", winter)).toBe(-480);
   });
 });
+
+import { optimizeRoute, routeLengthKm } from "@/lib/route-order";
+
+describe("optimizeRoute", () => {
+  const pos = (p: { lat: number | null; lng: number | null }) => p;
+  it("keeps the first stop and shortens a zig-zag route", () => {
+    // 일직선 위 점들을 지그재그 순서로
+    const pts = [0, 4, 1, 3, 2].map((x, i) => ({ id: i, lat: 35, lng: 139 + x * 0.01 }));
+    const out = optimizeRoute(pts, pos);
+    expect(out[0].id).toBe(0);
+    expect(out.map((p) => p.lng)).toEqual([139, 139.01, 139.02, 139.03, 139.04]);
+    expect(routeLengthKm(out, pos)).toBeLessThan(routeLengthKm(pts, pos));
+  });
+  it("moves items without coordinates to the end and leaves short lists alone", () => {
+    const pts = [
+      { id: 0, lat: 35, lng: 139 },
+      { id: 1, lat: null, lng: null },
+      { id: 2, lat: 35, lng: 139.02 },
+      { id: 3, lat: 35, lng: 139.01 },
+    ];
+    expect(optimizeRoute(pts, pos).map((p) => p.id)).toEqual([0, 3, 2, 1]);
+    expect(optimizeRoute(pts.slice(0, 2), pos).map((p) => p.id)).toEqual([0, 1]);
+  });
+});

@@ -46,6 +46,9 @@ import {
 } from "./plan-view-helpers";
 import { DayBox } from "./plan-view-day-box";
 import { UnassignedPlaces } from "./unassigned-places";
+import { useToast } from "@/lib/toast";
+import { optimizeRoute, routeLengthKm } from "@/lib/route-order";
+import { formatKm } from "@/lib/geo";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
 type Props = {
@@ -312,6 +315,51 @@ export function PlanView({
     [removeDayItemMut],
   );
 
+  // 하루 동선 정리 (Wanderlog "Optimize route") — 첫 장소 고정, 가까운 순 + 2-opt.
+  // 시간이 정해진 일정이 있으면 순서가 시간과 어긋날 수 있어 토스트로 알리고, 되돌리기 제공.
+  const { show } = useToast();
+  const optimizeDay = useCallback(
+    (dayId: number) => {
+      const day = trip.days.find((d) => d.id === dayId);
+      if (!day) return;
+      const pos = (it: TripDetail["days"][number]["items"][number]) => {
+        const p = placeById.get(it.placeId);
+        return { lat: p?.lat ?? null, lng: p?.lng ?? null };
+      };
+      const beforeKm = routeLengthKm(day.items, pos);
+      const ordered = optimizeRoute(day.items, pos);
+      const afterKm = routeLengthKm(ordered, pos);
+      if (beforeKm - afterKm < Math.max(0.05, beforeKm * 0.03)) {
+        show({ variant: "info", title: "이미 효율적인 순서야", description: `총 ${formatKm(beforeKm)}` });
+        return;
+      }
+      const apply = (items: typeof day.items) => {
+        const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+        const next = structuredClone(cur) as TripDetail;
+        const d = next.days.find((x) => x.id === dayId);
+        if (!d) return;
+        const byId = new Map(d.items.map((it) => [it.id, it]));
+        d.items = items
+          .map((it) => byId.get(it.id))
+          .filter((it): it is NonNullable<typeof it> => !!it)
+          .map((it, i) => ({ ...it, order: i }));
+        qc.setQueryData(tripKey(trip.id), next);
+        layoutMut.mutate(toLayout(next));
+      };
+      const original = day.items;
+      apply(ordered);
+      const timed = day.items.some((it) => it.startTime);
+      show({
+        variant: "success",
+        title: `동선 정리 · ${formatKm(beforeKm)} → ${formatKm(afterKm)}`,
+        description: timed ? "시간이 정해진 일정은 순서와 맞는지 확인해줘" : undefined,
+        duration: 6000,
+        action: { label: "되돌리기", onClick: () => apply(original) },
+      });
+    },
+    [trip, placeById, qc, layoutMut, show],
+  );
+
   // 어느 Day 에도 배치되지 않은 장소들.
   const unassignedPlaces = useMemo(() => {
     const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
@@ -437,6 +485,7 @@ export function PlanView({
                   recordMode={recordMode}
                   onToggleVisited={onToggleVisited}
                   onSetRating={onSetRating}
+                  onOptimize={singleDayIdx === undefined ? optimizeDay : undefined}
                   tripId={trip.id}
                 />
               </div>
