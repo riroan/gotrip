@@ -7,6 +7,33 @@ const nextConfig: NextConfig = {
   // LAN 상의 실제 모바일 기기에서 개발 서버로 접속할 때 HMR 허용.
   allowedDevOrigins: ["192.168.0.9"],
 
+  // 보안 헤더. CSP 는 Google Maps(스크립트·타일·폰트 다수 도메인) 때문에 보류 — 대신
+  // 클릭재킹·MIME 스니핑 방지 등 부작용 없는 것만.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          // 다른 사이트의 iframe 안에 넣지 못하게 (클릭재킹)
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          // Google Maps 키의 HTTP referrer 제한이 동작하려면 origin 은 보내야 함 → strict-origin 계열
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // 위치는 Today 탭에서 사용, 나머지 센서는 차단
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
+          // HTTPS(Ingress TLS) 에서만 의미 — HTTP 로 접속하면 브라우저가 무시
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+        ],
+      },
+      {
+        // service worker 스크립트는 항상 재검증 → 배포 후 새 sw.js 가 바로 반영
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
+    ];
+  },
+
   // v1 에선 이미지 업로드 없음. 외부 Google Maps 이미지는 직접 img 태그 (Next/Image 최적화 미사용)로
   // 받아도 문제없음. Places photo URL 쓰게 되면 remotePatterns 추가.
 };
