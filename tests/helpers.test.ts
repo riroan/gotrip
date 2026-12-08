@@ -183,3 +183,20 @@ describe("isValidTimeZone", () => {
     expect(isValidTimeZone("")).toBe(false);
   });
 });
+
+import { isBookingPast } from "@/lib/booking-time";
+
+describe("isBookingPast", () => {
+  const now = new Date("2026-12-08T06:00:00Z"); // 도쿄 15:00
+  const B = (start: string, end: string | null) => ({
+    kind: "flight",
+    startAt: `${start}:00.000Z`,
+    endAt: end ? `${end}:00.000Z` : null,
+    localTime: true,
+  });
+  it("compares wall-clock times in the trip timezone", () => {
+    expect(isBookingPast(B("2026-12-08T10:00", "2026-12-08T14:30"), "Asia/Tokyo", now)).toBe(true);
+    expect(isBookingPast(B("2026-12-08T10:00", "2026-12-08T15:30"), "Asia/Tokyo", now)).toBe(false);
+    expect(isBookingPast(B("2026-12-08T14:00", null), "Asia/Tokyo", now)).toBe(true);
+  });
+});

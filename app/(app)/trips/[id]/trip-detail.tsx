@@ -273,10 +273,11 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
               setMapDialogOpen(true);
             }}
             onExpandFullMap={() => setMapDialogOpen(true)}
+            onGoPlan={() => setTab("plan")}
           />
         )}
         {tab === "booking" && (
-          <BookingTab tripId={effective.id} bookings={effective.bookings} />
+          <BookingTab tripId={effective.id} bookings={effective.bookings} timezone={effective.timezone} />
         )}
         {tab === "checklist" && (
           <ChecklistTab tripId={effective.id} items={effective.checklists} />
