@@ -305,25 +305,84 @@ export function PlanView({
     [trip, updateDayItemMut],
   );
   // 편집 시트의 "다른 날로 옮기기" — 해당 Day 끝으로 이동 (드래그가 힘든 긴 목록용).
+  const { show } = useToast();
+
+  // 지정한 Day 들의 항목 배열을 스냅샷 시점으로 되돌림 (되돌리기용) — 현재 캐시의 최신 항목 값 유지.
+  const restoreDays = useCallback(
+    (snapshot: TripDetail["days"]) => {
+      const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+      const next = structuredClone(cur) as TripDetail;
+      const latest = new Map(next.days.flatMap((d) => d.items).map((it) => [it.id, it]));
+      for (const snap of snapshot) {
+        const d = next.days.find((x) => x.id === snap.id);
+        if (!d) continue;
+        d.items = snap.items.map((it, i) => ({ ...(latest.get(it.id) ?? it), order: i }));
+      }
+      qc.setQueryData(tripKey(trip.id), next);
+      layoutMut.mutate(toLayout(next));
+    },
+    [trip, qc, layoutMut],
+  );
+
+  // 편집 시트의 "다른 날로 옮기기" — 해당 Day 끝으로 이동 (드래그가 힘든 긴 목록용) + 되돌리기.
   const moveItemToDay = useCallback(
     (itemId: number, dayId: number) => {
       const next = structuredClone(trip) as TripDetail;
       const from = next.days.find((d) => d.items.some((it) => it.id === itemId));
       const to = next.days.find((d) => d.id === dayId);
       if (!from || !to || from.id === to.id) return;
+      const snapshot = trip.days.filter((d) => d.id === from.id || d.id === to.id);
       const item = from.items.find((it) => it.id === itemId)!;
       from.items = from.items.filter((it) => it.id !== itemId);
       from.items.forEach((it, i) => (it.order = i));
       to.items.push({ ...item, order: to.items.length });
       qc.setQueryData(tripKey(trip.id), next);
       layoutMut.mutate(toLayout(next));
+      const toIdx = next.days.findIndex((d) => d.id === dayId);
+      show({
+        variant: "success",
+        title: `Day ${toIdx + 1} 로 옮겼어`,
+        action: { label: "되돌리기", onClick: () => restoreDays(snapshot) },
+      });
     },
-    [trip, qc, layoutMut],
+    [trip, qc, layoutMut, show, restoreDays],
   );
+
+  // "일정에서 빼기" — 바로 숨기고 되돌리기 토스트, 닫힐 때 서버 삭제 (다른 삭제와 같은 패턴).
   const removeDayItemMut = useRemoveDayItem(trip.id);
+  const removeMutate = removeDayItemMut.mutate;
   const removeFromDay = useCallback(
-    (itemId: number) => removeDayItemMut.mutate(itemId),
-    [removeDayItemMut],
+    (itemId: number) => {
+      const day = trip.days.find((d) => d.items.some((it) => it.id === itemId));
+      if (!day) return;
+      const snapshot = [day];
+      const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+      qc.setQueryData<TripDetail>(tripKey(trip.id), {
+        ...cur,
+        days: cur.days.map((d) => ({ ...d, items: d.items.filter((it) => it.id !== itemId) })),
+      });
+      let undone = false;
+      show({
+        variant: "info",
+        title: "일정에서 뺐어 (날짜 미정으로)",
+        duration: 5000,
+        action: {
+          label: "되돌리기",
+          onClick: () => {
+            undone = true;
+            const c = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+            qc.setQueryData<TripDetail>(tripKey(trip.id), {
+              ...c,
+              days: c.days.map((d) => (d.id === day.id ? { ...d, items: snapshot[0].items } : d)),
+            });
+          },
+        },
+        onClose: () => {
+          if (!undone) removeMutate(itemId);
+        },
+      });
+    },
+    [trip, qc, show, removeMutate],
   );
 
   // Day 의 항목 순서를 통째로 교체 (현재 캐시 기준, 그 사이 바뀐 항목은 유지) + 서버 반영.
@@ -346,7 +405,6 @@ export function PlanView({
 
   // 하루 동선 정리 (Wanderlog "Optimize route") — 첫 장소 고정, 가까운 순 + 2-opt.
   // 시간이 정해진 일정이 있으면 순서가 시간과 어긋날 수 있어 토스트로 알리고, 되돌리기 제공.
-  const { show } = useToast();
   const optimizeDay = useCallback(
     (dayId: number) => {
       const day = trip.days.find((d) => d.id === dayId);
