@@ -7,11 +7,14 @@ import { BookingDialog } from "./booking-dialog";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import {
   formatBookingTime,
+  bookingIsoToInput,
   isBookingPast,
   minutesUntilStart,
   formatCountdown,
 } from "@/lib/booking-time";
-import { useSyncExternalStore } from "react";
+import { Fragment, useSyncExternalStore } from "react";
+import { formatDayMarker } from "@/lib/trip-helpers";
+import { cn } from "@/lib/utils";
 import { CopyCode, LocationLink } from "./copy-code";
 
 type Booking = TripDetail["bookings"][number];
@@ -43,6 +46,11 @@ export function BookingTab({
   timezone: string;
 }) {
   const [mode, setMode] = useState<Mode | null>(null);
+  // 날짜 헤더가 섞이지 않도록 티켓 현지 시각 기준으로 정렬 (서버도 정렬해 주지만 예전 방식 데이터와
+  // 섞일 수 있어 한 번 더)
+  const sorted = [...bookings].sort((a, b) =>
+    bookingIsoToInput(a.startAt, a.localTime).localeCompare(bookingIsoToInput(b.startAt, b.localTime)),
+  );
 
   if (bookings.length === 0) {
     return (
@@ -83,14 +91,26 @@ export function BookingTab({
 
       <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2.5">
         <NextBookingCountdown bookings={bookings} timezone={timezone} />
-        {bookings.map((b) => (
-          <BookingRow
-            key={b.id}
-            booking={b}
-            past={isBookingPast(b, timezone)}
-            onClick={() => setMode({ kind: "edit", item: b })}
-          />
-        ))}
+        {sorted.map((b, i) => {
+          // 날짜가 바뀌는 곳마다 "12.7 월" 헤더 (시작 시각 기준, 티켓 현지 날짜)
+          const date = bookingIsoToInput(b.startAt, b.localTime).slice(0, 10);
+          const prevDate =
+            i > 0 ? bookingIsoToInput(sorted[i - 1].startAt, sorted[i - 1].localTime).slice(0, 10) : null;
+          return (
+            <Fragment key={b.id}>
+              {date !== prevDate && (
+                <h3 className={cn("text-[var(--text-caption)] font-semibold text-[var(--color-text-3)] font-mono", i > 0 && "mt-3")}>
+                  {formatDayMarker(`${date}T00:00:00Z`)}
+                </h3>
+              )}
+              <BookingRow
+                booking={b}
+                past={isBookingPast(b, timezone)}
+                onClick={() => setMode({ kind: "edit", item: b })}
+              />
+            </Fragment>
+          );
+        })}
       </div>
 
       <BookingDialog
