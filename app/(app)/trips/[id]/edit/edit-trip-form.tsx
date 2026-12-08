@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   updateTripAction,
   deleteTripByIdAction,
+  duplicateTripAction,
   type TripUpdateState,
 } from "../../actions";
 import { dayCountInclusive } from "@/lib/schemas/trip";
@@ -62,6 +63,17 @@ export function EditTripForm({ trip }: Props) {
       : 0;
   const shrinking = nextDayCount > 0 && nextDayCount < trip.dayCount;
   const daysToBeRemoved = shrinking ? trip.dayCount - nextDayCount : 0;
+
+  // 복제 → 새 여행 편집 화면으로 이동 (날짜부터 고치게). 서버 액션의 redirect 는 throw 로 전파.
+  const [duplicating, setDuplicating] = useState(false);
+  async function onDuplicate() {
+    setDuplicating(true);
+    try {
+      await duplicateTripAction(trip.id);
+    } catch {
+      setDuplicating(false);
+    }
+  }
 
   async function onDelete() {
     const ok = await confirm({
@@ -213,7 +225,17 @@ export function EditTripForm({ trip }: Props) {
         </Button>
       </div>
 
-      <div className="pt-8 mt-4 border-t border-[var(--color-line)]">
+      <div className="pt-8 mt-4 border-t border-[var(--color-line)] space-y-2">
+        <Button
+          type="button"
+          variant="tonal"
+          size="md"
+          full
+          onClick={onDuplicate}
+          disabled={duplicating || deleting || pending}
+        >
+          {duplicating ? "복제 중…" : "이 여행 복제 (장소·일정·체크리스트)"}
+        </Button>
         <Button
           type="button"
           variant="danger"
