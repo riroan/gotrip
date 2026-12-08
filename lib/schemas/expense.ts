@@ -12,3 +12,6 @@ export const expenseCreateSchema = z.object({
 });
 
 export type ExpenseCreateInput = z.infer<typeof expenseCreateSchema>;
+
+export const expenseUpdateSchema = expenseCreateSchema.omit({ tripId: true }).partial();
+export type ExpenseUpdateInput = z.infer<typeof expenseUpdateSchema>;

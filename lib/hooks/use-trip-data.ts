@@ -12,7 +12,7 @@ import {
 import { useCallback } from "react";
 import type { TripLayout } from "@/lib/schemas/layout";
 import type { PlaceCreateInput, PlaceUpdateInput } from "@/lib/schemas/place";
-import type { ExpenseCreateInput } from "@/lib/schemas/expense";
+import type { ExpenseCreateInput, ExpenseUpdateInput } from "@/lib/schemas/expense";
 import { useToast } from "@/lib/toast";
 
 export type TripDetail = {
@@ -211,6 +211,8 @@ export const tripMutationFns = {
       method: "POST",
       body: { ...input, tripId },
     }),
+  updateExpense: (_tripId: number, { id, ...patch }: { id: number } & ExpenseUpdateInput) =>
+    apiJson<unknown>(`/api/expenses/${id}`, { method: "PATCH", body: patch }),
   deleteExpense: async (_tripId: number, id: number) => {
     await apiJson<void>(`/api/expenses/${id}`, { method: "DELETE" });
     return id;
@@ -997,6 +999,41 @@ export function useUpdateTripNotes(tripId: number) {
     onError: (err, _v, ctx) => {
       if (ctx?.prev) qc.setQueryData(tripKey(tripId), ctx.prev);
       show({ variant: "error", title: "메모 저장 실패", description: String(err.message ?? err) });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
+  });
+}
+
+export function useUpdateExpense(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  return useMutation({
+    ...mutOpts("updateExpense", tripId),
+    onMutate: async ({ id, ...patch }) => {
+      await qc.cancelQueries({ queryKey: tripKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      if (prev) {
+        qc.setQueryData<TripDetail>(tripKey(tripId), {
+          ...prev,
+          expenses: prev.expenses.map((e) =>
+            e.id === id
+              ? {
+                  ...e,
+                  ...(patch.amount !== undefined ? { amount: patch.amount } : {}),
+                  ...(patch.currency !== undefined ? { currency: patch.currency } : {}),
+                  ...(patch.category !== undefined ? { category: patch.category ?? null } : {}),
+                  ...(patch.memo !== undefined ? { memo: patch.memo ?? null } : {}),
+                  ...(patch.spentOn !== undefined ? { spentOn: `${patch.spentOn}T00:00:00.000Z` } : {}),
+                }
+              : e,
+          ),
+        });
+      }
+      return { prev };
+    },
+    onError: (err, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripKey(tripId), ctx.prev);
+      show({ variant: "error", title: "경비 수정 실패", description: String(err.message ?? err) });
     },
     onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
   });

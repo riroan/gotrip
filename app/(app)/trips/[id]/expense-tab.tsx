@@ -5,6 +5,7 @@
 import { useMemo, useState } from "react";
 import {
   useCreateExpense,
+  useUpdateExpense,
   useDeleteExpenseWithUndo,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
@@ -39,6 +40,9 @@ const CAT_COLORS = [
 export function ExpenseTab({ trip }: { trip: TripDetail }) {
   const createMut = useCreateExpense(trip.id);
   const deleteWithUndo = useDeleteExpenseWithUndo(trip.id);
+  const updateMut = useUpdateExpense(trip.id);
+  // 수정 중인 경비 id (목록에서 탭하면 위 입력폼이 수정 모드로)
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   const localCur = defaultCurrency(trip.timezone);
   // 통화 선택지: 현지 통화 + 원화 + 이 여행에서 쓴 다른 통화
@@ -87,13 +91,35 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
     if (!Number.isFinite(n) || n <= 0) return;
     const day = trip.days[dayIdx] ?? trip.days[0];
     haptic();
-    createMut.mutate({
+    const payload = {
       amount: n,
       currency,
       category: category as ExpenseCreateInput["category"],
       memo: memo.trim() || null,
       spentOn: (day?.date ?? trip.startDate).slice(0, 10),
-    });
+    };
+    if (editingId != null) {
+      if (editingId > 0) updateMut.mutate({ id: editingId, ...payload });
+      setEditingId(null);
+    } else {
+      createMut.mutate(payload);
+    }
+    setAmount("");
+    setMemo("");
+  }
+
+  function startEdit(e: Expense) {
+    setEditingId(e.id);
+    setAmount(String(e.amount));
+    setCurrency(e.currency);
+    setCategory(e.category);
+    setMemo(e.memo ?? "");
+    const idx = trip.days.findIndex((d) => d.date.slice(0, 10) === e.spentOn.slice(0, 10));
+    if (idx >= 0) setDayIdx(idx);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function cancelEdit() {
+    setEditingId(null);
     setAmount("");
     setMemo("");
   }
@@ -159,8 +185,17 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
             disabled={!amount}
             className="pressable shrink-0 h-11 px-4 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] font-semibold disabled:opacity-40"
           >
-            기록
+            {editingId != null ? "수정 저장" : "기록"}
           </button>
+          {editingId != null && (
+            <button
+              type="button"
+              onClick={cancelEdit}
+              className="pressable shrink-0 h-11 px-3 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-[var(--text-caption)]"
+            >
+              취소
+            </button>
+          )}
         </div>
         <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]" aria-label="통화">
           {currencies.map((c) => (
@@ -237,13 +272,21 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
                       </button>
                     }
                   >
-                    <div className="flex items-center gap-3 px-3 py-2.5 rounded-l-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(e)}
+                      aria-label={`${label} 수정`}
+                      className={cn(
+                        "pressable w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-l-[var(--radius-md)] bg-[var(--color-surface)] border",
+                        editingId === e.id ? "border-[var(--color-cyan)]" : "border-[var(--color-line)]",
+                      )}
+                    >
                       <span aria-hidden className="w-6 text-center">{c?.emoji ?? "•"}</span>
                       <span className="flex-1 min-w-0 truncate text-[var(--text-body-s)]">
                         {e.memo ?? c?.label ?? "경비"}
                       </span>
                       <span className="shrink-0 font-semibold tabular-nums">{formatMoney(e.amount, e.currency)}</span>
-                    </div>
+                    </button>
                   </SwipeRow>
                 </li>
               );
