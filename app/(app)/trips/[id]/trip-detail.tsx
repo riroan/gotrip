@@ -12,6 +12,7 @@ import { TripTabBar, type TripTabValue } from "./trip-tab-bar";
 import { MapFullscreenDialog } from "./map-fullscreen";
 import { LazyMapView } from "./map-view-lazy";
 import { LocalClock } from "./local-clock";
+import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { tripToText } from "@/lib/trip-share";
 import { IconButton } from "@/components/ui";
 import { useToast } from "@/lib/toast";
@@ -49,7 +50,13 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
   // DayItemRow "지도에서 보기" 메뉴가 모두 이 Dialog 를 띄움.
   const [mapDialogOpen, setMapDialogOpen] = useState(false);
   const { show } = useToast();
-  const effective = trip ?? initial;
+  // 예전 방식(localTime=false) 예약은 기기 시간대로 표시돼 서버(UTC)가 시각을 알 수 없음 →
+  // hydration 불일치 방지로 클라이언트가 붙은 뒤에만 포함 (한 프레임 뒤 나타남).
+  const hydrated = useHydrated();
+  const loaded = trip ?? initial;
+  const effective = hydrated
+    ? loaded
+    : { ...loaded, bookings: loaded.bookings.filter((b) => b.localTime) };
 
   // 생성/수정 직후 한 번만 토스트
   useEffect(() => {
