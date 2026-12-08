@@ -9,6 +9,7 @@ import {
   onlineManager,
   type QueryClient,
 } from "@tanstack/react-query";
+import { useCallback } from "react";
 import type { TripLayout } from "@/lib/schemas/layout";
 import type { PlaceCreateInput, PlaceUpdateInput } from "@/lib/schemas/place";
 import { useToast } from "@/lib/toast";
@@ -314,6 +315,64 @@ export function useUpdatePlace(tripId: number) {
     },
     onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
   });
+}
+
+// 장소 삭제 + "되돌리기" 토스트 (Gmail·Things 패턴). 확인 다이얼로그 대신:
+// 즉시 화면에서 숨기고, 토스트가 닫힐 때 실제 DELETE. 되돌리기를 누르면 서버는 건드리지
+// 않고 화면만 복원. 토스트가 터치·호버로 일시정지돼도 닫힐 때 커밋하므로 어긋나지 않음.
+export function useDeletePlaceWithUndo(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  const del = useDeletePlace(tripId);
+  const mutate = del.mutate;
+  return useCallback(
+    (placeId: number, label: string) => {
+      void qc.cancelQueries({ queryKey: tripKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      const removed = prev?.places.find((p) => p.id === placeId);
+      if (prev) qc.setQueryData<TripDetail>(tripKey(tripId), withoutPlace(prev, placeId));
+      let undone = false;
+      show({
+        variant: "info",
+        title: `"${label}" 삭제됨`,
+        duration: 5000,
+        action: {
+          label: "되돌리기",
+          onClick: () => {
+            undone = true;
+            // 그 사이 다른 변경이 있었을 수 있으니 스냅샷 대신 장소·배치만 되살리고 서버 재확인.
+            const cur = qc.getQueryData<TripDetail>(tripKey(tripId));
+            if (cur && prev && removed) {
+              qc.setQueryData<TripDetail>(tripKey(tripId), {
+                ...cur,
+                places: [...cur.places, removed],
+                days: cur.days.map((d) => {
+                  const before = prev.days.find((pd) => pd.id === d.id);
+                  return before ? { ...d, items: before.items } : d;
+                }),
+              });
+            }
+            void qc.invalidateQueries({ queryKey: tripKey(tripId) });
+          },
+        },
+        onClose: () => {
+          if (!undone) mutate(placeId);
+        },
+      });
+    },
+    [qc, tripId, show, mutate],
+  );
+}
+
+function withoutPlace(trip: TripDetail, placeId: number): TripDetail {
+  return {
+    ...trip,
+    places: trip.places.filter((p) => p.id !== placeId),
+    days: trip.days.map((d) => ({
+      ...d,
+      items: d.items.filter((it) => it.placeId !== placeId),
+    })),
+  };
 }
 
 export function useDeletePlace(tripId: number) {

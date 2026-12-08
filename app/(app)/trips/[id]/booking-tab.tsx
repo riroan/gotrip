@@ -6,6 +6,7 @@ import { Button, EmptyState } from "@/components/ui";
 import { BookingDialog } from "./booking-dialog";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { formatBookingTime } from "@/lib/booking-time";
+import { CopyCode } from "./copy-code";
 
 type Booking = TripDetail["bookings"][number];
 
@@ -105,10 +106,19 @@ function BookingRow({
   const endStr = booking.endAt ? formatBookingTime(booking.endAt, booking.localTime) : null;
 
   return (
-    <button
-      type="button"
+    // 카드 안에 복사 버튼(button)을 두기 위해 카드 자체는 div role=button (button 중첩 불가).
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
-      className="pressable text-left w-full p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick();
+        }
+      }}
+      aria-label={`${booking.title} 편집`}
+      className="pressable cursor-pointer text-left w-full p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
     >
       <span
         aria-hidden
@@ -148,7 +158,7 @@ function BookingRow({
         {(booking.code || booking.location) && (
           <div className="flex items-center gap-2 min-w-0 text-[var(--text-micro)] text-[var(--color-text-3)]">
             {booking.code && (
-              <span className="font-mono whitespace-nowrap">{booking.code}</span>
+              <CopyCode code={booking.code} />
             )}
             {booking.code && booking.location && (
               <span className="text-[var(--color-text-4)]">·</span>
@@ -159,7 +169,7 @@ function BookingRow({
           </div>
         )}
       </div>
-    </button>
+    </div>
   );
 }
 

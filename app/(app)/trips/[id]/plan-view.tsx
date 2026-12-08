@@ -24,7 +24,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   tripKey,
   useLayoutMutation,
-  useDeletePlace,
+  useDeletePlaceWithUndo,
   useUpdateDayItem,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
@@ -33,7 +33,6 @@ import {
   useDayCollapse,
 } from "@/lib/hooks/use-plan-view-state";
 import type { TripLayout, DayItemLayout } from "@/lib/schemas/layout";
-import { useConfirm } from "@/components/ui";
 import { PlaceDialog } from "./place-dialog";
 import { DayItemDialog } from "./day-item-dialog";
 import {
@@ -78,9 +77,8 @@ export function PlanView({
 }: Props) {
   const qc = useQueryClient();
   const layoutMut = useLayoutMutation(trip.id);
-  const deletePlaceMut = useDeletePlace(trip.id);
+  const deletePlaceWithUndo = useDeletePlaceWithUndo(trip.id);
   const updateDayItemMut = useUpdateDayItem(trip.id);
-  const confirm = useConfirm();
 
   const [dragging, setDragging] = useState<DragSource | null>(null);
   const [createDialog, setCreateDialog] = useState<
@@ -265,21 +263,9 @@ export function PlanView({
   }
 
   // ---- swipe-to-delete 핸들러 ----
-  // Day item swipe → Place 자체 삭제 (파괴적, danger confirm). 후보풀 개념이 없으므로
-  // Day 에서 빼는 비파괴 동작은 의미가 없음 → swipe 는 곧 destructive delete.
-  const deletePlace = useCallback(
-    async (placeId: number, placeName: string) => {
-      const ok = await confirm({
-        title: "이 장소를 삭제할까?",
-        description: `"${placeName}" — Day 배치도 모두 사라져. 되돌릴 수 없음.`,
-        confirmLabel: "삭제",
-        tone: "danger",
-      });
-      if (!ok) return;
-      deletePlaceMut.mutate(placeId);
-    },
-    [confirm, deletePlaceMut],
-  );
+  // Day item swipe → Place 자체 삭제. 후보풀 개념이 없으므로 swipe 는 곧 삭제.
+  // 확인 다이얼로그 대신 즉시 숨기고 "되돌리기" 토스트 (닫힐 때 서버 삭제).
+  const deletePlace = deletePlaceWithUndo;
 
   // DayBox / DayItemRow 가 자기 정보로 호출 — 부모는 한 번만 useCallback.
   // Day item 편집 다이얼로그 열기.

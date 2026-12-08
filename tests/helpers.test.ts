@@ -94,3 +94,27 @@ describe("rate limit", () => {
     expect(rateLimitStatus(k, 10, t0).limited).toBe(false);
   });
 });
+
+import { bookingEventsOn } from "@/lib/booking-time";
+
+describe("bookingEventsOn", () => {
+  it("lists departures, arrivals, check-ins and check-outs for a date in time order", () => {
+    const B = (kind: string, start: string, end: string | null) => ({
+      kind,
+      startAt: `${start}:00.000Z`,
+      endAt: end ? `${end}:00.000Z` : null,
+      localTime: true,
+    });
+    const flight = B("flight", "2026-12-07T10:00", "2026-12-07T12:30");
+    const hotel = B("stay", "2026-12-07T15:00", "2026-12-10T11:00");
+    const oldHotel = B("stay", "2026-12-04T15:00", "2026-12-07T11:00");
+    const train = B("transport", "2026-12-08T09:00", null);
+    const events = bookingEventsOn([flight, hotel, oldHotel, train], "2026-12-07");
+    expect(events.map((e) => `${e.time} ${e.label}`)).toEqual([
+      "10:00 출발",
+      "11:00 체크아웃",
+      "12:30 도착",
+      "15:00 체크인",
+    ]);
+  });
+});

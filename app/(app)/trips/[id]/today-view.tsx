@@ -11,6 +11,9 @@ import { LazyMapView } from "./map-view-lazy";
 import { EmptyState } from "@/components/ui";
 import { useGeolocation } from "@/lib/hooks/use-geolocation";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import { bookingEventsOn } from "@/lib/booking-time";
+import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
+import { CopyCode } from "./copy-code";
 
 type Props = {
   trip: TripDetail;
@@ -105,6 +108,7 @@ export function TodayView({
 
       {/* 오늘 Day 의 일정 — PlanView 재사용 (singleDayIdx 로 1개만, now 로 시각 상태) */}
       <div className="px-5 pt-5 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28">
+        <TodayBookings trip={trip} todayIdx={todayIdx} />
         <PlanView
           trip={trip}
           todayIdx={todayIdx}
@@ -116,5 +120,59 @@ export function TodayView({
         />
       </div>
     </div>
+  );
+}
+
+// 오늘의 예약 이벤트 (TripIt 처럼 "오늘" 화면에 항공·숙소를 함께). Booking 탭에 따로 가지
+// 않아도 출발·체크인 시각과 예약번호(탭하면 복사)가 바로 보이게.
+function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  const date = trip.days[todayIdx]?.date.slice(0, 10);
+  if (!date) return null;
+  const events = bookingEventsOn(trip.bookings, date);
+  if (events.length === 0) return null;
+  return (
+    <ul className="mb-4 grid gap-2" aria-label="오늘의 예약">
+      {events.map(({ booking, label, time }) => {
+        const Icon =
+          booking.kind === "flight" ? PlaneIcon : booking.kind === "stay" ? HotelIcon : TrainIcon;
+        const color =
+          booking.kind === "flight"
+            ? "var(--color-cyan)"
+            : booking.kind === "stay"
+              ? "var(--color-violet)"
+              : "var(--color-amber)";
+        return (
+          <li
+            key={`${booking.id}-${label}`}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]"
+          >
+            <span
+              aria-hidden
+              className="shrink-0 w-8 h-8 rounded-[var(--radius-sm)] inline-flex items-center justify-center"
+              style={{ background: `color-mix(in oklab, ${color} 18%, transparent)`, color }}
+            >
+              <Icon className="w-4 h-4" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono font-semibold tabular-nums text-[var(--text-body-s)]">
+                  {time}
+                </span>
+                <span className="text-[var(--text-micro)] font-semibold" style={{ color }}>
+                  {label}
+                </span>
+                <span className="truncate text-[var(--text-body-s)]">{booking.title}</span>
+              </div>
+              {(booking.code || booking.location) && (
+                <div className="flex items-center gap-2 mt-0.5 min-w-0 text-[var(--text-micro)] text-[var(--color-text-3)]">
+                  {booking.code && <CopyCode code={booking.code} />}
+                  {booking.location && <span className="truncate">{booking.location}</span>}
+                </div>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
