@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { type TripDetail } from "@/lib/hooks/use-trip-data";
-import { Button, EmptyState } from "@/components/ui";
+import { type TripDetail, useDeleteBookingWithUndo } from "@/lib/hooks/use-trip-data";
+import { Button, EmptyState, SwipeRow } from "@/components/ui";
 import { BookingDialog } from "./booking-dialog";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import {
@@ -46,6 +46,7 @@ export function BookingTab({
   timezone: string;
 }) {
   const [mode, setMode] = useState<Mode | null>(null);
+  const deleteWithUndo = useDeleteBookingWithUndo(tripId);
   // 날짜 헤더가 섞이지 않도록 티켓 현지 시각 기준으로 정렬 (서버도 정렬해 주지만 예전 방식 데이터와
   // 섞일 수 있어 한 번 더)
   const sorted = [...bookings].sort((a, b) =>
@@ -103,11 +104,34 @@ export function BookingTab({
                   {formatDayMarker(`${date}T00:00:00Z`)}
                 </h3>
               )}
-              <BookingRow
-                booking={b}
-                past={isBookingPast(b, timezone)}
-                onClick={() => setMode({ kind: "edit", item: b })}
-              />
+              <SwipeRow
+                className="rounded-[var(--radius-lg)]"
+                overlap={16}
+                actions={
+                  <button
+                    type="button"
+                    onClick={() => deleteWithUndo(b.id, b.title)}
+                    aria-label={`${b.title} 삭제`}
+                    className="pressable w-full h-full flex items-center justify-center bg-[var(--color-danger)] text-[var(--color-app)]"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
+                      <path
+                        d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                }
+              >
+                <BookingRow
+                  booking={b}
+                  past={isBookingPast(b, timezone)}
+                  onClick={() => setMode({ kind: "edit", item: b })}
+                />
+              </SwipeRow>
             </Fragment>
           );
         })}
@@ -152,7 +176,7 @@ function BookingRow({
       }}
       aria-label={`${booking.title} 편집`}
       data-past={past || undefined}
-      className="data-[past]:[&>*]:opacity-50 pressable cursor-pointer text-left w-full p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
+      className="data-[past]:[&>*]:opacity-50 pressable cursor-pointer text-left w-full p-4 rounded-l-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
     >
       <span
         aria-hidden

@@ -816,6 +816,47 @@ export function useUpdateBooking(tripId: number) {
   });
 }
 
+// 예약 삭제 + "되돌리기" 토스트 (장소·체크리스트와 같은 패턴).
+export function useDeleteBookingWithUndo(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  const mutate = useDeleteBooking(tripId).mutate;
+  return useCallback(
+    (id: number, title: string) => {
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      const removed = prev?.bookings.find((b) => b.id === id);
+      if (!prev || !removed) return;
+      qc.setQueryData<TripDetail>(tripKey(tripId), {
+        ...prev,
+        bookings: prev.bookings.filter((b) => b.id !== id),
+      });
+      let undone = false;
+      show({
+        variant: "info",
+        title: `"${title}" 삭제됨`,
+        duration: 5000,
+        action: {
+          label: "되돌리기",
+          onClick: () => {
+            undone = true;
+            const cur = qc.getQueryData<TripDetail>(tripKey(tripId));
+            if (cur) {
+              qc.setQueryData<TripDetail>(tripKey(tripId), {
+                ...cur,
+                bookings: [...cur.bookings, removed].sort((a, b) => a.startAt.localeCompare(b.startAt)),
+              });
+            }
+          },
+        },
+        onClose: () => {
+          if (!undone) mutate(id);
+        },
+      });
+    },
+    [qc, tripId, show, mutate],
+  );
+}
+
 export function useDeleteBooking(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();
