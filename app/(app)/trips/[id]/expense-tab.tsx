@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { defaultCurrency, formatMoney, totalsByCurrency } from "@/lib/money";
 import { formatDayMarker, todayDayIndex } from "@/lib/trip-helpers";
 import { haptic } from "@/lib/haptic";
+import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import type { ExpenseCreateInput } from "@/lib/schemas/expense";
 
 type Expense = TripDetail["expenses"][number];
@@ -60,6 +61,9 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
   const [dayIdx, setDayIdx] = useState(Math.max(0, todayIdx));
 
   const totals = totalsByCurrency(trip.expenses);
+  const [peopleRaw, setPeopleRaw] = useLocalStorageString(`gotrip:split:${trip.id}`);
+  const people = Math.max(1, Number.parseInt(peopleRaw ?? "1", 10) || 1);
+  const setPeople = (n: number) => setPeopleRaw(String(n));
   // 가장 많이 쓴 통화 기준 분류별 비율 (통화를 섞지 않으려고 주 통화만)
   const breakdown = useMemo(() => {
     const main = totals[0]?.[0];
@@ -146,6 +150,34 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
                 {formatMoney(sum, cur)}
               </span>
             ))}
+          </div>
+        )}
+        {totals.length > 0 && (
+          <div className="mt-2 flex items-center gap-2 text-[var(--text-caption)] text-[var(--color-text-3)]">
+            {/* 나눠 내기 — 인원 수는 기기에 여행별로 저장 */}
+            <span>나눠 내기</span>
+            <button
+              type="button"
+              onClick={() => setPeople(Math.max(1, people - 1))}
+              aria-label="인원 줄이기"
+              className="pressable tap-target w-7 h-7 rounded-full border border-[var(--color-line-2)]"
+            >
+              −
+            </button>
+            <span className="tabular-nums text-[var(--color-text)] min-w-[2.5rem] text-center">{people}명</span>
+            <button
+              type="button"
+              onClick={() => setPeople(Math.min(20, people + 1))}
+              aria-label="인원 늘리기"
+              className="pressable tap-target w-7 h-7 rounded-full border border-[var(--color-line-2)]"
+            >
+              +
+            </button>
+            {people > 1 && (
+              <span className="tabular-nums text-[var(--color-text)]">
+                1인당 {totals.map(([c, s]) => formatMoney(s / people, c)).join(" · ")}
+              </span>
+            )}
           </div>
         )}
         {breakdown.length > 1 && (
