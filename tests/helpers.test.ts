@@ -243,3 +243,13 @@ describe("time order", () => {
     expect(outOfOrderIds(sortByTime(items)).size).toBe(0);
   });
 });
+
+import { addMinutes } from "@/lib/time-order";
+
+describe("addMinutes", () => {
+  it("adds and wraps past midnight", () => {
+    expect(addMinutes("09:00", 90)).toBe("10:30");
+    expect(addMinutes("23:30", 45)).toBe("00:15");
+    expect(addMinutes("bad", 10)).toBeNull();
+  });
+});

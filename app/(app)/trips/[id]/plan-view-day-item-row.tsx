@@ -20,6 +20,7 @@ import {
 import { DirectionsMenu } from "./directions-menu";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { formatKm, walkMinutes } from "@/lib/geo";
+import { addMinutes } from "@/lib/time-order";
 
 // 6점 grip 핸들 아이콘. Notion / Linear 패턴 (2 columns × 3 rows).
 export function GripIcon({ className }: { className?: string }) {
@@ -224,9 +225,10 @@ function DayItemRowImpl({
                     title={timeWarning ? "앞 일정보다 이른 시각" : undefined}
                   >
                     {item.startTime}
-                    {item.durationMin != null && (
-                      <span className="text-[var(--color-text-4)] ml-1 font-normal">
-                        +{item.durationMin}m
+                    {/* 소요 시간이 있으면 끝나는 시각까지 — "+90m" 보다 바로 읽힘 */}
+                    {item.durationMin != null && item.durationMin > 0 && (
+                      <span className="text-[var(--color-text-4)] font-normal">
+                        –{addMinutes(item.startTime, item.durationMin) ?? `+${item.durationMin}m`}
                       </span>
                     )}
                   </span>

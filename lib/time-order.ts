@@ -20,3 +20,12 @@ export function sortByTime<T extends Timed>(items: T[]): T[] {
   let k = 0;
   return items.map((it) => (it.startTime ? timed[k++] : it));
 }
+
+// "HH:mm" + 분 → "HH:mm" (자정 넘으면 24h 로 감음). 형식이 아니면 null.
+export function addMinutes(hhmm: string, minutes: number): string | null {
+  const m = /^(\d{2}):(\d{2})$/.exec(hhmm);
+  if (!m) return null;
+  const total = (Number(m[1]) * 60 + Number(m[2]) + minutes) % (24 * 60);
+  const t = total < 0 ? total + 24 * 60 : total;
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+}
