@@ -148,3 +148,78 @@ describe("offsetMinutes", () => {
     expect(offsetMinutes("America/Los_Angeles", winter)).toBe(-480);
   });
 });
+
+import { optimizeRoute, routeLengthKm } from "@/lib/route-order";
+
+describe("optimizeRoute", () => {
+  const pos = (p: { lat: number | null; lng: number | null }) => p;
+  it("keeps the first stop and shortens a zig-zag route", () => {
+    // 일직선 위 점들을 지그재그 순서로
+    const pts = [0, 4, 1, 3, 2].map((x, i) => ({ id: i, lat: 35, lng: 139 + x * 0.01 }));
+    const out = optimizeRoute(pts, pos);
+    expect(out[0].id).toBe(0);
+    expect(out.map((p) => p.lng)).toEqual([139, 139.01, 139.02, 139.03, 139.04]);
+    expect(routeLengthKm(out, pos)).toBeLessThan(routeLengthKm(pts, pos));
+  });
+  it("moves items without coordinates to the end and leaves short lists alone", () => {
+    const pts = [
+      { id: 0, lat: 35, lng: 139 },
+      { id: 1, lat: null, lng: null },
+      { id: 2, lat: 35, lng: 139.02 },
+      { id: 3, lat: 35, lng: 139.01 },
+    ];
+    expect(optimizeRoute(pts, pos).map((p) => p.id)).toEqual([0, 3, 2, 1]);
+    expect(optimizeRoute(pts.slice(0, 2), pos).map((p) => p.id)).toEqual([0, 1]);
+  });
+});
+
+import { isValidTimeZone } from "@/lib/timezone";
+
+describe("isValidTimeZone", () => {
+  it("accepts IANA zones and rejects typos", () => {
+    expect(isValidTimeZone("Asia/Tokyo")).toBe(true);
+    expect(isValidTimeZone("UTC")).toBe(true);
+    expect(isValidTimeZone("Asia/Tokio")).toBe(false);
+    expect(isValidTimeZone("")).toBe(false);
+  });
+});
+
+import { isBookingPast } from "@/lib/booking-time";
+
+describe("isBookingPast", () => {
+  const now = new Date("2026-12-08T06:00:00Z"); // 도쿄 15:00
+  const B = (start: string, end: string | null) => ({
+    kind: "flight",
+    startAt: `${start}:00.000Z`,
+    endAt: end ? `${end}:00.000Z` : null,
+    localTime: true,
+  });
+  it("compares wall-clock times in the trip timezone", () => {
+    expect(isBookingPast(B("2026-12-08T10:00", "2026-12-08T14:30"), "Asia/Tokyo", now)).toBe(true);
+    expect(isBookingPast(B("2026-12-08T10:00", "2026-12-08T15:30"), "Asia/Tokyo", now)).toBe(false);
+    expect(isBookingPast(B("2026-12-08T14:00", null), "Asia/Tokyo", now)).toBe(true);
+  });
+});
+
+import { tripToText } from "@/lib/trip-share";
+
+describe("tripToText", () => {
+  it("formats days with times and labels, skipping empty days", () => {
+    const trip = {
+      id: 1, title: "도쿄", startDate: "2026-12-06T00:00:00.000Z", endDate: "2026-12-07T00:00:00.000Z",
+      timezone: "Asia/Tokyo", coverColor: null, notes: null, checklists: [], bookings: [],
+      places: [
+        { id: 1, name: "addr", alias: "숙소", address: "addr", lat: null, lng: null, category: null, link: null, notes: null, googlePlaceId: null },
+        { id: 2, name: "Ichiran", alias: null, address: null, lat: null, lng: null, category: null, link: null, notes: null, googlePlaceId: null },
+      ],
+      days: [
+        { id: 1, date: "2026-12-06T00:00:00.000Z", order: 0, notes: null, items: [
+          { id: 1, placeId: 1, order: 0, startTime: "09:00", durationMin: null, memo: null, visitedAt: null, rating: null },
+          { id: 2, placeId: 2, order: 1, startTime: null, durationMin: null, memo: null, visitedAt: null, rating: null },
+        ] },
+        { id: 2, date: "2026-12-07T00:00:00.000Z", order: 1, notes: null, items: [] },
+      ],
+    };
+    expect(tripToText(trip)).toBe("도쿄 (12.6 일 – 12.7 월)\n\n[Day 1 · 12.6 일]\n09:00 숙소\n· Ichiran");
+  });
+});

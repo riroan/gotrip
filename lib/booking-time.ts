@@ -59,3 +59,27 @@ export function bookingEventsOn<B extends BookingLike>(
   }
   return out.sort((a, b) => a.time.localeCompare(b.time));
 }
+
+// 이미 끝난 예약인지 (종료 시각, 없으면 시작 시각 기준). 벽시계 시각은 여행지 시간대의 현재
+// 벽시계와 비교, 예전 데이터(localTime=false)는 실제 시각끼리 비교.
+export function isBookingPast(b: BookingLike, tripTimeZone: string, now: Date = new Date()): boolean {
+  const ref = b.endAt ?? b.startAt;
+  if (!b.localTime) return new Date(ref).getTime() < now.getTime();
+  let nowWall: string;
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: tripTimeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).formatToParts(now);
+    const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+    nowWall = `${g("year")}-${g("month")}-${g("day")}T${g("hour")}:${g("minute")}`;
+  } catch {
+    return false;
+  }
+  return bookingIsoToInput(ref, true) < nowWall;
+}

@@ -81,6 +81,11 @@ function DayItemRowImpl({
   });
   const hasCoord = place.lat != null && place.lng != null;
   const label = placeLabel(place);
+  // 메모: 편집 시트가 저장하는 place.notes 가 주, 예전 데이터의 DayItem.memo 도 표시.
+  const memo = (place.notes ?? item.memo ?? "").trim();
+  const memoLines = memo ? memo.split(/\n+/) : [];
+  const memoPreview = memoLines[0] ?? null;
+  const memoHasMore = memoLines.length > 1;
   const subLabel = placeSubLabel(place);
   return (
     <li
@@ -187,6 +192,13 @@ function DayItemRowImpl({
                 {subLabel}
               </div>
             )}
+            {/* 메모 첫 줄 미리보기 — 편집 시트의 "메모"(place.notes). 예전엔 목록에서 안 보여서
+                숙소 주소·예약 정보 같은 걸 적어도 매번 시트를 열어야 했음. */}
+            {memoPreview && (
+              <div className="text-[var(--text-micro)] text-[var(--color-amber)] truncate mt-0.5 leading-tight">
+                {memoPreview}
+              </div>
+            )}
             <div className="text-[var(--text-micro)] leading-tight mt-1 flex items-center gap-1.5 min-w-0">
               {/* 시간 칩 — 본체 click 과 동일하게 통합 편집 dialog 진입. 별도 stopPropagation 불필요.
                   data-no-swipe 만 두면 SwipeRow 의 가로 swipe 와 분리. */}
@@ -215,7 +227,8 @@ function DayItemRowImpl({
                   </span>
                 )}
               </button>
-              {item.memo && (
+              {/* 첫 줄 외에 더 있는 메모 표시 (편집 시트에서 전체 확인) */}
+              {memoHasMore && (
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -250,6 +263,28 @@ function DayItemRowImpl({
               )}
             </div>
           </div>
+
+          {/* 저장한 링크(블로그·메뉴·예약) 열기 */}
+          {place.link && (
+            <a
+              href={place.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-no-swipe
+              onClick={(e) => e.stopPropagation()}
+              aria-label={`${label} 링크 열기`}
+              className="pressable tap-target shrink-0 w-8 h-8 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
+            >
+              <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+                <path
+                  d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </a>
+          )}
 
           {/* Today 탭(현장): 길찾기 — Google/Apple 지도 앱으로 넘김. Plan 탭은 행을 compact 하게
               유지하려고 숨김 (지도 카드에서 접근 가능). */}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidTimeZone } from "@/lib/timezone";
 
 // 공용 Trip 입력 스키마. Server Action / Route Handler 어디서든 재사용.
 // date는 문자열(YYYY-MM-DD)로 받아 UTC 자정으로 해석. timezone 필드로 현지 시간 표시 조정.
@@ -11,7 +12,13 @@ const tripBase = z.object({
   title: z.string().trim().min(1, "제목을 입력해줘").max(100),
   startDate: dateString,
   endDate: dateString,
-  timezone: z.string().min(1).max(64).default("Asia/Seoul"),
+  timezone: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .refine(isValidTimeZone, "시간대를 목록에서 골라줘 (예: Asia/Tokyo)")
+    .default("Asia/Seoul"),
   notes: z.string().max(5000).optional().nullable(),
   coverColor: z
     .string()

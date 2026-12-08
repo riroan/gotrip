@@ -23,11 +23,11 @@ function UnassignedPlacesImpl({
   if (places.length === 0) return null;
   return (
     <section
-      aria-label="배치 안 된 장소"
+      aria-label="날짜 미정 장소"
       className="mb-5 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-line-2)] p-3"
     >
       <h2 className="px-1 pb-2 text-[var(--text-caption)] font-semibold text-[var(--color-text-3)]">
-        어느 날에도 없는 장소 {places.length}
+        날짜 미정 {places.length}
       </h2>
       <ul className="space-y-1.5">
         {places.map((p) => {

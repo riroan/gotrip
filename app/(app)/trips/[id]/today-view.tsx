@@ -8,12 +8,12 @@
 import { useEffect, useState } from "react";
 import { PlanView } from "./plan-view";
 import { LazyMapView } from "./map-view-lazy";
-import { EmptyState } from "@/components/ui";
+import { Button, EmptyState } from "@/components/ui";
 import { useGeolocation, type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { bookingEventsOn } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
-import { CopyCode } from "./copy-code";
+import { CopyCode, LocationLink } from "./copy-code";
 import { computeItemTimeState } from "./plan-view-helpers";
 import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
 import { placeLabel } from "@/lib/place-label";
@@ -26,6 +26,7 @@ type Props = {
   onSelectPlace: (id: number | null) => void;
   onFocusMap: (placeId: number) => void;
   onExpandFullMap: () => void;
+  onGoPlan?: () => void;
 };
 
 // 오늘이 trip 기간 밖일 때 표시할 메시지.
@@ -63,6 +64,7 @@ export function TodayView({
   onSelectPlace,
   onFocusMap,
   onExpandFullMap,
+  onGoPlan,
 }: Props) {
   // 매분 now 갱신 — past/now/upcoming 경계가 시간 흐름에 따라 바뀌도록.
   const [now, setNow] = useState(() => new Date());
@@ -79,7 +81,13 @@ export function TodayView({
 
   if (todayIdx < 0) {
     const { title, description } = describeOutOfRange(trip);
-    return <EmptyState title={title} description={description} />;
+    return (
+      <EmptyState
+        title={title}
+        description={description}
+        action={onGoPlan && <Button onClick={onGoPlan}>Plan 보기</Button>}
+      />
+    );
   }
 
   return (
@@ -172,7 +180,7 @@ function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: number 
               {(booking.code || booking.location) && (
                 <div className="flex items-center gap-2 mt-0.5 min-w-0 text-[var(--text-micro)] text-[var(--color-text-3)]">
                   {booking.code && <CopyCode code={booking.code} />}
-                  {booking.location && <span className="truncate">{booking.location}</span>}
+                  {booking.location && <LocationLink location={booking.location} kind={booking.kind} />}
                 </div>
               )}
             </div>

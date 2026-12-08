@@ -5,8 +5,8 @@ import { type TripDetail } from "@/lib/hooks/use-trip-data";
 import { Button, EmptyState } from "@/components/ui";
 import { BookingDialog } from "./booking-dialog";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
-import { formatBookingTime } from "@/lib/booking-time";
-import { CopyCode } from "./copy-code";
+import { formatBookingTime, isBookingPast } from "@/lib/booking-time";
+import { CopyCode, LocationLink } from "./copy-code";
 
 type Booking = TripDetail["bookings"][number];
 
@@ -30,9 +30,11 @@ function kindMeta(kind: string): KindMeta {
 export function BookingTab({
   tripId,
   bookings,
+  timezone,
 }: {
   tripId: number;
   bookings: Booking[];
+  timezone: string;
 }) {
   const [mode, setMode] = useState<Mode | null>(null);
 
@@ -78,6 +80,7 @@ export function BookingTab({
           <BookingRow
             key={b.id}
             booking={b}
+            past={isBookingPast(b, timezone)}
             onClick={() => setMode({ kind: "edit", item: b })}
           />
         ))}
@@ -95,9 +98,12 @@ export function BookingTab({
 
 function BookingRow({
   booking,
+  past,
   onClick,
 }: {
   booking: Booking;
+  // 이미 끝난 예약 — 흐리게 (다가오는 예약이 눈에 띄게)
+  past: boolean;
   onClick: () => void;
 }) {
   const { Icon, color, label } = kindMeta(booking.kind);
@@ -118,7 +124,8 @@ function BookingRow({
         }
       }}
       aria-label={`${booking.title} 편집`}
-      className="pressable cursor-pointer text-left w-full p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
+      data-past={past || undefined}
+      className="data-[past]:[&>*]:opacity-50 pressable cursor-pointer text-left w-full p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
     >
       <span
         aria-hidden
@@ -164,7 +171,7 @@ function BookingRow({
               <span className="text-[var(--color-text-4)]">·</span>
             )}
             {booking.location && (
-              <span className="truncate">{booking.location}</span>
+              <LocationLink location={booking.location} kind={booking.kind} />
             )}
           </div>
         )}

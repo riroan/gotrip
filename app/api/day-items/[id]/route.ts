@@ -60,3 +60,23 @@ export async function PATCH(req: Request, { params }: Ctx) {
   });
   return NextResponse.json(item);
 }
+
+// DELETE /api/day-items/[id] — 일정에서만 빼기. Place 는 남아 "어느 날에도 없는 장소" 로 보임.
+// (Place 자체 삭제는 DELETE /api/places/[id])
+export async function DELETE(_req: Request, { params }: Ctx) {
+  let userId: number;
+  try {
+    userId = await requireUserId();
+  } catch {
+    return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+  }
+  const { id: raw } = await params;
+  const id = Number.parseInt(raw, 10);
+  if (!Number.isFinite(id)) {
+    return NextResponse.json({ error: "invalid_id" }, { status: 400 });
+  }
+  const owned = await resolveOwned(id, userId);
+  // 이미 없으면 성공으로 취급 — 오프라인 대기열 재전송이 중복돼도 실패 토스트가 안 뜨게.
+  if (owned) await prisma.dayItem.delete({ where: { id } });
+  return NextResponse.json({ ok: true });
+}

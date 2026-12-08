@@ -19,6 +19,7 @@ import {
   DraggableSheet,
 } from "@/components/ui";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
+import { formatDayMarker } from "@/lib/trip-helpers";
 
 type Props = {
   tripId: number;
@@ -26,6 +27,10 @@ type Props = {
   onOpenChange: (v: boolean) => void;
   item: TripDetail["days"][number]["items"][number] | null;
   place: TripDetail["places"][number] | null;
+  // 다른 날로 옮기기·일정에서 빼기 (Plan 뷰가 제공). 없으면 섹션 숨김.
+  days?: TripDetail["days"];
+  onMoveToDay?: (itemId: number, dayId: number) => void;
+  onRemoveFromDay?: (itemId: number) => void;
 };
 
 export function DayItemDialog({
@@ -34,13 +39,18 @@ export function DayItemDialog({
   onOpenChange,
   item,
   place,
+  days,
+  onMoveToDay,
+  onRemoveFromDay,
 }: Props) {
+  const currentDayId = days?.find((d) => d.items.some((it) => it.id === item?.id))?.id;
   const updateItem = useUpdateDayItem(tripId);
   const updatePlace = useUpdatePlace(tripId);
   const [startTime, setStartTime] = useState("");
   const [durationMin, setDurationMin] = useState<string>("");
   const [notes, setNotes] = useState("");
   const [alias, setAlias] = useState("");
+  const [link, setLink] = useState("");
 
   // 시트가 열리는 순간에만 폼을 초기화 (React 권장 "prop 변화 시 state 조정" 패턴 — 렌더 중
   // 이전 값과 비교). effect 로 하면 렌더가 한 번 더 돌고, 열린 동안 백그라운드 refetch 로
@@ -53,6 +63,7 @@ export function DayItemDialog({
       setDurationMin(item?.durationMin != null ? String(item.durationMin) : "");
       setNotes(place?.notes ?? "");
       setAlias(place?.alias ?? "");
+      setLink(place?.link ?? "");
     }
   }
 
@@ -64,22 +75,38 @@ export function DayItemDialog({
     const nextAlias = alias.trim() || null;
     const notesChanged = nextNotes !== (place.notes ?? null);
     const aliasChanged = nextAlias !== (place.alias ?? null);
-    const placeChanged = notesChanged || aliasChanged;
+    // 스킴 없이 붙여넣은 링크(blog.naver.com/...)는 https 로 보정
+    const trimmedLink = link.trim();
+    const nextLink = trimmedLink
+      ? /^https?:\/\//i.test(trimmedLink)
+        ? trimmedLink
+        : `https://${trimmedLink}`
+      : null;
+    const linkChanged = nextLink !== (place.link ?? null);
+    const placeChanged = notesChanged || aliasChanged || linkChanged;
     try {
+      const nextStart = startTime.trim() || null;
+      const nextDur = dur != null && Number.isFinite(dur) ? dur : null;
+      // 바뀐 것만 전송 — 같은 여행의 저장은 순서대로 하나씩 나가므로 불필요한 요청이 뒤 저장을 늦춤
+      const itemChanged =
+        nextStart !== (item.startTime ?? null) || nextDur !== (item.durationMin ?? null);
       const save = Promise.all([
-        updateItem.mutateAsync({
-          id: item.id,
-          startTime: startTime.trim() || null,
-          durationMin: Number.isFinite(dur) ? dur : null,
-        }),
+        itemChanged
+          ? updateItem.mutateAsync({ id: item.id, startTime: nextStart, durationMin: nextDur })
+          : Promise.resolve(),
         placeChanged
           ? updatePlace.mutateAsync({
               id: place.id,
               ...(notesChanged ? { notes: nextNotes } : {}),
               ...(aliasChanged ? { alias: nextAlias } : {}),
+              ...(linkChanged ? { link: nextLink } : {}),
             })
           : Promise.resolve(),
       ]);
+      if (!itemChanged && !placeChanged) {
+        onOpenChange(false);
+        return;
+      }
       await settleUnlessOffline(save);
       onOpenChange(false);
     } catch {
@@ -162,10 +189,77 @@ export function DayItemDialog({
           />
         </div>
 
+        <div>
+          <Label htmlFor="di-link" optional>
+            링크
+          </Label>
+          <Input
+            id="di-link"
+            // type=url 이면 스킴 없는 붙여넣기(blog.naver.com/…)를 브라우저가 막음 → text + url 키보드
+            type="text"
+            inputMode="url"
+            autoCapitalize="none"
+            autoCorrect="off"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="블로그·메뉴·예약 페이지"
+          />
+        </div>
+
         <Button type="submit" size="md" full disabled={pending}>
           {pending ? "저장 중…" : "저장"}
         </Button>
       </form>
+
+      {/* 다른 날로 옮기기 — 긴 일정에서 드래그 대신 (Wanderlog "Move to day").
+          옮기면 입력 중인 시간·메모는 저장되지 않으므로 시트를 닫음. */}
+      {item && days && (onMoveToDay || onRemoveFromDay) && (
+        <section className="mt-6 pt-5 border-t border-[var(--color-line)]">
+          {onMoveToDay && days.length > 1 && (
+          <>
+          <h3 className="text-[var(--text-caption)] font-semibold text-[var(--color-text-3)] mb-2">
+            다른 날로 옮기기
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            {days.map((d, i) => {
+              const current = d.id === currentDayId;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  disabled={current}
+                  onClick={() => {
+                    onMoveToDay(item.id, d.id);
+                    onOpenChange(false);
+                  }}
+                  aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} 로 옮기기`}
+                  className={
+                    current
+                      ? "px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono font-bold bg-[var(--color-cyan)] text-[var(--color-app)]"
+                      : "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
+                  }
+                >
+                  D{i + 1} · {formatDayMarker(d.date)}
+                </button>
+              );
+            })}
+          </div>
+          </>
+          )}
+          {onRemoveFromDay && (
+            <button
+              type="button"
+              onClick={() => {
+                onRemoveFromDay(item.id);
+                onOpenChange(false);
+              }}
+              className="pressable tap-target mt-3 text-[var(--text-caption)] text-[var(--color-text-3)] hover:text-[var(--color-text)] underline-offset-4 hover:underline"
+            >
+              일정에서 빼기 (장소는 &ldquo;날짜 미정&rdquo;으로)
+            </button>
+          )}
+        </section>
+      )}
     </DraggableSheet>
   );
 }
