@@ -33,6 +33,29 @@ const TZ_PRESETS = [
 
 const COLOR_PRESETS = TRIP_COLOR_PRESETS;
 
+// 자주 가는 여행지 → 시간대 (같은 시간대 도시는 묶음 라벨)
+const TZ_CITY_CHIPS: ReadonlyArray<[string, string]> = [
+  ["한국", "Asia/Seoul"],
+  ["일본", "Asia/Tokyo"],
+  ["대만", "Asia/Taipei"],
+  ["중국", "Asia/Shanghai"],
+  ["베트남", "Asia/Ho_Chi_Minh"],
+  ["태국", "Asia/Bangkok"],
+  ["싱가포르", "Asia/Singapore"],
+  ["런던", "Europe/London"],
+  ["파리·로마·베를린", "Europe/Paris"],
+  ["뉴욕", "America/New_York"],
+  ["LA", "America/Los_Angeles"],
+  ["시드니", "Australia/Sydney"],
+];
+
+// "YYYY-MM-DD" + n일
+function addDaysIso(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 const STEPS = ["제목", "기간", "색"] as const;
 
 export function NewTripForm() {
@@ -163,9 +186,56 @@ export function NewTripForm() {
             />
           </div>
         </div>
+        {/* 시작일만 고르면 자주 쓰는 기간으로 종료일 한 번에 */}
+        {startDate && (
+          <div className="flex flex-wrap gap-1.5" aria-label="기간 빠른 선택">
+            {[1, 2, 3, 4, 6].map((nights) => {
+              const end = addDaysIso(startDate, nights);
+              const active = endDate === end;
+              return (
+                <button
+                  key={nights}
+                  type="button"
+                  onClick={() => setEndDate(end)}
+                  aria-pressed={active}
+                  className={cn(
+                    "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-caption)] border",
+                    active
+                      ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_14%,transparent)]"
+                      : "border-[var(--color-line-2)] text-[var(--color-text-3)]",
+                  )}
+                >
+                  {nights}박 {nights + 1}일
+                </button>
+              );
+            })}
+          </div>
+        )}
         <DateRangePreview startDate={startDate} endDate={endDate} />
         <div className="mt-2">
           <Label htmlFor="timezone">현지 시간대</Label>
+          {/* 도시 이름으로 고르기 — "Asia/Tokyo" 같은 표기를 몰라도 되게 */}
+          <div className="flex flex-wrap gap-1.5 mb-2" aria-label="여행지 시간대 빠른 선택">
+            {TZ_CITY_CHIPS.map(([label, tz]) => {
+              const active = timezone === tz;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => setTimezone(tz)}
+                  aria-pressed={active}
+                  className={cn(
+                    "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-caption)] border",
+                    active
+                      ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_14%,transparent)]"
+                      : "border-[var(--color-line-2)] text-[var(--color-text-3)]",
+                  )}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
           <Input
             id="timezone"
             list="tz-presets"
