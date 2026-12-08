@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   useCreateBooking,
   useUpdateBooking,
@@ -9,6 +10,7 @@ import {
   type TripDetail,
   settleUnlessOffline,
   isBusy,
+  tripKey,
 } from "@/lib/hooks/use-trip-data";
 import {
   Button,
@@ -36,11 +38,23 @@ const KIND_OPTIONS: ReadonlyArray<{
   { key: "transport", label: "교통", Icon: TrainIcon },
 ];
 
-// 기본 시작 = 오늘 12:00 (벽시계).
-function defaultStartLocal(): string {
+// 기본 시작 = 여행 기간 중이면 오늘, 아니면 여행 첫날 — 12:00 (벽시계).
+// 몇 달 뒤 여행의 예약을 넣을 때마다 날짜를 바꿔야 하던 불편.
+function defaultStartLocal(trip?: { startDate: string; endDate: string; timezone: string }): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T12:00`;
+  let today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  if (trip) {
+    try {
+      today = new Intl.DateTimeFormat("en-CA", { timeZone: trip.timezone }).format(d);
+    } catch {
+      /* 기기 날짜 사용 */
+    }
+    const start = trip.startDate.slice(0, 10);
+    const end = trip.endDate.slice(0, 10);
+    if (today < start || today > end) return `${start}T12:00`;
+  }
+  return `${today}T12:00`;
 }
 
 export function BookingDialog({
@@ -61,6 +75,7 @@ export function BookingDialog({
   const updateMut = useUpdateBooking(tripId);
   const deleteMut = useDeleteBooking(tripId);
   const confirm = useConfirm();
+  const qc = useQueryClient();
 
   const [kind, setKind] = useState<BookingKind>("flight");
   const [title, setTitle] = useState("");
@@ -82,7 +97,7 @@ export function BookingDialog({
     } else if (mode.kind === "create") {
       setKind("flight");
       setTitle("");
-      setStartLocal(defaultStartLocal());
+      setStartLocal(defaultStartLocal(qc.getQueryData<TripDetail>(tripKey(tripId))));
       setEndLocal("");
       setLocation("");
       setCode("");
