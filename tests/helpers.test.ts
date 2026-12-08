@@ -172,3 +172,14 @@ describe("optimizeRoute", () => {
     expect(optimizeRoute(pts.slice(0, 2), pos).map((p) => p.id)).toEqual([0, 1]);
   });
 });
+
+import { isValidTimeZone } from "@/lib/timezone";
+
+describe("isValidTimeZone", () => {
+  it("accepts IANA zones and rejects typos", () => {
+    expect(isValidTimeZone("Asia/Tokyo")).toBe(true);
+    expect(isValidTimeZone("UTC")).toBe(true);
+    expect(isValidTimeZone("Asia/Tokio")).toBe(false);
+    expect(isValidTimeZone("")).toBe(false);
+  });
+});

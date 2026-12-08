@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createTripAction, type TripCreateState } from "../actions";
 import { Button, Input, Label, DateRangePreview } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { isValidTimeZone } from "@/lib/timezone";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
 
@@ -46,7 +47,7 @@ export function NewTripForm() {
 
   const datesValid = !!startDate && !!endDate && startDate <= endDate;
   const canProceed =
-    step === 0 ? title.trim().length > 0 : step === 1 ? datesValid : true;
+    step === 0 ? title.trim().length > 0 : step === 1 ? datesValid && isValidTimeZone(timezone) : true;
 
   const goNext = () => {
     if (!canProceed) return;
@@ -176,9 +177,15 @@ export function NewTripForm() {
               <option key={tz} value={tz} />
             ))}
           </datalist>
-          <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
-            여행지 기준 — Day별 시간 표시에 사용
-          </p>
+          {isValidTimeZone(timezone) ? (
+            <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
+              여행지 기준 — Day별 시간 표시에 사용
+            </p>
+          ) : (
+            <p className="text-[var(--text-micro)] text-[var(--color-danger)] mt-1.5">
+              알 수 없는 시간대야 — 목록에서 골라줘 (예: Asia/Tokyo)
+            </p>
+          )}
         </div>
       </section>
 
