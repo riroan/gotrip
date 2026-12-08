@@ -81,6 +81,11 @@ function DayItemRowImpl({
   });
   const hasCoord = place.lat != null && place.lng != null;
   const label = placeLabel(place);
+  // 메모: 편집 시트가 저장하는 place.notes 가 주, 예전 데이터의 DayItem.memo 도 표시.
+  const memo = (place.notes ?? item.memo ?? "").trim();
+  const memoLines = memo ? memo.split(/\n+/) : [];
+  const memoPreview = memoLines[0] ?? null;
+  const memoHasMore = memoLines.length > 1;
   const subLabel = placeSubLabel(place);
   return (
     <li
@@ -187,6 +192,13 @@ function DayItemRowImpl({
                 {subLabel}
               </div>
             )}
+            {/* 메모 첫 줄 미리보기 — 편집 시트의 "메모"(place.notes). 예전엔 목록에서 안 보여서
+                숙소 주소·예약 정보 같은 걸 적어도 매번 시트를 열어야 했음. */}
+            {memoPreview && (
+              <div className="text-[var(--text-micro)] text-[var(--color-amber)] truncate mt-0.5 leading-tight">
+                {memoPreview}
+              </div>
+            )}
             <div className="text-[var(--text-micro)] leading-tight mt-1 flex items-center gap-1.5 min-w-0">
               {/* 시간 칩 — 본체 click 과 동일하게 통합 편집 dialog 진입. 별도 stopPropagation 불필요.
                   data-no-swipe 만 두면 SwipeRow 의 가로 swipe 와 분리. */}
@@ -215,7 +227,8 @@ function DayItemRowImpl({
                   </span>
                 )}
               </button>
-              {item.memo && (
+              {/* 첫 줄 외에 더 있는 메모 표시 (편집 시트에서 전체 확인) */}
+              {memoHasMore && (
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
