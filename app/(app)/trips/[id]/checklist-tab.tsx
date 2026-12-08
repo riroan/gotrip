@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
-  useUpdateChecklist, useImportChecklist,
+  useUpdateChecklist, useImportChecklist, useCreateChecklist,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
 import { Button, EmptyState } from "@/components/ui";
@@ -27,6 +27,9 @@ export function ChecklistTab({
   const total = items.length;
   const done = useMemo(() => items.filter((c) => c.done).length, [items]);
   const ratio = total === 0 ? 0 : done / total;
+  const openItems = useMemo(() => items.filter((c) => !c.done), [items]);
+  const doneItems = useMemo(() => items.filter((c) => c.done), [items]);
+  const [showDone, setShowDone] = useState(true);
 
   if (total === 0) {
     return (
@@ -98,7 +101,8 @@ export function ChecklistTab({
       </div>
 
       <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2">
-        {items.map((item) => (
+        <QuickAdd tripId={tripId} />
+        {openItems.map((item) => (
           <ChecklistRow
             key={item.id}
             item={item}
@@ -108,6 +112,36 @@ export function ChecklistTab({
             onEdit={() => setMode({ kind: "edit", item })}
           />
         ))}
+        {/* 완료 항목은 아래로 모음 (Google Keep·Things 패턴) — 남은 것에 집중, 접기 가능 */}
+        {doneItems.length > 0 && (
+          <>
+            <button
+              type="button"
+              onClick={() => setShowDone((v) => !v)}
+              aria-expanded={showDone}
+              className="pressable tap-target self-start mt-3 mb-0.5 inline-flex items-center gap-1.5 text-[var(--text-caption)] font-semibold text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                className={cn("w-3.5 h-3.5 transition-transform", showDone && "rotate-90")}
+                aria-hidden
+              >
+                <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              완료 {doneItems.length}
+            </button>
+            {showDone &&
+              doneItems.map((item) => (
+                <ChecklistRow
+                  key={item.id}
+                  item={item}
+                  onToggle={() => updateMut.mutate({ id: item.id, done: !item.done })}
+                  onEdit={() => setMode({ kind: "edit", item })}
+                />
+              ))}
+          </>
+        )}
       </div>
 
       <ChecklistDialog
@@ -117,6 +151,37 @@ export function ChecklistTab({
         mode={mode ?? { kind: "create" }}
       />
     </div>
+  );
+}
+
+// 목록 위 인라인 빠른 추가 (Todoist·Things) — Enter 로 연달아 추가, 시트 안 열고 포커스 유지.
+// 오프라인이어도 낙관적 추가 + 대기열.
+function QuickAdd({ tripId }: { tripId: number }) {
+  const createMut = useCreateChecklist(tripId);
+  const [text, setText] = useState("");
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const t = text.trim();
+        if (!t) return;
+        createMut.mutate({ text: t });
+        setText("");
+      }}
+      className="flex items-center gap-2 rounded-[var(--radius-md)] border border-dashed border-[var(--color-line-2)] px-3 focus-within:border-[var(--color-cyan)]"
+    >
+      <PlusIcon className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
+      <input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="빠르게 추가 (Enter)"
+        enterKeyHint="enter"
+        aria-label="체크리스트 빠른 추가"
+        maxLength={200}
+        // 포커스 표시는 바깥 틀(focus-within cyan)이 담당 — 전역 focus ring 이 겹쳐 보이지 않게
+        className="flex-1 min-w-0 h-11 bg-transparent outline-none focus-visible:shadow-none text-[var(--text-body)] placeholder:text-[var(--color-text-4)]"
+      />
+    </form>
   );
 }
 
