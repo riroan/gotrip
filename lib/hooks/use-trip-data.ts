@@ -63,6 +63,8 @@ export type TripDetail = {
     title: string;
     startAt: string;
     endAt: string | null;
+    // true = 벽시계 시각 (lib/booking-time.ts 참고)
+    localTime: boolean;
     location: string | null;
     code: string | null;
     notes: string | null;
@@ -589,6 +591,7 @@ export function useCreateBooking(tripId: number) {
           title: input.title,
           startAt: input.startAt,
           endAt: input.endAt ?? null,
+          localTime: true,
           location: input.location ?? null,
           code: input.code ?? null,
           notes: input.notes ?? null,
@@ -625,7 +628,11 @@ export function useUpdateBooking(tripId: number) {
       const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
       if (prev) {
         const next = prev.bookings
-          .map((b) => (b.id === id ? { ...b, ...patch } : b))
+          .map((b) =>
+            b.id === id
+              ? { ...b, ...patch, ...(patch.startAt ? { localTime: true } : {}) }
+              : b,
+          )
           .sort((a, b) => a.startAt.localeCompare(b.startAt));
         qc.setQueryData<TripDetail>(tripKey(tripId), {
           ...prev,

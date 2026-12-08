@@ -41,7 +41,10 @@ export async function PATCH(req: Request, { params }: Ctx) {
     data: {
       ...(data.kind !== undefined ? { kind: data.kind } : {}),
       ...(data.title !== undefined ? { title: data.title } : {}),
-      ...(data.startAt !== undefined ? { startAt: new Date(data.startAt) } : {}),
+      // 시각을 새로 받으면 벽시계 방식으로 전환 (클라이언트는 항상 벽시계로 보냄).
+      ...(data.startAt !== undefined
+        ? { startAt: new Date(data.startAt), localTime: true }
+        : {}),
       ...(data.endAt !== undefined
         ? { endAt: data.endAt ? new Date(data.endAt) : null }
         : {}),

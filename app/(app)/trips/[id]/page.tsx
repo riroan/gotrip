@@ -68,6 +68,7 @@ export default async function TripPage({
       title: b.title,
       startAt: b.startAt.toISOString(),
       endAt: b.endAt ? b.endAt.toISOString() : null,
+      localTime: b.localTime,
       location: b.location,
       code: b.code,
       notes: b.notes,

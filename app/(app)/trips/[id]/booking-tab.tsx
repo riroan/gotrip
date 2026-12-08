@@ -5,6 +5,7 @@ import { type TripDetail } from "@/lib/hooks/use-trip-data";
 import { Button, EmptyState } from "@/components/ui";
 import { BookingDialog } from "./booking-dialog";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
+import { formatBookingTime } from "@/lib/booking-time";
 
 type Booking = TripDetail["bookings"][number];
 
@@ -24,14 +25,6 @@ function kindMeta(kind: string): KindMeta {
   return { Icon: TrainIcon, color: "var(--color-amber)", label: "교통" };
 }
 
-function fmtDateTime(iso: string): string {
-  const d = new Date(iso);
-  const m = d.getMonth() + 1;
-  const day = d.getDate();
-  const h = String(d.getHours()).padStart(2, "0");
-  const min = String(d.getMinutes()).padStart(2, "0");
-  return `${m}.${day} ${h}:${min}`;
-}
 
 export function BookingTab({
   tripId,
@@ -107,8 +100,9 @@ function BookingRow({
   onClick: () => void;
 }) {
   const { Icon, color, label } = kindMeta(booking.kind);
-  const startStr = fmtDateTime(booking.startAt);
-  const endStr = booking.endAt ? fmtDateTime(booking.endAt) : null;
+  // 티켓에 적힌 현지 시각 그대로 (lib/booking-time.ts).
+  const startStr = formatBookingTime(booking.startAt, booking.localTime);
+  const endStr = booking.endAt ? formatBookingTime(booking.endAt, booking.localTime) : null;
 
   return (
     <button
