@@ -78,6 +78,8 @@ export function BookingDialog({
   const qc = useQueryClient();
 
   const [kind, setKind] = useState<BookingKind>("flight");
+  // 종류별 시간 칸 이름 — 숙소는 체크인/체크아웃, 항공·교통은 출발/도착
+  const timeLabels: [string, string] = kind === "stay" ? ["체크인", "체크아웃"] : ["출발", "도착"];
   const [title, setTitle] = useState("");
   const [startLocal, setStartLocal] = useState(defaultStartLocal());
   const [endLocal, setEndLocal] = useState<string>("");
@@ -219,7 +221,7 @@ export function BookingDialog({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="min-w-0">
-            <Label htmlFor="bk-start">시작</Label>
+            <Label htmlFor="bk-start">{timeLabels[0]}</Label>
             <Input
               id="bk-start"
               type="datetime-local"
@@ -230,7 +232,7 @@ export function BookingDialog({
           </div>
           <div className="min-w-0">
             <Label htmlFor="bk-end" optional>
-              종료
+              {timeLabels[1]}
             </Label>
             <Input
               id="bk-end"
@@ -247,7 +249,7 @@ export function BookingDialog({
         </div>
         {endInvalid ? (
           <p className="text-[var(--text-micro)] text-[var(--color-danger)] -mt-3">
-            종료 시간이 시작보다 빠를 수 없어
+            {timeLabels[1]} 시간이 {timeLabels[0]}보다 빠를 수 없어
           </p>
         ) : (
           <p className="text-[var(--text-micro)] text-[var(--color-text-4)] -mt-3">
