@@ -9,6 +9,7 @@ import { EmptyState, SwipeRow } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { ChecklistDialog } from "./checklist-dialog";
 import { haptic } from "@/lib/haptic";
+import { useToast } from "@/lib/toast";
 
 type ChecklistItem = TripDetail["checklists"][number];
 
@@ -33,6 +34,28 @@ export function ChecklistTab({
   const doneItems = useMemo(() => items.filter((c) => c.done), [items]);
   const [showDone, setShowDone] = useState(true);
   const [keepTyping, setKeepTyping] = useState(false);
+  const { show } = useToast();
+
+  // 같이 가는 사람에게 "아직 안 챙긴 것" 위주로 공유 (카카오톡 등)
+  async function shareList() {
+    const lines = [`준비물 ${done}/${total}`, ...openItems.map((c) => `☐ ${c.text}`)];
+    if (doneItems.length > 0) lines.push("", ...doneItems.map((c) => `✓ ${c.text}`));
+    const text = lines.join("\n");
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "준비물", text });
+      } catch {
+        /* 공유 시트 닫음 */
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      show({ variant: "success", title: "준비물 목록을 복사했어" });
+    } catch {
+      show({ variant: "error", title: "복사 실패" });
+    }
+  }
 
   if (total === 0) {
     return (
@@ -72,13 +95,21 @@ export function ChecklistTab({
     <div className="flex-1 flex flex-col">
       <div className="px-5 pt-3 pb-3 border-b border-[var(--color-line)] flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text)]">
+          <div className="flex items-center gap-2 whitespace-nowrap text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text)]">
             {done} / {total} 완료
             {done === total && (
               <CheckIcon className="w-3.5 h-3.5 text-[var(--color-cyan)]" />
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 whitespace-nowrap">
+          <button
+            type="button"
+            onClick={shareList}
+            aria-label="준비물 목록 공유"
+            className="pressable tap-target px-2 py-1 text-[var(--text-micro)] text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+          >
+            공유
+          </button>
           <button
             type="button"
             onClick={() => importMut.mutate()}
