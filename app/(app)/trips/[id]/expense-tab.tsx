@@ -11,7 +11,8 @@ import {
 } from "@/lib/hooks/use-trip-data";
 import { SwipeRow } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { defaultCurrency, formatMoney, totalsByCurrency } from "@/lib/money";
+import { defaultCurrency, expenseSummaryText, formatMoney, totalsByCurrency } from "@/lib/money";
+import { useToast } from "@/lib/toast";
 import { formatDayMarker, todayDayIndex } from "@/lib/trip-helpers";
 import { haptic } from "@/lib/haptic";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
@@ -64,6 +65,26 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
   const [peopleRaw, setPeopleRaw] = useLocalStorageString(`gotrip:split:${trip.id}`);
   const people = Math.max(1, Number.parseInt(peopleRaw ?? "1", 10) || 1);
   const setPeople = (n: number) => setPeopleRaw(String(n));
+  const { show } = useToast();
+  async function shareSummary() {
+    const text = expenseSummaryText(trip.title, trip.expenses, people, (d) =>
+      formatDayMarker(`${d}T00:00:00Z`),
+    );
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${trip.title} 경비`, text });
+      } catch {
+        /* 공유 시트 닫음 */
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      show({ variant: "success", title: "정산 내용을 복사했어" });
+    } catch {
+      show({ variant: "error", title: "복사 실패" });
+    }
+  }
   // 가장 많이 쓴 통화 기준 분류별 비율 (통화를 섞지 않으려고 주 통화만)
   const breakdown = useMemo(() => {
     const main = totals[0]?.[0];
@@ -140,7 +161,18 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
     <div className="flex-1 flex flex-col px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 gap-4">
       {/* 합계 — 통화별 */}
       <section aria-label="경비 합계" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
-        <div className="text-[var(--text-micro)] font-semibold text-[var(--color-text-3)]">총 지출</div>
+        <div className="flex items-baseline justify-between">
+          <div className="text-[var(--text-micro)] font-semibold text-[var(--color-text-3)]">총 지출</div>
+          {totals.length > 0 && (
+            <button
+              type="button"
+              onClick={shareSummary}
+              className="pressable tap-target text-[var(--text-micro)] text-[var(--color-cyan)]"
+            >
+              정산 공유
+            </button>
+          )}
+        </div>
         {totals.length === 0 ? (
           <div className="mt-1 text-[var(--text-body-s)] text-[var(--color-text-3)]">아직 기록이 없어</div>
         ) : (

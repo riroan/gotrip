@@ -43,3 +43,29 @@ export function totalsByCurrency(items: { amount: number; currency: string }[]):
   for (const it of items) m.set(it.currency, (m.get(it.currency) ?? 0) + it.amount);
   return [...m.entries()].sort((a, b) => b[1] - a[1]);
 }
+
+// 경비 정산 공유 텍스트 — "도쿄 경비 / 총 … / 3명 → 1인당 … / 날짜별 …"
+export function expenseSummaryText(
+  title: string,
+  expenses: { amount: number; currency: string; spentOn: string }[],
+  people: number,
+  dayLabel: (isoDate: string) => string,
+): string {
+  const lines = [`${title} 경비`];
+  const totals = totalsByCurrency(expenses);
+  lines.push(`총 ${totals.map(([c, s]) => formatMoney(s, c)).join(" · ")}`);
+  if (people > 1) lines.push(`${people}명 → 1인당 ${totals.map(([c, s]) => formatMoney(s / people, c)).join(" · ")}`);
+  const byDay = new Map<string, typeof expenses>();
+  for (const e of expenses) {
+    const k = e.spentOn.slice(0, 10);
+    byDay.set(k, [...(byDay.get(k) ?? []), e]);
+  }
+  const days = [...byDay.keys()].sort();
+  if (days.length > 1) {
+    lines.push("");
+    for (const d of days) {
+      lines.push(`${dayLabel(d)}  ${totalsByCurrency(byDay.get(d)!).map(([c, s]) => formatMoney(s, c)).join(" · ")}`);
+    }
+  }
+  return lines.join("\n");
+}

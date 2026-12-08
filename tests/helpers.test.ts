@@ -358,3 +358,23 @@ describe("money", () => {
     expect(formatMoney(12.5, "USD")).toContain("12.5");
   });
 });
+
+import { expenseSummaryText } from "@/lib/money";
+
+describe("expenseSummaryText", () => {
+  it("includes totals, per-person and per-day lines", () => {
+    const t = expenseSummaryText(
+      "도쿄",
+      [
+        { amount: 1200, currency: "JPY", spentOn: "2026-12-09T00:00:00.000Z" },
+        { amount: 3000, currency: "JPY", spentOn: "2026-12-10T00:00:00.000Z" },
+      ],
+      2,
+      (d) => d.slice(5),
+    );
+    expect(t.split("\n")[0]).toBe("도쿄 경비");
+    expect(t).toContain("4,200");
+    expect(t).toContain("2명 → 1인당");
+    expect(t).toContain("12-10");
+  });
+});
