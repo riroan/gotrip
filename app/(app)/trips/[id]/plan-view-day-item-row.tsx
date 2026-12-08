@@ -264,6 +264,28 @@ function DayItemRowImpl({
             </div>
           </div>
 
+          {/* 저장한 링크(블로그·메뉴·예약) 열기 */}
+          {place.link && (
+            <a
+              href={place.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-no-swipe
+              onClick={(e) => e.stopPropagation()}
+              aria-label={`${label} 링크 열기`}
+              className="pressable tap-target shrink-0 w-8 h-8 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
+            >
+              <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+                <path
+                  d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </a>
+          )}
+
           {/* Today 탭(현장): 길찾기 — Google/Apple 지도 앱으로 넘김. Plan 탭은 행을 compact 하게
               유지하려고 숨김 (지도 카드에서 접근 가능). */}
           {recordMode && <DirectionsMenu place={place} />}
