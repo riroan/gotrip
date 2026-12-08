@@ -1,0 +1,21 @@
+// 원화 환산 (대략). 환율 = 해당 통화 1단위당 원화. 기록은 원래 통화 그대로 두고 표시만 "≈ ₩".
+
+export type KrwRates = Record<string, number>;
+
+// 통화별 합계 → 원화 합계. 환율 모르는 통화가 섞이면 null (일부만 더한 숫자는 오해 소지).
+export function totalInKrw(totals: Array<[string, number]>, rates: KrwRates): number | null {
+  let sum = 0;
+  for (const [cur, amt] of totals) {
+    const r = cur === "KRW" ? 1 : rates[cur];
+    if (r == null || !Number.isFinite(r)) return null;
+    sum += amt * r;
+  }
+  return Math.round(sum);
+}
+
+// Frankfurter 응답 (base=KRW, KRW→X) → X 1단위당 원화
+export function invertRates(fromKrw: Record<string, number>): KrwRates {
+  const out: KrwRates = {};
+  for (const [cur, r] of Object.entries(fromKrw)) if (r > 0) out[cur] = 1 / r;
+  return out;
+}

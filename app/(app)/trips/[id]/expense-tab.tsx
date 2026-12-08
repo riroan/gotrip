@@ -12,6 +12,8 @@ import {
 import { SwipeRow } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { defaultCurrency, expenseSummaryText, formatMoney, totalsByCurrency } from "@/lib/money";
+import { totalInKrw } from "@/lib/fx";
+import { useKrwRates } from "@/lib/hooks/use-fx";
 import { useToast } from "@/lib/toast";
 import { formatDayMarker, todayDayIndex } from "@/lib/trip-helpers";
 import { haptic } from "@/lib/haptic";
@@ -62,6 +64,8 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
   const [dayIdx, setDayIdx] = useState(Math.max(0, todayIdx));
 
   const totals = totalsByCurrency(trip.expenses);
+  // 외화가 섞여 있으면 "≈ ₩" 대략 환산 (모든 통화 환율을 알 때만)
+  const rates = useKrwRates(totals.map(([c]) => c));
   const [peopleRaw, setPeopleRaw] = useLocalStorageString(`gotrip:split:${trip.id}`);
   const people = Math.max(1, Number.parseInt(peopleRaw ?? "1", 10) || 1);
   const setPeople = (n: number) => setPeopleRaw(String(n));
@@ -109,6 +113,7 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
     }
     return [...m.entries()];
   }, [trip.expenses]);
+  const krw = rates && totals.some(([c]) => c !== "KRW") ? totalInKrw(totals, rates) : null;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -182,6 +187,13 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
                 {formatMoney(sum, cur)}
               </span>
             ))}
+          </div>
+        )}
+        {krw != null && (
+          <div className="mt-0.5 text-[var(--text-caption)] text-[var(--color-text-3)] tabular-nums">
+            ≈ {formatMoney(krw, "KRW")}
+            {people > 1 && <> · 1인당 ≈ {formatMoney(Math.round(krw / people), "KRW")}</>}
+            <span className="text-[var(--color-text-4)]"> · 최근 환율 기준</span>
           </div>
         )}
         {totals.length > 0 && (

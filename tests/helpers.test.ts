@@ -421,3 +421,14 @@ describe("ics", () => {
     expect(folded.replace(/\r\n /g, "")).toBe("SUMMARY:" + "가".repeat(40));
   });
 });
+
+import { totalInKrw, invertRates } from "@/lib/fx";
+
+describe("fx", () => {
+  it("converts totals to KRW only when every currency is known", () => {
+    const rates = invertRates({ JPY: 0.1, USD: 0.00075 });
+    expect(Math.round(rates.JPY)).toBe(10);
+    expect(totalInKrw([["JPY", 5200], ["KRW", 3000]], rates)).toBe(55000);
+    expect(totalInKrw([["JPY", 100], ["VND", 1000]], rates)).toBe(null);
+  });
+});
