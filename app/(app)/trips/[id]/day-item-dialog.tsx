@@ -220,7 +220,7 @@ export function DayItemDialog({
               }}
               className="pressable tap-target mt-3 text-[var(--text-caption)] text-[var(--color-text-3)] hover:text-[var(--color-text)] underline-offset-4 hover:underline"
             >
-              일정에서 빼기 (장소는 &ldquo;어느 날에도 없는 장소&rdquo;에 남음)
+              일정에서 빼기 (장소는 &ldquo;날짜 미정&rdquo;으로)
             </button>
           )}
         </section>

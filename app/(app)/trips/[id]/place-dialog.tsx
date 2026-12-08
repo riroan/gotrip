@@ -30,7 +30,8 @@ export function PlaceDialog({
   tripId: number;
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  dayId: number;
+  // null = 날짜 미정 ("가고 싶은 곳") — 장소만 만들고 어느 Day 에도 넣지 않음.
+  dayId: number | null;
 }) {
   const [query, setQuery] = useState("");
   // 추가 중인 prediction placeId — 항목별 spinner / disabled 표시용.
@@ -42,18 +43,29 @@ export function PlaceDialog({
   const { show } = useToast();
 
   // target Day 라벨 (토스트·헤더용)
+  const cachedTrip = qc.getQueryData<TripDetail>(tripKey(tripId));
   const targetDayLabel = (() => {
-    const trip = qc.getQueryData<TripDetail>(tripKey(tripId));
-    const day = trip?.days.find((d) => d.id === dayId);
+    if (dayId == null) return "날짜 미정";
+    const day = cachedTrip?.days.find((d) => d.id === dayId);
     return day ? `Day ${day.order + 1}` : "Day";
   })();
+  // 이미 이 여행에 있는 장소 (Google place_id 기준) → 검색 결과에 "Day 2 에 있음" 표시.
+  // 같은 곳을 두 번 넣는 실수를 막되, 일부러 두 날 가는 경우도 있어 추가 자체는 허용.
+  const existingWhere = new Map<string, string>();
+  if (cachedTrip) {
+    for (const p of cachedTrip.places) {
+      if (!p.googlePlaceId) continue;
+      const di = cachedTrip.days.findIndex((d) => d.items.some((it) => it.placeId === p.id));
+      existingWhere.set(p.googlePlaceId, di >= 0 ? `Day ${di + 1} 에 있음` : "날짜 미정에 있음");
+    }
+  }
 
   // 새 Place 를 target Day 의 끝에 DayItem 으로 추가하는 layout 패치.
   // createMut 이후 호출 — qc 에 새 Place 가 invalidate-refetch 되기 전이라도
   // placeId 만 알면 layout 만 갱신해 서버에서 reconcile.
   async function appendPlaceToTargetDay(newPlaceId: number) {
     const trip = qc.getQueryData<TripDetail>(tripKey(tripId));
-    if (!trip) return;
+    if (!trip || dayId == null) return;
     const layout: TripLayout = {
       days: trip.days.map((d) => {
         const items = d.items.map<DayItemLayout>((it) => ({
@@ -121,7 +133,7 @@ export function PlaceDialog({
         await appendPlaceToTargetDay(created.id);
         show({
           variant: "success",
-          title: `${targetDayLabel} 에 추가됨`,
+          title: dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`,
           description: inferredName,
         });
         setQuery("");
@@ -160,8 +172,12 @@ export function PlaceDialog({
     <DraggableSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={`${targetDayLabel} 에 장소 추가`}
-      description="검색 결과를 탭하면 즉시 추가됨"
+      title={dayId == null ? "가고 싶은 곳 모아두기" : `${targetDayLabel} 에 장소 추가`}
+      description={
+        dayId == null
+          ? "날짜는 나중에 — Plan 위쪽 목록에서 Day 로 보내기"
+          : "검색 결과를 탭하면 즉시 추가됨"
+      }
     >
       <div className="mt-4">
         <Input
@@ -206,8 +222,15 @@ export function PlaceDialog({
                     aria-label={`${p.mainText} ${targetDayLabel} 에 추가`}
                   >
                     <div className="flex-1 min-w-0">
-                      <div className="font-medium text-[var(--text-body-s)] leading-tight truncate">
-                        {p.mainText}
+                      <div className="flex items-baseline gap-2 min-w-0">
+                        <span className="font-medium text-[var(--text-body-s)] leading-tight truncate">
+                          {p.mainText}
+                        </span>
+                        {existingWhere.has(p.placeId) && (
+                          <span className="shrink-0 text-[var(--text-micro)] font-semibold text-[var(--color-amber)]">
+                            {existingWhere.get(p.placeId)}
+                          </span>
+                        )}
                       </div>
                       <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5">
                         {p.secondaryText}

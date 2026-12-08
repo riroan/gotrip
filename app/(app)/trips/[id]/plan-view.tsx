@@ -87,7 +87,8 @@ export function PlanView({
 
   const [dragging, setDragging] = useState<DragSource | null>(null);
   const [createDialog, setCreateDialog] = useState<
-    { open: false } | { open: true; dayId: number }
+    // dayId null = 날짜 미정으로 추가
+    { open: false } | { open: true; dayId: number | null }
   >({ open: false });
   const [itemDialog, setItemDialog] = useState<
     { open: false } | { open: true; itemId: number; placeId: number }
@@ -492,6 +493,17 @@ export function PlanView({
             );
           })}
         </div>
+
+        {/* 날짜 미정으로 장소 모으기 (README "수집 → 일자별 배치") — 나중에 Day 로 보내기. */}
+        {singleDayIdx === undefined && (
+          <button
+            type="button"
+            onClick={() => setCreateDialog({ open: true, dayId: null })}
+            className="pressable mt-3 w-full py-3 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-line)] text-[var(--text-caption)] text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:border-[var(--color-line-2)] transition-colors"
+          >
+            + 날짜 미정으로 장소 모아두기
+          </button>
+        )}
 
         <DragOverlay dropAnimation={DROP_ANIMATION}>
           {dragging && (
