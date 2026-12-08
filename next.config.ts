@@ -4,6 +4,12 @@ const nextConfig: NextConfig = {
   // Docker에 최소 노드 번들만 넣기 위해 standalone 출력. Dockerfile이 이 디렉토리 사용.
   output: "standalone",
 
+  // 빌드마다 다른 ID — 클라이언트 번들과 서버(/api/version)에 같은 값이 인라인됨. 홈 화면 앱이
+  // 배포 전 JS 로 계속 떠 있으면 두 값이 달라져 "새 버전" 안내를 띄움 (lib/update-notice.tsx).
+  env: {
+    APP_BUILD_ID: process.env.GIT_SHA || String(Date.now()),
+  },
+
   // LAN 상의 실제 모바일 기기에서 개발 서버로 접속할 때 HMR 허용.
   allowedDevOrigins: ["192.168.0.9"],
 

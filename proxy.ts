@@ -65,8 +65,9 @@ export const config = {
      *   할 수 있어야 함 — 세션 없이 /login 으로 리다이렉트되면 앱 이름·standalone·아이콘을 못 읽음
      * - sw.js: service worker 스크립트는 리다이렉트 응답이면 등록/업데이트 실패
      * - api/health: k8s 프로브 (세션 없음)
+     * - api/version: 새 배포 감지용 빌드 ID (민감 정보 없음)
      * - splash: iOS 실행 스플래시 이미지 (홈 화면 추가 시 로그인 전에도 받아야 함)
      */
-    "/((?!_next/static|_next/image|favicon.ico|manifest.json|manifest.webmanifest|icon|apple-icon|splash/|sw\\.js|api/auth|api/health).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.json|manifest.webmanifest|icon|apple-icon|splash/|sw\\.js|api/auth|api/health|api/version).*)",
   ],
 };
