@@ -54,7 +54,9 @@ export function BookingDialog({
   onOpenChange: (v: boolean) => void;
   mode: Mode;
 }) {
-  const isEdit = mode.kind === "edit";
+  // 복제 모드: 편집 중인 예약 값을 그대로 둔 채 "새 예약" 으로 저장 (왕복 항공·연속 숙박).
+  const [asCopy, setAsCopy] = useState(false);
+  const isEdit = mode.kind === "edit" && !asCopy;
   const createMut = useCreateBooking(tripId);
   const updateMut = useUpdateBooking(tripId);
   const deleteMut = useDeleteBooking(tripId);
@@ -74,6 +76,7 @@ export function BookingDialog({
   const [prevOpen, setPrevOpen] = useState(false);
   if (open !== prevOpen) {
     setPrevOpen(open);
+    setAsCopy(false);
     if (!open) {
       // 닫힘 — 아무것도 안 함
     } else if (mode.kind === "create") {
@@ -117,7 +120,7 @@ export function BookingDialog({
       notes: notes.trim() || null,
     };
     try {
-      if (mode.kind === "create") {
+      if (mode.kind === "create" || asCopy) {
         await settleUnlessOffline(createMut.mutateAsync(payload));
       } else {
         await settleUnlessOffline(updateMut.mutateAsync({ id: mode.item.id, ...payload }));
@@ -151,7 +154,7 @@ export function BookingDialog({
     <DraggableSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={isEdit ? "예약 편집" : "새 예약"}
+      title={isEdit ? "예약 편집" : asCopy ? "복제해서 새 예약" : "새 예약"}
       srDescription={isEdit ? "예약 정보 수정" : "새 예약 추가"}
     >
       <form onSubmit={submit} className="space-y-5 mt-4">
@@ -293,6 +296,24 @@ export function BookingDialog({
               disabled={pending}
             >
               삭제
+            </Button>
+          )}
+          {isEdit && (
+            <Button
+              type="button"
+              variant="tonal"
+              size="md"
+              onClick={() => {
+                setAsCopy(true);
+                // 항공·교통은 구간을 뒤집어 귀국편 초안으로 ("ICN → NRT" → "NRT → ICN")
+                if (kind !== "stay") {
+                  const parts = location.split(/\s*(?:→|->)\s*/);
+                  if (parts.length === 2 && parts[0] && parts[1]) setLocation(`${parts[1]} → ${parts[0]}`);
+                }
+              }}
+              disabled={pending}
+            >
+              복제
             </Button>
           )}
           <Button
