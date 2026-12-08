@@ -294,3 +294,13 @@ describe("suggestStartTime", () => {
     expect(suggestStartTime(undefined, 5)).toBeNull();
   });
 });
+
+import { daySpan } from "@/lib/time-order";
+
+describe("daySpan", () => {
+  it("spans first start to last end", () => {
+    expect(daySpan([{ startTime: "09:00", durationMin: 60 }, { startTime: null, durationMin: null }, { startTime: "17:30", durationMin: 60 }])).toBe("09:00–18:30");
+    expect(daySpan([{ startTime: "10:00", durationMin: null }])).toBe("10:00");
+    expect(daySpan([{ startTime: null, durationMin: 30 }])).toBeNull();
+  });
+});

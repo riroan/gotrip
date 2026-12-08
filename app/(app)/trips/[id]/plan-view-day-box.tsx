@@ -16,7 +16,7 @@ import {
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
 import { haversineKm, formatKm } from "@/lib/geo";
-import { outOfOrderIds } from "@/lib/time-order";
+import { outOfOrderIds, daySpan } from "@/lib/time-order";
 import { bookingEventsOn } from "@/lib/booking-time";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui";
 import { placeLabel } from "@/lib/place-label";
@@ -92,6 +92,7 @@ function DayBoxImpl({
   });
   const totalKm = legs.reduce<number>((sum, km) => sum + (km ?? 0), 0);
   const timeWarnIds = outOfOrderIds(day.items);
+  const span = daySpan(day.items);
   const bookingEvents = bookings ? bookingEventsOn(bookings, day.date.slice(0, 10)) : [];
   const canOptimize =
     !!onOptimize &&
@@ -168,11 +169,16 @@ function DayBoxImpl({
             </svg>
           </button>
         )}
-        <span className="text-[var(--text-micro)] font-mono text-[var(--color-text-4)] tracking-wider tabular-nums shrink-0 ml-3 whitespace-nowrap">
+
+      </header>
+      {/* 하루 요약 — 헤더 한 줄에 다 넣으면 좁은 폰에서 날짜와 겹쳐서 별도 줄로 */}
+      {day.items.length > 0 && (
+        <div className="px-1 -mt-1.5 pb-2 text-[var(--text-micro)] font-mono text-[var(--color-text-4)] tracking-wider tabular-nums">
+          {span ? <>{span} · </> : null}
           {day.items.length}곳
           {totalKm >= 0.05 && <> · {formatKm(totalKm)}</>}
-        </span>
-      </header>
+        </div>
+      )}
 
       {/* 일기 UI 숨김 — 위 import 주석과 같이 풀어주면 복귀.
       {!isCollapsed && (
