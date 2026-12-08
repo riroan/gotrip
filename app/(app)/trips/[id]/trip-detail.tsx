@@ -12,6 +12,7 @@ import { TripTabBar, type TripTabValue } from "./trip-tab-bar";
 import { MapFullscreenDialog } from "./map-fullscreen";
 import { LazyMapView } from "./map-view-lazy";
 import { LocalClock } from "./local-clock";
+import { tripToText } from "@/lib/trip-share";
 import { IconButton } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -124,6 +125,39 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
             PDF
           </a>
           */}
+
+          {/* 일정 텍스트 공유 — iOS 공유 시트(카카오톡 등). 미지원 브라우저는 클립보드 복사. */}
+          <IconButton
+            label="일정 공유"
+            size="md"
+            onClick={async () => {
+              const text = tripToText(effective);
+              if (navigator.share) {
+                try {
+                  await navigator.share({ title: effective.title, text });
+                } catch {
+                  /* 사용자가 공유 시트를 닫음 */
+                }
+                return;
+              }
+              try {
+                await navigator.clipboard.writeText(text);
+                show({ variant: "success", title: "일정을 복사했어", description: "메신저에 붙여넣기" });
+              } catch {
+                show({ variant: "error", title: "복사 실패" });
+              }
+            }}
+          >
+            <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+              <path
+                d="M12 3v12M8 7l4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </IconButton>
 
           <Link href={`/trips/${effective.id}/edit`}>
             <IconButton label="편집" size="md">

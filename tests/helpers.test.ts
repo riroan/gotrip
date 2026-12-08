@@ -200,3 +200,26 @@ describe("isBookingPast", () => {
     expect(isBookingPast(B("2026-12-08T14:00", null), "Asia/Tokyo", now)).toBe(true);
   });
 });
+
+import { tripToText } from "@/lib/trip-share";
+
+describe("tripToText", () => {
+  it("formats days with times and labels, skipping empty days", () => {
+    const trip = {
+      id: 1, title: "도쿄", startDate: "2026-12-06T00:00:00.000Z", endDate: "2026-12-07T00:00:00.000Z",
+      timezone: "Asia/Tokyo", coverColor: null, notes: null, checklists: [], bookings: [],
+      places: [
+        { id: 1, name: "addr", alias: "숙소", address: "addr", lat: null, lng: null, category: null, link: null, notes: null, googlePlaceId: null },
+        { id: 2, name: "Ichiran", alias: null, address: null, lat: null, lng: null, category: null, link: null, notes: null, googlePlaceId: null },
+      ],
+      days: [
+        { id: 1, date: "2026-12-06T00:00:00.000Z", order: 0, notes: null, items: [
+          { id: 1, placeId: 1, order: 0, startTime: "09:00", durationMin: null, memo: null, visitedAt: null, rating: null },
+          { id: 2, placeId: 2, order: 1, startTime: null, durationMin: null, memo: null, visitedAt: null, rating: null },
+        ] },
+        { id: 2, date: "2026-12-07T00:00:00.000Z", order: 1, notes: null, items: [] },
+      ],
+    };
+    expect(tripToText(trip)).toBe("도쿄 (12.6 일 – 12.7 월)\n\n[Day 1 · 12.6 일]\n09:00 숙소\n· Ichiran");
+  });
+});
