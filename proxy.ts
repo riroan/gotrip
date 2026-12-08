@@ -45,11 +45,12 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // 세션 정보 요청 헤더에 주입 (서버 컴포넌트에서 읽을 수 있게)
-  const res = NextResponse.next();
-  res.headers.set("x-user-id", session.sub);
-  res.headers.set("x-user-email", session.email);
-  return res;
+  // 세션 정보를 "요청" 헤더로 주입 (서버 컴포넌트·라우트가 headers() 로 읽음).
+  // 클라이언트가 보낸 같은 이름 헤더는 덮어써서 위조 불가. 응답 헤더로는 내보내지 않음.
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-user-id", session.sub);
+  requestHeaders.set("x-user-email", session.email);
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
 // Next/정적/이미지 경로는 매치에서 제외 → 그 외 모든 경로에 적용

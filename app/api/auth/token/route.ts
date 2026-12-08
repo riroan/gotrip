@@ -3,7 +3,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { signSession, verifyPassword, SESSION_MAX_AGE_SEC } from "@/lib/auth";
+import { signSession, verifyPassword, getDummyPasswordHash, SESSION_MAX_AGE_SEC } from "@/lib/auth";
+import { rateLimitHit, rateLimitReset, rateLimitStatus } from "@/lib/rate-limit";
+import { clientIp, LOGIN_FAIL_LIMIT, LOGIN_WINDOW_MS, loginRateKey } from "@/lib/client-ip";
 
 const schema = z.object({
   email: z.string().email(),
@@ -21,15 +23,27 @@ export async function POST(req: Request) {
   }
   const { email, password } = parsed.data;
 
+  // 웹 로그인과 같은 실패 제한 버킷 — 이 엔드포인트로 무차별 대입 우회 불가
+  const rlKey = loginRateKey(await clientIp());
+  const rl = rateLimitStatus(rlKey, LOGIN_FAIL_LIMIT);
+  if (rl.limited) {
+    return NextResponse.json(
+      { error: "로그인 시도가 너무 많아. 잠시 뒤에 다시 해줘." },
+      { status: 429, headers: { "Retry-After": String(Math.ceil(rl.retryAfterMs / 1000)) } },
+    );
+  }
+
   const user = await prisma.user.findUnique({ where: { email } });
-  // 타이밍 공격 완화 — user 없어도 bcrypt 와 유사 시간 보내기.
-  const ok = user ? await verifyPassword(password, user.password) : false;
+  // 타이밍 공격 완화: user 가 없어도 더미 해시로 bcrypt 실행 → 응답 시간으로 이메일 존재 여부가 안 드러남.
+  const ok = await verifyPassword(password, user?.password ?? (await getDummyPasswordHash()));
   if (!user || !ok) {
+    rateLimitHit(rlKey, LOGIN_WINDOW_MS);
     return NextResponse.json(
       { error: "이메일 또는 비밀번호가 맞지 않아." },
       { status: 401 },
     );
   }
+  rateLimitReset(rlKey);
 
   const token = await signSession({ sub: String(user.id), email: user.email });
   return NextResponse.json({
