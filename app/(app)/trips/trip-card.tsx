@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTransition } from "react";
 import { SwipeRow, useConfirm } from "@/components/ui";
 import { useToast } from "@/lib/toast";
-import { formatDayMarker, type TripStatus } from "@/lib/trip-helpers";
+import { formatDayMarker, type TripStatus, timezoneCity } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 import { deleteTripAction } from "./actions";
 
@@ -123,7 +123,7 @@ export function TripCard({ trip, status }: TripCardProps) {
                 {formatDayMarker(trip.startDate)} – {formatDayMarker(trip.endDate)}
               </span>
               <span className="opacity-40">·</span>
-              <span>{trip.timezone.replace("Asia/", "")}</span>
+              <span>{timezoneCity(trip.timezone)}</span>
               <span className="opacity-40">·</span>
               <span className="font-mono tabular-nums">
                 장소 {trip._count.places}

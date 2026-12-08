@@ -87,3 +87,8 @@ export function tripStatus(
     totalDays: Math.round((end - start) / DAY_MS) + 1,
   };
 }
+
+// "Asia/Tokyo" → "Tokyo", "America/New_York" → "New York" (헤더·카드 표시용)
+export function timezoneCity(tz: string): string {
+  return (tz.split("/").pop() ?? tz).replace(/_/g, " ");
+}

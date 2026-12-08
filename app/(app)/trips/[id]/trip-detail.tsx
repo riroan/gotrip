@@ -11,10 +11,11 @@ import { TodayView } from "./today-view";
 import { TripTabBar, type TripTabValue } from "./trip-tab-bar";
 import { MapFullscreenDialog } from "./map-fullscreen";
 import { LazyMapView } from "./map-view-lazy";
+import { LocalClock } from "./local-clock";
 import { IconButton } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { formatDayMarker, todayDayIndex } from "@/lib/trip-helpers";
+import { formatDayMarker, todayDayIndex, timezoneCity } from "@/lib/trip-helpers";
 
 type Props = {
   initial: TripDetail;
@@ -98,7 +99,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
             </h1>
             <p className="text-[var(--text-micro)] text-[var(--color-text-3)] font-mono mt-0.5">
               {formatDayMarker(effective.startDate)} – {formatDayMarker(effective.endDate)} ·{" "}
-              {effective.timezone.replace("Asia/", "")}
+              {timezoneCity(effective.timezone)}
             </p>
           </div>
 
@@ -154,6 +155,10 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
               TODAY · D{todayIdx + 1}
             </Stat>
           )}
+          <LocalClock
+            timeZone={effective.timezone}
+            render={(label) => <Stat className="normal-case">{label}</Stat>}
+          />
         </div>
       </div>
 

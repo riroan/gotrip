@@ -134,3 +134,17 @@ describe("pickItemsToImport", () => {
     expect(pickItemsToImport(existing, source).map((i) => i.text)).toEqual(["충전기", "eSIM  설치"]);
   });
 });
+
+import { offsetMinutes } from "@/app/(app)/trips/[id]/local-clock";
+
+describe("offsetMinutes", () => {
+  it("handles DST and half-hour zones", () => {
+    const winter = new Date("2026-12-08T06:00:00Z");
+    const summer = new Date("2026-07-08T06:00:00Z");
+    expect(offsetMinutes("Asia/Seoul", winter)).toBe(540);
+    expect(offsetMinutes("Europe/Paris", winter)).toBe(60);
+    expect(offsetMinutes("Europe/Paris", summer)).toBe(120);
+    expect(offsetMinutes("Asia/Kolkata", winter)).toBe(330);
+    expect(offsetMinutes("America/Los_Angeles", winter)).toBe(-480);
+  });
+});
