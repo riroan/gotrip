@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import {
-  useUpdateChecklist, useImportChecklist, useCreateChecklist,
+  useUpdateChecklist, useImportChecklist, useCreateChecklist, useDeleteChecklistWithUndo,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, SwipeRow } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { ChecklistDialog } from "./checklist-dialog";
 import { haptic } from "@/lib/haptic";
@@ -24,6 +24,7 @@ export function ChecklistTab({
   const [mode, setMode] = useState<Mode | null>(null);
   const updateMut = useUpdateChecklist(tripId);
   const importMut = useImportChecklist(tripId);
+  const deleteWithUndo = useDeleteChecklistWithUndo(tripId);
 
   const total = items.length;
   const done = useMemo(() => items.filter((c) => c.done).length, [items]);
@@ -115,6 +116,7 @@ export function ChecklistTab({
               updateMut.mutate({ id: item.id, done: !item.done });
             }}
             onEdit={() => setMode({ kind: "edit", item })}
+                  onDelete={() => deleteWithUndo(item.id, item.text)}
           />
         ))}
         {/* 완료 항목은 아래로 모음 (Google Keep·Things 패턴) — 남은 것에 집중, 접기 가능 */}
@@ -143,6 +145,7 @@ export function ChecklistTab({
                   item={item}
                   onToggle={() => updateMut.mutate({ id: item.id, done: !item.done })}
                   onEdit={() => setMode({ kind: "edit", item })}
+                  onDelete={() => deleteWithUndo(item.id, item.text)}
                 />
               ))}
           </>
@@ -204,13 +207,38 @@ function ChecklistRow({
   item,
   onToggle,
   onEdit,
+  onDelete,
 }: {
   item: ChecklistItem;
   onToggle: () => void;
   onEdit: () => void;
+  // 왼쪽으로 밀어 삭제 (되돌리기 토스트)
+  onDelete: () => void;
 }) {
   return (
-    <div className="group flex items-center gap-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors">
+    <SwipeRow
+      className="rounded-[var(--radius-md)]"
+      overlap={12}
+      actions={
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label={`${item.text} 삭제`}
+          className="pressable w-full h-full flex items-center justify-center bg-[var(--color-danger)] text-[var(--color-app)]"
+        >
+          <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
+            <path
+              d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      }
+    >
+    <div className="group flex items-center gap-3 rounded-l-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors">
       <button
         type="button"
         onClick={onToggle}
@@ -248,6 +276,7 @@ function ChecklistRow({
         </span>
       </button>
     </div>
+    </SwipeRow>
   );
 }
 

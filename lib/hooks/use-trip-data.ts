@@ -656,6 +656,47 @@ export function useUpdateChecklist(tripId: number) {
   });
 }
 
+// 체크리스트 항목 삭제 + "되돌리기" 토스트 (장소 삭제와 같은 패턴 — 토스트가 닫힐 때 서버 삭제).
+export function useDeleteChecklistWithUndo(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  const mutate = useDeleteChecklist(tripId).mutate;
+  return useCallback(
+    (id: number, text: string) => {
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      const removed = prev?.checklists.find((c) => c.id === id);
+      if (!prev || !removed) return;
+      qc.setQueryData<TripDetail>(tripKey(tripId), {
+        ...prev,
+        checklists: prev.checklists.filter((c) => c.id !== id),
+      });
+      let undone = false;
+      show({
+        variant: "info",
+        title: `"${text}" 삭제됨`,
+        duration: 5000,
+        action: {
+          label: "되돌리기",
+          onClick: () => {
+            undone = true;
+            const cur = qc.getQueryData<TripDetail>(tripKey(tripId));
+            if (cur) {
+              qc.setQueryData<TripDetail>(tripKey(tripId), {
+                ...cur,
+                checklists: [...cur.checklists, removed].sort((a, b) => a.order - b.order),
+              });
+            }
+          },
+        },
+        onClose: () => {
+          if (!undone) mutate(id);
+        },
+      });
+    },
+    [qc, tripId, show, mutate],
+  );
+}
+
 export function useDeleteChecklist(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();

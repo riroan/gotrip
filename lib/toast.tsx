@@ -3,14 +3,7 @@
 // Toast: info / success / error + 선택적 action 버튼 (재시도용).
 // 모바일 우선 — viewport 는 화면 하단(고정), 인디케이터는 8px 원형 dot + halo glow.
 import * as Toast from "@radix-ui/react-toast";
-import {
-  createContext,
-  useContext,
-  useState,
-  useCallback,
-  useId,
-  useEffect,
-} from "react";
+import { createContext, useContext, useState, useCallback, useId, useEffect, useRef } from "react";
 import { cn } from "./utils";
 
 type Variant = "info" | "success" | "error";
@@ -84,6 +77,34 @@ function ToastItem({ t, onRemove }: { t: ToastMessage; onRemove: () => void }) {
   const duration = t.duration ?? fallbackDuration;
   const [secondsLeft, setSecondsLeft] = useState(Math.ceil(duration / 1000));
 
+  // 닫기는 한 번만 (시간 만료·스와이프·액션 클릭 중 먼저 오는 것).
+  // onRemove 는 부모가 매 렌더 새로 만듦 → ref 로 최신 값을 읽어 close 를 안정화
+  // (안 그러면 새 토스트가 뜰 때마다 기존 토스트 타이머가 처음부터 다시 시작).
+  const closedRef = useRef(false);
+  const latest = useRef({ onClose: t.onClose, onRemove });
+  useEffect(() => {
+    latest.current = { onClose: t.onClose, onRemove };
+  });
+  const close = useCallback(() => {
+    if (closedRef.current) return;
+    closedRef.current = true;
+    latest.current.onClose?.();
+    latest.current.onRemove();
+    // 포커스된 토스트(액션 버튼 클릭 등)가 닫히면 Radix 가 포커스를 viewport 로 옮김 → 해제.
+    setTimeout(() => {
+      const el = document.activeElement as HTMLElement | null;
+      if (el?.closest("[data-gt-toast-viewport]")) el.blur();
+    }, 0);
+  }, []);
+
+  // 자동 닫힘은 자체 타이머로. Radix 의 duration 은 viewport 에 포인터가 머물렀다고 판단하면
+  // 일시정지하는데, 터치로 "되돌리기" 를 누른 뒤엔 재개 신호가 오지 않아 이후 토스트가 영영
+  // 안 닫혔음 → "되돌리기" 토스트의 삭제 커밋(onClose)이 실행되지 않던 버그.
+  useEffect(() => {
+    const id = setTimeout(close, duration);
+    return () => clearTimeout(id);
+  }, [close, duration]);
+
   useEffect(() => {
     if (t.action) return; // 액션 버튼이 있으면 카운터 대신 버튼이 자리를 차지
     const start = Date.now();
@@ -111,19 +132,9 @@ function ToastItem({ t, onRemove }: { t: ToastMessage; onRemove: () => void }) {
 
   return (
     <Toast.Root
-      duration={duration}
+      duration={Infinity}
       onOpenChange={(open) => {
-        if (!open) {
-          t.onClose?.();
-          onRemove();
-          // 포커스된 토스트(액션 버튼 클릭 등)가 닫히면 Radix 가 포커스를 viewport 로 옮기는데,
-          // viewport 에 포커스가 있는 동안엔 모든 토스트 타이머가 일시정지 → 이후 "되돌리기"
-          // 토스트가 닫히지 않아 삭제 커밋도 안 되던 문제. 닫힌 직후 viewport 포커스 해제.
-          setTimeout(() => {
-            const el = document.activeElement as HTMLElement | null;
-            if (el?.closest("[data-gt-toast-viewport]")) el.blur();
-          }, 0);
-        }
+        if (!open) close();
       }}
       className={cn(
         "gt-toast rounded-[var(--radius-lg)] border px-3.5 py-3 flex items-center gap-3",
