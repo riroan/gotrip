@@ -54,6 +54,7 @@ npm run dev                   # http://localhost:3000
 | `npm run start` | 빌드 결과 실행 |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
+| `npm test` | 단위 테스트 (node:test + tsx, `tests/`) |
 | `npm run db:generate` | Prisma 클라이언트 재생성 (스키마 변경 시) |
 | `npm run db:migrate` | 개발 migration (새 migration 생성 + 적용) |
 | `npm run db:deploy` | 프로덕션 migration 적용 (배포 시 init container) |
@@ -69,8 +70,13 @@ npm run dev                   # http://localhost:3000
 3. init container 가 `mysql.<ns>.svc.cluster.local:3306` 대기 후 `prisma migrate deploy` 실행 → 성공 시 앱 컨테이너 시작
 
 Secrets (k8s Secret 으로):
-- `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`
+- `DATABASE_URL`, `AUTH_SECRET`
+- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` — 브라우저 번들에 들어가는 값이라 **이미지 빌드 시 build-arg** 로도 주입 필요
 - (초기 시드용만) `ADMIN_EMAIL`, `ADMIN_PASSWORD` → seed 실행 후 제거 가능
+
+헬스체크: `GET /api/health` (DB 포함, readiness) · `GET /api/health?probe=live` (liveness). 인증 없음.
+
+CI (`.github/workflows/build-image.yml`): lint · typecheck · test 통과 후 이미지 빌드, main push 시 GHCR 푸시.
 
 ---
 
@@ -79,22 +85,29 @@ Secrets (k8s Secret 으로):
 ```
 app/
   (app)/                  # 인증 뒤 보호된 라우트
-    layout.tsx            # 앱 쉘 (헤더, 로그아웃)
-    page.tsx              # 홈 (Trips List)
-  login/                  # 공개 로그인 페이지
-  api/auth/logout/        # 로그아웃 route handler
+    layout.tsx            # 앱 쉘 (헤더, 오프라인 배너, 당겨서 새로고침)
+    page.tsx              # 홈 — 여행 중 / 다가오는 / 지난 여행
+    trips/[id]/           # 여행 상세: Plan · Today · Booking · Checklist 탭, 지도, 시트들
+  login/                  # 공개 로그인 페이지 (rate limit)
+  api/                    # trips · places · days · day-items · booking · checklist · health
 lib/
   db.ts                   # Prisma 싱글톤
   auth.ts                 # Node 전용: bcrypt 해시/검증 + session re-export
-  session.ts              # Edge 호환: jose JWT sign/verify (middleware 용)
-  utils.ts                # cn() 헬퍼
+  session.ts              # Edge 호환: jose JWT sign/verify (proxy 용)
+  hooks/use-trip-data.ts  # TanStack Query 데이터·mutation (오프라인 대기열 포함)
+  query-client.tsx        # QueryClient + IndexedDB persister
+  layout-reconcile.ts     # 드래그 배치 저장 로직
+  trip-helpers.ts · geo.ts · booking-time.ts · place-label.ts
   generated/prisma/       # Prisma Client (git 무시)
-middleware.ts             # 세션 쿠키 가드
+proxy.ts                  # 세션 쿠키 가드 (Next 16: middleware → proxy)
+public/sw.js              # Service worker — 정적 자산·API·페이지 오프라인 캐시
 prisma/
   schema.prisma
+  migrations/
   seed.ts
+tests/                    # 단위 테스트
 k8s/                      # Deployment/Service/Ingress manifest
-.github/workflows/        # CI: 이미지 빌드 → GHCR
+.github/workflows/        # CI: 검사 → 이미지 빌드 → GHCR
 ```
 
 ---

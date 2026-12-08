@@ -139,9 +139,15 @@ export function PlaceDialog({
     [addingId, getDetails, createMut, show, clear, dayId],
   );
 
+  // 시트가 열리는 순간 검색어 초기화 (렌더 중 조정 패턴 — effect 안 setState 회피).
+  const [prevOpen, setPrevOpen] = useState(false);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) setQuery("");
+  }
+
   useEffect(() => {
     if (!open) return;
-    setQuery("");
     clear();
     // 시트 진입 모션 끝난 뒤 검색창 focus → 즉시 입력 가능.
     // iOS Safari 는 user gesture 외 focus 시 키보드를 띄우지 않지만

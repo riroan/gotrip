@@ -17,6 +17,9 @@ import {
   type DragSource,
   type ItemTimeState,
 } from "./plan-view-helpers";
+import { DirectionsMenu } from "./directions-menu";
+import { placeLabel, placeSubLabel } from "@/lib/place-label";
+import { formatKm, walkMinutes } from "@/lib/geo";
 
 // 6점 grip 핸들 아이콘. Notion / Linear 패턴 (2 columns × 3 rows).
 export function GripIcon({ className }: { className?: string }) {
@@ -40,6 +43,7 @@ export function GripIcon({ className }: { className?: string }) {
 function DayItemRowImpl({
   item,
   index,
+  legKm,
   accent,
   place,
   selected,
@@ -54,6 +58,8 @@ function DayItemRowImpl({
 }: {
   item: TripDetail["days"][number]["items"][number];
   index: number;
+  // 이전 장소에서 이 장소까지 직선거리(km). 첫 항목·좌표 없음 = null/undefined.
+  legKm?: number | null;
   accent: string;
   place: TripDetail["places"][number];
   selected: boolean;
@@ -74,6 +80,8 @@ function DayItemRowImpl({
     id: `item-${item.id}`,
   });
   const hasCoord = place.lat != null && place.lng != null;
+  const label = placeLabel(place);
+  const subLabel = placeSubLabel(place);
   return (
     <li
       ref={(el) => {
@@ -81,6 +89,7 @@ function DayItemRowImpl({
         onRegisterRef(place.id, el);
       }}
     >
+      {legKm != null && legKm >= 0.01 && <LegConnector km={legKm} />}
       {/* SwipeRow: 좌로 swipe → 우측 trash 아이콘. Place 자체 삭제 (danger confirm).
           후보풀 개념이 없으므로 swipe = destructive delete.
           grip / 메뉴 트리거는 data-no-swipe 로 dnd-kit 드래그·메뉴 탭 제스처와 분리. */}
@@ -90,8 +99,8 @@ function DayItemRowImpl({
         actions={
           <button
             type="button"
-            onClick={() => onDelete(place.id, place.name)}
-            aria-label={`${place.name} 삭제`}
+            onClick={() => onDelete(place.id, label)}
+            aria-label={`${label} 삭제`}
             className="pressable w-full h-full flex items-center justify-center bg-[var(--color-danger)] text-[var(--color-app)] cursor-pointer"
           >
             <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
@@ -122,7 +131,7 @@ function DayItemRowImpl({
               onEdit(item.id, place.id);
             }
           }}
-          aria-label={`${place.name} 편집`}
+          aria-label={`${label} 편집`}
           className={cn(
             // 우측 rounded 제거 — SwipeRow 마스크가 시각적 둥근 우측 처리. bite 로 뒷 빨간 패널 노출 방지.
             "group flex items-center gap-2 pl-1 pr-1 py-2 rounded-l-[var(--radius-md)] cursor-pointer",
@@ -134,7 +143,8 @@ function DayItemRowImpl({
             droppable.isOver &&
               "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]",
             // Today 탭 시각 상태: past 는 흐림, now 는 cyan border (위에서 처리됨).
-            timeState === "past" && "opacity-50",
+            // 행 자체 opacity 는 뒤의 SwipeRow 빨간 삭제 패널을 비치게 함 → 내용만 흐림.
+            timeState === "past" && "[&>*]:opacity-50",
           )}
         >
           {/* 좌측 grip 핸들 — 드래그 전용. click bubble 막아 본체 dialog 가 열리지 않게.
@@ -144,7 +154,7 @@ function DayItemRowImpl({
             {...listeners}
             type="button"
             data-no-swipe
-            aria-label={`${place.name} 드래그로 이동`}
+            aria-label={`${label} 드래그로 이동`}
             onClick={(e) => e.stopPropagation()}
             className="grip-warming tap-target shrink-0 w-6 h-9 flex items-center justify-center rounded-[var(--radius-xs)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] cursor-grab active:cursor-grabbing transition"
             style={{ touchAction: "none" }}
@@ -170,11 +180,11 @@ function DayItemRowImpl({
                 timeState === "past" && "line-through",
               )}
             >
-              {place.name}
+              {label}
             </div>
-            {place.address && (
+            {subLabel && (
               <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5 leading-tight">
-                {place.address}
+                {subLabel}
               </div>
             )}
             <div className="text-[var(--text-micro)] leading-tight mt-1 flex items-center gap-1.5 min-w-0">
@@ -187,7 +197,7 @@ function DayItemRowImpl({
                   e.stopPropagation();
                   onEdit(item.id, place.id);
                 }}
-                aria-label={`${place.name} 편집`}
+                aria-label={`${label} 편집`}
                 className="pressable shrink-0 -my-0.5 px-1 py-0.5 -mx-1 rounded-[var(--radius-xs)] hover:bg-[var(--color-elevated)] transition-colors"
               >
                 {item.startTime ? (
@@ -241,6 +251,10 @@ function DayItemRowImpl({
             </div>
           </div>
 
+          {/* Today 탭(현장): 길찾기 — Google/Apple 지도 앱으로 넘김. Plan 탭은 행을 compact 하게
+              유지하려고 숨김 (지도 카드에서 접근 가능). */}
+          {recordMode && <DirectionsMenu place={place} />}
+
           {/* 우측 지도 아이콘 — 클릭 시 지도에서 해당 장소 포커스.
               좌표 없으면 비활성. data-no-swipe + stopPropagation 으로 swipe·본체 click 과 분리. */}
           {hasCoord && (
@@ -251,7 +265,7 @@ function DayItemRowImpl({
                 e.stopPropagation();
                 onFocusMap(place.id);
               }}
-              aria-label={`${place.name} 지도에서 보기`}
+              aria-label={`${label} 지도에서 보기`}
               className="pressable tap-target shrink-0 w-8 h-8 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] transition"
             >
               <svg
@@ -278,6 +292,24 @@ function DayItemRowImpl({
         </div>
       </SwipeRow>
     </li>
+  );
+}
+
+// 일정 사이 이동 거리 — Wanderlog 처럼 행과 행 사이에 "↓ 850m · 도보 약 13분".
+// 직선거리 기반 추정이라 "약" 표기. 2.5km 넘으면 걷지 않는다고 보고 거리만.
+function LegConnector({ km }: { km: number }) {
+  const walk = walkMinutes(km);
+  return (
+    <div
+      className="flex items-center gap-1.5 pl-[38px] -mt-0.5 mb-1 text-[var(--text-micro)] text-[var(--color-text-4)] font-mono tabular-nums select-none"
+      aria-label={`이전 장소에서 직선 ${formatKm(km)}${walk != null ? `, 도보 약 ${walk}분` : ""}`}
+    >
+      <span aria-hidden className="w-px h-3 bg-[var(--color-line-2)]" />
+      <span aria-hidden>
+        {formatKm(km)}
+        {walk != null && <> · 도보 약 {walk}분</>}
+      </span>
+    </div>
   );
 }
 
@@ -423,7 +455,7 @@ export function DragPreview({
       className="rounded-[var(--radius-md)] bg-[var(--color-elevated)] border border-[var(--color-cyan)] px-3 py-2 text-[var(--text-body-s)] font-medium"
       style={{ boxShadow: "var(--shadow-float)" }}
     >
-      {place.name}
+      {placeLabel(place)}
     </div>
   );
 }

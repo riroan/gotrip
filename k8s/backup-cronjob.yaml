@@ -1,0 +1,78 @@
+# gotrip MySQL 야간 백업 (TODOS P1). 매일 03:17 KST 에 mysqldump → PVC 에 gzip 저장, 14일 보관.
+#
+#   kubectl apply -f k8s/backup-cronjob.yaml
+#   kubectl -n gotrip create job --from=cronjob/gotrip-db-backup gotrip-db-backup-manual   # 즉시 1회 실행
+#   kubectl -n gotrip logs job/gotrip-db-backup-manual
+#
+# 접속 정보는 앱과 같은 Secret(gotrip)의 DATABASE_URL 을 파싱해서 사용.
+# ⚠️ 같은 클러스터·같은 노드 디스크에만 있으면 노드 손실 시 함께 사라짐 → 주기적으로 외부(NAS/R2/S3)로
+#    복사 권장. 예: kubectl -n gotrip cp <backup-pod>:/backup ./gotrip-backup
+#
+# 복구:
+#   gunzip -c gotrip-YYYYMMDD-HHMM.sql.gz | mysql -h <host> -u <user> -p gotrip
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gotrip-db-backup
+  namespace: gotrip
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: gotrip-db-backup
+  namespace: gotrip
+spec:
+  schedule: "17 3 * * *"
+  timeZone: Asia/Seoul              # k8s 1.27+ (k3s 최신 포함)
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: mysqldump
+              image: mysql:8.4
+              envFrom:
+                - secretRef:
+                    name: gotrip
+              command:
+                - bash
+                - -euo
+                - pipefail
+                - -c
+                - |
+                  # mysql://user:pass@host:port/db?params → 각 부분 추출
+                  url="${DATABASE_URL#mysql://}"
+                  creds="${url%%@*}"; rest="${url#*@}"
+                  user="${creds%%:*}"; pass="${creds#*:}"
+                  hostport="${rest%%/*}"; db="${rest#*/}"; db="${db%%\?*}"
+                  host="${hostport%%:*}"; port="${hostport##*:}"
+                  [ "$port" = "$hostport" ] && port=3306
+                  # URL 인코딩된 비밀번호(%40 등) 복원
+                  pass="$(printf '%b' "${pass//%/\\x}")"
+                  out="/backup/gotrip-$(date +%Y%m%d-%H%M).sql.gz"
+                  MYSQL_PWD="$pass" mysqldump -h "$host" -P "$port" -u "$user" \
+                    --single-transaction --quick --routines --no-tablespaces "$db" | gzip > "$out.tmp"
+                  mv "$out.tmp" "$out"
+                  echo "backup ok: $out ($(du -h "$out" | cut -f1))"
+                  find /backup -name 'gotrip-*.sql.gz' -mtime +14 -delete
+                  ls -lh /backup
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { cpu: 500m, memory: 256Mi }
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: gotrip-db-backup

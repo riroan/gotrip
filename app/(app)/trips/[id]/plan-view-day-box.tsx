@@ -15,6 +15,7 @@ import {
   type ItemTimeState,
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
+import { haversineKm, formatKm } from "@/lib/geo";
 // 여행 기록 v2 Stage 2 일기 — 일단 UI 숨김. 백엔드(Day.notes·useUpdateDayNotes·/api/days/[id])
 // + DayJournal 컴포넌트 코드 다 살아있음. 다시 켜려면 이 import 와 아래 <DayJournal/> 두 줄
 // uncomment.
@@ -38,7 +39,8 @@ function DayBoxImpl({
   recordMode,
   onToggleVisited,
   onSetRating,
-  tripId,
+  // 숨김 처리된 DayJournal 이 사용 (아래 주석 블록). 다시 켜면 _ 떼기.
+  tripId: _tripId,
 }: {
   day: TripDetail["days"][number];
   dayNumber: number;
@@ -63,6 +65,14 @@ function DayBoxImpl({
   onSetRating?: (itemId: number, rating: number) => void;
 }) {
   const { isOver, setNodeRef } = useDroppable({ id: `day-${day.id}` });
+  // 이전 장소 → 이 장소 직선거리 (index i 의 leg = items[i-1] → items[i]). 좌표 없으면 null.
+  const legs = day.items.map((it, i) => {
+    if (i === 0) return null;
+    const a = placeById.get(day.items[i - 1].placeId);
+    const b = placeById.get(it.placeId);
+    return a && b ? haversineKm(a, b) : null;
+  });
+  const totalKm = legs.reduce<number>((sum, km) => sum + (km ?? 0), 0);
   return (
     <section
       ref={setNodeRef}
@@ -100,12 +110,12 @@ function DayBoxImpl({
             ▼
           </span>
           <span
-            className="font-mono text-[var(--text-caption)] tracking-[0.14em] font-bold"
+            className="font-mono text-[var(--text-caption)] tracking-[0.14em] font-bold whitespace-nowrap"
             style={{ color: accent }}
           >
             DAY {String(dayNumber).padStart(2, "0")}
           </span>
-          <span className="text-[var(--text-body-s)] text-[var(--color-text-2)]">
+          <span className="text-[var(--text-body-s)] text-[var(--color-text-2)] whitespace-nowrap">
             {dayMarker(day.date)}
           </span>
           {isToday && (
@@ -114,8 +124,9 @@ function DayBoxImpl({
             </span>
           )}
         </button>
-        <span className="text-[var(--text-micro)] font-mono text-[var(--color-text-4)] tracking-wider tabular-nums shrink-0 ml-3">
-          {day.items.length} Places
+        <span className="text-[var(--text-micro)] font-mono text-[var(--color-text-4)] tracking-wider tabular-nums shrink-0 ml-3 whitespace-nowrap">
+          {day.items.length}곳
+          {totalKm >= 0.05 && <> · {formatKm(totalKm)}</>}
         </span>
       </header>
 
@@ -146,6 +157,7 @@ function DayBoxImpl({
                     key={it.id}
                     item={it}
                     index={i}
+                    legKm={legs[i]}
                     accent={accent}
                     place={place}
                     selected={selectedPlaceId === place.id}

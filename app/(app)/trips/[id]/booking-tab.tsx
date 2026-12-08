@@ -5,6 +5,8 @@ import { type TripDetail } from "@/lib/hooks/use-trip-data";
 import { Button, EmptyState } from "@/components/ui";
 import { BookingDialog } from "./booking-dialog";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
+import { formatBookingTime } from "@/lib/booking-time";
+import { CopyCode } from "./copy-code";
 
 type Booking = TripDetail["bookings"][number];
 
@@ -24,14 +26,6 @@ function kindMeta(kind: string): KindMeta {
   return { Icon: TrainIcon, color: "var(--color-amber)", label: "교통" };
 }
 
-function fmtDateTime(iso: string): string {
-  const d = new Date(iso);
-  const m = d.getMonth() + 1;
-  const day = d.getDate();
-  const h = String(d.getHours()).padStart(2, "0");
-  const min = String(d.getMinutes()).padStart(2, "0");
-  return `${m}.${day} ${h}:${min}`;
-}
 
 export function BookingTab({
   tripId,
@@ -107,14 +101,24 @@ function BookingRow({
   onClick: () => void;
 }) {
   const { Icon, color, label } = kindMeta(booking.kind);
-  const startStr = fmtDateTime(booking.startAt);
-  const endStr = booking.endAt ? fmtDateTime(booking.endAt) : null;
+  // 티켓에 적힌 현지 시각 그대로 (lib/booking-time.ts).
+  const startStr = formatBookingTime(booking.startAt, booking.localTime);
+  const endStr = booking.endAt ? formatBookingTime(booking.endAt, booking.localTime) : null;
 
   return (
-    <button
-      type="button"
+    // 카드 안에 복사 버튼(button)을 두기 위해 카드 자체는 div role=button (button 중첩 불가).
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
-      className="pressable text-left w-full p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick();
+        }
+      }}
+      aria-label={`${booking.title} 편집`}
+      className="pressable cursor-pointer text-left w-full p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
     >
       <span
         aria-hidden
@@ -154,7 +158,7 @@ function BookingRow({
         {(booking.code || booking.location) && (
           <div className="flex items-center gap-2 min-w-0 text-[var(--text-micro)] text-[var(--color-text-3)]">
             {booking.code && (
-              <span className="font-mono whitespace-nowrap">{booking.code}</span>
+              <CopyCode code={booking.code} />
             )}
             {booking.code && booking.location && (
               <span className="text-[var(--color-text-4)]">·</span>
@@ -165,7 +169,7 @@ function BookingRow({
           </div>
         )}
       </div>
-    </button>
+    </div>
   );
 }
 

@@ -7,21 +7,16 @@
 
 ## P1 · 배포 전 필수
 
-### Google Places Autocomplete 세션 토큰 배선 + Place Details 필드 제한 (Outside voice #1)
-**Context.** Autocomplete는 세션 토큰 기반 과금. 배선 잘못하면 키스트로크마다 과금돼서 exponential blowup.
-**Action.** (1) 클라이언트에서 `AutocompleteSessionToken` 생성 → 같은 세션으로 여러 typing 요청 → `getDetails` 호출 시 같은 토큰 전달. (2) `fields` 옵션을 Basic tier (`name`, `formatted_address`, `geometry`, `place_id`, `types`)로만 제한. Atmosphere/Contact tier 호출 금지.
-**Effort.** S (~20min, 레퍼런스 코드 있음) · **Priority.** P1.
-
-
-### MySQL 백업 전략 확립
-**Context.** k3s StatefulSet + PVC 구성. 장애 시 데이터 복구 경로 없으면 아픔.
-**Options.** (a) PVC snapshot (cluster-level), (b) `mysqldump` 야간 cron + off-cluster 저장소(S3/R2/본인 NAS), (c) Velero로 cluster backup.
-**Recommendation.** (b)가 간단·저렴. 매일 한 번 외부 저장 → 최악 24h 손실 감수.
-**Effort.** S (human ~2h / CC ~20min) · **Priority.** P1.
+### MySQL 백업 — 외부 저장소 복사만 남음
+**Done.** `k8s/backup-cronjob.yaml` — 매일 03:17 KST mysqldump → PVC gzip, 14일 보관.
+**Remaining.** PVC 는 같은 노드 디스크라 노드 손실 시 함께 사라짐. 백업 파일을 외부(NAS/R2/S3)로 주기 복사 (rclone sidecar 또는 별도 CronJob).
+**Effort.** S · **Priority.** P1.
 
 ### Google Maps API 제한·상한 설정
 **Context.** 브라우저 키 노출 불가피. Google Cloud Console에서 HTTP referrer 등록 + 일일 사용량 상한 미설정 시 실수 과금 위험.
 **Action.** (1) Maps JS + Places API 활성화, (2) referrer에 배포 도메인만, (3) 일일 $10 캡 설정.
+지도·장소 검색 모두 브라우저에서 직접 호출 (서버 프록시 없음) → referrer 제한만으로 충분.
+참고: 쓰고 있는 `AutocompleteService`/`PlacesService` 는 Google 이 레거시로 분류 (신규 프로젝트는 Places API (New) 의 `AutocompleteSuggestion`/`Place` 권장) — 키 발급 시 레거시 API 활성화가 막혀 있으면 마이그레이션 필요.
 **Effort.** S (~15min) · **Priority.** P1 · **Must-do before production.**
 
 ## P2 · v1 중에 처리 권장
@@ -38,11 +33,10 @@
 **Action.** MySQL dump cron (TODOS P1) 와 같은 작업으로 묶어서 `/data/photos` tar → 외부 저장소 (S3/R2/NAS). 매일 1회.
 **Effort.** S (~30min) · **Priority.** P2 · **Blocked by:** Stage 3 사진 ship.
 
-### 최소 테스트 세트 구축
-**What.** (1) dnd-kit reorder 로직 unit, (2) Prisma migration smoke (staging에서 up/down), (3) 낙관적 업데이트 rollback path.
-**Why.** 드래그 로직은 v1 복잡도 최상. 회귀 없이 리팩토링 가능하려면 테스트 없이는 불안.
-**Stack.** Vitest + @testing-library/react + 별도 Prisma shadow DB.
-**Effort.** M (human ~1d / CC ~30min) · **Priority.** P2.
+### 테스트 확장
+**Done.** `npm test` (node:test + tsx) — layout reconcile, 오프라인 mutation 재전송, 시간대·거리·라벨·예약 시각·rate limit·체크리스트 가져오기. CI check job 에서 실행.
+**Remaining.** (1) dnd-kit 드래그 → layout 계산(plan-view onDragEnd) 단위 테스트, (2) Prisma migration smoke (실 DB), (3) 화면 E2E (Playwright, 테스트 DB 필요).
+**Effort.** M · **Priority.** P2.
 
 ### 화면별 상태 커버리지 맵
 **What.** Trips List / Trip Overview / Place Detail / Day Reorder 각각에 대해 loading / empty / error / success 상태 디자인.
@@ -53,11 +47,6 @@
 ### Structured logging 플랜 (Pino)
 **What.** 개발환경 Prisma query log + 프로덕션 Pino JSON. k3s stdout으로 수집 → 필요시 Loki/Grafana 연동.
 **Why.** 1인 사용이라도 "왜 실패했는지" 추적 가능해야 디버깅 가능.
-**Effort.** S (~20min) · **Priority.** P2.
-
-### Prisma migration rollback 절차 문서화
-**What.** migration 실패 시 복구 절차. `prisma migrate resolve --rolled-back <migration>` 사용법.
-**Why.** Prisma는 auto-rollback 없음. 실패 시 수동 처리 못하면 배포 락업.
 **Effort.** S (~20min) · **Priority.** P2.
 
 ## P3 · v1.5 이후
@@ -82,9 +71,3 @@
 **Recommendation.** (a). 혼자 쓰는데 실제 충돌 드뭄. 발생 시 "다시 로드" 토스트로 수동 해결.
 **When.** 실제 두 기기 동시 편집 경험하고 짜증나면.
 **Effort.** S-M · **Priority.** P3.
-
-### Today 탭 — 위치 권한 거부 복구 UI (eng-review T1, 2026-04-26)
-**Context.** Today 탭 v1은 권한 거부 시 조용히 핀만 빠지고 복구 UI 없음. iOS Safari는 한 번 deny면 다시 prompt 안 뜨므로 사용자가 설정 앱 경로 모르면 막힘. 첫 여행에서 실수로 deny 눌릴 수 있는 risk 의식적으로 수용.
-**Action.** Today 탭에서 useGeolocation status === 'denied' 일 때 지도 우상단에 "위치 권한 켜기" 작은 레이어 → 탭하면 iOS 설정 → Safari → 위치 경로 안내 (deep-link 안 되니 텍스트 안내).
-**When.** 첫 진짜 여행 dogfood 완료 후. "실수 거부의 고통"이 실제 확인되면 즉시 처리.
-**Effort.** S (~5min) · **Priority.** P3.

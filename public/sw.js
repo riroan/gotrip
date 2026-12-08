@@ -1,19 +1,24 @@
-// gotrip — 최소 service worker.
-// - 정적 자산: stale-while-revalidate
+// gotrip — service worker.
+// - 정적 자산 (/_next/static): stale-while-revalidate
 // - API 응답: network-first (오프라인 시 마지막 성공 응답 fallback, 단 GET 만)
+// - 페이지 HTML (홈, 여행 상세): network-first + URL 별 캐시
+//   → 해외 로밍 끊김·비행기 모드에서 앱을 새로 켜도 마지막으로 본 여행 화면이 열림.
 // - 실제 trip 데이터 읽기 캐시는 TanStack Query + IndexedDB persister 가 담당.
-//   여기는 자산·쉘 수준만.
+//   여기는 그 데이터를 띄울 "페이지 껍데기" 를 보장하는 역할.
 
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = `gotrip-static-${VERSION}`;
 const API_CACHE = `gotrip-api-${VERSION}`;
+const PAGE_CACHE = `gotrip-pages-${VERSION}`;
 
-const SHELL_URLS = ["/"];
+// 오프라인용으로 HTML 을 보관할 경로. 편집·생성 폼은 오프라인에서 의미 없으므로 제외.
+const CACHEABLE_PAGE = /^\/(trips\/\d+)?$/;
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(STATIC_CACHE).then((c) => c.addAll(SHELL_URLS)).catch(() => undefined),
-  );
+// 같은 페이지를 짧은 간격으로 반복 워밍하지 않도록 (SW 가 재시작되면 초기화돼도 무방).
+const WARM_INTERVAL_MS = 5 * 60 * 1000;
+const warmedAt = new Map();
+
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
@@ -23,7 +28,7 @@ self.addEventListener("activate", (event) => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter((k) => !k.endsWith(VERSION))
+          .filter((k) => k.startsWith("gotrip-") && !k.endsWith(VERSION))
           .map((k) => caches.delete(k)),
       );
       await self.clients.claim();
@@ -51,16 +56,97 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 일반 문서: 네트워크 우선, 실패 시 쉘 fallback
+  // 문서 이동: 네트워크 우선, 실패 시 같은 URL 의 캐시 → 홈 캐시 → 오프라인 안내.
+  // (앱 안 Link 이동은 RSC fetch 라 여기 안 옴. 오프라인이면 Next 가 RSC 실패 시
+  //  브라우저 이동으로 fallback 하므로 결국 이 경로로 들어온다.)
   if (req.mode === "navigate") {
-    event.respondWith(
-      fetch(req).catch(async () => {
-        const cached = await caches.match("/");
-        return cached ?? new Response("Offline", { status: 503 });
-      }),
+    event.respondWith(networkFirstPage(req));
+  }
+});
+
+// 클라이언트(lib/sw-register.tsx)가 라우트 변경마다 보내는 메시지.
+// - cache-page: 앱 안 이동으로 들어온 페이지도 오프라인용 HTML 을 확보.
+// - clear-user-data: 로그인 화면 진입(로그아웃·세션 만료) 시 사용자 데이터 캐시 삭제.
+self.addEventListener("message", (event) => {
+  const data = event.data;
+  if (!data || typeof data !== "object") return;
+  if (data.type === "cache-page" && typeof data.path === "string") {
+    event.waitUntil(warmPage(data.path));
+  } else if (data.type === "clear-user-data") {
+    warmedAt.clear();
+    event.waitUntil(
+      Promise.all([caches.delete(PAGE_CACHE), caches.delete(API_CACHE)]),
     );
   }
 });
+
+// 쿼리스트링(?flash=created 등) 은 무시하고 경로 단위로 캐시.
+function pageKey(href) {
+  const u = new URL(href, self.location.origin);
+  return `${u.origin}${u.pathname}`;
+}
+
+function isCacheablePage(href, res) {
+  const u = new URL(href, self.location.origin);
+  if (!CACHEABLE_PAGE.test(u.pathname)) return false;
+  // redirected = 세션 만료로 /login 으로 튕긴 응답 → 저장하면 안 됨.
+  if (!res.ok || res.redirected || res.type !== "basic") return false;
+  return (res.headers.get("content-type") || "").includes("text/html");
+}
+
+async function networkFirstPage(req) {
+  const cache = await caches.open(PAGE_CACHE);
+  const key = pageKey(req.url);
+  try {
+    const res = await fetch(req);
+    if (isCacheablePage(req.url, res)) {
+      warmedAt.set(key, Date.now());
+      cache.put(key, res.clone()).catch(() => undefined);
+    }
+    return res;
+  } catch {
+    const cached =
+      (await cache.match(key)) ?? (await cache.match(pageKey("/")));
+    return cached ?? offlinePage();
+  }
+}
+
+async function warmPage(path) {
+  const key = pageKey(path);
+  if (!CACHEABLE_PAGE.test(new URL(key).pathname)) return;
+  const last = warmedAt.get(key) ?? 0;
+  if (Date.now() - last < WARM_INTERVAL_MS) return;
+  warmedAt.set(key, Date.now());
+  try {
+    const res = await fetch(key, {
+      credentials: "same-origin",
+      headers: { accept: "text/html" },
+    });
+    if (isCacheablePage(key, res)) {
+      const cache = await caches.open(PAGE_CACHE);
+      await cache.put(key, res);
+    }
+  } catch {
+    // 오프라인 — 다음 기회에.
+    warmedAt.delete(key);
+  }
+}
+
+function offlinePage() {
+  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark"><title>gotrip — 오프라인</title>
+<style>body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;
+background:#0a111e;color:#e6ebf5;font-family:-apple-system,system-ui,sans-serif;text-align:center;padding:24px}
+button{margin-top:20px;padding:12px 20px;border-radius:12px;border:1px solid #2a3550;background:#141d2e;color:inherit;font-size:16px}</style>
+</head><body><div><h1 style="font-size:20px">오프라인이에요</h1>
+<p style="opacity:.7;font-size:15px">이 화면은 아직 저장되지 않았어요.<br>연결되면 다시 시도해 주세요.</p>
+<button onclick="location.reload()">다시 시도</button></div></body></html>`;
+  return new Response(html, {
+    status: 503,
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
+}
 
 async function staleWhileRevalidate(cacheName, req) {
   const cache = await caches.open(cacheName);

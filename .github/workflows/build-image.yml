@@ -1,5 +1,5 @@
-# gotrip 이미지 빌드 + GHCR 푸시.
-# push to main → latest + SHA 태그로 푸시. PR → 빌드만 (푸시 안 함).
+# gotrip CI: lint·typecheck·test → 이미지 빌드 + GHCR 푸시.
+# push to main → latest + SHA 태그로 푸시. PR → 검사 + 빌드만 (푸시 안 함).
 # 실제 k3s 적용(rollout)은 별도 workflow 또는 수동 (REPLACE_WITH_OWNER 세팅 후).
 
 name: build-image
@@ -22,7 +22,35 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Prisma client
+        run: npx prisma generate
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
   build:
+    needs: check
     runs-on: ubuntu-latest
     permissions:
       contents: read

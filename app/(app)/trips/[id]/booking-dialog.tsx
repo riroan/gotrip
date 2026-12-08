@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   useCreateBooking,
   useUpdateBooking,
   useDeleteBooking,
   type BookingKind,
   type TripDetail,
+  settleUnlessOffline,
+  isBusy,
 } from "@/lib/hooks/use-trip-data";
 import {
   Button,
@@ -17,6 +19,7 @@ import {
   DraggableSheet,
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { bookingIsoToInput, wallClockToIso } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 
 type Booking = TripDetail["bookings"][number];
@@ -33,23 +36,11 @@ const KIND_OPTIONS: ReadonlyArray<{
   { key: "transport", label: "교통", Icon: TrainIcon },
 ];
 
-// ISO → datetime-local input value ("YYYY-MM-DDTHH:mm" in local tz).
-function isoToLocalInput(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-// datetime-local input value → ISO (UTC).
-function localInputToIso(local: string): string {
-  return new Date(local).toISOString();
-}
-
-// 기본 시작 = 오늘 12:00 (local).
+// 기본 시작 = 오늘 12:00 (벽시계).
 function defaultStartLocal(): string {
   const d = new Date();
-  d.setHours(12, 0, 0, 0);
-  return isoToLocalInput(d.toISOString());
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T12:00`;
 }
 
 export function BookingDialog({
@@ -77,9 +68,15 @@ export function BookingDialog({
   const [code, setCode] = useState("");
   const [notes, setNotes] = useState("");
 
-  useEffect(() => {
-    if (!open) return;
-    if (mode.kind === "create") {
+  // 시트가 열리는 순간에만 폼을 초기화 (React 권장 "prop 변화 시 state 조정" 패턴 — 렌더 중
+  // 이전 값과 비교). effect 로 하면 렌더가 한 번 더 돌고, 열린 동안 백그라운드 refetch 로
+  // item 이 바뀔 때마다 입력 중인 값이 덮어써졌음.
+  const [prevOpen, setPrevOpen] = useState(false);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (!open) {
+      // 닫힘 — 아무것도 안 함
+    } else if (mode.kind === "create") {
       setKind("flight");
       setTitle("");
       setStartLocal(defaultStartLocal());
@@ -91,17 +88,20 @@ export function BookingDialog({
       const b = mode.item;
       setKind(((b.kind as BookingKind) || "flight"));
       setTitle(b.title);
-      setStartLocal(isoToLocalInput(b.startAt));
-      setEndLocal(b.endAt ? isoToLocalInput(b.endAt) : "");
+      setStartLocal(bookingIsoToInput(b.startAt, b.localTime));
+      setEndLocal(b.endAt ? bookingIsoToInput(b.endAt, b.localTime) : "");
       setLocation(b.location ?? "");
       setCode(b.code ?? "");
       setNotes(b.notes ?? "");
     }
-  }, [open, mode]);
+  }
 
+  // 벽시계 시각이라 항공편은 도착 현지 시각이 출발보다 이를 수 있음 (동→서 이동, 예:
+  // 도쿄 10:00 출발 → 호놀룰루 전날 22:00 도착). 그래서 항공편은 검사하지 않음.
   const endInvalid =
+    kind !== "flight" &&
     endLocal.length > 0 &&
-    new Date(endLocal).getTime() < new Date(startLocal).getTime();
+    endLocal < startLocal; // "YYYY-MM-DDTHH:mm" 은 사전순 = 시간순
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -110,17 +110,17 @@ export function BookingDialog({
     const payload = {
       kind,
       title: trimmedTitle,
-      startAt: localInputToIso(startLocal),
-      endAt: endLocal ? localInputToIso(endLocal) : null,
+      startAt: wallClockToIso(startLocal),
+      endAt: endLocal ? wallClockToIso(endLocal) : null,
       location: location.trim() || null,
       code: code.trim() || null,
       notes: notes.trim() || null,
     };
     try {
       if (mode.kind === "create") {
-        await createMut.mutateAsync(payload);
+        await settleUnlessOffline(createMut.mutateAsync(payload));
       } else {
-        await updateMut.mutateAsync({ id: mode.item.id, ...payload });
+        await settleUnlessOffline(updateMut.mutateAsync({ id: mode.item.id, ...payload }));
       }
       onOpenChange(false);
     } catch {
@@ -137,15 +137,15 @@ export function BookingDialog({
     });
     if (!ok) return;
     try {
-      await deleteMut.mutateAsync(mode.item.id);
+      await settleUnlessOffline(deleteMut.mutateAsync(mode.item.id));
       onOpenChange(false);
     } catch {
       /* toast */
     }
   }
 
-  const pending =
-    createMut.isPending || updateMut.isPending || deleteMut.isPending;
+  // paused(오프라인 대기) 는 busy 아님 — 시트 재오픈 시 버튼이 잠기지 않게.
+  const pending = isBusy(createMut) || isBusy(updateMut) || isBusy(deleteMut);
 
   return (
     <DraggableSheet
@@ -227,9 +227,13 @@ export function BookingDialog({
             />
           </div>
         </div>
-        {endInvalid && (
+        {endInvalid ? (
           <p className="text-[var(--text-micro)] text-[var(--color-danger)] -mt-3">
             종료 시간이 시작보다 빠를 수 없어
+          </p>
+        ) : (
+          <p className="text-[var(--text-micro)] text-[var(--color-text-4)] -mt-3">
+            티켓·바우처에 적힌 현지 시각 그대로 입력 (출발은 출발지, 도착은 도착지 시각)
           </p>
         )}
 

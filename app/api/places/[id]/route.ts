@@ -43,6 +43,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     where: { id },
     data: {
       ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.alias !== undefined ? { alias: input.alias || null } : {}),
       ...(input.address !== undefined ? { address: input.address } : {}),
       ...(input.lat !== undefined ? { lat: input.lat } : {}),
       ...(input.lng !== undefined ? { lng: input.lng } : {}),

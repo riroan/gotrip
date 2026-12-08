@@ -9,8 +9,15 @@ import { useEffect, useState } from "react";
 import { PlanView } from "./plan-view";
 import { LazyMapView } from "./map-view-lazy";
 import { EmptyState } from "@/components/ui";
-import { useGeolocation } from "@/lib/hooks/use-geolocation";
+import { useGeolocation, type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import { bookingEventsOn } from "@/lib/booking-time";
+import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
+import { CopyCode } from "./copy-code";
+import { computeItemTimeState } from "./plan-view-helpers";
+import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
+import { placeLabel } from "@/lib/place-label";
+import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 
 type Props = {
   trip: TripDetail;
@@ -105,6 +112,9 @@ export function TodayView({
 
       {/* 오늘 Day 의 일정 — PlanView 재사용 (singleDayIdx 로 1개만, now 로 시각 상태) */}
       <div className="px-5 pt-5 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28">
+        <LocationNotice status={geo.status} onRetry={geo.refresh} />
+        <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />
+        <TodayBookings trip={trip} todayIdx={todayIdx} />
         <PlanView
           trip={trip}
           todayIdx={todayIdx}
@@ -116,5 +126,175 @@ export function TodayView({
         />
       </div>
     </div>
+  );
+}
+
+// 오늘의 예약 이벤트 (TripIt 처럼 "오늘" 화면에 항공·숙소를 함께). Booking 탭에 따로 가지
+// 않아도 출발·체크인 시각과 예약번호(탭하면 복사)가 바로 보이게.
+function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  const date = trip.days[todayIdx]?.date.slice(0, 10);
+  if (!date) return null;
+  const events = bookingEventsOn(trip.bookings, date);
+  if (events.length === 0) return null;
+  return (
+    <ul className="mb-4 grid gap-2" aria-label="오늘의 예약">
+      {events.map(({ booking, label, time }) => {
+        const Icon =
+          booking.kind === "flight" ? PlaneIcon : booking.kind === "stay" ? HotelIcon : TrainIcon;
+        const color =
+          booking.kind === "flight"
+            ? "var(--color-cyan)"
+            : booking.kind === "stay"
+              ? "var(--color-violet)"
+              : "var(--color-amber)";
+        return (
+          <li
+            key={`${booking.id}-${label}`}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]"
+          >
+            <span
+              aria-hidden
+              className="shrink-0 w-8 h-8 rounded-[var(--radius-sm)] inline-flex items-center justify-center"
+              style={{ background: `color-mix(in oklab, ${color} 18%, transparent)`, color }}
+            >
+              <Icon className="w-4 h-4" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono font-semibold tabular-nums text-[var(--text-body-s)]">
+                  {time}
+                </span>
+                <span className="text-[var(--text-micro)] font-semibold" style={{ color }}>
+                  {label}
+                </span>
+                <span className="truncate text-[var(--text-body-s)]">{booking.title}</span>
+              </div>
+              {(booking.code || booking.location) && (
+                <div className="flex items-center gap-2 mt-0.5 min-w-0 text-[var(--text-micro)] text-[var(--color-text-3)]">
+                  {booking.code && <CopyCode code={booking.code} />}
+                  {booking.location && <span className="truncate">{booking.location}</span>}
+                </div>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// 위치 권한 거부 복구 안내 (TODOS P3 eng-review T1). iOS Safari 는 한 번 거부하면 다시 묻지
+// 않고 설정 앱 경로도 찾기 어려움 → 경로를 텍스트로 안내 (설정 앱 딥링크는 웹에서 불가).
+// 신호 문제(unavailable)는 재시도 버튼만.
+function LocationNotice({
+  status,
+  onRetry,
+}: {
+  status: GeolocationStatus;
+  onRetry: () => void;
+}) {
+  if (status !== "denied" && status !== "unavailable") return null;
+  const denied = status === "denied";
+  return (
+    <div
+      role="status"
+      className="mb-4 flex items-start gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-amber)_40%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-amber)_8%,var(--color-surface))]"
+    >
+      <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 mt-0.5 shrink-0 text-[var(--color-amber)]" aria-hidden>
+        <path d="M12 21c-4 0-7-4-7-8a7 7 0 0 1 14 0c0 4-3 8-7 8Z" stroke="currentColor" strokeWidth="1.75" />
+        <circle cx="12" cy="11" r="2.5" stroke="currentColor" strokeWidth="1.75" />
+      </svg>
+      <div className="flex-1 min-w-0 text-[var(--text-caption)] leading-relaxed">
+        {denied ? (
+          <>
+            <p className="font-semibold text-[var(--color-text)]">위치 권한이 꺼져 있어 지도에 내 위치가 안 보여</p>
+            <p className="text-[var(--color-text-3)] mt-0.5">
+              설정 앱 → 개인정보 보호 및 보안 → 위치 서비스 → Safari 웹 사이트 → &lsquo;앱을 사용하는 동안&rsquo;
+              으로 바꾼 뒤 다시 시도해줘.
+            </p>
+          </>
+        ) : (
+          <p className="text-[var(--color-text-2)]">현재 위치를 잡지 못했어 (실내·지하에서 자주 발생)</p>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="pressable tap-target shrink-0 text-[var(--text-caption)] font-semibold text-[var(--color-amber)] px-1.5 h-7 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
+      >
+        다시 시도
+      </button>
+    </div>
+  );
+}
+
+// 다음 일정 카드 (Citymapper·Google 지도 내비 카드처럼) — 오늘 일정 중 아직 안 끝났고
+// 다녀왔어 표시도 안 한 첫 항목. 현재 위치를 알면 거리·도보 시간, 그리고 큰 길찾기 버튼.
+function NextUp({
+  trip,
+  todayIdx,
+  now,
+  userLocation,
+}: {
+  trip: TripDetail;
+  todayIdx: number;
+  now: Date;
+  userLocation: { lat: number; lng: number } | null;
+}) {
+  const day = trip.days[todayIdx];
+  if (!day) return null;
+  let found: { item: (typeof day.items)[number]; state: "now" | "upcoming" } | null = null;
+  for (const item of day.items) {
+    if (item.visitedAt) continue;
+    const state = computeItemTimeState(item.startTime, item.durationMin, day.date, now);
+    if (state !== "past") {
+      found = { item, state };
+      break;
+    }
+  }
+  if (!found) return null;
+  const place = trip.places.find((p) => p.id === found.item.placeId);
+  if (!place) return null;
+  const km = userLocation ? haversineKm(userLocation, place) : null;
+  const walk = km != null ? walkMinutes(km) : null;
+  const linkClass =
+    "pressable flex-1 h-10 inline-flex items-center justify-center rounded-[var(--radius-md)] text-[var(--text-caption)] font-semibold";
+  return (
+    <section
+      aria-label="다음 일정"
+      className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_6%,var(--color-surface))] p-3.5"
+    >
+      <div className="flex items-baseline gap-2 text-[var(--text-micro)] font-mono font-bold tracking-wider text-[var(--color-cyan)]">
+        {found.state === "now" ? "지금" : "다음"}
+        {found.item.startTime && <span className="tabular-nums">{found.item.startTime}</span>}
+      </div>
+      <div className="mt-1 text-[var(--text-title)] font-bold truncate">{placeLabel(place)}</div>
+      {km != null && (
+        <div className="mt-0.5 text-[var(--text-caption)] text-[var(--color-text-3)] font-mono tabular-nums">
+          여기서 {formatKm(km)}
+          {walk != null && <> · 도보 약 {walk}분</>}
+        </div>
+      )}
+      {canNavigate(place) && (
+        <div className="mt-3 flex gap-2">
+          <a
+            href={googleDirectionsUrl(place)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${linkClass} bg-[var(--color-cyan)] text-[var(--color-app)]`}
+          >
+            Google 지도 길찾기
+          </a>
+          <a
+            href={appleDirectionsUrl(place)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${linkClass} bg-[var(--color-elevated)] border border-[var(--color-line)]`}
+          >
+            Apple 지도
+          </a>
+        </div>
+      )}
+    </section>
   );
 }

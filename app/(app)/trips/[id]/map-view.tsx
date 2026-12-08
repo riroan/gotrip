@@ -13,6 +13,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { IconButton } from "@/components/ui";
 import { DAY_ACCENTS, BRAND } from "@/lib/brand-colors";
+import { DirectionsMenu } from "./directions-menu";
+import { placeLabel, placeSubLabel } from "@/lib/place-label";
 
 type Props = {
   trip: TripDetail;
@@ -285,7 +287,7 @@ function DayPins({
           lat: place.lat,
           lng: place.lng,
           color: accent,
-          name: place.name,
+          name: placeLabel(place),
         });
       });
     }
@@ -410,16 +412,17 @@ function SelectedCard({
             </span>
           )}
           <span className="text-[var(--text-body-s)] font-semibold truncate">
-            {place.name}
+            {placeLabel(place)}
           </span>
         </div>
-        {place.address && (
+        {placeSubLabel(place) && (
           <p className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5">
-            {place.address}
+            {placeSubLabel(place)}
           </p>
         )}
       </div>
 
+      <DirectionsMenu place={place} variant="pill" />
       <IconButton label="Plan 뷰에서 열기" onClick={onBack} size="md">
         <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
           <path

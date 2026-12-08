@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   useCreateChecklist,
   useUpdateChecklist,
   useDeleteChecklist,
   type TripDetail,
+  settleUnlessOffline,
+  isBusy,
 } from "@/lib/hooks/use-trip-data";
 import {
   Button,
@@ -38,10 +40,14 @@ export function ChecklistDialog({
 
   const [text, setText] = useState("");
 
-  useEffect(() => {
-    if (!open) return;
-    setText(mode.kind === "edit" ? mode.item.text : "");
-  }, [open, mode]);
+  // 시트가 열리는 순간에만 폼을 초기화 (React 권장 "prop 변화 시 state 조정" 패턴 — 렌더 중
+  // 이전 값과 비교). effect 로 하면 렌더가 한 번 더 돌고, 열린 동안 백그라운드 refetch 로
+  // item 이 바뀔 때마다 입력 중인 값이 덮어써졌음.
+  const [prevOpen, setPrevOpen] = useState(false);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) setText(mode.kind === "edit" ? mode.item.text : "");
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -49,9 +55,9 @@ export function ChecklistDialog({
     if (!trimmed) return;
     try {
       if (mode.kind === "create") {
-        await createMut.mutateAsync({ text: trimmed });
+        await settleUnlessOffline(createMut.mutateAsync({ text: trimmed }));
       } else {
-        await updateMut.mutateAsync({ id: mode.item.id, text: trimmed });
+        await settleUnlessOffline(updateMut.mutateAsync({ id: mode.item.id, text: trimmed }));
       }
       onOpenChange(false);
     } catch {
@@ -68,15 +74,15 @@ export function ChecklistDialog({
     });
     if (!ok) return;
     try {
-      await deleteMut.mutateAsync(mode.item.id);
+      await settleUnlessOffline(deleteMut.mutateAsync(mode.item.id));
       onOpenChange(false);
     } catch {
       /* toast */
     }
   }
 
-  const pending =
-    createMut.isPending || updateMut.isPending || deleteMut.isPending;
+  // paused(오프라인 대기) 는 busy 아님 — 시트 재오픈 시 버튼이 잠기지 않게.
+  const pending = isBusy(createMut) || isBusy(updateMut) || isBusy(deleteMut);
 
   return (
     <DraggableSheet

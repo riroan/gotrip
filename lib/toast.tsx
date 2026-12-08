@@ -27,6 +27,9 @@ type ToastMessage = {
   variant: Variant;
   action?: ToastAction;
   duration?: number;
+  // 토스트가 닫힐 때(시간 만료·스와이프·액션 클릭 모두) 1회 호출. 액션 onClick 이 먼저 실행됨.
+  // "실행 취소" 패턴: 닫힐 때 실제 작업을 커밋하고, 액션에서 취소 플래그를 세움.
+  onClose?: () => void;
 };
 
 type ToastContextValue = {
@@ -68,6 +71,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             데스크탑(sm+)은 bottom nav 없으므로 24px 만 띄움.
             inset 계산은 inline style 로 (calc + env). sm:bottom-6 으로 desktop override. */}
         <Toast.Viewport
+          data-gt-toast-viewport=""
           className="fixed z-[100] left-4 right-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] sm:left-auto sm:right-6 sm:bottom-6 sm:w-[min(380px,calc(100vw-3rem))] flex flex-col gap-2 m-0 list-none outline-none"
         />
       </Toast.Provider>
@@ -109,7 +113,17 @@ function ToastItem({ t, onRemove }: { t: ToastMessage; onRemove: () => void }) {
     <Toast.Root
       duration={duration}
       onOpenChange={(open) => {
-        if (!open) onRemove();
+        if (!open) {
+          t.onClose?.();
+          onRemove();
+          // 포커스된 토스트(액션 버튼 클릭 등)가 닫히면 Radix 가 포커스를 viewport 로 옮기는데,
+          // viewport 에 포커스가 있는 동안엔 모든 토스트 타이머가 일시정지 → 이후 "되돌리기"
+          // 토스트가 닫히지 않아 삭제 커밋도 안 되던 문제. 닫힌 직후 viewport 포커스 해제.
+          setTimeout(() => {
+            const el = document.activeElement as HTMLElement | null;
+            if (el?.closest("[data-gt-toast-viewport]")) el.blur();
+          }, 0);
+        }
       }}
       className={cn(
         "gt-toast rounded-[var(--radius-lg)] border px-3.5 py-3 flex items-center gap-3",

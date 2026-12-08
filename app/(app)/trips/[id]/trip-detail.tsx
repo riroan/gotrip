@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { useTripData, type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -11,19 +11,32 @@ import { TodayView } from "./today-view";
 import { TripTabBar, type TripTabValue } from "./trip-tab-bar";
 import { MapFullscreenDialog } from "./map-fullscreen";
 import { LazyMapView } from "./map-view-lazy";
+import { LocalClock } from "./local-clock";
 import { IconButton } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { formatDayMarker, todayDayIndex } from "@/lib/trip-helpers";
+import { formatDayMarker, todayDayIndex, timezoneCity } from "@/lib/trip-helpers";
 
 type Props = {
   initial: TripDetail;
   flash?: "created" | "updated" | null;
+  initialTab?: TripTabValue;
 };
 
-export function TripDetailClient({ initial, flash }: Props) {
+export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props) {
   const { data: trip } = useTripData(initial.id, initial);
-  const [tab, setTab] = useState<TripTabValue>("plan");
+  const [tab, setTabState] = useState<TripTabValue>(initialTab);
+  // 탭을 URL(?tab=) 에 기록 — iOS 가 백그라운드 앱을 종료했다 다시 열어도 보던 탭 유지.
+  // replaceState 는 Next app router 가 지원(서버 왕복 없음). 생성/수정 flash 파라미터는
+  // 함께 제거해 새로고침 시 토스트가 다시 뜨지 않게.
+  const setTab = useCallback((next: TripTabValue) => {
+    setTabState(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", next);
+    url.searchParams.delete("created");
+    url.searchParams.delete("updated");
+    window.history.replaceState(null, "", url);
+  }, []);
   const [selectedPlaceId, setSelectedPlaceId] = useState<number | null>(null);
   // Plan 탭 상단의 작은 지도 strip 접기/펼치기. 기본 펼침. 사용자 토글로만 변경 —
   // 이전엔 스크롤 240px 초과시 자동 collapse 였으나, 사용자가 "지도가 사라졌다 / 전체화면 진입
@@ -86,7 +99,7 @@ export function TripDetailClient({ initial, flash }: Props) {
             </h1>
             <p className="text-[var(--text-micro)] text-[var(--color-text-3)] font-mono mt-0.5">
               {formatDayMarker(effective.startDate)} – {formatDayMarker(effective.endDate)} ·{" "}
-              {effective.timezone.replace("Asia/", "")}
+              {timezoneCity(effective.timezone)}
             </p>
           </div>
 
@@ -142,6 +155,10 @@ export function TripDetailClient({ initial, flash }: Props) {
               TODAY · D{todayIdx + 1}
             </Stat>
           )}
+          <LocalClock
+            timeZone={effective.timezone}
+            render={(label) => <Stat className="normal-case">{label}</Stat>}
+          />
         </div>
       </div>
 

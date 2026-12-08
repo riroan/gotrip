@@ -56,6 +56,10 @@ model Booking {
   title     String
   startAt   DateTime
   endAt     DateTime?
+  // true = startAt/endAt 이 "벽시계 시각"(티켓에 적힌 현지 시각)을 UTC 필드에 그대로 담은 값.
+  //        표시할 때 UTC getter 로 읽음 → 기기 시간대가 바뀌어도(해외 도착) 같은 시각 표시.
+  // false = 예전 방식(기기 시간대 기준 실제 시각). 기존 데이터 보존용 — 수정·저장하면 true 로 전환.
+  localTime Boolean  @default(false)
   location  String?
   code      String? // 편명 / 예약번호 / 호텔 confirmation
   notes     String?  @db.Text
@@ -97,6 +101,9 @@ model Place {
   tripId        Int
   trip          Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
   name          String
+  // 사용자가 붙이는 별명 ("우리 숙소", "공항 리무진 정류장"). 있으면 목록·지도에서 name 대신 표시.
+  // 주소 검색으로 추가한 장소는 name 이 주소 문자열이라 알아보기 힘든 문제 해결용.
+  alias         String?   @db.VarChar(100)
   address       String?
   lat           Float?
   lng           Float?

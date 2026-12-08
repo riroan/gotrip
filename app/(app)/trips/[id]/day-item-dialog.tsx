@@ -2,11 +2,14 @@
 
 // Place + DayItem 통합 편집 시트.
 // 한 row 의 정보를 한 곳에서 편집 — 이름·주소는 검색 결과에서 자동 채워지므로 read-only.
-import { useState, useEffect } from "react";
+// 대신 별명(alias)으로 목록에 보일 이름을 직접 정할 수 있음.
+import { useState } from "react";
 import {
   useUpdateDayItem,
   useUpdatePlace,
   type TripDetail,
+  settleUnlessOffline,
+  isBusy,
 } from "@/lib/hooks/use-trip-data";
 import {
   Button,
@@ -15,6 +18,7 @@ import {
   Label,
   DraggableSheet,
 } from "@/components/ui";
+import { placeLabel, placeSubLabel } from "@/lib/place-label";
 
 type Props = {
   tripId: number;
@@ -36,38 +40,54 @@ export function DayItemDialog({
   const [startTime, setStartTime] = useState("");
   const [durationMin, setDurationMin] = useState<string>("");
   const [notes, setNotes] = useState("");
+  const [alias, setAlias] = useState("");
 
-  useEffect(() => {
-    if (!open) return;
-    setStartTime(item?.startTime ?? "");
-    setDurationMin(item?.durationMin != null ? String(item.durationMin) : "");
-    setNotes(place?.notes ?? "");
-  }, [open, item, place]);
+  // 시트가 열리는 순간에만 폼을 초기화 (React 권장 "prop 변화 시 state 조정" 패턴 — 렌더 중
+  // 이전 값과 비교). effect 로 하면 렌더가 한 번 더 돌고, 열린 동안 백그라운드 refetch 로
+  // item 이 바뀔 때마다 입력 중인 값이 덮어써졌음.
+  const [prevOpen, setPrevOpen] = useState(false);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setStartTime(item?.startTime ?? "");
+      setDurationMin(item?.durationMin != null ? String(item.durationMin) : "");
+      setNotes(place?.notes ?? "");
+      setAlias(place?.alias ?? "");
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!item || !place) return;
     const dur = durationMin.trim() ? Number.parseInt(durationMin, 10) : null;
     const nextNotes = notes.trim() || null;
-    const placeChanged = nextNotes !== (place.notes ?? null);
+    const nextAlias = alias.trim() || null;
+    const notesChanged = nextNotes !== (place.notes ?? null);
+    const aliasChanged = nextAlias !== (place.alias ?? null);
+    const placeChanged = notesChanged || aliasChanged;
     try {
-      await Promise.all([
+      const save = Promise.all([
         updateItem.mutateAsync({
           id: item.id,
           startTime: startTime.trim() || null,
           durationMin: Number.isFinite(dur) ? dur : null,
         }),
         placeChanged
-          ? updatePlace.mutateAsync({ id: place.id, notes: nextNotes })
+          ? updatePlace.mutateAsync({
+              id: place.id,
+              ...(notesChanged ? { notes: nextNotes } : {}),
+              ...(aliasChanged ? { alias: nextAlias } : {}),
+            })
           : Promise.resolve(),
       ]);
+      await settleUnlessOffline(save);
       onOpenChange(false);
     } catch {
       /* toast from hook */
     }
   }
 
-  const pending = updateItem.isPending || updatePlace.isPending;
+  const pending = isBusy(updateItem) || isBusy(updatePlace);
 
   return (
     <DraggableSheet
@@ -75,17 +95,34 @@ export function DayItemDialog({
       onOpenChange={onOpenChange}
       maxHeightDvh={88}
       title={
-        <span className="block truncate">{place?.name ?? "항목 편집"}</span>
+        <span className="block truncate">
+          {place ? placeLabel(place) : "항목 편집"}
+        </span>
       }
-      srDescription="시간·소요시간·메모 편집."
+      srDescription="별명·시간·소요시간·메모 편집."
     >
-      {place?.address && (
+      {place && placeSubLabel(place) && (
         <p className="text-[var(--text-micro)] text-[var(--color-text-4)] mt-1 truncate">
-          {place.address}
+          {placeSubLabel(place)}
         </p>
       )}
 
       <form onSubmit={submit} className="space-y-4 mt-4">
+        <div>
+          <Label htmlFor="di-alias" optional>
+            별명
+          </Label>
+          <Input
+            id="di-alias"
+            value={alias}
+            onChange={(e) => setAlias(e.target.value)}
+            maxLength={100}
+            enterKeyHint="done"
+            // 원래 이름을 placeholder 로 — 비워두면 이 이름이 그대로 쓰인다는 힌트.
+            placeholder={place?.name ? `예: 우리 숙소 (기본: ${place.name})` : "예: 우리 숙소"}
+          />
+        </div>
+
         {/* type=time / number 외관을 globals.css 에서 normalize 했으므로
             모바일에서도 2열 배치 가능. */}
         <div className="grid grid-cols-2 gap-3">

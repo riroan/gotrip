@@ -34,6 +34,7 @@ export async function POST(req: Request) {
       title: input.title,
       startAt: new Date(input.startAt),
       endAt: input.endAt ? new Date(input.endAt) : null,
+      localTime: true,
       location: input.location ?? null,
       code: input.code ?? null,
       notes: input.notes ?? null,

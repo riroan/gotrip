@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   updateTripAction,
   deleteTripByIdAction,
+  duplicateTripAction,
   type TripUpdateState,
 } from "../../actions";
 import { dayCountInclusive } from "@/lib/schemas/trip";
@@ -62,6 +63,17 @@ export function EditTripForm({ trip }: Props) {
       : 0;
   const shrinking = nextDayCount > 0 && nextDayCount < trip.dayCount;
   const daysToBeRemoved = shrinking ? trip.dayCount - nextDayCount : 0;
+
+  // 복제 → 새 여행 편집 화면으로 이동 (날짜부터 고치게). 서버 액션의 redirect 는 throw 로 전파.
+  const [duplicating, setDuplicating] = useState(false);
+  async function onDuplicate() {
+    setDuplicating(true);
+    try {
+      await duplicateTripAction(trip.id);
+    } catch {
+      setDuplicating(false);
+    }
+  }
 
   async function onDelete() {
     const ok = await confirm({
@@ -159,9 +171,9 @@ export function EditTripForm({ trip }: Props) {
               기간이 {daysToBeRemoved}일 짧아짐
             </div>
             <p className="text-[var(--color-text-2)] leading-relaxed">
-              삭제되는 Day 의{" "}
-              <b className="text-[var(--color-text)]">장소들은 함께 사라짐</b>.
-              되돌릴 수 없음.
+              없어지는 Day 의 일정은{" "}
+              <b className="text-[var(--color-text)]">마지막 날(Day {nextDayCount}) 끝으로 옮겨짐</b>.
+              저장 후 원하는 날로 다시 드래그해.
             </p>
           </div>
         </div>
@@ -213,7 +225,17 @@ export function EditTripForm({ trip }: Props) {
         </Button>
       </div>
 
-      <div className="pt-8 mt-4 border-t border-[var(--color-line)]">
+      <div className="pt-8 mt-4 border-t border-[var(--color-line)] space-y-2">
+        <Button
+          type="button"
+          variant="tonal"
+          size="md"
+          full
+          onClick={onDuplicate}
+          disabled={duplicating || deleting || pending}
+        >
+          {duplicating ? "복제 중…" : "이 여행 복제 (장소·일정·체크리스트)"}
+        </Button>
         <Button
           type="button"
           variant="danger"

@@ -1,0 +1,62 @@
+import { afterEach, describe, it } from "node:test";
+import { expect } from "./expect";
+import {
+  QueryClient,
+  MutationObserver,
+  onlineManager,
+  dehydrate,
+  hydrate,
+} from "@tanstack/react-query";
+import { registerTripMutationDefaults, tripMutationFns } from "@/lib/hooks/use-trip-data";
+
+const realFetch = globalThis.fetch;
+afterEach(() => {
+  onlineManager.setOnline(true);
+  globalThis.fetch = realFetch;
+});
+
+describe("offline mutation queue", () => {
+  it("persists paused mutations and replays them in order after restart", async () => {
+    const calls: string[] = [];
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      calls.push(`${init.method} ${url} ${init.body ?? ""}`);
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch;
+
+    // 세션 1: 오프라인
+    onlineManager.setOnline(false);
+    const c1 = new QueryClient();
+    registerTripMutationDefaults(c1);
+    const mutate = (name: keyof typeof tripMutationFns, vars: unknown) => {
+      const o = new MutationObserver(c1, {
+        mutationKey: ["trip-mut", name, 7],
+        mutationFn: (v: unknown) =>
+          (tripMutationFns[name] as (t: number, v: unknown) => Promise<unknown>)(7, v),
+        scope: { id: "trip-7" },
+      });
+      o.mutate(vars as never).catch(() => {});
+    };
+    mutate("updateDayItem", { id: 11, visitedAt: "2026-12-06T10:00:00Z" });
+    mutate("updateChecklist", { id: 3, done: true });
+    mutate("layout", { days: [] });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(calls).toHaveLength(0);
+    const snapshot = JSON.parse(
+      JSON.stringify(dehydrate(c1, { shouldDehydrateMutation: (m) => m.state.isPaused })),
+    );
+    expect(snapshot.mutations).toHaveLength(3);
+
+    // 세션 2: 앱 재시작(closure 없음) → 복원 → 온라인
+    const c2 = new QueryClient();
+    registerTripMutationDefaults(c2);
+    hydrate(c2, snapshot);
+    onlineManager.setOnline(true);
+    await c2.resumePausedMutations();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls).toEqual([
+      'PATCH /api/day-items/11 {"visitedAt":"2026-12-06T10:00:00Z"}',
+      'PATCH /api/checklist/3 {"done":true}',
+      'PATCH /api/trips/7/layout {"days":[]}',
+    ]);
+  });
+});

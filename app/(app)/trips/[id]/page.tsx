@@ -2,13 +2,14 @@ import { notFound } from "next/navigation";
 import { getTripById } from "../actions";
 import { TripDetailClient } from "./trip-detail";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import { todayDayIndex, parseTripTab } from "@/lib/trip-helpers";
 
 export default async function TripPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string; updated?: string }>;
+  searchParams: Promise<{ created?: string; updated?: string; tab?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -45,6 +46,7 @@ export default async function TripPage({
     places: trip.places.map((p) => ({
       id: p.id,
       name: p.name,
+      alias: p.alias,
       address: p.address,
       lat: p.lat,
       lng: p.lng,
@@ -66,6 +68,7 @@ export default async function TripPage({
       title: b.title,
       startAt: b.startAt.toISOString(),
       endAt: b.endAt ? b.endAt.toISOString() : null,
+      localTime: b.localTime,
       location: b.location,
       code: b.code,
       notes: b.notes,
@@ -74,5 +77,13 @@ export default async function TripPage({
 
   const flash = sp.created === "1" ? "created" : sp.updated === "1" ? "updated" : null;
 
-  return <TripDetailClient initial={serialized} flash={flash} />;
+  // 시작 탭: URL ?tab= (탭 전환 시 replaceState 로 기록) > 여행 기간이면 Today > Plan.
+  // TripIt·Wanderlog 처럼 여행 중에는 앱을 열자마자 "오늘" 이 보이게.
+  const initialTab =
+    parseTripTab(sp.tab) ??
+    (todayDayIndex(serialized.days, serialized.timezone) >= 0 ? "today" : "plan");
+
+  return (
+    <TripDetailClient initial={serialized} flash={flash} initialTab={initialTab} />
+  );
 }
