@@ -45,6 +45,7 @@ export function ChecklistTab({
               {/* 빈 상태에서도 목록과 같은 빠른 추가 — 첫 항목부터 Enter 로 연달아 */}
               <div className="w-full">
                 <QuickAdd tripId={tripId} onAdded={() => setKeepTyping(true)} />
+                <CommonItems tripId={tripId} items={items} />
               </div>
               <button
                 type="button"
@@ -107,6 +108,7 @@ export function ChecklistTab({
       <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2">
         {/* 빈 화면에서 첫 항목을 추가하면 목록 화면으로 바뀌며 입력칸이 새로 생김 → 포커스 이어받기 */}
         <QuickAdd tripId={tripId} autoFocus={keepTyping} />
+        <CommonItems tripId={tripId} items={items} />
         {openItems.map((item) => (
           <ChecklistRow
             key={item.id}
@@ -158,6 +160,33 @@ export function ChecklistTab({
         onOpenChange={(v) => !v && setMode(null)}
         mode={mode ?? { kind: "create" }}
       />
+    </div>
+  );
+}
+
+// 자주 챙기는 준비물 — 탭 한 번으로 추가, 이미 있는 건 숨김 (다 있으면 줄 자체가 사라짐).
+const COMMON_ITEMS = ["여권", "충전기·보조배터리", "eSIM·유심", "환전·카드", "멀티 어댑터", "상비약", "여행자 보험"];
+
+function CommonItems({ tripId, items }: { tripId: number; items: ChecklistItem[] }) {
+  const createMut = useCreateChecklist(tripId);
+  // "충전기" 가 이미 있으면 "충전기·보조배터리" 도 숨김 — 칩의 키워드 중 하나라도 들어간 항목이 있으면 있는 것으로
+  const texts = items.map((c) => c.text.toLowerCase());
+  const left = COMMON_ITEMS.filter(
+    (t) => !t.split("·").some((kw) => texts.some((x) => x.includes(kw.toLowerCase()))),
+  );
+  if (left.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5 mt-1" aria-label="자주 챙기는 것">
+      {left.map((t) => (
+        <button
+          key={t}
+          type="button"
+          onClick={() => createMut.mutate({ text: t })}
+          className="pressable tap-target px-2.5 h-7 rounded-[var(--radius-pill)] text-[var(--text-micro)] border border-dashed border-[var(--color-line-2)] text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+        >
+          + {t}
+        </button>
+      ))}
     </div>
   );
 }
