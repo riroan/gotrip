@@ -18,6 +18,7 @@ import { Button, EmptyState } from "@/components/ui";
 import { useGeolocation, type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { useUpdateDayItem, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { haptic } from "@/lib/haptic";
+import { formatMoney, totalsByCurrency } from "@/lib/money";
 import { bookingEventsOn } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
@@ -34,6 +35,7 @@ type Props = {
   onFocusMap: (placeId: number) => void;
   onExpandFullMap: () => void;
   onGoPlan?: () => void;
+  onGoExpense?: () => void;
 };
 
 // 오늘이 trip 기간 밖일 때 표시할 메시지.
@@ -72,6 +74,7 @@ export function TodayView({
   onFocusMap,
   onExpandFullMap,
   onGoPlan,
+  onGoExpense,
 }: Props) {
   // 매분 now 갱신 — past/now/upcoming 경계가 시간 흐름에 따라 바뀌도록.
   // 현재 시각 — 분 단위 갱신. 서버 렌더에선 null: 서버(UTC)와 폰(현지)의 "지금"·시간대가 달라
@@ -131,6 +134,7 @@ export function TodayView({
         {now && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />}
         <DayDone trip={trip} todayIdx={todayIdx} />
         <TodayBookings trip={trip} todayIdx={todayIdx} />
+        <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} />
         <PlanView
           trip={trip}
           todayIdx={todayIdx}
@@ -420,5 +424,41 @@ function TomorrowPreview({
         </div>
       )}
     </section>
+  );
+}
+
+// 오늘 지출 한 줄 — 통화별 합계 + 경비 탭으로 (기록도 거기서). 여행 중 "얼마 썼지?" 를 바로.
+function TodaySpend({
+  trip,
+  todayIdx,
+  onGoExpense,
+}: {
+  trip: TripDetail;
+  todayIdx: number;
+  onGoExpense?: () => void;
+}) {
+  const date = trip.days[todayIdx]?.date.slice(0, 10);
+  if (!date || !onGoExpense) return null;
+  const today = trip.expenses.filter((e) => e.spentOn.slice(0, 10) === date);
+  const totals = totalsByCurrency(today);
+  return (
+    <button
+      type="button"
+      onClick={onGoExpense}
+      className="pressable mb-4 w-full flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] text-left"
+    >
+      <span aria-hidden>💳</span>
+      <span className="flex-1 min-w-0 text-[var(--text-body-s)]">
+        {totals.length ? (
+          <>
+            오늘 지출{" "}
+            <b className="tabular-nums">{totals.map(([c, s]) => formatMoney(s, c)).join(" · ")}</b>
+          </>
+        ) : (
+          <span className="text-[var(--color-text-3)]">오늘 쓴 돈 기록하기</span>
+        )}
+      </span>
+      <span className="shrink-0 text-[var(--text-micro)] text-[var(--color-cyan)]">기록 →</span>
+    </button>
   );
 }
