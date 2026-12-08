@@ -1,10 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { loginAction, type LoginState } from "./actions";
+import { loginAction } from "./actions";
 import { Button, Input, Label } from "@/components/ui";
-
-const initial: LoginState = { error: null };
 
 export function LoginForm({
   nextPath,

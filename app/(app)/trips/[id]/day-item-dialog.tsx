@@ -3,7 +3,7 @@
 // Place + DayItem 통합 편집 시트.
 // 한 row 의 정보를 한 곳에서 편집 — 이름·주소는 검색 결과에서 자동 채워지므로 read-only.
 // 대신 별명(alias)으로 목록에 보일 이름을 직접 정할 수 있음.
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   useUpdateDayItem,
   useUpdatePlace,
@@ -42,13 +42,19 @@ export function DayItemDialog({
   const [notes, setNotes] = useState("");
   const [alias, setAlias] = useState("");
 
-  useEffect(() => {
-    if (!open) return;
-    setStartTime(item?.startTime ?? "");
-    setDurationMin(item?.durationMin != null ? String(item.durationMin) : "");
-    setNotes(place?.notes ?? "");
-    setAlias(place?.alias ?? "");
-  }, [open, item, place]);
+  // 시트가 열리는 순간에만 폼을 초기화 (React 권장 "prop 변화 시 state 조정" 패턴 — 렌더 중
+  // 이전 값과 비교). effect 로 하면 렌더가 한 번 더 돌고, 열린 동안 백그라운드 refetch 로
+  // item 이 바뀔 때마다 입력 중인 값이 덮어써졌음.
+  const [prevOpen, setPrevOpen] = useState(false);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setStartTime(item?.startTime ?? "");
+      setDurationMin(item?.durationMin != null ? String(item.durationMin) : "");
+      setNotes(place?.notes ?? "");
+      setAlias(place?.alias ?? "");
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

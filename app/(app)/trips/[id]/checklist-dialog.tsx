@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   useCreateChecklist,
   useUpdateChecklist,
@@ -40,10 +40,14 @@ export function ChecklistDialog({
 
   const [text, setText] = useState("");
 
-  useEffect(() => {
-    if (!open) return;
-    setText(mode.kind === "edit" ? mode.item.text : "");
-  }, [open, mode]);
+  // 시트가 열리는 순간에만 폼을 초기화 (React 권장 "prop 변화 시 state 조정" 패턴 — 렌더 중
+  // 이전 값과 비교). effect 로 하면 렌더가 한 번 더 돌고, 열린 동안 백그라운드 refetch 로
+  // item 이 바뀔 때마다 입력 중인 값이 덮어써졌음.
+  const [prevOpen, setPrevOpen] = useState(false);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) setText(mode.kind === "edit" ? mode.item.text : "");
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

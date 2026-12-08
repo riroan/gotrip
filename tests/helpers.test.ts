@@ -1,0 +1,96 @@
+import { describe, it } from "node:test";
+import { expect } from "./expect";
+import { tripStatus, todayDayIndex, parseTripTab } from "@/lib/trip-helpers";
+import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
+import { placeLabel, placeSubLabel } from "@/lib/place-label";
+import { bookingIsoToInput, formatBookingTime, wallClockToIso } from "@/lib/booking-time";
+import { rateLimitHit, rateLimitReset, rateLimitStatus } from "@/lib/rate-limit";
+
+describe("tripStatus", () => {
+  // 2026-12-07 15:30Z = 서울 12-08 00:30, 파리 12-07 16:30
+  const now = new Date("2026-12-07T15:30:00Z");
+  it("uses the trip timezone for today", () => {
+    expect(tripStatus("2026-12-08T00:00:00Z", "2026-12-10T00:00:00Z", "Asia/Seoul", now)).toEqual({
+      kind: "ongoing",
+      dayNumber: 1,
+      totalDays: 3,
+    });
+    expect(tripStatus("2026-12-08T00:00:00Z", "2026-12-10T00:00:00Z", "Europe/Paris", now)).toEqual({
+      kind: "upcoming",
+      daysUntil: 1,
+    });
+  });
+  it("detects past trips", () => {
+    expect(tripStatus("2026-11-01T00:00:00Z", "2026-11-03T00:00:00Z", "Asia/Tokyo", now).kind).toBe("past");
+  });
+});
+
+describe("todayDayIndex / parseTripTab", () => {
+  it("finds today's day by trip timezone", () => {
+    const days = ["2026-12-06", "2026-12-07", "2026-12-08"].map((d, i) => ({
+      id: i,
+      date: `${d}T00:00:00.000Z`,
+      order: i,
+      notes: null,
+      items: [],
+    }));
+    // todayDayIndex 는 현재 시각 기준 — 존재하지 않는 timezone 은 -1
+    expect(todayDayIndex(days, "Not/AZone")).toBe(-1);
+  });
+  it("validates tab values", () => {
+    expect(parseTripTab("today")).toBe("today");
+    expect(parseTripTab("nope")).toBeNull();
+    expect(parseTripTab(undefined)).toBeNull();
+  });
+});
+
+describe("geo", () => {
+  it("computes straight-line distance", () => {
+    // 신주쿠역 → 시부야역 약 3.3km
+    const km = haversineKm({ lat: 35.6896, lng: 139.7006 }, { lat: 35.658, lng: 139.7016 })!;
+    expect(km).toBeGreaterThan(3.3);
+    expect(km).toBeLessThan(3.7);
+    expect(haversineKm({ lat: null, lng: 1 }, { lat: 1, lng: 1 })).toBeNull();
+  });
+  it("formats and estimates walking", () => {
+    expect(formatKm(0.351)).toBe("350m");
+    expect(formatKm(1.84)).toBe("1.8km");
+    expect(formatKm(12.4)).toBe("12km");
+    expect(walkMinutes(0.35)).toBe(5);
+    expect(walkMinutes(3)).toBeNull();
+  });
+});
+
+describe("place labels", () => {
+  it("prefers alias and avoids repeating address", () => {
+    const addr = "東京都新宿区新宿3丁目";
+    expect(placeLabel({ name: addr, alias: "우리 숙소", address: addr })).toBe("우리 숙소");
+    expect(placeSubLabel({ name: addr, alias: "우리 숙소", address: addr })).toBe(addr);
+    expect(placeSubLabel({ name: "Hotel X", alias: "숙소", address: addr })).toBe("Hotel X");
+    expect(placeSubLabel({ name: addr, alias: null, address: addr })).toBeNull();
+    expect(placeLabel({ name: "Ichiran", alias: "  ", address: null })).toBe("Ichiran");
+  });
+});
+
+describe("booking wall-clock time", () => {
+  it("round-trips the printed local time regardless of device timezone", () => {
+    const iso = wallClockToIso("2026-12-24T14:05");
+    expect(iso).toBe("2026-12-24T14:05:00.000Z");
+    expect(bookingIsoToInput(iso, true)).toBe("2026-12-24T14:05");
+    expect(formatBookingTime(iso, true)).toBe("12.24 14:05");
+  });
+});
+
+describe("rate limit", () => {
+  it("limits after N failures within the window and resets", () => {
+    const k = "test:ip";
+    const t0 = 1_000_000;
+    for (let i = 0; i < 9; i++) rateLimitHit(k, 600_000, t0);
+    expect(rateLimitStatus(k, 10, t0).limited).toBe(false);
+    rateLimitHit(k, 600_000, t0);
+    expect(rateLimitStatus(k, 10, t0 + 1000).limited).toBe(true);
+    expect(rateLimitStatus(k, 10, t0 + 600_001).limited).toBe(false);
+    rateLimitReset(k);
+    expect(rateLimitStatus(k, 10, t0).limited).toBe(false);
+  });
+});

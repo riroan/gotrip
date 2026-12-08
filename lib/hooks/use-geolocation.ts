@@ -5,7 +5,9 @@
 // - watchPosition 안 씀 (iOS PWA 백그라운드 + 배터리 비용 고려).
 // - 권한 거부 / 미지원 시 조용히 status 만 바뀜 (UI 침묵, 의도된 minimal v1).
 // - HTTPS 필수 (iOS Safari) — localhost 는 OK, LAN IP 는 안 통함.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+
+const noopSubscribe = () => () => {};
 
 export type GeolocationPosition = {
   lat: number;
@@ -26,16 +28,22 @@ export function useGeolocation(active: boolean): GeolocationState {
   const [position, setPosition] = useState<GeolocationPosition | null>(null);
   const [tick, setTick] = useState(0);
 
-  const refresh = useCallback(() => setTick((t) => t + 1), []);
+  // 미지원 여부는 렌더 중 파생 (effect 안 setState 회피). 서버 렌더에선 지원으로 가정.
+  const supported = useSyncExternalStore(
+    noopSubscribe,
+    () => typeof navigator !== "undefined" && !!navigator.geolocation,
+    () => true,
+  );
+
+  // 재요청: 이벤트 핸들러에서 pending 으로 되돌린 뒤 effect 재실행.
+  const refresh = useCallback(() => {
+    setStatus("pending");
+    setTick((t) => t + 1);
+  }, []);
 
   useEffect(() => {
-    if (!active) return;
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setStatus("unsupported");
-      return;
-    }
+    if (!active || !supported) return;
     let cancelled = false;
-    setStatus("pending");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         if (cancelled) return;
@@ -61,7 +69,7 @@ export function useGeolocation(active: boolean): GeolocationState {
     return () => {
       cancelled = true;
     };
-  }, [active, tick]);
+  }, [active, supported, tick]);
 
-  return { status, position, refresh };
+  return { status: supported ? status : "unsupported", position, refresh };
 }

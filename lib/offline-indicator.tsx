@@ -1,31 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMutationState } from "@tanstack/react-query";
+
+function subscribeOnline(cb: () => void) {
+  window.addEventListener("online", cb);
+  window.addEventListener("offline", cb);
+  return () => {
+    window.removeEventListener("online", cb);
+    window.removeEventListener("offline", cb);
+  };
+}
 
 // navigator.onLine 을 구독. 오프라인 전환 시 상단 얇은 배너.
 // 쓰기 mutation 은 오프라인이면 pause → IndexedDB 에 보관 → 온라인 복귀 시 자동 전송.
 // 이 배너는 "지금 저장이 대기 중" 임을 알려주는 역할.
 export function OfflineIndicator() {
-  const [online, setOnline] = useState(true);
+  // navigator.onLine 구독 — 서버 렌더에선 온라인으로 가정.
+  const online = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
   // 오프라인 대기 중인 저장 건수 (앱 재시작 후 복원된 것 포함).
   const pendingCount = useMutationState({
     filters: { predicate: (m) => m.state.isPaused },
   }).length;
-
-  useEffect(() => {
-    if (typeof navigator === "undefined") return;
-    setOnline(navigator.onLine);
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
-  }, []);
 
   return (
     <AnimatePresence>

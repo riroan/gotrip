@@ -39,7 +39,8 @@ function DayBoxImpl({
   recordMode,
   onToggleVisited,
   onSetRating,
-  tripId,
+  // 숨김 처리된 DayJournal 이 사용 (아래 주석 블록). 다시 켜면 _ 떼기.
+  tripId: _tripId,
 }: {
   day: TripDetail["days"][number];
   dayNumber: number;

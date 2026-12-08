@@ -3,56 +3,36 @@
 // Plan 뷰의 localStorage 영속 상태 두 종류:
 // - 드래그 힌트 노출 여부 (1회)
 // - Day 박스 접기/펼치기 (trip 별)
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo } from "react";
 import {
   COLLAPSE_KEY,
   DRAG_HINT_KEY,
 } from "@/app/(app)/trips/[id]/plan-view-helpers";
+import { SSR_SENTINEL, useLocalStorageString } from "./use-local-storage";
 
 export function usePlanHint() {
-  const [hintOpen, setHintOpen] = useState(false);
-  useEffect(() => {
-    try {
-      const seen = localStorage.getItem(DRAG_HINT_KEY);
-      if (!seen) setHintOpen(true);
-    } catch {
-      // 프라이빗 모드 등 실패해도 UI 정상
-    }
-  }, []);
-  const dismissHint = useCallback(() => {
-    setHintOpen(false);
-    try {
-      localStorage.setItem(DRAG_HINT_KEY, "1");
-    } catch {
-      /* noop */
-    }
-  }, []);
+  const [seen, setSeen] = useLocalStorageString(DRAG_HINT_KEY);
+  // 서버 렌더/hydration 중엔 닫힘 → 클라이언트에서 미확인일 때만 열림 (깜빡임 없음).
+  const hintOpen = seen === null;
+  const dismissHint = useCallback(() => setSeen("1"), [setSeen]);
   return { hintOpen, dismissHint };
 }
 
 export function useDayCollapse(tripId: number) {
-  const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
-  useEffect(() => {
+  const [raw, setRaw] = useLocalStorageString(COLLAPSE_KEY(tripId));
+  const collapsed = useMemo<Record<number, boolean>>(() => {
+    if (!raw || raw === SSR_SENTINEL) return {};
     try {
-      const raw = localStorage.getItem(COLLAPSE_KEY(tripId));
-      if (raw) setCollapsed(JSON.parse(raw));
+      return JSON.parse(raw) as Record<number, boolean>;
     } catch {
-      /* noop */
+      return {};
     }
-  }, [tripId]);
+  }, [raw]);
   const toggleCollapse = useCallback(
     (dayId: number) => {
-      setCollapsed((cur) => {
-        const next = { ...cur, [dayId]: !cur[dayId] };
-        try {
-          localStorage.setItem(COLLAPSE_KEY(tripId), JSON.stringify(next));
-        } catch {
-          /* noop */
-        }
-        return next;
-      });
+      setRaw(JSON.stringify({ ...collapsed, [dayId]: !collapsed[dayId] }));
     },
-    [tripId],
+    [collapsed, setRaw],
   );
   return { collapsed, toggleCollapse };
 }

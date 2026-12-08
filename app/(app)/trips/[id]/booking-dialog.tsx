@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   useCreateBooking,
   useUpdateBooking,
@@ -68,9 +68,15 @@ export function BookingDialog({
   const [code, setCode] = useState("");
   const [notes, setNotes] = useState("");
 
-  useEffect(() => {
-    if (!open) return;
-    if (mode.kind === "create") {
+  // 시트가 열리는 순간에만 폼을 초기화 (React 권장 "prop 변화 시 state 조정" 패턴 — 렌더 중
+  // 이전 값과 비교). effect 로 하면 렌더가 한 번 더 돌고, 열린 동안 백그라운드 refetch 로
+  // item 이 바뀔 때마다 입력 중인 값이 덮어써졌음.
+  const [prevOpen, setPrevOpen] = useState(false);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (!open) {
+      // 닫힘 — 아무것도 안 함
+    } else if (mode.kind === "create") {
       setKind("flight");
       setTitle("");
       setStartLocal(defaultStartLocal());
@@ -88,7 +94,7 @@ export function BookingDialog({
       setCode(b.code ?? "");
       setNotes(b.notes ?? "");
     }
-  }, [open, mode]);
+  }
 
   // 벽시계 시각이라 항공편은 도착 현지 시각이 출발보다 이를 수 있음 (동→서 이동, 예:
   // 도쿄 10:00 출발 → 호놀룰루 전날 22:00 도착). 그래서 항공편은 검사하지 않음.
