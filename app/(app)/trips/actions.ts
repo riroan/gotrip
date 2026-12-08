@@ -182,9 +182,27 @@ export async function updateTripAction(
       await tx.day.createMany({ data: extra });
     } else if (newDayCount < oldDayCount) {
       // 줄어듦: order >= newDayCount 인 Day 삭제.
-      // DayItem 은 onDelete: Cascade 로 함께 제거 → Place 는 Trip 에 그대로 남음
-      // (후보 풀 복귀 동작이 자연스럽게 성립, CEO 결정사항).
+      // 삭제 전에 그 Day 들의 일정(DayItem)을 마지막으로 남는 Day 끝으로 옮김 — 예전엔
+      // Cascade 로 시간·메모·방문 기록이 함께 지워졌고, Day 에 없는 Place 를 보여주는 화면이
+      // 없어 사실상 데이터 손실이었음. 사용자는 옮겨진 일정을 원하는 날로 다시 드래그.
       const daysToDrop = current.days.filter((d) => d.order >= newDayCount).map((d) => d.id);
+      const keepDay = current.days.find((d) => d.order === newDayCount - 1);
+      if (keepDay && daysToDrop.length > 0) {
+        const moving = await tx.dayItem.findMany({
+          where: { dayId: { in: daysToDrop } },
+          orderBy: [{ day: { order: "asc" } }, { order: "asc" }],
+          select: { id: true },
+        });
+        const last = await tx.dayItem.findFirst({
+          where: { dayId: keepDay.id },
+          orderBy: { order: "desc" },
+          select: { order: true },
+        });
+        let next = (last?.order ?? -1) + 1;
+        for (const it of moving) {
+          await tx.dayItem.update({ where: { id: it.id }, data: { dayId: keepDay.id, order: next++ } });
+        }
+      }
       if (daysToDrop.length > 0) {
         await tx.day.deleteMany({ where: { id: { in: daysToDrop } } });
       }
