@@ -8,6 +8,7 @@ import { PlanView } from "./plan-view";
 import { BookingTab } from "./booking-tab";
 import { ChecklistTab } from "./checklist-tab";
 import { ExpenseTab } from "./expense-tab";
+import { TripNotes } from "./trip-notes";
 import { TodayView } from "./today-view";
 import { TripTabBar, type TripTabValue } from "./trip-tab-bar";
 import { MapFullscreenDialog } from "./map-fullscreen";
@@ -209,6 +210,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
             render={(label) => <Stat className="normal-case">{label}</Stat>}
           />
         </div>
+        <TripNotes tripId={effective.id} notes={effective.notes} />
       </div>
 
       {/* 탭 바 — 데스크탑 top underline / 모바일 bottom nav. responsive Tailwind 분기. */}

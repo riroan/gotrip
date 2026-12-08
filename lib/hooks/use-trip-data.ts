@@ -204,6 +204,8 @@ export const tripMutationFns = {
       method: "PATCH",
       body: patch,
     }),
+  updateTripNotes: (tripId: number, notes: string | null) =>
+    apiJson<unknown>(`/api/trips/${tripId}`, { method: "PATCH", body: { notes } }),
   createExpense: (tripId: number, input: Omit<ExpenseCreateInput, "tripId">) =>
     apiJson<TripDetail["expenses"][number]>(`/api/expenses`, {
       method: "POST",
@@ -978,4 +980,24 @@ export function useDeleteExpenseWithUndo(tripId: number) {
     },
     [qc, tripId, show, mutate],
   );
+}
+
+// 여행 메모 저장 — 낙관적, 오프라인 대기열.
+export function useUpdateTripNotes(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  return useMutation({
+    ...mutOpts("updateTripNotes", tripId),
+    onMutate: async (notes) => {
+      await qc.cancelQueries({ queryKey: tripKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      if (prev) qc.setQueryData<TripDetail>(tripKey(tripId), { ...prev, notes });
+      return { prev };
+    },
+    onError: (err, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripKey(tripId), ctx.prev);
+      show({ variant: "error", title: "메모 저장 실패", description: String(err.message ?? err) });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
+  });
 }

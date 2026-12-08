@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/auth-server";
@@ -105,6 +106,28 @@ export async function GET(_req: Request, { params }: Ctx) {
 }
 
 // DELETE /api/trips/[id] — 트립 삭제. Day / DayItem / Place 모두 cascade 삭제.
+// PATCH /api/trips/[id] { notes } — 여행 메모만 (제목·기간 등은 편집 화면의 서버 액션).
+const notesSchema = z.object({ notes: z.string().max(5000).nullable() });
+
+export async function PATCH(req: Request, { params }: Ctx) {
+  let userId: number;
+  try {
+    userId = await requireUserId();
+  } catch {
+    return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+  }
+  const id = Number.parseInt((await params).id, 10);
+  if (!Number.isFinite(id)) return NextResponse.json({ error: "invalid_id" }, { status: 400 });
+  const parsed = notesSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
+  const res = await prisma.trip.updateMany({
+    where: { id, userId },
+    data: { notes: parsed.data.notes?.trim() || null },
+  });
+  if (res.count === 0) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  return NextResponse.json({ ok: true });
+}
+
 export async function DELETE(_req: Request, { params }: Ctx) {
   let userId: number;
   try {
