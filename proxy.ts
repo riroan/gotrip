@@ -64,7 +64,8 @@ export const config = {
      * - manifest.webmanifest, icon, apple-icon: iOS "홈 화면에 추가" 는 로그인 화면에서도
      *   할 수 있어야 함 — 세션 없이 /login 으로 리다이렉트되면 앱 이름·standalone·아이콘을 못 읽음
      * - sw.js: service worker 스크립트는 리다이렉트 응답이면 등록/업데이트 실패
+     * - api/health: k8s 프로브 (세션 없음)
      */
-    "/((?!_next/static|_next/image|favicon.ico|manifest.json|manifest.webmanifest|icon|apple-icon|sw\\.js|api/auth).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.json|manifest.webmanifest|icon|apple-icon|sw\\.js|api/auth|api/health).*)",
   ],
 };

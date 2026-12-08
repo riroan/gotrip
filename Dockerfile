@@ -1,14 +1,14 @@
 # gotrip — Next.js standalone multi-stage build
-# 최종 이미지는 node:20-alpine + standalone 번들 + prisma CLI(migration 용) + Prisma 엔진만.
+# 최종 이미지는 node:22-alpine + standalone 번들 + prisma CLI(migration 용) + Prisma 엔진만.
 
 # ---------- deps ----------
-FROM node:20-alpine AS deps
+FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --prefer-offline --no-audit --no-fund
 
 # ---------- builder ----------
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -33,7 +33,7 @@ RUN npm run build
 RUN npm prune --omit=dev
 
 # ---------- runner ----------
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1

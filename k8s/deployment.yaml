@@ -53,16 +53,19 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
+          # readiness: DB 까지 확인 (DB 장애 시 트래픽 제외). liveness: 프로세스 응답만 —
+          # DB 장애로 재시작 루프에 빠지지 않게.
           readinessProbe:
             httpGet:
-              path: /login
+              path: /api/health
               port: 3000
             initialDelaySeconds: 5
             periodSeconds: 5
+            timeoutSeconds: 3             # DB 무응답 시 풀 대기(10초) 전에 실패 판정
             failureThreshold: 3
           livenessProbe:
             httpGet:
-              path: /login
+              path: /api/health?probe=live
               port: 3000
             initialDelaySeconds: 15
             periodSeconds: 15
