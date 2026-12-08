@@ -15,7 +15,8 @@ export type GeolocationPosition = {
   accuracy: number; // meters
 };
 
-export type GeolocationStatus = "pending" | "ok" | "denied" | "unsupported";
+// denied = 권한 거부(사용자가 설정에서 켜야 함), unavailable = 신호·시간 초과(재시도로 해결 가능)
+export type GeolocationStatus = "pending" | "ok" | "denied" | "unavailable" | "unsupported";
 
 export type GeolocationState = {
   status: GeolocationStatus;
@@ -56,9 +57,9 @@ export function useGeolocation(active: boolean): GeolocationState {
       },
       (err) => {
         if (cancelled) return;
-        // PERMISSION_DENIED = 1 → denied. POSITION_UNAVAILABLE / TIMEOUT 도 denied 와 같이 처리
-        // (v1 기준: "위치 못 잡음" = 핀만 안 보임).
-        setStatus(err.code === 1 ? "denied" : "denied");
+        // PERMISSION_DENIED = 1 → denied (설정 안내 필요). POSITION_UNAVAILABLE / TIMEOUT →
+        // unavailable (실내·지하 등, 재시도로 해결).
+        setStatus(err.code === 1 ? "denied" : "unavailable");
       },
       {
         enableHighAccuracy: false, // 정확도 < 빠른 응답 우선 (배터리/속도)

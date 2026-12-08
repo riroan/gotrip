@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { PlanView } from "./plan-view";
 import { LazyMapView } from "./map-view-lazy";
 import { EmptyState } from "@/components/ui";
-import { useGeolocation } from "@/lib/hooks/use-geolocation";
+import { useGeolocation, type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { bookingEventsOn } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
@@ -108,6 +108,7 @@ export function TodayView({
 
       {/* 오늘 Day 의 일정 — PlanView 재사용 (singleDayIdx 로 1개만, now 로 시각 상태) */}
       <div className="px-5 pt-5 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28">
+        <LocationNotice status={geo.status} onRetry={geo.refresh} />
         <TodayBookings trip={trip} todayIdx={todayIdx} />
         <PlanView
           trip={trip}
@@ -174,5 +175,50 @@ function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: number 
         );
       })}
     </ul>
+  );
+}
+
+// 위치 권한 거부 복구 안내 (TODOS P3 eng-review T1). iOS Safari 는 한 번 거부하면 다시 묻지
+// 않고 설정 앱 경로도 찾기 어려움 → 경로를 텍스트로 안내 (설정 앱 딥링크는 웹에서 불가).
+// 신호 문제(unavailable)는 재시도 버튼만.
+function LocationNotice({
+  status,
+  onRetry,
+}: {
+  status: GeolocationStatus;
+  onRetry: () => void;
+}) {
+  if (status !== "denied" && status !== "unavailable") return null;
+  const denied = status === "denied";
+  return (
+    <div
+      role="status"
+      className="mb-4 flex items-start gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-amber)_40%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-amber)_8%,var(--color-surface))]"
+    >
+      <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 mt-0.5 shrink-0 text-[var(--color-amber)]" aria-hidden>
+        <path d="M12 21c-4 0-7-4-7-8a7 7 0 0 1 14 0c0 4-3 8-7 8Z" stroke="currentColor" strokeWidth="1.75" />
+        <circle cx="12" cy="11" r="2.5" stroke="currentColor" strokeWidth="1.75" />
+      </svg>
+      <div className="flex-1 min-w-0 text-[var(--text-caption)] leading-relaxed">
+        {denied ? (
+          <>
+            <p className="font-semibold text-[var(--color-text)]">위치 권한이 꺼져 있어 지도에 내 위치가 안 보여</p>
+            <p className="text-[var(--color-text-3)] mt-0.5">
+              설정 앱 → 개인정보 보호 및 보안 → 위치 서비스 → Safari 웹 사이트 → &lsquo;앱을 사용하는 동안&rsquo;
+              으로 바꾼 뒤 다시 시도해줘.
+            </p>
+          </>
+        ) : (
+          <p className="text-[var(--color-text-2)]">현재 위치를 잡지 못했어 (실내·지하에서 자주 발생)</p>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="pressable tap-target shrink-0 text-[var(--text-caption)] font-semibold text-[var(--color-amber)] px-1.5 h-7 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
+      >
+        다시 시도
+      </button>
+    </div>
   );
 }

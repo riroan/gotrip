@@ -62,6 +62,21 @@ kubectl -n gotrip rollout status deployment/gotrip
 
 GitHub Actions가 붙으면 push-to-main 이 자동으로 수행.
 
+## DB 백업
+
+```bash
+kubectl apply -f k8s/backup-cronjob.yaml                                    # 매일 03:17 KST, 14일 보관
+kubectl -n gotrip create job --from=cronjob/gotrip-db-backup backup-now     # 즉시 1회
+kubectl -n gotrip logs job/backup-now
+```
+
+백업은 같은 클러스터 PVC 에 저장됨 → 외부(NAS/R2/S3) 복사는 별도로 (TODOS P1).
+
+## 헬스체크
+
+- readiness: `GET /api/health` — DB `SELECT 1` 까지 확인
+- liveness: `GET /api/health?probe=live` — 프로세스 응답만 (DB 장애로 재시작 루프 방지)
+
 ## 롤백
 
 ```bash
