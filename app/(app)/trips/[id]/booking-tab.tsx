@@ -6,7 +6,7 @@ import { Button, EmptyState } from "@/components/ui";
 import { BookingDialog } from "./booking-dialog";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { formatBookingTime } from "@/lib/booking-time";
-import { CopyCode } from "./copy-code";
+import { CopyCode, LocationLink } from "./copy-code";
 
 type Booking = TripDetail["bookings"][number];
 
@@ -164,7 +164,7 @@ function BookingRow({
               <span className="text-[var(--color-text-4)]">·</span>
             )}
             {booking.location && (
-              <span className="truncate">{booking.location}</span>
+              <LocationLink location={booking.location} kind={booking.kind} />
             )}
           </div>
         )}

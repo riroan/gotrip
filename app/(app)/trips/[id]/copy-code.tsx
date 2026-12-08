@@ -35,3 +35,33 @@ export function CopyCode({ code, className }: { code: string; className?: string
     </button>
   );
 }
+
+// 예약 장소(숙소 주소·역 이름 등) → 지도 앱 검색. 항공편의 "ICN → NRT" 같은 구간 표기는
+// 검색해도 의미 없어 숙소·교통만.
+export function LocationLink({
+  location,
+  kind,
+  className,
+}: {
+  location: string;
+  kind: string;
+  className?: string;
+}) {
+  if (kind === "flight") return <span className={cn("truncate", className)}>{location}</span>;
+  const href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      aria-label={`${location} 지도에서 보기`}
+      className={cn(
+        "truncate underline decoration-dotted underline-offset-2 hover:text-[var(--color-text)]",
+        className,
+      )}
+    >
+      {location}
+    </a>
+  );
+}

@@ -13,7 +13,7 @@ import { useGeolocation, type GeolocationStatus } from "@/lib/hooks/use-geolocat
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { bookingEventsOn } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
-import { CopyCode } from "./copy-code";
+import { CopyCode, LocationLink } from "./copy-code";
 import { computeItemTimeState } from "./plan-view-helpers";
 import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
 import { placeLabel } from "@/lib/place-label";
@@ -172,7 +172,7 @@ function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: number 
               {(booking.code || booking.location) && (
                 <div className="flex items-center gap-2 mt-0.5 min-w-0 text-[var(--text-micro)] text-[var(--color-text-3)]">
                   {booking.code && <CopyCode code={booking.code} />}
-                  {booking.location && <span className="truncate">{booking.location}</span>}
+                  {booking.location && <LocationLink location={booking.location} kind={booking.kind} />}
                 </div>
               )}
             </div>
