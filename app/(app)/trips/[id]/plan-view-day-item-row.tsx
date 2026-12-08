@@ -77,7 +77,7 @@ function DayItemRowImpl({
   onDelete: (placeId: number, placeName: string) => void;
   // recordMode === true 일 때만 호출됨. visitedAt 토글 (null ↔ NOW), rating 1-5 set.
   onToggleVisited?: (itemId: number) => void;
-  onSetRating?: (itemId: number, rating: number) => void;
+  onSetRating?: (itemId: number, rating: number | null) => void;
 }) {
   const droppable = useDroppable({ id: `item-${item.id}` });
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -429,7 +429,7 @@ function RatingStars({
 }: {
   value: number | null;
   readOnly?: boolean;
-  onChange?: (r: number) => void;
+  onChange?: (r: number | null) => void;
 }) {
   const stars = [1, 2, 3, 4, 5];
   return (
@@ -448,10 +448,11 @@ function RatingStars({
             data-no-swipe
             onClick={(e) => {
               e.stopPropagation();
-              onChange?.(n);
+              // 같은 별을 다시 누르면 별점 지우기
+              onChange?.(value === n ? null : n);
             }}
             className="tap-target inline-flex items-center justify-center w-3.5 h-3.5"
-            aria-label={`${n} 점`}
+            aria-label={value === n ? `${n} 점 (다시 누르면 지우기)` : `${n} 점`}
           >
             <Star filled={filled} />
           </button>

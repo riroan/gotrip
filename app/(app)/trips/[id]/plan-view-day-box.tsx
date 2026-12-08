@@ -71,7 +71,7 @@ function DayBoxImpl({
   // 여행 기록 v2 — Today 탭에서만 true. Plan 탭은 visited/rating read-only 표시.
   recordMode?: boolean;
   onToggleVisited?: (itemId: number) => void;
-  onSetRating?: (itemId: number, rating: number) => void;
+  onSetRating?: (itemId: number, rating: number | null) => void;
   // Plan 탭: 하루 동선 정리 (좌표 있는 장소 3곳 이상일 때만 버튼 노출)
   onOptimize?: (dayId: number) => void;
   // 시간 순서가 뒤바뀌었을 때 "시간순 정렬"

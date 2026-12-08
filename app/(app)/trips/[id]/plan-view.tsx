@@ -421,7 +421,7 @@ export function PlanView({
 
   // 별점 set — visited 가 아니면 자동 visited 처리도 같이 (UI 상 별점 자체가 visited 일 때만 노출됨)
   const onSetRating = useCallback(
-    (itemId: number, rating: number) => {
+    (itemId: number, rating: number | null) => {
       haptic();
       updateDayItemMut.mutate({ id: itemId, rating });
     },
