@@ -1,0 +1,38 @@
+"use client";
+
+// 보호 영역 런타임 에러 화면. Next 기본 에러 화면 대신 앱 톤으로 + 다시 시도 / 홈.
+// 오프라인이면 원인을 그쪽으로 안내.
+import Link from "next/link";
+import { useEffect } from "react";
+import { Button, EmptyState } from "@/components/ui";
+
+export default function AppError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+  const offline = typeof navigator !== "undefined" && !navigator.onLine;
+  return (
+    <EmptyState
+      title={offline ? "오프라인이라 화면을 못 불러왔어" : "문제가 생겼어"}
+      description={
+        offline
+          ? "연결되면 다시 시도해줘. 한 번 열어본 여행은 오프라인에서도 열려."
+          : `잠시 후 다시 시도해줘.${error.digest ? ` (오류 코드 ${error.digest})` : ""}`
+      }
+      action={
+        <div className="flex gap-2">
+          <Button onClick={reset}>다시 시도</Button>
+          <Link href="/">
+            <Button variant="tonal">홈으로</Button>
+          </Link>
+        </div>
+      }
+    />
+  );
+}
