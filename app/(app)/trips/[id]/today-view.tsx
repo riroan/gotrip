@@ -14,6 +14,10 @@ import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { bookingEventsOn } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { CopyCode } from "./copy-code";
+import { computeItemTimeState } from "./plan-view-helpers";
+import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
+import { placeLabel } from "@/lib/place-label";
+import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 
 type Props = {
   trip: TripDetail;
@@ -109,6 +113,7 @@ export function TodayView({
       {/* 오늘 Day 의 일정 — PlanView 재사용 (singleDayIdx 로 1개만, now 로 시각 상태) */}
       <div className="px-5 pt-5 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28">
         <LocationNotice status={geo.status} onRetry={geo.refresh} />
+        <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />
         <TodayBookings trip={trip} todayIdx={todayIdx} />
         <PlanView
           trip={trip}
@@ -220,5 +225,76 @@ function LocationNotice({
         다시 시도
       </button>
     </div>
+  );
+}
+
+// 다음 일정 카드 (Citymapper·Google 지도 내비 카드처럼) — 오늘 일정 중 아직 안 끝났고
+// 다녀왔어 표시도 안 한 첫 항목. 현재 위치를 알면 거리·도보 시간, 그리고 큰 길찾기 버튼.
+function NextUp({
+  trip,
+  todayIdx,
+  now,
+  userLocation,
+}: {
+  trip: TripDetail;
+  todayIdx: number;
+  now: Date;
+  userLocation: { lat: number; lng: number } | null;
+}) {
+  const day = trip.days[todayIdx];
+  if (!day) return null;
+  let found: { item: (typeof day.items)[number]; state: "now" | "upcoming" } | null = null;
+  for (const item of day.items) {
+    if (item.visitedAt) continue;
+    const state = computeItemTimeState(item.startTime, item.durationMin, day.date, now);
+    if (state !== "past") {
+      found = { item, state };
+      break;
+    }
+  }
+  if (!found) return null;
+  const place = trip.places.find((p) => p.id === found.item.placeId);
+  if (!place) return null;
+  const km = userLocation ? haversineKm(userLocation, place) : null;
+  const walk = km != null ? walkMinutes(km) : null;
+  const linkClass =
+    "pressable flex-1 h-10 inline-flex items-center justify-center rounded-[var(--radius-md)] text-[var(--text-caption)] font-semibold";
+  return (
+    <section
+      aria-label="다음 일정"
+      className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_6%,var(--color-surface))] p-3.5"
+    >
+      <div className="flex items-baseline gap-2 text-[var(--text-micro)] font-mono font-bold tracking-wider text-[var(--color-cyan)]">
+        {found.state === "now" ? "지금" : "다음"}
+        {found.item.startTime && <span className="tabular-nums">{found.item.startTime}</span>}
+      </div>
+      <div className="mt-1 text-[var(--text-title)] font-bold truncate">{placeLabel(place)}</div>
+      {km != null && (
+        <div className="mt-0.5 text-[var(--text-caption)] text-[var(--color-text-3)] font-mono tabular-nums">
+          여기서 {formatKm(km)}
+          {walk != null && <> · 도보 약 {walk}분</>}
+        </div>
+      )}
+      {canNavigate(place) && (
+        <div className="mt-3 flex gap-2">
+          <a
+            href={googleDirectionsUrl(place)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${linkClass} bg-[var(--color-cyan)] text-[var(--color-app)]`}
+          >
+            Google 지도 길찾기
+          </a>
+          <a
+            href={appleDirectionsUrl(place)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${linkClass} bg-[var(--color-elevated)] border border-[var(--color-line)]`}
+          >
+            Apple 지도
+          </a>
+        </div>
+      )}
+    </section>
   );
 }
