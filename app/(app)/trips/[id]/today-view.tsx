@@ -17,6 +17,7 @@ import { LazyMapView } from "./map-view-lazy";
 import { Button, EmptyState } from "@/components/ui";
 import { useGeolocation, type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { useUpdateDayItem, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { useDayWeather } from "@/lib/hooks/use-weather";
 import { haptic } from "@/lib/haptic";
 import { formatMoney, totalsByCurrency } from "@/lib/money";
 import { bookingEventsOn } from "@/lib/booking-time";
@@ -385,7 +386,14 @@ function TomorrowPreview({
   onGoPlan?: () => void;
 }) {
   const day = trip.days[todayIdx + 1];
+  // PlanView 와 같은 queryKey → 요청 중복 없음
+  const weather = useDayWeather(
+    trip.places,
+    trip.days[0]?.date.slice(0, 10),
+    trip.days[trip.days.length - 1]?.date.slice(0, 10),
+  )[day?.date.slice(0, 10) ?? ""];
   if (!day || day.items.length === 0) return null;
+  const wet = weather && /비|눈|뇌우|이슬비/.test(weather.label);
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   const shown = day.items.slice(0, 3);
   return (
@@ -393,6 +401,12 @@ function TomorrowPreview({
       <div className="flex items-baseline justify-between mb-2">
         <h2 className="text-[var(--text-caption)] font-semibold text-[var(--color-text-3)]">
           내일 · {day.items.length}곳
+          {weather && (
+            <span className="ml-1.5 font-normal tabular-nums" aria-label={`${weather.label} 최고 ${weather.max}도 최저 ${weather.min}도`}>
+              <span aria-hidden>{weather.emoji}</span> {weather.max}°/{weather.min}°
+            </span>
+          )}
+          {wet && <span className="ml-1.5 font-normal text-[var(--color-cyan)]">· 우산 챙겨</span>}
         </h2>
         {onGoPlan && (
           <button
