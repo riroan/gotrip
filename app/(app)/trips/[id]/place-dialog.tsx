@@ -19,6 +19,7 @@ import type { TripLayout, DayItemLayout } from "@/lib/schemas/layout";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { searchBias } from "@/lib/search-bias";
+import { looksLikeMapsUrl } from "@/lib/maps-url";
 import type { PlaceCreateInput } from "@/lib/schemas/place";
 
 type RecentPlace = {
@@ -225,6 +226,54 @@ export function PlaceDialog({
     }
   }
 
+  // ---- 구글 지도 링크 붙여넣기로 추가 (Places API 비용 0) ----
+  const isMapsLink = looksLikeMapsUrl(query);
+  async function addFromMapsLink() {
+    if (addingId) return;
+    setAddingId("maps-link");
+    try {
+      const res = await fetch("/api/places/from-url", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: query }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { name: string | null; lat: number | null; lng: number | null; url: string; error?: string }
+        | null;
+      if (!res.ok || !data || data.error) {
+        show({
+          variant: "error",
+          title: "링크에서 장소를 못 찾았어",
+          description: "장소 페이지의 공유 링크인지 확인해줘",
+        });
+        return;
+      }
+      const name = data.name ?? "지도에서 가져온 장소";
+      const created = await createMut.mutateAsync({
+        name,
+        address: null,
+        lat: data.lat,
+        lng: data.lng,
+        category: null,
+        link: data.url,
+        notes: null,
+        googlePlaceId: null,
+      });
+      await appendPlaceToTargetDay(created.id);
+      show({
+        variant: "success",
+        title: dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`,
+        description: name,
+      });
+      setQuery("");
+      clear();
+    } catch {
+      show({ variant: "error", title: "링크에서 추가 실패", description: "연결 상태를 확인해줘" });
+    } finally {
+      setAddingId(null);
+    }
+  }
+
   // 시트가 열리는 순간 검색어 초기화 (렌더 중 조정 패턴 — effect 안 setState 회피).
   const [prevOpen, setPrevOpen] = useState(false);
   if (open !== prevOpen) {
@@ -261,9 +310,9 @@ export function PlaceDialog({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
-              ready ? "장소·주소 검색…" : (error ?? "Places 로딩 중…")
+              ready ? "장소·주소 검색 또는 구글 지도 링크 붙여넣기" : (error ?? "Places 로딩 중…")
             }
-            disabled={!ready}
+            // Places 가 안 떠도(키·쿼터 문제) 구글 지도 링크 붙여넣기는 가능하게 입력은 열어 둠
             autoComplete="off"
             enterKeyHint="search"
             className="pr-10"
@@ -294,6 +343,16 @@ export function PlaceDialog({
           <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
             검색 중…
           </p>
+        )}
+        {isMapsLink && (
+          <button
+            type="button"
+            onClick={addFromMapsLink}
+            disabled={addingId !== null}
+            className="pressable mt-2 w-full h-11 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] text-[var(--text-body-s)] font-semibold disabled:opacity-60"
+          >
+            {addingId === "maps-link" ? "링크 읽는 중…" : "🔗 구글 지도 링크에서 장소 추가"}
+          </button>
         )}
         {!query.trim() && recentSuggestions.length > 0 && (
           <div className="mt-3">

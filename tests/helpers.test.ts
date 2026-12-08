@@ -304,3 +304,33 @@ describe("daySpan", () => {
     expect(daySpan([{ startTime: null, durationMin: 30 }])).toBeNull();
   });
 });
+
+import { parseMapsUrl, isAllowedMapsUrl, looksLikeMapsUrl } from "@/lib/maps-url";
+
+describe("maps url parsing", () => {
+  it("reads place name and precise coordinates", () => {
+    const u =
+      "https://www.google.com/maps/place/Ichiran+Shinjuku/@35.69,139.70,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x1!8m2!3d35.6929!4d139.7016!16s";
+    expect(parseMapsUrl(u)).toEqual({ name: "Ichiran Shinjuku", lat: 35.6929, lng: 139.7016 });
+  });
+  it("handles encoded Korean names, center-only coords, q params and consent wrapper", () => {
+    expect(parseMapsUrl("https://www.google.com/maps/place/%EC%9D%B4%EC%B9%98%EB%9E%80/@35.1,139.2,15z")).toEqual({
+      name: "이치란",
+      lat: 35.1,
+      lng: 139.2,
+    });
+    expect(parseMapsUrl("https://maps.google.com/maps?q=35.5,139.5")).toEqual({ name: null, lat: 35.5, lng: 139.5 });
+    expect(parseMapsUrl("https://www.google.com/maps/search/?api=1&query=Tokyo+Tower")!.name).toBe("Tokyo Tower");
+    const wrapped = "https://consent.google.com/m?continue=" + encodeURIComponent("https://www.google.com/maps/place/Senso-ji/@35.7148,139.7967,17z");
+    expect(parseMapsUrl(wrapped)!.name).toBe("Senso-ji");
+    expect(parseMapsUrl("https://example.com/maps/place/x")).toBeNull();
+  });
+  it("only allows google maps hosts over https", () => {
+    expect(isAllowedMapsUrl("https://maps.app.goo.gl/abc")).toBe(true);
+    expect(isAllowedMapsUrl("http://maps.app.goo.gl/abc")).toBe(false);
+    expect(isAllowedMapsUrl("https://169.254.169.254/latest")).toBe(false);
+    expect(isAllowedMapsUrl("https://evil.com/maps.app.goo.gl")).toBe(false);
+    expect(looksLikeMapsUrl("이거 봐 https://maps.app.goo.gl/AbC12")).toBe(true);
+    expect(looksLikeMapsUrl("이치란")).toBe(false);
+  });
+});

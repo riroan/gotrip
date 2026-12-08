@@ -51,12 +51,11 @@
 
 ## P3 · v1.5 이후
 
-### URL 메타 파싱 (CEO 리뷰 체리픽 #2 유보)
-**What.** `/api/parse-url` → Open Graph 태그 / 구글 맵 shortlink 풀어 Place 자동 생성.
-**Why.** Autocomplete가 못 잡는 "블로그에서 발견한 식당" 저장 경로.
-**When.** dogfood 해보고 "Autocomplete로 여기서 뭐야" 느낄 때.
-**Stack.** `metascraper` + `@googlemaps/url-signer`.
-**Effort.** S-M (~45min CC) · **Priority.** P3.
+### URL 메타 파싱 — 구글 지도 링크는 완료, 블로그·네이버 지도는 남음
+**Done.** 장소 추가 시트에 구글 지도 공유 링크(단축 링크 포함)를 붙여넣으면 이름·좌표로 추가
+(`/api/places/from-url`, 구글 지도 호스트만 따라감 — SSRF 방지, Places API 비용 0).
+**Remaining.** 블로그(Open Graph)·네이버/카카오 지도 링크. 실제 maps.app.goo.gl 리다이렉트는 배포 환경에서 확인 필요.
+**Effort.** S-M · **Priority.** P3.
 
 ### Day 단위 이동 시간 자동 계산 (CEO 리뷰 체리픽 #3 유보)
 **What.** Google Directions API로 A→B 이동시간 Day 카드에 표시. 드래그 시 재계산.
