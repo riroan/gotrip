@@ -133,6 +133,7 @@ export function TodayView({
           now={now}
           recordMode
         />
+        <TomorrowPreview trip={trip} todayIdx={todayIdx} onGoPlan={onGoPlan} />
       </div>
     </div>
   );
@@ -339,6 +340,59 @@ function DayDone({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
       {bestPlace && best!.rating! >= 4 && (
         <div className="mt-1 text-[var(--text-caption)] text-[var(--color-text-3)] truncate">
           오늘의 최고: {placeLabel(bestPlace)} ★{best!.rating}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// 내일 미리보기 — 저녁에 탭 전환 없이 내일 첫 일정·장소 수 확인.
+function TomorrowPreview({
+  trip,
+  todayIdx,
+  onGoPlan,
+}: {
+  trip: TripDetail;
+  todayIdx: number;
+  onGoPlan?: () => void;
+}) {
+  const day = trip.days[todayIdx + 1];
+  if (!day || day.items.length === 0) return null;
+  const placeById = new Map(trip.places.map((p) => [p.id, p]));
+  const shown = day.items.slice(0, 3);
+  return (
+    <section aria-label="내일 일정" className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5">
+      <div className="flex items-baseline justify-between mb-2">
+        <h2 className="text-[var(--text-caption)] font-semibold text-[var(--color-text-3)]">
+          내일 · {day.items.length}곳
+        </h2>
+        {onGoPlan && (
+          <button
+            type="button"
+            onClick={onGoPlan}
+            className="pressable tap-target text-[var(--text-micro)] text-[var(--color-cyan)] px-1"
+          >
+            Plan 에서 보기
+          </button>
+        )}
+      </div>
+      <ol className="space-y-1">
+        {shown.map((it) => {
+          const p = placeById.get(it.placeId);
+          if (!p) return null;
+          return (
+            <li key={it.id} className="flex items-baseline gap-2 text-[var(--text-body-s)] min-w-0">
+              <span className="w-11 shrink-0 font-mono tabular-nums text-[var(--color-text-3)]">
+                {it.startTime ?? "·"}
+              </span>
+              <span className="truncate">{placeLabel(p)}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {day.items.length > shown.length && (
+        <div className="mt-1 text-[var(--text-micro)] text-[var(--color-text-4)]">
+          외 {day.items.length - shown.length}곳
         </div>
       )}
     </section>
