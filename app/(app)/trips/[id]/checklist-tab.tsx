@@ -8,6 +8,7 @@ import {
 import { EmptyState } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { ChecklistDialog } from "./checklist-dialog";
+import { haptic } from "@/lib/haptic";
 
 type ChecklistItem = TripDetail["checklists"][number];
 
@@ -109,9 +110,10 @@ export function ChecklistTab({
           <ChecklistRow
             key={item.id}
             item={item}
-            onToggle={() =>
-              updateMut.mutate({ id: item.id, done: !item.done })
-            }
+            onToggle={() => {
+              haptic();
+              updateMut.mutate({ id: item.id, done: !item.done });
+            }}
             onEdit={() => setMode({ kind: "edit", item })}
           />
         ))}

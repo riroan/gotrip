@@ -50,6 +50,7 @@ import { useToast } from "@/lib/toast";
 import { optimizeRoute, routeLengthKm } from "@/lib/route-order";
 import { formatKm } from "@/lib/geo";
 import { sortByTime } from "@/lib/time-order";
+import { haptic } from "@/lib/haptic";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
 type Props = {
@@ -206,14 +207,8 @@ export function PlanView({
     }
     setDragging(src);
     // 모바일 long-press(180ms) 활성 시 햅틱 신호 — "드래그 시작됨" 인지 향상.
-    // iOS Safari 미지원이지만 Android/Chrome 에선 즉각 피드백.
-    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-      try {
-        navigator.vibrate(12);
-      } catch {
-        /* 일부 브라우저는 user activation 정책 위반 시 throw — 무시. */
-      }
-    }
+    // (iOS 는 long-press 타이머 후라 사용자 탭 call stack 밖 → 동작 안 할 수 있음)
+    haptic();
   }
 
   function onDragEnd(e: DragEndEvent) {
@@ -300,6 +295,7 @@ export function PlanView({
         .flatMap((d) => d.items)
         .find((it) => it.id === itemId);
       if (!item) return;
+      haptic();
       updateDayItemMut.mutate({
         id: itemId,
         visitedAt: item.visitedAt == null ? new Date().toISOString() : null,
@@ -426,6 +422,7 @@ export function PlanView({
   // 별점 set — visited 가 아니면 자동 visited 처리도 같이 (UI 상 별점 자체가 visited 일 때만 노출됨)
   const onSetRating = useCallback(
     (itemId: number, rating: number) => {
+      haptic();
       updateDayItemMut.mutate({ id: itemId, rating });
     },
     [updateDayItemMut],
