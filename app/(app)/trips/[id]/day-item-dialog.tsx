@@ -38,6 +38,8 @@ type Props = {
   place: TripDetail["places"][number] | null;
   // 다른 날로 옮기기·일정에서 빼기 (Plan 뷰가 제공). 없으면 섹션 숨김.
   days?: TripDetail["days"];
+  // 직전 일정 종료 + 이동 시간으로 계산한 시작 시각 제안 (시간이 비었을 때 칩으로)
+  suggestedStart?: string | null;
   onMoveToDay?: (itemId: number, dayId: number) => void;
   onRemoveFromDay?: (itemId: number) => void;
 };
@@ -49,6 +51,7 @@ export function DayItemDialog({
   item,
   place,
   days,
+  suggestedStart,
   onMoveToDay,
   onRemoveFromDay,
 }: Props) {
@@ -174,6 +177,16 @@ export function DayItemDialog({
               value={startTime}
               onChange={(e) => setStartTime(e.target.value)}
             />
+            {!startTime && suggestedStart && (
+              <button
+                type="button"
+                onClick={() => setStartTime(suggestedStart)}
+                className="pressable tap-target mt-1.5 text-[var(--text-micro)] text-[var(--color-cyan)]"
+                title="직전 일정 끝 + 이동 시간"
+              >
+                제안 {suggestedStart} 넣기
+              </button>
+            )}
           </div>
           <div className="min-w-0">
             <Label htmlFor="di-dur">소요 (분)</Label>
@@ -187,6 +200,24 @@ export function DayItemDialog({
               onChange={(e) => setDurationMin(e.target.value)}
               placeholder="90"
             />
+            {/* 자주 쓰는 소요 시간 — 숫자 키패드 대신 탭 한 번 */}
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {[30, 60, 90, 120, 180].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setDurationMin(String(m))}
+                  aria-pressed={durationMin === String(m)}
+                  className={
+                    durationMin === String(m)
+                      ? "px-1.5 h-6 rounded-[var(--radius-xs)] text-[var(--text-micro)] font-mono bg-[var(--color-cyan)] text-[var(--color-app)]"
+                      : "pressable px-1.5 h-6 rounded-[var(--radius-xs)] text-[var(--text-micro)] font-mono border border-[var(--color-line-2)] text-[var(--color-text-3)]"
+                  }
+                >
+                  {m < 60 ? `${m}분` : `${m / 60}h`}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

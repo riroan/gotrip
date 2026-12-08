@@ -29,3 +29,18 @@ export function addMinutes(hhmm: string, minutes: number): string | null {
   const t = total < 0 ? total + 24 * 60 : total;
   return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 }
+
+// 다음 일정 시작 시각 제안: 직전 일정 시작 + 소요(없으면 60분) + 이동(도보 가능하면 도보, 아니면
+// 대략 20분) → 5분 단위 올림. 직전 일정에 시간이 없으면 제안 없음.
+export function suggestStartTime(
+  prev: { startTime: string | null; durationMin: number | null } | undefined,
+  travelMin: number | null,
+): string | null {
+  if (!prev?.startTime) return null;
+  const raw = (prev.durationMin ?? 60) + (travelMin ?? 20);
+  const end = addMinutes(prev.startTime, raw);
+  if (!end) return null;
+  const [h, m] = end.split(":").map(Number);
+  const rounded = Math.ceil((h * 60 + m) / 5) * 5;
+  return addMinutes("00:00", rounded);
+}

@@ -48,8 +48,8 @@ import { DayBox } from "./plan-view-day-box";
 import { UnassignedPlaces } from "./unassigned-places";
 import { useToast } from "@/lib/toast";
 import { optimizeRoute, routeLengthKm } from "@/lib/route-order";
-import { formatKm } from "@/lib/geo";
-import { sortByTime } from "@/lib/time-order";
+import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
+import { sortByTime, suggestStartTime } from "@/lib/time-order";
 import { haptic } from "@/lib/haptic";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
@@ -393,6 +393,20 @@ export function PlanView({
     [trip, reorderDay, show],
   );
 
+  // 편집 시트의 시작 시각 제안: 같은 Day 직전 일정 끝 + 이동(도보) 시간.
+  const suggestedStartFor = (itemId: number): string | null => {
+    for (const d of trip.days) {
+      const i = d.items.findIndex((it) => it.id === itemId);
+      if (i <= 0) continue;
+      const prev = d.items[i - 1];
+      const a = placeById.get(prev.placeId);
+      const b = placeById.get(d.items[i].placeId);
+      const km = a && b ? haversineKm(a, b) : null;
+      return suggestStartTime(prev, km != null ? walkMinutes(km) : null);
+    }
+    return null;
+  };
+
   // 어느 Day 에도 배치되지 않은 장소들.
   const unassignedPlaces = useMemo(() => {
     const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
@@ -593,6 +607,7 @@ export function PlanView({
             : null
         }
         days={trip.days}
+        suggestedStart={itemDialog.open ? suggestedStartFor(itemDialog.itemId) : null}
         onMoveToDay={moveItemToDay}
         onRemoveFromDay={removeFromDay}
       />

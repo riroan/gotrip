@@ -283,3 +283,14 @@ describe("booking countdown", () => {
     expect(formatCountdown(2 * 1440 + 180)).toBe("2일 3시간");
   });
 });
+
+import { suggestStartTime } from "@/lib/time-order";
+
+describe("suggestStartTime", () => {
+  it("adds duration and travel, rounds up to 5 minutes", () => {
+    expect(suggestStartTime({ startTime: "09:00", durationMin: 90 }, 13)).toBe("10:45");
+    expect(suggestStartTime({ startTime: "09:00", durationMin: null }, null)).toBe("10:20");
+    expect(suggestStartTime({ startTime: null, durationMin: 30 }, 5)).toBeNull();
+    expect(suggestStartTime(undefined, 5)).toBeNull();
+  });
+});
