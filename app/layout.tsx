@@ -24,6 +24,17 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "black-translucent",
     title: "gotrip",
+    // 기기별 실행 스플래시 (app/splash/[size]). media 는 CSS 해상도 × DPR 과 정확히 일치해야 함.
+    startupImage: [
+      ["1206x2622", 402, 874],
+      ["1320x2868", 440, 956],
+      ["1179x2556", 393, 852],
+      ["1290x2796", 430, 932],
+      ["1170x2532", 390, 844],
+    ].map(([size, w, h]) => ({
+      url: `/splash/${size}`,
+      media: `(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)`,
+    })),
   },
   // 다크 onlt UI — Safari 가 폼 컨트롤·스크롤바·기본 배경을 다크 톤으로 그림.
   // 이 hint 가 없으면 input/select 의 native chrome 이 라이트 모드 기본값으로 떠
