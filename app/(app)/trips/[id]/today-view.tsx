@@ -106,7 +106,8 @@ export function TodayView({
         // Dynamic Island 가 라이브 액티비티로 길어질 때 env top 점프 완화.
         style={{ transition: "top var(--duration-standard) var(--ease-out)" }}
       >
-        <div className="overflow-hidden" style={{ height: 220 }}>
+        {/* 작은 폰(SE 등)에선 지도가 화면을 덜 차지하게 — 화면 높이의 28%, 최대 220px */}
+        <div className="overflow-hidden" style={{ height: "min(220px, 28dvh)" }}>
           <LazyMapView
             trip={trip}
             selectedPlaceId={selectedPlaceId}
@@ -223,11 +224,15 @@ function LocationNotice({
       <div className="flex-1 min-w-0 text-[var(--text-caption)] leading-relaxed">
         {denied ? (
           <>
-            <p className="font-semibold text-[var(--color-text)]">위치 권한이 꺼져 있어 지도에 내 위치가 안 보여</p>
-            <p className="text-[var(--color-text-3)] mt-0.5">
-              설정 앱 → 개인정보 보호 및 보안 → 위치 서비스 → Safari 웹 사이트 → &lsquo;앱을 사용하는 동안&rsquo;
-              으로 바꾼 뒤 다시 시도해줘.
-            </p>
+            <p className="font-semibold text-[var(--color-text)]">위치 권한이 꺼져 있어</p>
+            {/* 설정 경로는 접어 둠 — 작은 화면에서 일정보다 안내가 더 크게 보이지 않게 */}
+            <details className="mt-0.5 text-[var(--color-text-3)]">
+              <summary className="cursor-pointer text-[var(--color-amber)]">켜는 방법</summary>
+              <p className="mt-1">
+                설정 앱 → 개인정보 보호 및 보안 → 위치 서비스 → Safari 웹 사이트 → &lsquo;앱을 사용하는
+                동안&rsquo; 으로 바꾼 뒤 다시 시도해줘.
+              </p>
+            </details>
           </>
         ) : (
           <p className="text-[var(--color-text-2)]">현재 위치를 잡지 못했어 (실내·지하에서 자주 발생)</p>
