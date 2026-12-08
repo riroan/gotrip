@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { loginAction } from "./actions";
 import { Button, Input, Label } from "@/components/ui";
 
@@ -11,6 +11,7 @@ export function LoginForm({
   nextPath?: string;
   initialError?: string;
 }) {
+  const [showPw, setShowPw] = useState(false);
   const [state, formAction, pending] = useActionState(loginAction, {
     error: initialError ?? null,
   });
@@ -39,14 +40,27 @@ export function LoginForm({
 
       <div>
         <Label htmlFor="password">Password</Label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          required
-          autoComplete="current-password"
-          placeholder="••••••••"
-        />
+        <div className="relative">
+          <Input
+            id="password"
+            name="password"
+            type={showPw ? "text" : "password"}
+            required
+            autoComplete="current-password"
+            placeholder="••••••••"
+            className="pr-12"
+          />
+          {/* 비밀번호 보기 — 아이폰 키보드에서 오타 확인 */}
+          <button
+            type="button"
+            onClick={() => setShowPw((v) => !v)}
+            aria-label={showPw ? "비밀번호 숨기기" : "비밀번호 보기"}
+            aria-pressed={showPw}
+            className="pressable tap-target absolute right-1 top-1/2 -translate-y-1/2 px-2 h-8 rounded-[var(--radius-sm)] text-[var(--text-micro)] text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+          >
+            {showPw ? "숨기기" : "보기"}
+          </button>
+        </div>
       </div>
 
       {(state.error || initialError) && (

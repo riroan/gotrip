@@ -121,20 +121,6 @@ button,
   -webkit-user-select: none;
 }
 
-/* iOS 입력 포커스 자동 확대 방지.
-   iOS Safari 는 font-size < 16px 인 입력에 포커스하면 화면을 확대하고, 사용자가 손으로
-   다시 줄여야 함 (PWA standalone 도 동일). Input(15px)·Textarea(13px) 디자인 토큰은 그대로
-   두고 터치 기기에서만 16px 로 올림. maximum-scale=1 로 확대 자체를 막는 방식은 핀치 줌
-   접근성을 해쳐서 쓰지 않음.
-   @layer 밖(unlayered) 선언이라 Tailwind utilities 의 text-[...] 보다 우선. */
-@media (pointer: coarse) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
-  textarea,
-  select {
-    font-size: 16px;
-  }
-}
-
 /* 접근성 — 애니메이션 최소 모드 */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -282,7 +268,10 @@ button,
      32px 시각 → 44x44 hit area 로 Apple HIG / Material 권장 최소 충족.
      너무 크게 잡으면 인접 버튼(Tabs, 카테고리 칩) click 을 가로채니 6px 으로 한정. */
   @media (pointer: coarse) {
-    .tap-target {
+    /* ::after 히트 영역의 기준점. 이미 absolute/fixed 로 배치된 요소는 그대로 둠 — 예전엔
+       position:relative 가 absolute 를 덮어써서 터치 기기에서 입력창 안 버튼·지도 확장 버튼이
+       제자리를 벗어났음 (absolute 요소도 ::after 의 기준이 되므로 히트 영역은 그대로 동작). */
+    .tap-target:not(.absolute):not(.fixed) {
       position: relative;
     }
     .tap-target::after {
@@ -296,8 +285,8 @@ button,
 
 /* ─── 모바일 입력 자동 줌 방지 ───────────────────────
    iOS Safari 는 폰트 16px 미만 input/textarea/select 포커스 시 자동 줌.
-   토큰(15px / 13px)은 디자인 유지를 위해 그대로 두고, 모바일에서만 16px 강제. */
-@media (max-width: 640px) {
+   토큰(15px / 13px)은 디자인 유지를 위해 그대로 두고, 모바일·터치 기기(아이패드 포함)에서만 16px 강제. */
+@media (max-width: 640px), (pointer: coarse) {
   input,
   textarea,
   select {
