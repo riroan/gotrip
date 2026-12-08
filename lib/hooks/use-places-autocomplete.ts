@@ -67,7 +67,8 @@ export function usePlacesAutocomplete(_options?: {
     setState((s) => ({ ...s, ready: true, error: null }));
   }, [apiKey, placesLib]);
 
-  const search = useCallback(async (input: string) => {
+  // bias: 여행지 근처 결과 우선 (lib/search-bias.ts). 편향일 뿐 범위 밖 결과도 나옴.
+  const search = useCallback(async (input: string, bias?: google.maps.LatLngBoundsLiteral | null) => {
     if (!autocompleteServiceRef.current || !sessionTokenRef.current) return;
     if (!input.trim()) {
       setState((s) => ({ ...s, predictions: [], loading: false }));
@@ -78,6 +79,7 @@ export function usePlacesAutocomplete(_options?: {
       const res = await autocompleteServiceRef.current.getPlacePredictions({
         input,
         sessionToken: sessionTokenRef.current,
+        ...(bias ? { locationBias: bias } : {}),
         // 여행 앱 특성상 주소·POI 전부 허용
       });
       const predictions = (res.predictions ?? []).map((p) => ({

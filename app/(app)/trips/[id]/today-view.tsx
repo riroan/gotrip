@@ -122,6 +122,7 @@ export function TodayView({
       <div className="px-5 pt-5 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28">
         <LocationNotice status={geo.status} onRetry={geo.refresh} />
         <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />
+        <DayDone trip={trip} todayIdx={todayIdx} />
         <TodayBookings trip={trip} todayIdx={todayIdx} />
         <PlanView
           trip={trip}
@@ -301,6 +302,43 @@ function NextUp({
           >
             Apple 지도
           </a>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// 오늘 일정을 다 다녀왔으면 마무리 카드 — 몇 곳·평균 별점·이동 거리 (Polarsteps 식 하루 요약).
+function DayDone({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  const day = trip.days[todayIdx];
+  if (!day || day.items.length === 0 || day.items.some((it) => !it.visitedAt)) return null;
+  const rated = day.items.filter((it) => it.rating != null);
+  const avg = rated.length ? rated.reduce((s, it) => s + it.rating!, 0) / rated.length : null;
+  const placeById = new Map(trip.places.map((p) => [p.id, p]));
+  let km = 0;
+  for (let i = 1; i < day.items.length; i++) {
+    const a = placeById.get(day.items[i - 1].placeId);
+    const b = placeById.get(day.items[i].placeId);
+    km += (a && b && haversineKm(a, b)) || 0;
+  }
+  const best = rated.length
+    ? rated.reduce((m, it) => (it.rating! > m.rating! ? it : m), rated[0])
+    : null;
+  const bestPlace = best ? placeById.get(best.placeId) : null;
+  return (
+    <section
+      aria-label="오늘 일정 완료"
+      className="mb-4 rounded-[var(--radius-lg)] border border-[color-mix(in_oklab,var(--color-ok)_45%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-ok)_8%,var(--color-surface))] p-3.5"
+    >
+      <div className="text-[var(--text-title)] font-bold">오늘 일정 끝! 🎉</div>
+      <div className="mt-1 text-[var(--text-caption)] text-[var(--color-text-2)] font-mono tabular-nums">
+        {day.items.length}곳
+        {avg != null && <> · 평균 ★{avg.toFixed(1)}</>}
+        {km >= 0.05 && <> · {formatKm(km)}</>}
+      </div>
+      {bestPlace && best!.rating! >= 4 && (
+        <div className="mt-1 text-[var(--text-caption)] text-[var(--color-text-3)] truncate">
+          오늘의 최고: {placeLabel(bestPlace)} ★{best!.rating}
         </div>
       )}
     </section>

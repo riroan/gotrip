@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
+import { haptic } from "@/lib/haptic";
 
 const THRESHOLD = 64; // 이만큼(감쇠 후 px) 당기면 새로고침
 const MAX_PULL = 96;
@@ -76,7 +77,7 @@ export function PullToRefresh() {
     const refresh = async () => {
       busyRef.current = true;
       setRefreshing(true);
-      navigator.vibrate?.(10);
+      haptic();
       startTransition(() => router.refresh());
       try {
         await Promise.all([

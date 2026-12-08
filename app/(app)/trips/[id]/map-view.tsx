@@ -291,8 +291,25 @@ function DayPins({
         });
       });
     }
+    // 전체 보기에선 "날짜 미정" 장소도 회색 핀으로 — 어느 날에 넣을지 위치 보고 고르기 (Wanderlog).
+    if (selectedDayIdx === "all") {
+      const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
+      for (const place of trip.places) {
+        if (assigned.has(place.id) || place.lat == null || place.lng == null) continue;
+        arr.push({
+          key: `u-${place.id}`,
+          placeId: place.id,
+          dayIdx: -1,
+          order: -1,
+          lat: place.lat,
+          lng: place.lng,
+          color: "#8a93a8",
+          name: `${placeLabel(place)} (날짜 미정)`,
+        });
+      }
+    }
     return arr;
-  }, [visibleDayIdxs, trip]);
+  }, [visibleDayIdxs, selectedDayIdx, trip]);
 
   // fitBounds — 선택된 pin 있으면 거기로 강조, 없으면 전체
   useEffect(() => {
@@ -319,6 +336,7 @@ function DayPins({
     const byDay = new Map<number, Array<{ lat: number; lng: number }>>();
     const accentByDay = new Map<number, string>();
     for (const p of pins) {
+      if (p.dayIdx < 0) continue; // 날짜 미정 핀은 동선 선 없음
       if (!byDay.has(p.dayIdx)) byDay.set(p.dayIdx, []);
       byDay.get(p.dayIdx)!.push({ lat: p.lat, lng: p.lng });
       accentByDay.set(p.dayIdx, p.color);
@@ -362,7 +380,7 @@ function DayPins({
               background={p.color}
               borderColor={active ? "#ffffff" : p.color}
               glyphColor="#0a111e"
-              glyph={String(p.order + 1)}
+              glyph={p.dayIdx < 0 ? "?" : String(p.order + 1)}
               scale={active ? 1.3 : 1}
             />
           </AdvancedMarker>
@@ -406,9 +424,13 @@ function SelectedCard({
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          {inDays.length > 0 && (
+          {inDays.length > 0 ? (
             <span className="text-[var(--text-micro)] font-mono tracking-wider font-bold text-[var(--color-cyan)]">
               DAY {inDays.join(", ")}
+            </span>
+          ) : (
+            <span className="text-[var(--text-micro)] font-bold text-[var(--color-text-3)] whitespace-nowrap">
+              날짜 미정
             </span>
           )}
           <span className="text-[var(--text-body-s)] font-semibold truncate">

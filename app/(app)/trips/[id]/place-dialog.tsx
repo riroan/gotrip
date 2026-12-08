@@ -18,6 +18,7 @@ import {
 import type { TripLayout, DayItemLayout } from "@/lib/schemas/layout";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
+import { searchBias } from "@/lib/search-bias";
 import { useToast } from "@/lib/toast";
 import { Input, DraggableSheet } from "@/components/ui";
 
@@ -100,13 +101,16 @@ export function PlaceDialog({
     if (!ready) return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      if (query.trim()) search(query);
+      if (query.trim()) {
+        const t = qc.getQueryData<TripDetail>(tripKey(tripId));
+        search(query, t ? searchBias(t.places, t.timezone) : null);
+      }
       else clear();
     }, 220);
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [query, ready, search, clear]);
+  }, [query, ready, search, clear, qc, tripId]);
 
   // 검색 결과 탭 → form 입력 단계 생략하고 즉시 저장. 시트는 유지하여 연속 추가 가능.
   const quickAddFromPrediction = useCallback(

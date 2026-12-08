@@ -16,6 +16,10 @@ import {
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
 import { haversineKm, formatKm } from "@/lib/geo";
+import { outOfOrderIds } from "@/lib/time-order";
+import { bookingEventsOn } from "@/lib/booking-time";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui";
+import { placeLabel } from "@/lib/place-label";
 // 여행 기록 v2 Stage 2 일기 — 일단 UI 숨김. 백엔드(Day.notes·useUpdateDayNotes·/api/days/[id])
 // + DayJournal 컴포넌트 코드 다 살아있음. 다시 켜려면 이 import 와 아래 <DayJournal/> 두 줄
 // uncomment.
@@ -40,6 +44,10 @@ function DayBoxImpl({
   onToggleVisited,
   onSetRating,
   onOptimize,
+  onSortByTime,
+  bookings,
+  unassignedPlaces,
+  onAssignPlace,
   // 숨김 처리된 DayJournal 이 사용 (아래 주석 블록). 다시 켜면 _ 떼기.
   tripId: _tripId,
 }: {
@@ -63,9 +71,16 @@ function DayBoxImpl({
   // 여행 기록 v2 — Today 탭에서만 true. Plan 탭은 visited/rating read-only 표시.
   recordMode?: boolean;
   onToggleVisited?: (itemId: number) => void;
-  onSetRating?: (itemId: number, rating: number) => void;
+  onSetRating?: (itemId: number, rating: number | null) => void;
   // Plan 탭: 하루 동선 정리 (좌표 있는 장소 3곳 이상일 때만 버튼 노출)
   onOptimize?: (dayId: number) => void;
+  // 시간 순서가 뒤바뀌었을 때 "시간순 정렬"
+  onSortByTime?: (dayId: number) => void;
+  // Plan 탭: 그날의 예약 이벤트(항공 출발·도착, 체크인·아웃)를 Day 안에 표시. Today 탭은 별도 카드라 생략.
+  bookings?: TripDetail["bookings"];
+  // Plan 탭: "날짜 미정" 장소를 이 Day 로 바로 가져오기
+  unassignedPlaces?: TripDetail["places"];
+  onAssignPlace?: (placeId: number, dayId: number) => void;
 }) {
   const { isOver, setNodeRef } = useDroppable({ id: `day-${day.id}` });
   // 이전 장소 → 이 장소 직선거리 (index i 의 leg = items[i-1] → items[i]). 좌표 없으면 null.
@@ -76,6 +91,8 @@ function DayBoxImpl({
     return a && b ? haversineKm(a, b) : null;
   });
   const totalKm = legs.reduce<number>((sum, km) => sum + (km ?? 0), 0);
+  const timeWarnIds = outOfOrderIds(day.items);
+  const bookingEvents = bookings ? bookingEventsOn(bookings, day.date.slice(0, 10)) : [];
   const canOptimize =
     !!onOptimize &&
     !recordMode &&
@@ -165,6 +182,38 @@ function DayBoxImpl({
 
       {!isCollapsed && (
         <>
+          {bookingEvents.length > 0 && (
+            <ul className="mb-2 flex flex-wrap gap-1.5" aria-label={`Day ${dayNumber} 예약`}>
+              {bookingEvents.map(({ booking, label, time }) => (
+                <li
+                  key={`${booking.id}-${label}`}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] text-[var(--text-micro)] bg-[var(--color-elevated)] border border-[var(--color-line)]"
+                >
+                  <span aria-hidden>{booking.kind === "flight" ? "✈︎" : booking.kind === "stay" ? "⌂" : "⇄"}</span>
+                  <span className="font-mono tabular-nums font-semibold">{time}</span>
+                  <span className="text-[var(--color-text-3)]">{label}</span>
+                  <span className="truncate max-w-[9rem]">{booking.title}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {timeWarnIds.size > 0 && (
+            <div
+              role="status"
+              className="mb-2 flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] text-[var(--text-caption)] bg-[color-mix(in_oklab,var(--color-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--color-amber)_35%,var(--color-line))]"
+            >
+              <span className="flex-1 text-[var(--color-text-2)]">시간 순서가 뒤바뀐 일정이 있어</span>
+              {onSortByTime && (
+                <button
+                  type="button"
+                  onClick={() => onSortByTime(day.id)}
+                  className="pressable tap-target shrink-0 font-semibold text-[var(--color-amber)] px-1.5 h-7 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
+                >
+                  시간순 정렬
+                </button>
+              )}
+            </div>
+          )}
           {day.items.length > 0 && (
             <ul className="space-y-1.5">
               {day.items.map((it, i) => {
@@ -185,6 +234,7 @@ function DayBoxImpl({
                     item={it}
                     index={i}
                     legKm={legs[i]}
+                    timeWarning={timeWarnIds.has(it.id)}
                     accent={accent}
                     place={place}
                     selected={selectedPlaceId === place.id}
@@ -200,6 +250,26 @@ function DayBoxImpl({
                 );
               })}
             </ul>
+          )}
+          {/* 날짜 미정으로 모아둔 장소를 이 Day 로 — 검색 없이 바로 */}
+          {unassignedPlaces && unassignedPlaces.length > 0 && onAssignPlace && (
+            <Menu>
+              <MenuTrigger asChild>
+                <button
+                  type="button"
+                  className="pressable w-full mt-1.5 py-2 rounded-[var(--radius-md)] text-[var(--text-caption)] text-[var(--color-cyan)] hover:bg-[var(--color-elevated)]"
+                >
+                  날짜 미정에서 고르기 ({unassignedPlaces.length})
+                </button>
+              </MenuTrigger>
+              <MenuContent align="center">
+                {unassignedPlaces.map((p) => (
+                  <MenuItem key={p.id} onSelect={() => onAssignPlace(p.id, day.id)}>
+                    {placeLabel(p)}
+                  </MenuItem>
+                ))}
+              </MenuContent>
+            </Menu>
           )}
           {/* Day 마다 하단에 + 장소 추가. 빈 Day 일 땐 큼직한 placeholder, 아이템 있으면 살짝 떨어진 버튼. */}
           <button

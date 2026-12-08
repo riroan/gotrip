@@ -223,3 +223,46 @@ describe("tripToText", () => {
     expect(tripToText(trip)).toBe("도쿄 (12.6 일 – 12.7 월)\n\n[Day 1 · 12.6 일]\n09:00 숙소\n· Ichiran");
   });
 });
+
+import { outOfOrderIds, sortByTime } from "@/lib/time-order";
+
+describe("time order", () => {
+  const items = [
+    { id: 1, startTime: "09:00" },
+    { id: 2, startTime: null },
+    { id: 3, startTime: "15:00" },
+    { id: 4, startTime: "14:00" },
+    { id: 5, startTime: null },
+    { id: 6, startTime: "16:00" },
+  ];
+  it("flags items earlier than the previous timed item", () => {
+    expect([...outOfOrderIds(items)]).toEqual([4]);
+  });
+  it("sorts timed items while keeping untimed items in place", () => {
+    expect(sortByTime(items).map((i) => i.id)).toEqual([1, 2, 4, 3, 5, 6]);
+    expect(outOfOrderIds(sortByTime(items)).size).toBe(0);
+  });
+});
+
+import { addMinutes } from "@/lib/time-order";
+
+describe("addMinutes", () => {
+  it("adds and wraps past midnight", () => {
+    expect(addMinutes("09:00", 90)).toBe("10:30");
+    expect(addMinutes("23:30", 45)).toBe("00:15");
+    expect(addMinutes("bad", 10)).toBeNull();
+  });
+});
+
+import { searchBias } from "@/lib/search-bias";
+
+describe("searchBias", () => {
+  it("uses the bounds of existing places, else the timezone city", () => {
+    const b = searchBias([{ lat: 35.69, lng: 139.7 }, { lat: 35.71, lng: 139.81 }, { lat: null, lng: null }], "Asia/Tokyo")!;
+    expect(b.north).toBeGreaterThan(35.71);
+    expect(b.south).toBeLessThan(35.69);
+    expect(b.east).toBeGreaterThan(139.81);
+    expect(searchBias([], "Europe/Paris")!.north).toBeGreaterThan(48.85);
+    expect(searchBias([], "Nowhere/Unknown")).toBeNull();
+  });
+});

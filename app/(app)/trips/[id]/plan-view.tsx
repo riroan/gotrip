@@ -49,6 +49,8 @@ import { UnassignedPlaces } from "./unassigned-places";
 import { useToast } from "@/lib/toast";
 import { optimizeRoute, routeLengthKm } from "@/lib/route-order";
 import { formatKm } from "@/lib/geo";
+import { sortByTime } from "@/lib/time-order";
+import { haptic } from "@/lib/haptic";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
 type Props = {
@@ -95,7 +97,8 @@ export function PlanView({
   >({ open: false });
 
   const { hintOpen, dismissHint } = usePlanHint();
-  const { collapsed, toggleCollapse } = useDayCollapse(trip.id);
+  const { collapsed, toggleCollapse, setAllCollapsed } = useDayCollapse(trip.id);
+  const allCollapsed = trip.days.length > 0 && trip.days.every((d) => collapsed[d.id]);
 
   // 선택된 항목이 바뀌면 해당 요소로 스크롤
   const rowRefs = useRef<Map<number, HTMLLIElement | null>>(new Map());
@@ -205,14 +208,8 @@ export function PlanView({
     }
     setDragging(src);
     // 모바일 long-press(180ms) 활성 시 햅틱 신호 — "드래그 시작됨" 인지 향상.
-    // iOS Safari 미지원이지만 Android/Chrome 에선 즉각 피드백.
-    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-      try {
-        navigator.vibrate(12);
-      } catch {
-        /* 일부 브라우저는 user activation 정책 위반 시 throw — 무시. */
-      }
-    }
+    // (iOS 는 long-press 타이머 후라 사용자 탭 call stack 밖 → 동작 안 할 수 있음)
+    haptic();
   }
 
   function onDragEnd(e: DragEndEvent) {
@@ -299,6 +296,7 @@ export function PlanView({
         .flatMap((d) => d.items)
         .find((it) => it.id === itemId);
       if (!item) return;
+      haptic();
       updateDayItemMut.mutate({
         id: itemId,
         visitedAt: item.visitedAt == null ? new Date().toISOString() : null,
@@ -328,6 +326,24 @@ export function PlanView({
     [removeDayItemMut],
   );
 
+  // Day 의 항목 순서를 통째로 교체 (현재 캐시 기준, 그 사이 바뀐 항목은 유지) + 서버 반영.
+  const reorderDay = useCallback(
+    (dayId: number, items: TripDetail["days"][number]["items"]) => {
+      const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+      const next = structuredClone(cur) as TripDetail;
+      const d = next.days.find((x) => x.id === dayId);
+      if (!d) return;
+      const byId = new Map(d.items.map((it) => [it.id, it]));
+      d.items = items
+        .map((it) => byId.get(it.id))
+        .filter((it): it is NonNullable<typeof it> => !!it)
+        .map((it, i) => ({ ...it, order: i }));
+      qc.setQueryData(tripKey(trip.id), next);
+      layoutMut.mutate(toLayout(next));
+    },
+    [trip, qc, layoutMut],
+  );
+
   // 하루 동선 정리 (Wanderlog "Optimize route") — 첫 장소 고정, 가까운 순 + 2-opt.
   // 시간이 정해진 일정이 있으면 순서가 시간과 어긋날 수 있어 토스트로 알리고, 되돌리기 제공.
   const { show } = useToast();
@@ -346,19 +362,7 @@ export function PlanView({
         show({ variant: "info", title: "이미 효율적인 순서야", description: `총 ${formatKm(beforeKm)}` });
         return;
       }
-      const apply = (items: typeof day.items) => {
-        const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-        const next = structuredClone(cur) as TripDetail;
-        const d = next.days.find((x) => x.id === dayId);
-        if (!d) return;
-        const byId = new Map(d.items.map((it) => [it.id, it]));
-        d.items = items
-          .map((it) => byId.get(it.id))
-          .filter((it): it is NonNullable<typeof it> => !!it)
-          .map((it, i) => ({ ...it, order: i }));
-        qc.setQueryData(tripKey(trip.id), next);
-        layoutMut.mutate(toLayout(next));
-      };
+      const apply = (items: typeof day.items) => reorderDay(dayId, items);
       const original = day.items;
       apply(ordered);
       const timed = day.items.some((it) => it.startTime);
@@ -370,7 +374,23 @@ export function PlanView({
         action: { label: "되돌리기", onClick: () => apply(original) },
       });
     },
-    [trip, placeById, qc, layoutMut, show],
+    [trip, placeById, reorderDay, show],
+  );
+
+  // 시간 순서가 뒤바뀐 Day → 시간 있는 항목만 시각순으로 (시간 없는 항목은 제자리) + 되돌리기.
+  const sortDayByTime = useCallback(
+    (dayId: number) => {
+      const day = trip.days.find((d) => d.id === dayId);
+      if (!day) return;
+      const original = day.items;
+      reorderDay(dayId, sortByTime(day.items));
+      show({
+        variant: "success",
+        title: "시간순으로 정렬했어",
+        action: { label: "되돌리기", onClick: () => reorderDay(dayId, original) },
+      });
+    },
+    [trip, reorderDay, show],
   );
 
   // 어느 Day 에도 배치되지 않은 장소들.
@@ -402,7 +422,8 @@ export function PlanView({
 
   // 별점 set — visited 가 아니면 자동 visited 처리도 같이 (UI 상 별점 자체가 visited 일 때만 노출됨)
   const onSetRating = useCallback(
-    (itemId: number, rating: number) => {
+    (itemId: number, rating: number | null) => {
+      haptic();
       updateDayItemMut.mutate({ id: itemId, rating });
     },
     [updateDayItemMut],
@@ -467,6 +488,19 @@ export function PlanView({
           />
         )}
 
+        {/* 긴 여행(4일 이상)에서 Day 전체 접기/펼치기 */}
+        {singleDayIdx === undefined && trip.days.length >= 4 && (
+          <div className="flex justify-end -mt-1 mb-2">
+            <button
+              type="button"
+              onClick={() => setAllCollapsed(trip.days.map((d) => d.id), !allCollapsed)}
+              className="pressable tap-target text-[var(--text-micro)] text-[var(--color-text-3)] hover:text-[var(--color-text)] px-1"
+            >
+              {allCollapsed ? "모두 펼치기" : "모두 접기"}
+            </button>
+          </div>
+        )}
+
         {/* Day 박스들 — singleDayIdx 면 그 Day 만 렌더 (Today 탭). */}
         <div className="space-y-3">
           {trip.days.map((d, idx) => {
@@ -501,6 +535,10 @@ export function PlanView({
                   onToggleVisited={onToggleVisited}
                   onSetRating={onSetRating}
                   onOptimize={singleDayIdx === undefined ? optimizeDay : undefined}
+                  onSortByTime={sortDayByTime}
+                  bookings={singleDayIdx === undefined ? trip.bookings : undefined}
+                  unassignedPlaces={singleDayIdx === undefined ? unassignedPlaces : undefined}
+                  onAssignPlace={assignToDay}
                   tripId={trip.id}
                 />
               </div>

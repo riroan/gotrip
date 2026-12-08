@@ -20,6 +20,7 @@ import {
 import { DirectionsMenu } from "./directions-menu";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { formatKm, walkMinutes } from "@/lib/geo";
+import { addMinutes } from "@/lib/time-order";
 
 // 6점 grip 핸들 아이콘. Notion / Linear 패턴 (2 columns × 3 rows).
 export function GripIcon({ className }: { className?: string }) {
@@ -44,6 +45,7 @@ function DayItemRowImpl({
   item,
   index,
   legKm,
+  timeWarning,
   accent,
   place,
   selected,
@@ -60,6 +62,8 @@ function DayItemRowImpl({
   index: number;
   // 이전 장소에서 이 장소까지 직선거리(km). 첫 항목·좌표 없음 = null/undefined.
   legKm?: number | null;
+  // 앞 일정보다 이른 시각 — 시간 칩을 amber 로
+  timeWarning?: boolean;
   accent: string;
   place: TripDetail["places"][number];
   selected: boolean;
@@ -73,7 +77,7 @@ function DayItemRowImpl({
   onDelete: (placeId: number, placeName: string) => void;
   // recordMode === true 일 때만 호출됨. visitedAt 토글 (null ↔ NOW), rating 1-5 set.
   onToggleVisited?: (itemId: number) => void;
-  onSetRating?: (itemId: number, rating: number) => void;
+  onSetRating?: (itemId: number, rating: number | null) => void;
 }) {
   const droppable = useDroppable({ id: `item-${item.id}` });
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -213,11 +217,18 @@ function DayItemRowImpl({
                 className="pressable shrink-0 -my-0.5 px-1 py-0.5 -mx-1 rounded-[var(--radius-xs)] hover:bg-[var(--color-elevated)] transition-colors"
               >
                 {item.startTime ? (
-                  <span className="font-mono tabular-nums font-semibold text-[var(--color-text-2)]">
+                  <span
+                    className={cn(
+                      "font-mono tabular-nums font-semibold",
+                      timeWarning ? "text-[var(--color-amber)]" : "text-[var(--color-text-2)]",
+                    )}
+                    title={timeWarning ? "앞 일정보다 이른 시각" : undefined}
+                  >
                     {item.startTime}
-                    {item.durationMin != null && (
-                      <span className="text-[var(--color-text-4)] ml-1 font-normal">
-                        +{item.durationMin}m
+                    {/* 소요 시간이 있으면 끝나는 시각까지 — "+90m" 보다 바로 읽힘 */}
+                    {item.durationMin != null && item.durationMin > 0 && (
+                      <span className="text-[var(--color-text-4)] font-normal">
+                        –{addMinutes(item.startTime, item.durationMin) ?? `+${item.durationMin}m`}
                       </span>
                     )}
                   </span>
@@ -418,7 +429,7 @@ function RatingStars({
 }: {
   value: number | null;
   readOnly?: boolean;
-  onChange?: (r: number) => void;
+  onChange?: (r: number | null) => void;
 }) {
   const stars = [1, 2, 3, 4, 5];
   return (
@@ -437,10 +448,11 @@ function RatingStars({
             data-no-swipe
             onClick={(e) => {
               e.stopPropagation();
-              onChange?.(n);
+              // 같은 별을 다시 누르면 별점 지우기
+              onChange?.(value === n ? null : n);
             }}
             className="tap-target inline-flex items-center justify-center w-3.5 h-3.5"
-            aria-label={`${n} 점`}
+            aria-label={value === n ? `${n} 점 (다시 누르면 지우기)` : `${n} 점`}
           >
             <Star filled={filled} />
           </button>

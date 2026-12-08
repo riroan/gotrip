@@ -5,9 +5,10 @@ import {
   useUpdateChecklist, useImportChecklist, useCreateChecklist,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
-import { Button, EmptyState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { ChecklistDialog } from "./checklist-dialog";
+import { haptic } from "@/lib/haptic";
 
 type ChecklistItem = TripDetail["checklists"][number];
 
@@ -30,6 +31,7 @@ export function ChecklistTab({
   const openItems = useMemo(() => items.filter((c) => !c.done), [items]);
   const doneItems = useMemo(() => items.filter((c) => c.done), [items]);
   const [showDone, setShowDone] = useState(true);
+  const [keepTyping, setKeepTyping] = useState(false);
 
   if (total === 0) {
     return (
@@ -38,10 +40,11 @@ export function ChecklistTab({
           title="출발 전 체크리스트를 시작해"
           description="여권, 환전, 짐 등 떠오르는 것부터."
           action={
-            <div className="flex flex-col items-center gap-2">
-              <Button onClick={() => setMode({ kind: "create" })}>
-                <PlusIcon /> 추가
-              </Button>
+            <div className="flex flex-col items-center gap-2 w-full max-w-xs">
+              {/* 빈 상태에서도 목록과 같은 빠른 추가 — 첫 항목부터 Enter 로 연달아 */}
+              <div className="w-full">
+                <QuickAdd tripId={tripId} onAdded={() => setKeepTyping(true)} />
+              </div>
               <button
                 type="button"
                 onClick={() => importMut.mutate()}
@@ -101,14 +104,16 @@ export function ChecklistTab({
       </div>
 
       <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2">
-        <QuickAdd tripId={tripId} />
+        {/* 빈 화면에서 첫 항목을 추가하면 목록 화면으로 바뀌며 입력칸이 새로 생김 → 포커스 이어받기 */}
+        <QuickAdd tripId={tripId} autoFocus={keepTyping} />
         {openItems.map((item) => (
           <ChecklistRow
             key={item.id}
             item={item}
-            onToggle={() =>
-              updateMut.mutate({ id: item.id, done: !item.done })
-            }
+            onToggle={() => {
+              haptic();
+              updateMut.mutate({ id: item.id, done: !item.done });
+            }}
             onEdit={() => setMode({ kind: "edit", item })}
           />
         ))}
@@ -156,7 +161,15 @@ export function ChecklistTab({
 
 // 목록 위 인라인 빠른 추가 (Todoist·Things) — Enter 로 연달아 추가, 시트 안 열고 포커스 유지.
 // 오프라인이어도 낙관적 추가 + 대기열.
-function QuickAdd({ tripId }: { tripId: number }) {
+function QuickAdd({
+  tripId,
+  autoFocus,
+  onAdded,
+}: {
+  tripId: number;
+  autoFocus?: boolean;
+  onAdded?: () => void;
+}) {
   const createMut = useCreateChecklist(tripId);
   const [text, setText] = useState("");
   return (
@@ -167,6 +180,7 @@ function QuickAdd({ tripId }: { tripId: number }) {
         if (!t) return;
         createMut.mutate({ text: t });
         setText("");
+        onAdded?.();
       }}
       className="flex items-center gap-2 rounded-[var(--radius-md)] border border-dashed border-[var(--color-line-2)] px-3 focus-within:border-[var(--color-cyan)]"
     >
@@ -177,6 +191,7 @@ function QuickAdd({ tripId }: { tripId: number }) {
         placeholder="빠르게 추가 (Enter)"
         enterKeyHint="enter"
         aria-label="체크리스트 빠른 추가"
+        autoFocus={autoFocus}
         maxLength={200}
         // 포커스 표시는 바깥 틀(focus-within cyan)이 담당 — 전역 focus ring 이 겹쳐 보이지 않게
         className="flex-1 min-w-0 h-11 bg-transparent outline-none focus-visible:shadow-none text-[var(--text-body)] placeholder:text-[var(--color-text-4)]"
