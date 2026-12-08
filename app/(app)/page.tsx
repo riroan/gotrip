@@ -2,10 +2,25 @@ import { listTripsForUser } from "./trips/actions";
 import { TripCard } from "./trips/trip-card";
 import { Button, EmptyState, Fab } from "@/components/ui";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { tripStatus } from "@/lib/trip-helpers";
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ source?: string }>;
+}) {
   const trips = await listTripsForUser();
+
+  // 홈 화면 아이콘으로 실행(start_url ?source=pwa) + 진행 중 여행이 딱 하나면 바로 그 여행으로
+  // (TripIt 처럼 여행 중엔 앱을 열자마자 오늘 일정). 앱 안에서 홈으로 오는 링크는 파라미터가
+  // 없어 목록이 그대로 보임 → 뒤로 가기 루프 없음.
+  if ((await searchParams).source === "pwa") {
+    const ongoing = trips.filter(
+      (t) => tripStatus(t.startDate, t.endDate, t.timezone).kind === "ongoing",
+    );
+    if (ongoing.length === 1) redirect(`/trips/${ongoing[0].id}`);
+  }
 
   if (trips.length === 0) {
     return (

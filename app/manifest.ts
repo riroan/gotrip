@@ -7,7 +7,9 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "gotrip",
     short_name: "gotrip",
     description: "여행 일정 플래너",
-    start_url: "/",
+    // ?source=pwa — 홈 화면 아이콘으로 실행했을 때만 진행 중 여행으로 바로 이동 (app/(app)/page.tsx).
+    // iOS 는 "홈 화면에 추가" 시점의 값을 저장하므로 기존 설치는 다시 추가해야 적용됨.
+    start_url: "/?source=pwa",
     display: "standalone",
     // orientation 미지정 — 가로 회전 허용. 지도 fullscreen 에서 가로가 더 유용하고
     // landscape safe-area 좌우 인셋 처리(layout, map-view, OfflineIndicator)는 이미 됨.
