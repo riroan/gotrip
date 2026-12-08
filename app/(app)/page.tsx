@@ -1,4 +1,4 @@
-import { listTripsForUser } from "./trips/actions";
+import { listTripsForUser, getTodaySummary } from "./trips/actions";
 import { TripCard } from "./trips/trip-card";
 import { Button, EmptyState, Fab } from "@/components/ui";
 import Link from "next/link";
@@ -47,6 +47,12 @@ export default async function HomePage({
     .sort((a, b) => a.trip.startDate.getTime() - b.trip.startDate.getTime());
   const past = withStatus.filter((x) => x.status.kind === "past"); // 이미 startDate desc
   const hasCurrent = ongoing.length + upcoming.length > 0;
+  // 여행 중 카드에 오늘 일정 요약
+  const todaySummaries = new Map(
+    await Promise.all(
+      ongoing.map(async ({ trip }) => [trip.id, await getTodaySummary(trip.id, trip.timezone)] as const),
+    ),
+  );
 
   return (
     <div className="flex-1 px-5 pt-8 pb-28 max-w-md mx-auto w-full">
@@ -62,7 +68,7 @@ export default async function HomePage({
       {ongoing.length > 0 && (
         <ul className="grid gap-3 mb-7">
           {ongoing.map(({ trip, status }) => (
-            <TripCard key={trip.id} trip={trip} status={status} />
+            <TripCard key={trip.id} trip={trip} status={status} today={todaySummaries.get(trip.id)} />
           ))}
         </ul>
       )}

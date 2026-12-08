@@ -93,6 +93,41 @@ export async function listTripsForUser() {
   });
 }
 
+// 홈의 "여행 중" 카드용 — 여행지 기준 오늘 Day 의 일정 요약 (몇 곳, 남은 곳, 다음 장소).
+export async function getTodaySummary(tripId: number, timezone: string) {
+  const userId = await requireUserId();
+  let iso: string;
+  try {
+    iso = new Intl.DateTimeFormat("en-CA", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  } catch {
+    return null;
+  }
+  const day = await prisma.day.findFirst({
+    where: { tripId, trip: { userId }, date: new Date(`${iso}T00:00:00Z`) },
+    include: {
+      items: {
+        orderBy: { order: "asc" },
+        select: { startTime: true, visitedAt: true, place: { select: { name: true, alias: true } } },
+      },
+    },
+  });
+  if (!day) return null;
+  const left = day.items.filter((it) => !it.visitedAt);
+  const next = left[0];
+  return {
+    total: day.items.length,
+    left: left.length,
+    next: next
+      ? { label: next.place.alias?.trim() || next.place.name, startTime: next.startTime }
+      : null,
+  };
+}
+
 export async function getTripById(id: number) {
   const userId = await requireUserId();
   return prisma.trip.findFirst({
