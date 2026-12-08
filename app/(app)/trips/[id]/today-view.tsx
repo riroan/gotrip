@@ -5,12 +5,19 @@
 // - PlanView(singleDayIdx={todayIdx}, now=...) 로 오늘 Day 1개만 렌더 + 시간 상태
 // - todayIdx<0 → EmptyState (여행 전/후)
 // 설계: ~/.gstack/projects/gotrip/riroan-main-design-20260426-202305.md
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+
+function subscribeMinute(cb: () => void) {
+  const id = setInterval(cb, 30_000);
+  return () => clearInterval(id);
+}
+const minuteSnapshot = () => Math.floor(Date.now() / 60_000);
 import { PlanView } from "./plan-view";
 import { LazyMapView } from "./map-view-lazy";
 import { Button, EmptyState } from "@/components/ui";
 import { useGeolocation, type GeolocationStatus } from "@/lib/hooks/use-geolocation";
-import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import { useUpdateDayItem, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { haptic } from "@/lib/haptic";
 import { bookingEventsOn } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
@@ -67,11 +74,10 @@ export function TodayView({
   onGoPlan,
 }: Props) {
   // 매분 now 갱신 — past/now/upcoming 경계가 시간 흐름에 따라 바뀌도록.
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(id);
-  }, []);
+  // 현재 시각 — 분 단위 갱신. 서버 렌더에선 null: 서버(UTC)와 폰(현지)의 "지금"·시간대가 달라
+  // 지금/다음·지난 일정 표시가 hydration 불일치를 일으켰음 → 시간 의존 UI 는 클라이언트에서만.
+  const minute = useSyncExternalStore(subscribeMinute, minuteSnapshot, () => null);
+  const now = minute == null ? null : new Date(minute * 60_000);
 
   const geo = useGeolocation(true);
   const userLocation =
@@ -121,7 +127,7 @@ export function TodayView({
       {/* 오늘 Day 의 일정 — PlanView 재사용 (singleDayIdx 로 1개만, now 로 시각 상태) */}
       <div className="px-5 pt-5 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28">
         <LocationNotice status={geo.status} onRetry={geo.refresh} />
-        <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />
+        {now && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />}
         <DayDone trip={trip} todayIdx={todayIdx} />
         <TodayBookings trip={trip} todayIdx={todayIdx} />
         <PlanView
@@ -251,6 +257,7 @@ function NextUp({
   now: Date;
   userLocation: { lat: number; lng: number } | null;
 }) {
+  const updateItem = useUpdateDayItem(trip.id);
   const day = trip.days[todayIdx];
   if (!day) return null;
   let found: { item: (typeof day.items)[number]; state: "now" | "upcoming" } | null = null;
@@ -263,7 +270,8 @@ function NextUp({
     }
   }
   if (!found) return null;
-  const place = trip.places.find((p) => p.id === found.item.placeId);
+  const foundItem = found.item;
+  const place = trip.places.find((p) => p.id === foundItem.placeId);
   if (!place) return null;
   const km = userLocation ? haversineKm(userLocation, place) : null;
   const walk = km != null ? walkMinutes(km) : null;
@@ -285,8 +293,19 @@ function NextUp({
           {walk != null && <> · 도보 약 {walk}분</>}
         </div>
       )}
+      {/* 도착하면 여기서 바로 "다녀왔어" → 카드가 다음 일정으로 넘어감 */}
+      <button
+        type="button"
+        onClick={() => {
+          haptic();
+          updateItem.mutate({ id: foundItem.id, visitedAt: new Date().toISOString() });
+        }}
+        className="pressable mt-3 w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-[var(--text-caption)] font-semibold"
+      >
+        ✓ 다녀왔어 — 다음으로
+      </button>
       {canNavigate(place) && (
-        <div className="mt-3 flex gap-2">
+        <div className="mt-2 flex gap-2">
           <a
             href={googleDirectionsUrl(place)}
             target="_blank"
