@@ -399,3 +399,25 @@ describe("weather", () => {
     });
   });
 });
+
+import { bookingsToIcs, foldLine, escapeIcs } from "@/lib/ics";
+
+describe("ics", () => {
+  it("builds floating-time events with alarms", () => {
+    const ics = bookingsToIcs("도쿄", [
+      { id: 1, kind: "flight", title: "KE703", startAt: "2026-12-09T10:00:00.000Z", endAt: "2026-12-09T12:30:00.000Z", localTime: true, location: "ICN → NRT", code: "AB12", notes: null },
+      { id: 2, kind: "stay", title: "신주쿠 호텔", startAt: "2026-12-09T15:00:00.000Z", endAt: null, localTime: false, location: null, code: null, notes: null },
+    ], new Date("2026-12-01T00:00:00Z"));
+    expect(ics).toContain("DTSTART:20261209T100000\r\n");
+    expect(ics).toContain("DTEND:20261209T123000\r\n");
+    expect(ics).toContain("DTSTART:20261209T150000Z\r\n");
+    expect(ics).toContain("DTEND:20261209T160000Z\r\n");
+    expect(ics).toContain("TRIGGER:-PT2H");
+    expect(ics).toContain("DESCRIPTION:예약번호: AB12");
+    expect(ics.split("BEGIN:VALARM").length).toBe(2);
+    expect(escapeIcs("a,b;c\nd")).toBe("a\\,b\;c\\nd");
+    const folded = foldLine("SUMMARY:" + "가".repeat(40));
+    expect(folded.split("\r\n ").every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
+    expect(folded.replace(/\r\n /g, "")).toBe("SUMMARY:" + "가".repeat(40));
+  });
+});

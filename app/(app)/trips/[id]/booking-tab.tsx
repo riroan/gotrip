@@ -81,13 +81,22 @@ export function BookingTab({
         <span className="text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text-3)]">
           {bookings.length} {bookings.length === 1 ? "ITEM" : "ITEMS"}
         </span>
-        <button
-          type="button"
-          onClick={() => setMode({ kind: "create" })}
-          className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_18%,transparent)] text-[var(--text-micro)] font-mono tracking-wider uppercase"
-        >
-          <PlusIcon className="w-3 h-3" /> 추가
-        </button>
+        <div className="flex items-center gap-2">
+          {/* iPhone: 열면 캘린더 "모든 이벤트 추가" — 비행기 2시간 전 알림 포함 */}
+          <a
+            href={`/api/trips/${tripId}/calendar`}
+            className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-line-2)] text-[var(--color-text-2)] text-[var(--text-micro)] font-mono tracking-wider"
+          >
+            <span aria-hidden>📅</span> 캘린더에 넣기
+          </a>
+          <button
+            type="button"
+            onClick={() => setMode({ kind: "create" })}
+            className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_18%,transparent)] text-[var(--text-micro)] font-mono tracking-wider uppercase"
+          >
+            <PlusIcon className="w-3 h-3" /> 추가
+          </button>
+        </div>
       </div>
 
       <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2.5">
