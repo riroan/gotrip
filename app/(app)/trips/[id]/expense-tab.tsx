@@ -65,7 +65,8 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
 
   const totals = totalsByCurrency(trip.expenses);
   // 외화가 섞여 있으면 "≈ ₩" 대략 환산 (모든 통화 환율을 알 때만)
-  const rates = useKrwRates(totals.map(([c]) => c));
+  // 입력 중인 통화도 포함 → 금액 칸 아래 실시간 "≈ ₩"
+  const rates = useKrwRates([...totals.map(([c]) => c), currency]);
   const [peopleRaw, setPeopleRaw] = useLocalStorageString(`gotrip:split:${trip.id}`);
   const people = Math.max(1, Number.parseInt(peopleRaw ?? "1", 10) || 1);
   const setPeople = (n: number) => setPeopleRaw(String(n));
@@ -113,6 +114,9 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
     }
     return [...m.entries()];
   }, [trip.expenses]);
+  const amountNum = Number(amount.replace(/,/g, ""));
+  const inputKrw =
+    currency !== "KRW" && amountNum > 0 && rates?.[currency] ? Math.round(amountNum * rates[currency]) : null;
   const krw = rates && totals.some(([c]) => c !== "KRW") ? totalInKrw(totals, rates) : null;
 
   function submit(e: React.FormEvent) {
@@ -247,6 +251,7 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
       {/* 빠른 기록 */}
       <form onSubmit={submit} aria-label="경비 기록" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5 flex flex-col gap-2.5">
         <div className="flex gap-2">
+          <div className="relative flex-1 min-w-0 flex">
           <input
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))}
@@ -254,8 +259,20 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
             enterKeyHint="done"
             placeholder="금액"
             aria-label="금액"
-            className="flex-1 min-w-0 h-11 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--text-title)] font-bold tabular-nums outline-none focus:border-[var(--color-cyan)]"
+            className={cn(
+              "flex-1 min-w-0 h-11 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--text-title)] font-bold tabular-nums outline-none focus:border-[var(--color-cyan)]",
+              inputKrw != null && "pr-28",
+            )}
           />
+          {inputKrw != null && (
+            <span
+              aria-live="polite"
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-caption)] text-[var(--color-text-3)] tabular-nums"
+            >
+              ≈ {formatMoney(inputKrw, "KRW")}
+            </span>
+          )}
+          </div>
           <button
             type="submit"
             disabled={!amount}
