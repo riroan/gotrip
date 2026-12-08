@@ -560,6 +560,40 @@ export function useCreateChecklist(tripId: number) {
   });
 }
 
+// 지난 여행 체크리스트 가져오기 (온라인 전용 — 오프라인 대기열 대상 아님).
+export function useImportChecklist(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  return useMutation({
+    mutationFn: () =>
+      apiJson<{ imported: number; from: string }>(`/api/checklist/import`, {
+        method: "POST",
+        body: { tripId },
+      }),
+    networkMode: "always",
+    onSuccess: ({ imported, from }) => {
+      show(
+        imported > 0
+          ? { variant: "success", title: `${imported}개 가져옴`, description: `"${from}" 체크리스트에서` }
+          : { variant: "info", title: "새로 가져올 항목이 없어", description: `"${from}" 항목이 이미 다 있어` },
+      );
+      qc.invalidateQueries({ queryKey: tripKey(tripId) });
+    },
+    onError: (err) => {
+      const msg = String(err.message ?? err);
+      show({
+        variant: "error",
+        title: "가져오기 실패",
+        description: msg.includes("no_source")
+          ? "체크리스트가 있는 다른 여행이 없어"
+          : msg.includes("failed") || err instanceof TypeError
+            ? "연결 상태를 확인해줘"
+            : msg,
+      });
+    },
+  });
+}
+
 export function useUpdateChecklist(tripId: number) {
   const qc = useQueryClient();
   const { show } = useToast();

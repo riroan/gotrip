@@ -118,3 +118,19 @@ describe("bookingEventsOn", () => {
     ]);
   });
 });
+
+import { pickItemsToImport } from "@/lib/checklist-import";
+
+describe("pickItemsToImport", () => {
+  it("skips items already present (case/space-insensitive) and duplicates", () => {
+    const existing = [{ text: "여권", category: null }];
+    const source = [
+      { text: " 여권 ", category: null },
+      { text: "충전기", category: "전자" },
+      { text: "eSIM  설치", category: null },
+      { text: "esim 설치", category: null },
+      { text: "  ", category: null },
+    ];
+    expect(pickItemsToImport(existing, source).map((i) => i.text)).toEqual(["충전기", "eSIM  설치"]);
+  });
+});

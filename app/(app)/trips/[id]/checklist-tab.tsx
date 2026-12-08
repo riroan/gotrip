@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
-  useUpdateChecklist,
+  useUpdateChecklist, useImportChecklist,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
 import { Button, EmptyState } from "@/components/ui";
@@ -22,6 +22,7 @@ export function ChecklistTab({
 }) {
   const [mode, setMode] = useState<Mode | null>(null);
   const updateMut = useUpdateChecklist(tripId);
+  const importMut = useImportChecklist(tripId);
 
   const total = items.length;
   const done = useMemo(() => items.filter((c) => c.done).length, [items]);
@@ -34,9 +35,19 @@ export function ChecklistTab({
           title="출발 전 체크리스트를 시작해"
           description="여권, 환전, 짐 등 떠오르는 것부터."
           action={
-            <Button onClick={() => setMode({ kind: "create" })}>
-              <PlusIcon /> 추가
-            </Button>
+            <div className="flex flex-col items-center gap-2">
+              <Button onClick={() => setMode({ kind: "create" })}>
+                <PlusIcon /> 추가
+              </Button>
+              <button
+                type="button"
+                onClick={() => importMut.mutate()}
+                disabled={importMut.isPending}
+                className="pressable tap-target text-[var(--text-caption)] text-[var(--color-cyan)] underline-offset-4 hover:underline disabled:opacity-50"
+              >
+                {importMut.isPending ? "가져오는 중…" : "지난 여행에서 가져오기"}
+              </button>
+            </div>
           }
         />
         <ChecklistDialog
@@ -59,6 +70,16 @@ export function ChecklistTab({
               <CheckIcon className="w-3.5 h-3.5 text-[var(--color-cyan)]" />
             )}
           </div>
+          <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => importMut.mutate()}
+            disabled={importMut.isPending}
+            aria-label="지난 여행 체크리스트 가져오기"
+            className="pressable tap-target px-2 py-1 text-[var(--text-micro)] text-[var(--color-text-3)] hover:text-[var(--color-text)] disabled:opacity-50"
+          >
+            {importMut.isPending ? "가져오는 중…" : "가져오기"}
+          </button>
           <button
             type="button"
             onClick={() => setMode({ kind: "create" })}
@@ -66,6 +87,7 @@ export function ChecklistTab({
           >
             <PlusIcon className="w-3 h-3" /> 추가
           </button>
+          </div>
         </div>
         <div className="h-[2px] rounded-full bg-[color-mix(in_oklab,var(--color-cyan)_30%,transparent)] overflow-hidden">
           <div
