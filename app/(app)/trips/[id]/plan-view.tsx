@@ -105,6 +105,18 @@ export function PlanView({
     if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [selectedPlaceId]);
 
+  // 여행 중 Plan 탭을 열면 오늘 Day 로 스크롤 (3일차부터 매번 내려야 하던 불편).
+  // 마운트 1회만 — 이후 사용자의 스크롤을 빼앗지 않음. 첫 Day 면 이미 위라 생략.
+  const scrolledToToday = useRef(false);
+  useEffect(() => {
+    if (scrolledToToday.current || singleDayIdx !== undefined || todayIdx <= 0) return;
+    scrolledToToday.current = true;
+    const day = trip.days[todayIdx];
+    const el = day ? dayRefs.current.get(day.id) : null;
+    if (el) requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // 스크롤 스파이 — 화면 상단(스티키 헤더+탭+지도 아래) 에 가장 가까운 Day section 을
   // 활성 Day 로 판정. rAF throttle.
   const dayRefs = useRef<Map<number, HTMLElement | null>>(new Map());
@@ -463,6 +475,8 @@ export function PlanView({
             return (
               <div
                 key={d.id}
+                // scrollIntoView 시 스티키 헤더·탭·지도(약 290px) 아래에 오도록
+                style={{ scrollMarginTop: 300 }}
                 ref={(el) => {
                   if (el) dayRefs.current.set(d.id, el);
                   else dayRefs.current.delete(d.id);
