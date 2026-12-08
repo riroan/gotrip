@@ -20,6 +20,7 @@ export const TRIP_TAB_OPTIONS: ReadonlyArray<TripTabOption> = [
   { value: "today", label: "Today", icon: <TodayIcon /> },
   { value: "booking", label: "Booking", icon: <BookingIcon /> },
   { value: "checklist", label: "Checklist", icon: <ChecklistIcon /> },
+  { value: "expense", label: "Expense", icon: <ExpenseIcon /> },
 ];
 
 type Props = {
@@ -145,6 +146,15 @@ function BookingIcon() {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </svg>
+  );
+}
+
+function ExpenseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="w-full h-full" aria-hidden>
+      <rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" strokeWidth="1.75" />
+      <path d="M3 10h18M16 15h2" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
     </svg>
   );
 }

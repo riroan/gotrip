@@ -12,6 +12,7 @@ import {
 import { useCallback } from "react";
 import type { TripLayout } from "@/lib/schemas/layout";
 import type { PlaceCreateInput, PlaceUpdateInput } from "@/lib/schemas/place";
+import type { ExpenseCreateInput } from "@/lib/schemas/expense";
 import { useToast } from "@/lib/toast";
 
 export type TripDetail = {
@@ -69,6 +70,15 @@ export type TripDetail = {
     location: string | null;
     code: string | null;
     notes: string | null;
+  }>;
+  // 여행 경비 — 통화별 합산만 (환산 없음)
+  expenses: Array<{
+    id: number;
+    amount: number;
+    currency: string;
+    category: string | null;
+    memo: string | null;
+    spentOn: string; // ISO, UTC 자정 (여행지 날짜)
   }>;
 };
 
@@ -194,6 +204,15 @@ export const tripMutationFns = {
       method: "PATCH",
       body: patch,
     }),
+  createExpense: (tripId: number, input: Omit<ExpenseCreateInput, "tripId">) =>
+    apiJson<TripDetail["expenses"][number]>(`/api/expenses`, {
+      method: "POST",
+      body: { ...input, tripId },
+    }),
+  deleteExpense: async (_tripId: number, id: number) => {
+    await apiJson<void>(`/api/expenses/${id}`, { method: "DELETE" });
+    return id;
+  },
   deleteBooking: async (_tripId: number, id: number) => {
     await apiJson<void>(`/api/booking/${id}`, { method: "DELETE" });
     return id;
@@ -883,4 +902,80 @@ export function useDeleteBooking(tripId: number) {
     },
     onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
   });
+}
+
+// ---- Expense mutations ----
+
+// 경비 추가 — 낙관적 (오프라인이면 대기열, 재시작 후 재전송).
+export function useCreateExpense(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  return useMutation({
+    ...mutOpts("createExpense", tripId),
+    onMutate: async (input) => {
+      await qc.cancelQueries({ queryKey: tripKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      if (prev) {
+        qc.setQueryData<TripDetail>(tripKey(tripId), {
+          ...prev,
+          expenses: [
+            ...prev.expenses,
+            {
+              id: makeOptimisticId(),
+              amount: input.amount,
+              currency: input.currency,
+              category: input.category ?? null,
+              memo: input.memo ?? null,
+              spentOn: `${input.spentOn}T00:00:00.000Z`,
+            },
+          ],
+        });
+      }
+      return { prev };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripKey(tripId), ctx.prev);
+      show({ variant: "error", title: "경비 저장 실패", description: String(err.message ?? err) });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
+  });
+}
+
+// 경비 삭제 + 되돌리기 (다른 삭제와 같은 패턴). 아직 서버에 없는(음수 id) 항목은 화면에서만 제거.
+export function useDeleteExpenseWithUndo(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  const mutate = useMutation({
+    ...mutOpts("deleteExpense", tripId),
+    onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
+  }).mutate;
+  return useCallback(
+    (id: number, label: string) => {
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      const removed = prev?.expenses.find((e) => e.id === id);
+      if (!prev || !removed) return;
+      qc.setQueryData<TripDetail>(tripKey(tripId), {
+        ...prev,
+        expenses: prev.expenses.filter((e) => e.id !== id),
+      });
+      let undone = false;
+      show({
+        variant: "info",
+        title: `${label} 삭제됨`,
+        duration: 5000,
+        action: {
+          label: "되돌리기",
+          onClick: () => {
+            undone = true;
+            const cur = qc.getQueryData<TripDetail>(tripKey(tripId));
+            if (cur) qc.setQueryData<TripDetail>(tripKey(tripId), { ...cur, expenses: [...cur.expenses, removed] });
+          },
+        },
+        onClose: () => {
+          if (!undone && id > 0) mutate(id);
+        },
+      });
+    },
+    [qc, tripId, show, mutate],
+  );
 }

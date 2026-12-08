@@ -7,6 +7,7 @@ import { useTripData, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { PlanView } from "./plan-view";
 import { BookingTab } from "./booking-tab";
 import { ChecklistTab } from "./checklist-tab";
+import { ExpenseTab } from "./expense-tab";
 import { TodayView } from "./today-view";
 import { TripTabBar, type TripTabValue } from "./trip-tab-bar";
 import { MapFullscreenDialog } from "./map-fullscreen";
@@ -331,6 +332,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
         {tab === "checklist" && (
           <ChecklistTab tripId={effective.id} items={effective.checklists} />
         )}
+        {tab === "expense" && <ExpenseTab trip={effective} />}
       </div>
 
       {/* 전체 지도 Dialog — Map 탭 대체. mapDialogOpen 으로 통제. */}

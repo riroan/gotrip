@@ -141,6 +141,7 @@ export async function getTripById(id: number) {
       places: { orderBy: { createdAt: "desc" } },
       checklists: { orderBy: [{ order: "asc" }, { id: "asc" }] },
       bookings: { orderBy: { startAt: "asc" } },
+      expenses: { orderBy: [{ spentOn: "asc" }, { createdAt: "asc" }] },
     },
   });
 }

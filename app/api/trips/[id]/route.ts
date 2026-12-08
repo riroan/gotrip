@@ -32,6 +32,7 @@ export async function GET(_req: Request, { params }: Ctx) {
       places: { orderBy: { createdAt: "desc" } },
       checklists: { orderBy: [{ order: "asc" }, { id: "asc" }] },
       bookings: { orderBy: { startAt: "asc" } },
+      expenses: { orderBy: [{ spentOn: "asc" }, { createdAt: "asc" }] },
     },
   });
   if (!trip) return NextResponse.json({ error: "not_found" }, { status: 404 });
@@ -89,6 +90,14 @@ export async function GET(_req: Request, { params }: Ctx) {
       location: b.location,
       code: b.code,
       notes: b.notes,
+    })),
+    expenses: trip.expenses.map((e) => ({
+      id: e.id,
+      amount: e.amount,
+      currency: e.currency,
+      category: e.category,
+      memo: e.memo,
+      spentOn: e.spentOn.toISOString(),
     })),
   };
 

@@ -73,6 +73,14 @@ export default async function TripPage({
       code: b.code,
       notes: b.notes,
     })),
+    expenses: trip.expenses.map((e) => ({
+      id: e.id,
+      amount: e.amount,
+      currency: e.currency,
+      category: e.category,
+      memo: e.memo,
+      spentOn: e.spentOn.toISOString(),
+    })),
   };
 
   const flash = sp.created === "1" ? "created" : sp.updated === "1" ? "updated" : null;

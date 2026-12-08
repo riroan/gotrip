@@ -207,7 +207,7 @@ describe("tripToText", () => {
   it("formats days with times and labels, skipping empty days", () => {
     const trip = {
       id: 1, title: "도쿄", startDate: "2026-12-06T00:00:00.000Z", endDate: "2026-12-07T00:00:00.000Z",
-      timezone: "Asia/Tokyo", coverColor: null, notes: null, checklists: [], bookings: [],
+      timezone: "Asia/Tokyo", coverColor: null, notes: null, checklists: [], bookings: [], expenses: [],
       places: [
         { id: 1, name: "addr", alias: "숙소", address: "addr", lat: null, lng: null, category: null, link: null, notes: null, googlePlaceId: null },
         { id: 2, name: "Ichiran", alias: null, address: null, lat: null, lng: null, category: null, link: null, notes: null, googlePlaceId: null },
@@ -332,5 +332,29 @@ describe("maps url parsing", () => {
     expect(isAllowedMapsUrl("https://evil.com/maps.app.goo.gl")).toBe(false);
     expect(looksLikeMapsUrl("이거 봐 https://maps.app.goo.gl/AbC12")).toBe(true);
     expect(looksLikeMapsUrl("이치란")).toBe(false);
+  });
+});
+
+import { defaultCurrency, formatMoney, totalsByCurrency } from "@/lib/money";
+
+describe("money", () => {
+  it("guesses currency from timezone", () => {
+    expect(defaultCurrency("Asia/Tokyo")).toBe("JPY");
+    expect(defaultCurrency("Europe/Rome")).toBe("EUR");
+    expect(defaultCurrency("America/Chicago")).toBe("USD");
+    expect(defaultCurrency("Africa/Cairo")).toBe("KRW");
+  });
+  it("sums per currency without mixing", () => {
+    expect(
+      totalsByCurrency([
+        { amount: 1200, currency: "JPY" },
+        { amount: 10000, currency: "KRW" },
+        { amount: 800, currency: "JPY" },
+      ]),
+    ).toEqual([["KRW", 10000], ["JPY", 2000]]);
+  });
+  it("formats", () => {
+    expect(formatMoney(1200, "JPY")).toContain("1,200");
+    expect(formatMoney(12.5, "USD")).toContain("12.5");
   });
 });

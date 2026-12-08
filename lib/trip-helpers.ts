@@ -35,9 +35,9 @@ export function todayDayIndex(
 }
 
 // Trip 상세 탭. 서버 컴포넌트(page.tsx)에서도 쓰므로 "use client" 모듈이 아닌 여기 둠.
-export type TripTabValue = "plan" | "today" | "booking" | "checklist";
+export type TripTabValue = "plan" | "today" | "booking" | "checklist" | "expense";
 
-const TAB_VALUES: ReadonlyArray<TripTabValue> = ["plan", "today", "booking", "checklist"];
+const TAB_VALUES: ReadonlyArray<TripTabValue> = ["plan", "today", "booking", "checklist", "expense"];
 
 // URL ?tab= 값 검증. 모르는 값이면 null.
 export function parseTripTab(v: string | null | undefined): TripTabValue | null {
