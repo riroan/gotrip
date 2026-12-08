@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { useTripData, type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -28,10 +28,17 @@ type Props = {
 export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props) {
   const { data: trip } = useTripData(initial.id, initial);
   const [tab, setTabState] = useState<TripTabValue>(initialTab);
+  const tabRef = useRef(tab);
   // 탭을 URL(?tab=) 에 기록 — iOS 가 백그라운드 앱을 종료했다 다시 열어도 보던 탭 유지.
   // replaceState 는 Next app router 가 지원(서버 왕복 없음). 생성/수정 flash 파라미터는
   // 함께 제거해 새로고침 시 토스트가 다시 뜨지 않게.
   const setTab = useCallback((next: TripTabValue) => {
+    // 지금 탭을 다시 누르면 맨 위로 (iOS 탭바 관례)
+    if (next === tabRef.current) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    tabRef.current = next;
     setTabState(next);
     const url = new URL(window.location.href);
     url.searchParams.set("tab", next);
