@@ -253,3 +253,16 @@ describe("addMinutes", () => {
     expect(addMinutes("bad", 10)).toBeNull();
   });
 });
+
+import { searchBias } from "@/lib/search-bias";
+
+describe("searchBias", () => {
+  it("uses the bounds of existing places, else the timezone city", () => {
+    const b = searchBias([{ lat: 35.69, lng: 139.7 }, { lat: 35.71, lng: 139.81 }, { lat: null, lng: null }], "Asia/Tokyo")!;
+    expect(b.north).toBeGreaterThan(35.71);
+    expect(b.south).toBeLessThan(35.69);
+    expect(b.east).toBeGreaterThan(139.81);
+    expect(searchBias([], "Europe/Paris")!.north).toBeGreaterThan(48.85);
+    expect(searchBias([], "Nowhere/Unknown")).toBeNull();
+  });
+});
