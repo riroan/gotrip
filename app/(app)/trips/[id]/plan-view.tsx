@@ -51,6 +51,7 @@ import { optimizeRoute, routeLengthKm } from "@/lib/route-order";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { sortByTime, suggestStartTime } from "@/lib/time-order";
 import { haptic } from "@/lib/haptic";
+import { useDayWeather } from "@/lib/hooks/use-weather";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
 type Props = {
@@ -197,6 +198,12 @@ export function PlanView({
     for (const p of trip.places) m.set(p.id, p);
     return m;
   }, [trip.places]);
+  // Day 헤더 날씨 (예보 범위 안의 날짜만 채워짐)
+  const weather = useDayWeather(
+    trip.places,
+    trip.days[0]?.date.slice(0, 10),
+    trip.days[trip.days.length - 1]?.date.slice(0, 10),
+  );
 
   const parseOver = useMemo(() => makeParseOver(itemIndex), [itemIndex]);
 
@@ -597,6 +604,7 @@ export function PlanView({
                   onToggleCollapse={toggleCollapse}
                   placeById={placeById}
                   now={now ?? null}
+                  weather={weather[d.date.slice(0, 10)]}
                   selectedPlaceId={selectedPlaceId}
                   onRegisterRowRef={onRegisterRowRef}
                   onFocusMap={onFocusMap}

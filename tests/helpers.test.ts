@@ -378,3 +378,24 @@ describe("expenseSummaryText", () => {
     expect(t).toContain("12-10");
   });
 });
+
+import { parseDaily, weatherInfo, roundCoord } from "@/lib/weather";
+
+describe("weather", () => {
+  it("maps codes and parses daily forecast", () => {
+    expect(weatherInfo(0).label).toBe("맑음");
+    expect(weatherInfo(63).emoji).toBe("🌧️");
+    expect(roundCoord(35.6929)).toBe(35.7);
+    expect(
+      parseDaily({
+        time: ["2026-12-09", "2026-12-10"],
+        weather_code: [0, 61],
+        temperature_2m_max: [12.4, 9.6],
+        temperature_2m_min: [3.5, 5.1],
+      }),
+    ).toEqual({
+      "2026-12-09": { emoji: "☀️", label: "맑음", max: 12, min: 4 },
+      "2026-12-10": { emoji: "🌧️", label: "비", max: 10, min: 5 },
+    });
+  });
+});

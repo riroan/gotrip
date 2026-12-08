@@ -9,6 +9,7 @@ import { memo } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { cn } from "@/lib/utils";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import type { DayWeather } from "@/lib/weather";
 import {
   computeItemTimeState,
   dayMarker,
@@ -48,6 +49,7 @@ function DayBoxImpl({
   bookings,
   unassignedPlaces,
   onAssignPlace,
+  weather,
   // 숨김 처리된 DayJournal 이 사용 (아래 주석 블록). 다시 켜면 _ 떼기.
   tripId: _tripId,
 }: {
@@ -78,6 +80,8 @@ function DayBoxImpl({
   onSortByTime?: (dayId: number) => void;
   // Plan 탭: 그날의 예약 이벤트(항공 출발·도착, 체크인·아웃)를 Day 안에 표시. Today 탭은 별도 카드라 생략.
   bookings?: TripDetail["bookings"];
+  // 그날 예보 (Open-Meteo, 16일 이내만)
+  weather?: DayWeather;
   // Plan 탭: "날짜 미정" 장소를 이 Day 로 바로 가져오기
   unassignedPlaces?: TripDetail["places"];
   onAssignPlace?: (placeId: number, dayId: number) => void;
@@ -172,11 +176,22 @@ function DayBoxImpl({
 
       </header>
       {/* 하루 요약 — 헤더 한 줄에 다 넣으면 좁은 폰에서 날짜와 겹쳐서 별도 줄로 */}
-      {day.items.length > 0 && (
+      {(day.items.length > 0 || weather) && (
         <div className="px-1 -mt-1.5 pb-2 text-[var(--text-micro)] font-mono text-[var(--color-text-4)] tracking-wider tabular-nums">
-          {span ? <>{span} · </> : null}
-          {day.items.length}곳
-          {totalKm >= 0.05 && <> · {formatKm(totalKm)}</>}
+          {weather && (
+            <span title={weather.label} aria-label={`${weather.label} 최고 ${weather.max}도 최저 ${weather.min}도`}>
+              <span aria-hidden>{weather.emoji}</span>{" "}
+              <span className="text-[var(--color-text-3)]">{weather.max}°</span>/{weather.min}°
+              {day.items.length > 0 && " · "}
+            </span>
+          )}
+          {day.items.length > 0 && (
+            <>
+              {span ? <>{span} · </> : null}
+              {day.items.length}곳
+              {totalKm >= 0.05 && <> · {formatKm(totalKm)}</>}
+            </>
+          )}
         </div>
       )}
 
