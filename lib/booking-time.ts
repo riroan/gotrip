@@ -65,10 +65,16 @@ export function bookingEventsOn<B extends BookingLike>(
 export function isBookingPast(b: BookingLike, tripTimeZone: string, now: Date = new Date()): boolean {
   const ref = b.endAt ?? b.startAt;
   if (!b.localTime) return new Date(ref).getTime() < now.getTime();
-  let nowWall: string;
+  const nowWall = wallClockNow(tripTimeZone, now);
+  if (!nowWall) return false;
+  return bookingIsoToInput(ref, true) < nowWall;
+}
+
+// 여행지 시간대의 현재 벽시계 "YYYY-MM-DDTHH:mm" (잘못된 시간대면 null)
+function wallClockNow(timeZone: string, now: Date): string | null {
   try {
     const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: tripTimeZone,
+      timeZone,
       hourCycle: "h23",
       year: "numeric",
       month: "2-digit",
@@ -77,9 +83,30 @@ export function isBookingPast(b: BookingLike, tripTimeZone: string, now: Date = 
       minute: "2-digit",
     }).formatToParts(now);
     const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
-    nowWall = `${g("year")}-${g("month")}-${g("day")}T${g("hour")}:${g("minute")}`;
+    return `${g("year")}-${g("month")}-${g("day")}T${g("hour")}:${g("minute")}`;
   } catch {
-    return false;
+    return null;
   }
-  return bookingIsoToInput(ref, true) < nowWall;
+}
+
+// 시작까지 남은 분 (지났으면 null). 벽시계 시각은 여행지 시간대 기준으로 계산 — 출발지가 다른
+// 시간대인 항공편은 몇 시간 어긋날 수 있어 표시는 "약" 으로.
+export function minutesUntilStart(b: BookingLike, tripTimeZone: string, now: Date = new Date()): number | null {
+  let diff: number;
+  if (!b.localTime) {
+    diff = (new Date(b.startAt).getTime() - now.getTime()) / 60_000;
+  } else {
+    const nowWall = wallClockNow(tripTimeZone, now);
+    if (!nowWall) return null;
+    diff = (Date.parse(`${bookingIsoToInput(b.startAt, true)}:00Z`) - Date.parse(`${nowWall}:00Z`)) / 60_000;
+  }
+  return diff > 0 ? Math.round(diff) : null;
+}
+
+export function formatCountdown(min: number): string {
+  if (min < 60) return `${min}분`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h}시간${min % 60 ? ` ${min % 60}분` : ""}`;
+  const d = Math.floor(h / 24);
+  return `${d}일${h % 24 ? ` ${h % 24}시간` : ""}`;
 }

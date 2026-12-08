@@ -266,3 +266,20 @@ describe("searchBias", () => {
     expect(searchBias([], "Nowhere/Unknown")).toBeNull();
   });
 });
+
+import { minutesUntilStart, formatCountdown } from "@/lib/booking-time";
+
+describe("booking countdown", () => {
+  const now = new Date("2026-12-08T06:00:00Z"); // 도쿄 15:00
+  const B = (start: string) => ({ kind: "flight", startAt: `${start}:00.000Z`, endAt: null, localTime: true });
+  it("counts minutes until start in trip wall clock", () => {
+    expect(minutesUntilStart(B("2026-12-08T16:30"), "Asia/Tokyo", now)).toBe(90);
+    expect(minutesUntilStart(B("2026-12-10T18:00"), "Asia/Tokyo", now)).toBe(2 * 1440 + 180);
+    expect(minutesUntilStart(B("2026-12-08T14:00"), "Asia/Tokyo", now)).toBeNull();
+  });
+  it("formats", () => {
+    expect(formatCountdown(45)).toBe("45분");
+    expect(formatCountdown(90)).toBe("1시간 30분");
+    expect(formatCountdown(2 * 1440 + 180)).toBe("2일 3시간");
+  });
+});
