@@ -19,6 +19,7 @@ import {
   DraggableSheet,
 } from "@/components/ui";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
+import { formatDayMarker } from "@/lib/trip-helpers";
 
 type Props = {
   tripId: number;
@@ -26,6 +27,10 @@ type Props = {
   onOpenChange: (v: boolean) => void;
   item: TripDetail["days"][number]["items"][number] | null;
   place: TripDetail["places"][number] | null;
+  // 다른 날로 옮기기·일정에서 빼기 (Plan 뷰가 제공). 없으면 섹션 숨김.
+  days?: TripDetail["days"];
+  onMoveToDay?: (itemId: number, dayId: number) => void;
+  onRemoveFromDay?: (itemId: number) => void;
 };
 
 export function DayItemDialog({
@@ -34,7 +39,11 @@ export function DayItemDialog({
   onOpenChange,
   item,
   place,
+  days,
+  onMoveToDay,
+  onRemoveFromDay,
 }: Props) {
+  const currentDayId = days?.find((d) => d.items.some((it) => it.id === item?.id))?.id;
   const updateItem = useUpdateDayItem(tripId);
   const updatePlace = useUpdatePlace(tripId);
   const [startTime, setStartTime] = useState("");
@@ -166,6 +175,56 @@ export function DayItemDialog({
           {pending ? "저장 중…" : "저장"}
         </Button>
       </form>
+
+      {/* 다른 날로 옮기기 — 긴 일정에서 드래그 대신 (Wanderlog "Move to day").
+          옮기면 입력 중인 시간·메모는 저장되지 않으므로 시트를 닫음. */}
+      {item && days && (onMoveToDay || onRemoveFromDay) && (
+        <section className="mt-6 pt-5 border-t border-[var(--color-line)]">
+          {onMoveToDay && days.length > 1 && (
+          <>
+          <h3 className="text-[var(--text-caption)] font-semibold text-[var(--color-text-3)] mb-2">
+            다른 날로 옮기기
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            {days.map((d, i) => {
+              const current = d.id === currentDayId;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  disabled={current}
+                  onClick={() => {
+                    onMoveToDay(item.id, d.id);
+                    onOpenChange(false);
+                  }}
+                  aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} 로 옮기기`}
+                  className={
+                    current
+                      ? "px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono font-bold bg-[var(--color-cyan)] text-[var(--color-app)]"
+                      : "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
+                  }
+                >
+                  D{i + 1} · {formatDayMarker(d.date)}
+                </button>
+              );
+            })}
+          </div>
+          </>
+          )}
+          {onRemoveFromDay && (
+            <button
+              type="button"
+              onClick={() => {
+                onRemoveFromDay(item.id);
+                onOpenChange(false);
+              }}
+              className="pressable tap-target mt-3 text-[var(--text-caption)] text-[var(--color-text-3)] hover:text-[var(--color-text)] underline-offset-4 hover:underline"
+            >
+              일정에서 빼기 (장소는 &ldquo;어느 날에도 없는 장소&rdquo;에 남음)
+            </button>
+          )}
+        </section>
+      )}
     </DraggableSheet>
   );
 }

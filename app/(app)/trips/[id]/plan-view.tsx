@@ -25,6 +25,7 @@ import {
   tripKey,
   useLayoutMutation,
   useDeletePlaceWithUndo,
+  useRemoveDayItem,
   useUpdateDayItem,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
@@ -248,19 +249,7 @@ export function PlanView({
 
     qc.setQueryData(tripKey(trip.id), next);
 
-    const layout: TripLayout = {
-      days: next.days.map((d) => ({
-        dayId: d.id,
-        items: d.items.map<DayItemLayout>((it) => ({
-          id: it.id > 0 ? it.id : undefined,
-          placeId: it.placeId,
-          startTime: it.startTime,
-          durationMin: it.durationMin,
-          memo: it.memo,
-        })),
-      })),
-    };
-    layoutMut.mutate(layout);
+    layoutMut.mutate(toLayout(next));
   }
 
   // ---- swipe-to-delete 핸들러 ----
@@ -301,6 +290,28 @@ export function PlanView({
     },
     [trip, updateDayItemMut],
   );
+  // 편집 시트의 "다른 날로 옮기기" — 해당 Day 끝으로 이동 (드래그가 힘든 긴 목록용).
+  const moveItemToDay = useCallback(
+    (itemId: number, dayId: number) => {
+      const next = structuredClone(trip) as TripDetail;
+      const from = next.days.find((d) => d.items.some((it) => it.id === itemId));
+      const to = next.days.find((d) => d.id === dayId);
+      if (!from || !to || from.id === to.id) return;
+      const item = from.items.find((it) => it.id === itemId)!;
+      from.items = from.items.filter((it) => it.id !== itemId);
+      from.items.forEach((it, i) => (it.order = i));
+      to.items.push({ ...item, order: to.items.length });
+      qc.setQueryData(tripKey(trip.id), next);
+      layoutMut.mutate(toLayout(next));
+    },
+    [trip, qc, layoutMut],
+  );
+  const removeDayItemMut = useRemoveDayItem(trip.id);
+  const removeFromDay = useCallback(
+    (itemId: number) => removeDayItemMut.mutate(itemId),
+    [removeDayItemMut],
+  );
+
   // 어느 Day 에도 배치되지 않은 장소들.
   const unassignedPlaces = useMemo(() => {
     const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
@@ -323,18 +334,7 @@ export function PlanView({
         rating: null,
       });
       qc.setQueryData(tripKey(trip.id), next);
-      layoutMut.mutate({
-        days: next.days.map((d) => ({
-          dayId: d.id,
-          items: d.items.map<DayItemLayout>((it) => ({
-            id: it.id > 0 ? it.id : undefined,
-            placeId: it.placeId,
-            startTime: it.startTime,
-            durationMin: it.durationMin,
-            memo: it.memo,
-          })),
-        })),
-      });
+      layoutMut.mutate(toLayout(next));
     },
     [trip, qc, layoutMut],
   );
@@ -479,7 +479,26 @@ export function PlanView({
             ? (placeById.get(itemDialog.placeId) ?? null)
             : null
         }
+        days={trip.days}
+        onMoveToDay={moveItemToDay}
+        onRemoveFromDay={removeFromDay}
       />
     </>
   );
+}
+
+// 캐시의 trip 상태 → layout API 페이로드 (음수 id = 아직 서버에 없는 낙관적 항목 → 생성).
+function toLayout(trip: TripDetail): TripLayout {
+  return {
+    days: trip.days.map((d) => ({
+      dayId: d.id,
+      items: d.items.map<DayItemLayout>((it) => ({
+        id: it.id > 0 ? it.id : undefined,
+        placeId: it.placeId,
+        startTime: it.startTime,
+        durationMin: it.durationMin,
+        memo: it.memo,
+      })),
+    })),
+  };
 }

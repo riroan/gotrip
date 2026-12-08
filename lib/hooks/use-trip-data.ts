@@ -146,6 +146,10 @@ export const tripMutationFns = {
     },
   ) =>
     apiJson<unknown>(`/api/day-items/${id}`, { method: "PATCH", body: patch }),
+  deleteDayItem: async (_tripId: number, id: number) => {
+    await apiJson<unknown>(`/api/day-items/${id}`, { method: "DELETE" });
+    return id;
+  },
   updateDayNotes: (
     _tripId: number,
     { id, notes }: { id: number; notes: string | null },
@@ -444,6 +448,31 @@ export function useUpdateDayItem(tripId: number) {
         title: "시간·메모 저장 실패",
         description: String(err.message ?? err),
       });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
+  });
+}
+
+// 일정에서만 빼기 (장소는 남음 → "어느 날에도 없는 장소"). 낙관적 제거.
+export function useRemoveDayItem(tripId: number) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  return useMutation({
+    ...mutOpts("deleteDayItem", tripId),
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: tripKey(tripId) });
+      const prev = qc.getQueryData<TripDetail>(tripKey(tripId));
+      if (prev) {
+        qc.setQueryData<TripDetail>(tripKey(tripId), {
+          ...prev,
+          days: prev.days.map((d) => ({ ...d, items: d.items.filter((it) => it.id !== id) })),
+        });
+      }
+      return { prev };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(tripKey(tripId), ctx.prev);
+      show({ variant: "error", title: "일정에서 빼기 실패", description: String(err.message ?? err) });
     },
     onSettled: () => qc.invalidateQueries({ queryKey: tripKey(tripId) }),
   });
