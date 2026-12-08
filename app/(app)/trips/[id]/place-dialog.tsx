@@ -254,18 +254,37 @@ export function PlaceDialog({
       }
     >
       <div className="mt-4">
-        <Input
-          ref={searchInputRef}
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={
-            ready ? "장소·주소 검색…" : (error ?? "Places 로딩 중…")
-          }
-          disabled={!ready}
-          autoComplete="off"
-          enterKeyHint="search"
-        />
+        <div className="relative">
+          <Input
+            ref={searchInputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={
+              ready ? "장소·주소 검색…" : (error ?? "Places 로딩 중…")
+            }
+            disabled={!ready}
+            autoComplete="off"
+            enterKeyHint="search"
+            className="pr-10"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                clear();
+                searchInputRef.current?.focus();
+              }}
+              aria-label="검색어 지우기"
+              className="pressable tap-target absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 inline-flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
+            >
+              <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+                <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
+        </div>
         {error && (
           <p className="text-[var(--text-micro)] text-[var(--color-danger)] mt-1.5">
             {error}
