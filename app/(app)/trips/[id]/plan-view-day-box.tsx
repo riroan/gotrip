@@ -17,6 +17,7 @@ import {
 import { DayItemRow } from "./plan-view-day-item-row";
 import { haversineKm, formatKm } from "@/lib/geo";
 import { outOfOrderIds } from "@/lib/time-order";
+import { bookingEventsOn } from "@/lib/booking-time";
 // 여행 기록 v2 Stage 2 일기 — 일단 UI 숨김. 백엔드(Day.notes·useUpdateDayNotes·/api/days/[id])
 // + DayJournal 컴포넌트 코드 다 살아있음. 다시 켜려면 이 import 와 아래 <DayJournal/> 두 줄
 // uncomment.
@@ -42,6 +43,7 @@ function DayBoxImpl({
   onSetRating,
   onOptimize,
   onSortByTime,
+  bookings,
   // 숨김 처리된 DayJournal 이 사용 (아래 주석 블록). 다시 켜면 _ 떼기.
   tripId: _tripId,
 }: {
@@ -70,6 +72,8 @@ function DayBoxImpl({
   onOptimize?: (dayId: number) => void;
   // 시간 순서가 뒤바뀌었을 때 "시간순 정렬"
   onSortByTime?: (dayId: number) => void;
+  // Plan 탭: 그날의 예약 이벤트(항공 출발·도착, 체크인·아웃)를 Day 안에 표시. Today 탭은 별도 카드라 생략.
+  bookings?: TripDetail["bookings"];
 }) {
   const { isOver, setNodeRef } = useDroppable({ id: `day-${day.id}` });
   // 이전 장소 → 이 장소 직선거리 (index i 의 leg = items[i-1] → items[i]). 좌표 없으면 null.
@@ -81,6 +85,7 @@ function DayBoxImpl({
   });
   const totalKm = legs.reduce<number>((sum, km) => sum + (km ?? 0), 0);
   const timeWarnIds = outOfOrderIds(day.items);
+  const bookingEvents = bookings ? bookingEventsOn(bookings, day.date.slice(0, 10)) : [];
   const canOptimize =
     !!onOptimize &&
     !recordMode &&
@@ -170,6 +175,21 @@ function DayBoxImpl({
 
       {!isCollapsed && (
         <>
+          {bookingEvents.length > 0 && (
+            <ul className="mb-2 flex flex-wrap gap-1.5" aria-label={`Day ${dayNumber} 예약`}>
+              {bookingEvents.map(({ booking, label, time }) => (
+                <li
+                  key={`${booking.id}-${label}`}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] text-[var(--text-micro)] bg-[var(--color-elevated)] border border-[var(--color-line)]"
+                >
+                  <span aria-hidden>{booking.kind === "flight" ? "✈︎" : booking.kind === "stay" ? "⌂" : "⇄"}</span>
+                  <span className="font-mono tabular-nums font-semibold">{time}</span>
+                  <span className="text-[var(--color-text-3)]">{label}</span>
+                  <span className="truncate max-w-[9rem]">{booking.title}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {timeWarnIds.size > 0 && (
             <div
               role="status"

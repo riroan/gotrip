@@ -525,6 +525,7 @@ export function PlanView({
                   onSetRating={onSetRating}
                   onOptimize={singleDayIdx === undefined ? optimizeDay : undefined}
                   onSortByTime={sortDayByTime}
+                  bookings={singleDayIdx === undefined ? trip.bookings : undefined}
                   tripId={trip.id}
                 />
               </div>
