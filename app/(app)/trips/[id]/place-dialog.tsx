@@ -16,9 +16,22 @@ import {
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
 import type { TripLayout, DayItemLayout } from "@/lib/schemas/layout";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { searchBias } from "@/lib/search-bias";
+import type { PlaceCreateInput } from "@/lib/schemas/place";
+
+type RecentPlace = {
+  name: string;
+  alias: string | null;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  category: string | null;
+  link: string | null;
+  googlePlaceId: string | null;
+  tripTitle: string;
+};
 import { useToast } from "@/lib/toast";
 import { Input, DraggableSheet } from "@/components/ui";
 
@@ -155,6 +168,63 @@ export function PlaceDialog({
     [addingId, getDetails, createMut, show, clear, dayId],
   );
 
+  // ---- 지난 여행에서 담은 장소 (검색어가 비었을 때 제안) ----
+  // 재방문 도시에서 Google 검색 없이 바로 추가 (API 비용 0). 여행 범위 밖·이미 있는 장소는 제외.
+  const recentQ = useQuery({
+    queryKey: ["recent-places", tripId],
+    queryFn: async () => {
+      const res = await fetch(`/api/places/recent?tripId=${tripId}`);
+      if (!res.ok) throw new Error("recent failed");
+      return (await res.json()) as RecentPlace[];
+    },
+    enabled: open,
+    staleTime: 5 * 60_000,
+  });
+  const recentSuggestions = (() => {
+    const t = cachedTrip;
+    if (!recentQ.data || !t) return [];
+    const bias = searchBias(t.places, t.timezone);
+    const have = new Set(t.places.map((p) => p.googlePlaceId).filter(Boolean));
+    const haveName = new Set(t.places.map((p) => `${p.name}|${p.address ?? ""}`));
+    return recentQ.data
+      .filter((r) => !(r.googlePlaceId && have.has(r.googlePlaceId)))
+      .filter((r) => !haveName.has(`${r.name}|${r.address ?? ""}`))
+      .filter((r) =>
+        !bias || r.lat == null || r.lng == null
+          ? !bias // 범위를 모르면 전부, 좌표 없는 장소는 범위가 있을 때 제외
+          : r.lat <= bias.north && r.lat >= bias.south && r.lng <= bias.east && r.lng >= bias.west,
+      )
+      .slice(0, 8);
+  })();
+  async function addFromRecent(r: RecentPlace) {
+    if (addingId) return;
+    const key = `recent-${r.googlePlaceId ?? r.name}`;
+    setAddingId(key);
+    try {
+      const created = await createMut.mutateAsync({
+        name: r.name,
+        alias: r.alias,
+        address: r.address,
+        lat: r.lat,
+        lng: r.lng,
+        category: (r.category as PlaceCreateInput["category"]) ?? null,
+        link: r.link,
+        notes: null,
+        googlePlaceId: r.googlePlaceId,
+      });
+      await appendPlaceToTargetDay(created.id);
+      show({
+        variant: "success",
+        title: dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`,
+        description: r.alias?.trim() || r.name,
+      });
+    } catch {
+      /* useCreatePlace onError 가 토스트 처리 */
+    } finally {
+      setAddingId(null);
+    }
+  }
+
   // 시트가 열리는 순간 검색어 초기화 (렌더 중 조정 패턴 — effect 안 setState 회피).
   const [prevOpen, setPrevOpen] = useState(false);
   if (open !== prevOpen) {
@@ -184,18 +254,37 @@ export function PlaceDialog({
       }
     >
       <div className="mt-4">
-        <Input
-          ref={searchInputRef}
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={
-            ready ? "장소·주소 검색…" : (error ?? "Places 로딩 중…")
-          }
-          disabled={!ready}
-          autoComplete="off"
-          enterKeyHint="search"
-        />
+        <div className="relative">
+          <Input
+            ref={searchInputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={
+              ready ? "장소·주소 검색…" : (error ?? "Places 로딩 중…")
+            }
+            disabled={!ready}
+            autoComplete="off"
+            enterKeyHint="search"
+            className="pr-10"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                clear();
+                searchInputRef.current?.focus();
+              }}
+              aria-label="검색어 지우기"
+              className="pressable tap-target absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 inline-flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
+            >
+              <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+                <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
+        </div>
         {error && (
           <p className="text-[var(--text-micro)] text-[var(--color-danger)] mt-1.5">
             {error}
@@ -205,6 +294,42 @@ export function PlaceDialog({
           <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
             검색 중…
           </p>
+        )}
+        {!query.trim() && recentSuggestions.length > 0 && (
+          <div className="mt-3">
+            <div className="text-[var(--text-micro)] font-semibold text-[var(--color-text-3)] mb-1.5">
+              지난 여행에서 담은 곳
+            </div>
+            <ul className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)] overflow-hidden">
+              {recentSuggestions.map((r) => {
+                const key = `recent-${r.googlePlaceId ?? r.name}`;
+                return (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      onClick={() => addFromRecent(r)}
+                      disabled={addingId !== null}
+                      aria-label={`${r.alias?.trim() || r.name} 추가`}
+                      className="pressable w-full text-left px-3 py-2.5 min-h-[52px] flex items-center gap-3 hover:bg-[var(--color-elevated)] disabled:opacity-60"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-[var(--text-body-s)] truncate">
+                          {r.alias?.trim() || r.name}
+                        </div>
+                        <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate">
+                          {r.tripTitle}
+                          {r.address ? ` · ${r.address}` : ""}
+                        </div>
+                      </div>
+                      <span aria-hidden className="shrink-0 text-[var(--color-cyan)] text-lg leading-none">
+                        {addingId === key ? "…" : "+"}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
         {predictions.length > 0 && (
           <ul className="mt-2 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)] overflow-hidden">

@@ -20,6 +20,15 @@ import {
 } from "@/components/ui";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { formatDayMarker } from "@/lib/trip-helpers";
+import { catColor, type Category } from "./plan-view-helpers";
+
+const CATEGORY_OPTIONS: ReadonlyArray<{ value: Exclude<Category, null>; label: string }> = [
+  { value: "food", label: "맛집" },
+  { value: "cafe", label: "카페" },
+  { value: "sight", label: "명소" },
+  { value: "stay", label: "숙소" },
+  { value: "etc", label: "기타" },
+];
 
 type Props = {
   tripId: number;
@@ -51,6 +60,7 @@ export function DayItemDialog({
   const [notes, setNotes] = useState("");
   const [alias, setAlias] = useState("");
   const [link, setLink] = useState("");
+  const [category, setCategory] = useState<Category>(null);
 
   // 시트가 열리는 순간에만 폼을 초기화 (React 권장 "prop 변화 시 state 조정" 패턴 — 렌더 중
   // 이전 값과 비교). effect 로 하면 렌더가 한 번 더 돌고, 열린 동안 백그라운드 refetch 로
@@ -64,6 +74,7 @@ export function DayItemDialog({
       setNotes(place?.notes ?? "");
       setAlias(place?.alias ?? "");
       setLink(place?.link ?? "");
+      setCategory((place?.category as Category) ?? null);
     }
   }
 
@@ -83,7 +94,8 @@ export function DayItemDialog({
         : `https://${trimmedLink}`
       : null;
     const linkChanged = nextLink !== (place.link ?? null);
-    const placeChanged = notesChanged || aliasChanged || linkChanged;
+    const categoryChanged = category !== ((place.category as Category) ?? null);
+    const placeChanged = notesChanged || aliasChanged || linkChanged || categoryChanged;
     try {
       const nextStart = startTime.trim() || null;
       const nextDur = dur != null && Number.isFinite(dur) ? dur : null;
@@ -100,6 +112,7 @@ export function DayItemDialog({
               ...(notesChanged ? { notes: nextNotes } : {}),
               ...(aliasChanged ? { alias: nextAlias } : {}),
               ...(linkChanged ? { link: nextLink } : {}),
+              ...(categoryChanged ? { category } : {}),
             })
           : Promise.resolve(),
       ]);
@@ -187,6 +200,34 @@ export function DayItemDialog({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
+        </div>
+
+        {/* 종류 — 추가할 때 자동 추정이라 틀릴 수 있음 (행 왼쪽 색 막대·지도 구분에 쓰임) */}
+        <div>
+          <Label>종류</Label>
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="장소 종류">
+            {CATEGORY_OPTIONS.map((c) => {
+              const active = category === c.value;
+              return (
+                <button
+                  key={c.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setCategory(active ? null : c.value)}
+                  className="pressable tap-target inline-flex items-center gap-1.5 px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-caption)] border transition-colors"
+                  style={
+                    active
+                      ? { borderColor: catColor(c.value), background: `color-mix(in oklab, ${catColor(c.value)} 18%, transparent)`, color: "var(--color-text)" }
+                      : { borderColor: "var(--color-line-2)", color: "var(--color-text-3)" }
+                  }
+                >
+                  <span aria-hidden className="w-2 h-2 rounded-full" style={{ background: catColor(c.value) }} />
+                  {c.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div>

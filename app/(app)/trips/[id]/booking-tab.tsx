@@ -5,7 +5,13 @@ import { type TripDetail } from "@/lib/hooks/use-trip-data";
 import { Button, EmptyState } from "@/components/ui";
 import { BookingDialog } from "./booking-dialog";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
-import { formatBookingTime, isBookingPast } from "@/lib/booking-time";
+import {
+  formatBookingTime,
+  isBookingPast,
+  minutesUntilStart,
+  formatCountdown,
+} from "@/lib/booking-time";
+import { useSyncExternalStore } from "react";
 import { CopyCode, LocationLink } from "./copy-code";
 
 type Booking = TripDetail["bookings"][number];
@@ -76,6 +82,7 @@ export function BookingTab({
       </div>
 
       <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2.5">
+        <NextBookingCountdown bookings={bookings} timezone={timezone} />
         {bookings.map((b) => (
           <BookingRow
             key={b.id}
@@ -193,3 +200,48 @@ function PlusIcon({ className }: { className?: string }) {
   );
 }
 
+
+// 다음 예약까지 남은 시간 (TripIt 카운트다운). 1분마다 갱신, 서버 렌더에선 숨김.
+function subscribeMinute(cb: () => void) {
+  const id = setInterval(cb, 30_000);
+  return () => clearInterval(id);
+}
+function NextBookingCountdown({ bookings, timezone }: { bookings: Booking[]; timezone: string }) {
+  const minute = useSyncExternalStore(
+    subscribeMinute,
+    () => Math.floor(Date.now() / 60_000),
+    () => null,
+  );
+  if (minute == null) return null;
+  const now = new Date(minute * 60_000);
+  let best: { b: Booking; min: number } | null = null;
+  for (const b of bookings) {
+    const min = minutesUntilStart(b, timezone, now);
+    if (min != null && (!best || min < best.min)) best = { b, min };
+  }
+  if (!best) return null;
+  const { Icon, color } = kindMeta(best.b.kind);
+  const verb = best.b.kind === "stay" ? "체크인" : "출발";
+  return (
+    <div
+      role="status"
+      className="flex items-center gap-3 px-3.5 py-3 rounded-[var(--radius-lg)] border"
+      style={{
+        borderColor: `color-mix(in oklab, ${color} 45%, var(--color-line))`,
+        background: `color-mix(in oklab, ${color} 8%, var(--color-surface))`,
+      }}
+    >
+      <span className="shrink-0" style={{ color }}>
+        <Icon className="w-5 h-5" />
+      </span>
+      <div className="flex-1 min-w-0 text-[var(--text-body-s)]">
+        <span className="font-semibold truncate">{best.b.title}</span>{" "}
+        <span className="text-[var(--color-text-2)]">{verb}까지</span>
+      </div>
+      <span className="shrink-0 font-mono font-bold tabular-nums" style={{ color }}>
+        {/* 출발지 시간대가 다른 항공편은 몇 시간 어긋날 수 있어 "약" */}
+        약 {formatCountdown(best.min)}
+      </span>
+    </div>
+  );
+}
