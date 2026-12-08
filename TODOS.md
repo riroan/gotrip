@@ -49,11 +49,6 @@
 **Why.** 1인 사용이라도 "왜 실패했는지" 추적 가능해야 디버깅 가능.
 **Effort.** S (~20min) · **Priority.** P2.
 
-### Prisma migration rollback 절차 문서화
-**What.** migration 실패 시 복구 절차. `prisma migrate resolve --rolled-back <migration>` 사용법.
-**Why.** Prisma는 auto-rollback 없음. 실패 시 수동 처리 못하면 배포 락업.
-**Effort.** S (~20min) · **Priority.** P2.
-
 ## P3 · v1.5 이후
 
 ### URL 메타 파싱 (CEO 리뷰 체리픽 #2 유보)
