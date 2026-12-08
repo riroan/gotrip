@@ -34,5 +34,12 @@ export function useDayCollapse(tripId: number) {
     },
     [collapsed, setRaw],
   );
-  return { collapsed, toggleCollapse };
+  // 긴 여행용 — 모든 Day 접기/펼치기
+  const setAllCollapsed = useCallback(
+    (dayIds: number[], value: boolean) => {
+      setRaw(JSON.stringify(Object.fromEntries(dayIds.map((id) => [id, value]))));
+    },
+    [setRaw],
+  );
+  return { collapsed, toggleCollapse, setAllCollapsed };
 }

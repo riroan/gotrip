@@ -97,7 +97,8 @@ export function PlanView({
   >({ open: false });
 
   const { hintOpen, dismissHint } = usePlanHint();
-  const { collapsed, toggleCollapse } = useDayCollapse(trip.id);
+  const { collapsed, toggleCollapse, setAllCollapsed } = useDayCollapse(trip.id);
+  const allCollapsed = trip.days.length > 0 && trip.days.every((d) => collapsed[d.id]);
 
   // 선택된 항목이 바뀌면 해당 요소로 스크롤
   const rowRefs = useRef<Map<number, HTMLLIElement | null>>(new Map());
@@ -485,6 +486,19 @@ export function PlanView({
             onAssign={assignToDay}
             onDelete={deletePlace}
           />
+        )}
+
+        {/* 긴 여행(4일 이상)에서 Day 전체 접기/펼치기 */}
+        {singleDayIdx === undefined && trip.days.length >= 4 && (
+          <div className="flex justify-end -mt-1 mb-2">
+            <button
+              type="button"
+              onClick={() => setAllCollapsed(trip.days.map((d) => d.id), !allCollapsed)}
+              className="pressable tap-target text-[var(--text-micro)] text-[var(--color-text-3)] hover:text-[var(--color-text)] px-1"
+            >
+              {allCollapsed ? "모두 펼치기" : "모두 접기"}
+            </button>
+          </div>
         )}
 
         {/* Day 박스들 — singleDayIdx 면 그 Day 만 렌더 (Today 탭). */}
