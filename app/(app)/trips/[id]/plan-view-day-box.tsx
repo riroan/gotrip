@@ -16,6 +16,7 @@ import {
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
 import { haversineKm, formatKm } from "@/lib/geo";
+import { outOfOrderIds } from "@/lib/time-order";
 // 여행 기록 v2 Stage 2 일기 — 일단 UI 숨김. 백엔드(Day.notes·useUpdateDayNotes·/api/days/[id])
 // + DayJournal 컴포넌트 코드 다 살아있음. 다시 켜려면 이 import 와 아래 <DayJournal/> 두 줄
 // uncomment.
@@ -40,6 +41,7 @@ function DayBoxImpl({
   onToggleVisited,
   onSetRating,
   onOptimize,
+  onSortByTime,
   // 숨김 처리된 DayJournal 이 사용 (아래 주석 블록). 다시 켜면 _ 떼기.
   tripId: _tripId,
 }: {
@@ -66,6 +68,8 @@ function DayBoxImpl({
   onSetRating?: (itemId: number, rating: number) => void;
   // Plan 탭: 하루 동선 정리 (좌표 있는 장소 3곳 이상일 때만 버튼 노출)
   onOptimize?: (dayId: number) => void;
+  // 시간 순서가 뒤바뀌었을 때 "시간순 정렬"
+  onSortByTime?: (dayId: number) => void;
 }) {
   const { isOver, setNodeRef } = useDroppable({ id: `day-${day.id}` });
   // 이전 장소 → 이 장소 직선거리 (index i 의 leg = items[i-1] → items[i]). 좌표 없으면 null.
@@ -76,6 +80,7 @@ function DayBoxImpl({
     return a && b ? haversineKm(a, b) : null;
   });
   const totalKm = legs.reduce<number>((sum, km) => sum + (km ?? 0), 0);
+  const timeWarnIds = outOfOrderIds(day.items);
   const canOptimize =
     !!onOptimize &&
     !recordMode &&
@@ -165,6 +170,23 @@ function DayBoxImpl({
 
       {!isCollapsed && (
         <>
+          {timeWarnIds.size > 0 && (
+            <div
+              role="status"
+              className="mb-2 flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] text-[var(--text-caption)] bg-[color-mix(in_oklab,var(--color-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--color-amber)_35%,var(--color-line))]"
+            >
+              <span className="flex-1 text-[var(--color-text-2)]">시간 순서가 뒤바뀐 일정이 있어</span>
+              {onSortByTime && (
+                <button
+                  type="button"
+                  onClick={() => onSortByTime(day.id)}
+                  className="pressable tap-target shrink-0 font-semibold text-[var(--color-amber)] px-1.5 h-7 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
+                >
+                  시간순 정렬
+                </button>
+              )}
+            </div>
+          )}
           {day.items.length > 0 && (
             <ul className="space-y-1.5">
               {day.items.map((it, i) => {
@@ -185,6 +207,7 @@ function DayBoxImpl({
                     item={it}
                     index={i}
                     legKm={legs[i]}
+                    timeWarning={timeWarnIds.has(it.id)}
                     accent={accent}
                     place={place}
                     selected={selectedPlaceId === place.id}

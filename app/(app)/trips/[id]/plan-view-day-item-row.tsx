@@ -44,6 +44,7 @@ function DayItemRowImpl({
   item,
   index,
   legKm,
+  timeWarning,
   accent,
   place,
   selected,
@@ -60,6 +61,8 @@ function DayItemRowImpl({
   index: number;
   // 이전 장소에서 이 장소까지 직선거리(km). 첫 항목·좌표 없음 = null/undefined.
   legKm?: number | null;
+  // 앞 일정보다 이른 시각 — 시간 칩을 amber 로
+  timeWarning?: boolean;
   accent: string;
   place: TripDetail["places"][number];
   selected: boolean;
@@ -213,7 +216,13 @@ function DayItemRowImpl({
                 className="pressable shrink-0 -my-0.5 px-1 py-0.5 -mx-1 rounded-[var(--radius-xs)] hover:bg-[var(--color-elevated)] transition-colors"
               >
                 {item.startTime ? (
-                  <span className="font-mono tabular-nums font-semibold text-[var(--color-text-2)]">
+                  <span
+                    className={cn(
+                      "font-mono tabular-nums font-semibold",
+                      timeWarning ? "text-[var(--color-amber)]" : "text-[var(--color-text-2)]",
+                    )}
+                    title={timeWarning ? "앞 일정보다 이른 시각" : undefined}
+                  >
                     {item.startTime}
                     {item.durationMin != null && (
                       <span className="text-[var(--color-text-4)] ml-1 font-normal">

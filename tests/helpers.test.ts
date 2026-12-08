@@ -223,3 +223,23 @@ describe("tripToText", () => {
     expect(tripToText(trip)).toBe("도쿄 (12.6 일 – 12.7 월)\n\n[Day 1 · 12.6 일]\n09:00 숙소\n· Ichiran");
   });
 });
+
+import { outOfOrderIds, sortByTime } from "@/lib/time-order";
+
+describe("time order", () => {
+  const items = [
+    { id: 1, startTime: "09:00" },
+    { id: 2, startTime: null },
+    { id: 3, startTime: "15:00" },
+    { id: 4, startTime: "14:00" },
+    { id: 5, startTime: null },
+    { id: 6, startTime: "16:00" },
+  ];
+  it("flags items earlier than the previous timed item", () => {
+    expect([...outOfOrderIds(items)]).toEqual([4]);
+  });
+  it("sorts timed items while keeping untimed items in place", () => {
+    expect(sortByTime(items).map((i) => i.id)).toEqual([1, 2, 4, 3, 5, 6]);
+    expect(outOfOrderIds(sortByTime(items)).size).toBe(0);
+  });
+});
