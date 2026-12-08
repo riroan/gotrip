@@ -6,6 +6,7 @@
 // - onOpenAutoFocus 차단 — 각 시트가 직접 focus 제어.
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion, AnimatePresence, useDragControls } from "motion/react";
+import { useKeyboardInset, useVisualViewportHeight } from "@/lib/hooks/use-keyboard-inset";
 
 type Props = {
   open: boolean;
@@ -29,6 +30,9 @@ export function DraggableSheet({
   children,
 }: Props) {
   const dragControls = useDragControls();
+  // 키보드가 떠 있으면 시트를 키보드 위로 올리고 높이도 보이는 영역에 맞춤 (iOS).
+  const keyboardInset = useKeyboardInset();
+  const visibleHeight = useVisualViewportHeight();
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -45,9 +49,13 @@ export function DraggableSheet({
             </Dialog.Overlay>
             <Dialog.Content asChild onOpenAutoFocus={(e) => e.preventDefault()}>
               <motion.div
-                className="fixed z-50 left-0 right-0 bottom-0 flex flex-col rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)]"
+                className="fixed z-50 left-0 right-0 flex flex-col rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)]"
                 style={{
-                  maxHeight: `${maxHeightDvh}dvh`,
+                  maxHeight:
+                    visibleHeight != null
+                      ? `${Math.max(200, visibleHeight - 16)}px`
+                      : `${maxHeightDvh}dvh`,
+                  bottom: keyboardInset,
                   boxShadow: "var(--shadow-float)",
                 }}
                 initial={{ y: "100%" }}
@@ -74,9 +82,17 @@ export function DraggableSheet({
 
                 <div
                   style={{
-                    paddingBottom: "calc(env(safe-area-inset-bottom) + 2rem)",
+                    // 키보드가 떠 있으면 홈 인디케이터 여백 불필요
+                    paddingBottom:
+                      keyboardInset > 0 ? "1rem" : "calc(env(safe-area-inset-bottom) + 2rem)",
                   }}
                   className="px-5 overflow-y-auto flex-1"
+                  // 입력칸 포커스 시 시트 스크롤 안에서 보이게 (키보드가 올라오는 애니메이션 후)
+                  onFocus={(e) => {
+                    const el = e.target as HTMLElement;
+                    if (!el.matches("input, textarea, select")) return;
+                    setTimeout(() => el.scrollIntoView({ block: "nearest", behavior: "smooth" }), 300);
+                  }}
                 >
                   <Dialog.Title className="text-[var(--text-title)] font-bold">
                     {title}
