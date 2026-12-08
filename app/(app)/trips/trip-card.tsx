@@ -16,7 +16,7 @@ type TripCardProps = {
     endDate: Date;
     coverColor: string | null;
     timezone: string;
-    _count: { places: number };
+    _count: { places: number; checklists?: number };
   };
   status?: TripStatus;
   // 여행 중일 때 오늘 일정 요약 (홈에서 앱을 열자마자 다음 행선지 확인)
@@ -115,7 +115,17 @@ export function TripCard({ trip, status, today }: TripCardProps) {
             style={{ background: bar }}
           />
           <div className="flex-1 min-w-0">
-            {status && status.kind !== "past" && <StatusBadge status={status} />}
+            {status && status.kind !== "past" && (
+              <div className="flex items-baseline gap-2">
+                <StatusBadge status={status} />
+                {/* 다가오는 여행: 남은 준비물 */}
+                {status.kind === "upcoming" && (trip._count.checklists ?? 0) > 0 && (
+                  <span className="mb-1.5 text-[var(--text-micro)] text-[var(--color-amber)]">
+                    준비물 {trip._count.checklists}개 남음
+                  </span>
+                )}
+              </div>
+            )}
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="text-[var(--text-title)] font-bold truncate tracking-tight">
                 {trip.title}

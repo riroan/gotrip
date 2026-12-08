@@ -88,7 +88,8 @@ export async function listTripsForUser() {
       endDate: true,
       coverColor: true,
       timezone: true,
-      _count: { select: { places: true } },
+      // checklists: 아직 체크 안 한 준비물 수 (다가오는 여행 카드에 "준비물 N개 남음")
+      _count: { select: { places: true, checklists: { where: { done: false } } } },
     },
   });
 }
