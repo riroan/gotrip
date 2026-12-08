@@ -26,6 +26,15 @@ const CATEGORIES: ReadonlyArray<{ value: string; label: string; emoji: string }>
   { value: "etc", label: "기타", emoji: "•" },
 ];
 const catOf = (v: string | null) => CATEGORIES.find((c) => c.value === v);
+// CATEGORIES 와 같은 순서
+const CAT_COLORS = [
+  "var(--color-food)",
+  "var(--color-cyan)",
+  "var(--color-amber)",
+  "var(--color-sight)",
+  "var(--color-violet)",
+  "var(--color-text-4)",
+];
 
 export function ExpenseTab({ trip }: { trip: TripDetail }) {
   const createMut = useCreateExpense(trip.id);
@@ -47,6 +56,18 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
   const [dayIdx, setDayIdx] = useState(Math.max(0, todayIdx));
 
   const totals = totalsByCurrency(trip.expenses);
+  // 가장 많이 쓴 통화 기준 분류별 비율 (통화를 섞지 않으려고 주 통화만)
+  const breakdown = useMemo(() => {
+    const main = totals[0]?.[0];
+    if (!main) return [];
+    const list = trip.expenses.filter((e) => e.currency === main);
+    const sum = list.reduce((a, e) => a + e.amount, 0);
+    if (sum <= 0) return [];
+    return CATEGORIES.map((c, i) => {
+      const v = list.filter((e) => (e.category ?? "etc") === c.value).reduce((a, e) => a + e.amount, 0);
+      return { ...c, pct: (v / sum) * 100, color: CAT_COLORS[i] };
+    }).filter((b) => b.pct > 0).sort((a, b) => b.pct - a.pct);
+  }, [totals, trip.expenses]);
   const byDate = useMemo(() => {
     const m = new Map<string, Expense[]>();
     // 같은 날짜 안에선 최근 기록 먼저 — 아직 저장 전(음수 임시 id)인 방금 기록이 맨 위
@@ -99,6 +120,24 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
                 {formatMoney(sum, cur)}
               </span>
             ))}
+          </div>
+        )}
+        {breakdown.length > 1 && (
+          <div className="mt-3">
+            {/* 주 통화 기준 분류별 비율 */}
+            <div className="flex h-2 rounded-full overflow-hidden" aria-hidden>
+              {breakdown.map((b) => (
+                <span key={b.value} style={{ width: `${b.pct}%`, background: b.color }} />
+              ))}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[var(--text-micro)] text-[var(--color-text-3)]">
+              {breakdown.map((b) => (
+                <span key={b.value} className="inline-flex items-center gap-1">
+                  <span aria-hidden className="w-2 h-2 rounded-full" style={{ background: b.color }} />
+                  {b.label} {Math.round(b.pct)}%
+                </span>
+              ))}
+            </div>
           </div>
         )}
       </section>
