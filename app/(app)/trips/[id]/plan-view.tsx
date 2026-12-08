@@ -44,6 +44,7 @@ import {
   type DragSource,
 } from "./plan-view-helpers";
 import { DayBox } from "./plan-view-day-box";
+import { UnassignedPlaces } from "./unassigned-places";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
 type Props = {
@@ -300,6 +301,44 @@ export function PlanView({
     },
     [trip, updateDayItemMut],
   );
+  // 어느 Day 에도 배치되지 않은 장소들.
+  const unassignedPlaces = useMemo(() => {
+    const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
+    return trip.places.filter((p) => !assigned.has(p.id));
+  }, [trip]);
+  // 배치 안 된 장소를 해당 Day 끝으로 — 장소 추가 흐름과 같은 layout 패치(새 DayItem 생성).
+  const assignToDay = useCallback(
+    (placeId: number, dayId: number) => {
+      const next = structuredClone(trip) as TripDetail;
+      const day = next.days.find((d) => d.id === dayId);
+      if (!day) return;
+      day.items.push({
+        id: -Date.now(), // 서버 응답 후 invalidate 로 실제 id 로 교체
+        placeId,
+        order: day.items.length,
+        startTime: null,
+        durationMin: null,
+        memo: null,
+        visitedAt: null,
+        rating: null,
+      });
+      qc.setQueryData(tripKey(trip.id), next);
+      layoutMut.mutate({
+        days: next.days.map((d) => ({
+          dayId: d.id,
+          items: d.items.map<DayItemLayout>((it) => ({
+            id: it.id > 0 ? it.id : undefined,
+            placeId: it.placeId,
+            startTime: it.startTime,
+            durationMin: it.durationMin,
+            memo: it.memo,
+          })),
+        })),
+      });
+    },
+    [trip, qc, layoutMut],
+  );
+
   // 별점 set — visited 가 아니면 자동 visited 처리도 같이 (UI 상 별점 자체가 visited 일 때만 노출됨)
   const onSetRating = useCallback(
     (itemId: number, rating: number) => {
@@ -356,6 +395,16 @@ export function PlanView({
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* 어느 Day 에도 없는 장소 — Plan 탭에서만 (Today 탭은 오늘 하루만 보여줌). */}
+        {singleDayIdx === undefined && (
+          <UnassignedPlaces
+            places={unassignedPlaces}
+            days={trip.days}
+            onAssign={assignToDay}
+            onDelete={deletePlace}
+          />
+        )}
 
         {/* Day 박스들 — singleDayIdx 면 그 Day 만 렌더 (Today 탭). */}
         <div className="space-y-3">
