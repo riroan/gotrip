@@ -18,6 +18,8 @@ import { DayItemRow } from "./plan-view-day-item-row";
 import { haversineKm, formatKm } from "@/lib/geo";
 import { outOfOrderIds } from "@/lib/time-order";
 import { bookingEventsOn } from "@/lib/booking-time";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui";
+import { placeLabel } from "@/lib/place-label";
 // 여행 기록 v2 Stage 2 일기 — 일단 UI 숨김. 백엔드(Day.notes·useUpdateDayNotes·/api/days/[id])
 // + DayJournal 컴포넌트 코드 다 살아있음. 다시 켜려면 이 import 와 아래 <DayJournal/> 두 줄
 // uncomment.
@@ -44,6 +46,8 @@ function DayBoxImpl({
   onOptimize,
   onSortByTime,
   bookings,
+  unassignedPlaces,
+  onAssignPlace,
   // 숨김 처리된 DayJournal 이 사용 (아래 주석 블록). 다시 켜면 _ 떼기.
   tripId: _tripId,
 }: {
@@ -74,6 +78,9 @@ function DayBoxImpl({
   onSortByTime?: (dayId: number) => void;
   // Plan 탭: 그날의 예약 이벤트(항공 출발·도착, 체크인·아웃)를 Day 안에 표시. Today 탭은 별도 카드라 생략.
   bookings?: TripDetail["bookings"];
+  // Plan 탭: "날짜 미정" 장소를 이 Day 로 바로 가져오기
+  unassignedPlaces?: TripDetail["places"];
+  onAssignPlace?: (placeId: number, dayId: number) => void;
 }) {
   const { isOver, setNodeRef } = useDroppable({ id: `day-${day.id}` });
   // 이전 장소 → 이 장소 직선거리 (index i 의 leg = items[i-1] → items[i]). 좌표 없으면 null.
@@ -243,6 +250,26 @@ function DayBoxImpl({
                 );
               })}
             </ul>
+          )}
+          {/* 날짜 미정으로 모아둔 장소를 이 Day 로 — 검색 없이 바로 */}
+          {unassignedPlaces && unassignedPlaces.length > 0 && onAssignPlace && (
+            <Menu>
+              <MenuTrigger asChild>
+                <button
+                  type="button"
+                  className="pressable w-full mt-1.5 py-2 rounded-[var(--radius-md)] text-[var(--text-caption)] text-[var(--color-cyan)] hover:bg-[var(--color-elevated)]"
+                >
+                  날짜 미정에서 고르기 ({unassignedPlaces.length})
+                </button>
+              </MenuTrigger>
+              <MenuContent align="center">
+                {unassignedPlaces.map((p) => (
+                  <MenuItem key={p.id} onSelect={() => onAssignPlace(p.id, day.id)}>
+                    {placeLabel(p)}
+                  </MenuItem>
+                ))}
+              </MenuContent>
+            </Menu>
           )}
           {/* Day 마다 하단에 + 장소 추가. 빈 Day 일 땐 큼직한 placeholder, 아이템 있으면 살짝 떨어진 버튼. */}
           <button
