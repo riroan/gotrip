@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createTripAction, type TripCreateState } from "../actions";
 import { Button, Input, Label, DateRangePreview } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { isValidTimeZone } from "@/lib/timezone";
+import { isValidTimeZone, TZ_CITY_CHIPS } from "@/lib/timezone";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
 
@@ -33,21 +33,6 @@ const TZ_PRESETS = [
 
 const COLOR_PRESETS = TRIP_COLOR_PRESETS;
 
-// 자주 가는 여행지 → 시간대 (같은 시간대 도시는 묶음 라벨)
-const TZ_CITY_CHIPS: ReadonlyArray<[string, string]> = [
-  ["한국", "Asia/Seoul"],
-  ["일본", "Asia/Tokyo"],
-  ["대만", "Asia/Taipei"],
-  ["중국", "Asia/Shanghai"],
-  ["베트남", "Asia/Ho_Chi_Minh"],
-  ["태국", "Asia/Bangkok"],
-  ["싱가포르", "Asia/Singapore"],
-  ["런던", "Europe/London"],
-  ["파리·로마·베를린", "Europe/Paris"],
-  ["뉴욕", "America/New_York"],
-  ["LA", "America/Los_Angeles"],
-  ["시드니", "Australia/Sydney"],
-];
 
 // "YYYY-MM-DD" + n일
 function addDaysIso(iso: string, days: number): string {

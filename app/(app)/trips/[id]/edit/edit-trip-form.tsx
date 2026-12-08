@@ -2,6 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
+import { isValidTimeZone, TZ_CITY_CHIPS } from "@/lib/timezone";
+import { cn } from "@/lib/utils";
 import {
   updateTripAction,
   deleteTripByIdAction,
@@ -55,6 +57,7 @@ export function EditTripForm({ trip }: Props) {
   const [state, formAction, pending] = useActionState(updateTripAction, initial);
   const [startDate, setStartDate] = useState(trip.startDate);
   const [endDate, setEndDate] = useState(trip.endDate);
+  const [timezone, setTimezone] = useState(trip.timezone);
   const [deleting, setDeleting] = useState(false);
 
   const nextDayCount =
@@ -181,13 +184,37 @@ export function EditTripForm({ trip }: Props) {
 
       <section>
         <Label htmlFor="timezone">현지 시간대</Label>
+        <div className="flex flex-wrap gap-1.5 mb-2" aria-label="여행지 시간대 빠른 선택">
+          {TZ_CITY_CHIPS.map(([label, tz]) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => setTimezone(tz)}
+              aria-pressed={timezone === tz}
+              className={cn(
+                "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-caption)] border",
+                timezone === tz
+                  ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_14%,transparent)]"
+                  : "border-[var(--color-line-2)] text-[var(--color-text-3)]",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <Input
           id="timezone"
           name="timezone"
           list="tz-presets-edit"
           required
-          defaultValue={trip.timezone}
+          value={timezone}
+          onChange={(e) => setTimezone(e.target.value)}
         />
+        {!isValidTimeZone(timezone) && (
+          <p className="text-[var(--text-micro)] text-[var(--color-danger)] mt-1.5">
+            알 수 없는 시간대야 — 목록에서 골라줘 (예: Asia/Tokyo)
+          </p>
+        )}
         <datalist id="tz-presets-edit">
           {TZ_PRESETS.map((tz) => (
             <option key={tz} value={tz} />
