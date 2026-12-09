@@ -549,3 +549,23 @@ describe("session iat", () => {
     expect(Math.abs(iat - Date.now() / 1000) < 5).toBe(true);
   });
 });
+
+import { base32Decode, base32Encode, hotp, verifyTotp, newTotpSecret } from "@/lib/totp";
+
+describe("totp", () => {
+  it("matches RFC 4226 / 6238 test vectors", () => {
+    const key = Buffer.from("12345678901234567890");
+    expect(hotp(key, 0)).toBe("755224");
+    expect(hotp(key, 1)).toBe("287082");
+    expect(hotp(key, 9)).toBe("520489");
+    // RFC 6238 T=59s → 94287082 (8자리) → 6자리 287082
+    const b32 = base32Encode(key);
+    expect(b32).toBe("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
+    expect(base32Decode(b32).toString()).toBe("12345678901234567890");
+    expect(verifyTotp(b32, "287082", 59_000)).toBe(true);
+    expect(verifyTotp(b32, "287 082", 59_000)).toBe(true);
+    expect(verifyTotp(b32, "287082", 59_000 + 120_000)).toBe(false);
+    expect(verifyTotp(b32, "abc", 59_000)).toBe(false);
+    expect(newTotpSecret().length).toBe(32);
+  });
+});

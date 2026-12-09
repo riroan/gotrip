@@ -1,19 +1,28 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { Button, Input, Label, useConfirm } from "@/components/ui";
+import { Button, buttonClass, Input, Label, useConfirm } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { logoutAction } from "../actions";
-import { changePasswordAction, logoutOtherDevicesAction, type PasswordState } from "./actions";
+import {
+  changePasswordAction,
+  confirmTotpAction,
+  disableTotpAction,
+  logoutOtherDevicesAction,
+  startTotpSetupAction,
+  type PasswordState,
+} from "./actions";
 
 const initial: PasswordState = { error: null };
 
 export function SettingsForms({
   email,
   sharedTrips,
+  totpEnabled,
 }: {
   email: string;
   sharedTrips: { id: number; title: string }[];
+  totpEnabled: boolean;
 }) {
   const { show } = useToast();
   const confirm = useConfirm();
@@ -85,6 +94,8 @@ export function SettingsForms({
         </form>
       </section>
 
+      <TwoFactor enabled={totpEnabled} />
+
       {sharedTrips.length > 0 && <SharedLinks trips={sharedTrips} />}
 
       <section>
@@ -142,6 +153,112 @@ function SharedLinks({ trips }: { trips: { id: number; title: string }[] }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+// 2단계 인증 — 비밀번호가 새도 인증 앱 코드 없이는 로그인 못 함.
+// 아이폰은 "인증 앱에 추가" 를 누르면 '암호' 앱에 바로 등록 (otpauth:// 링크).
+function TwoFactor({ enabled: initial }: { enabled: boolean }) {
+  const [enabled, setEnabled] = useState(initial);
+  const [setup, setSetup] = useState<{ secret: string; url: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, startBusy] = useTransition();
+  const { show } = useToast();
+
+  const codeInput = (
+    <Input
+      value={code}
+      onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ""))}
+      inputMode="numeric"
+      autoComplete="one-time-code"
+      maxLength={7}
+      placeholder="6자리 코드"
+      aria-label="인증 코드"
+    />
+  );
+
+  return (
+    <section>
+      <h2 className="text-title font-semibold mb-1.5">2단계 인증</h2>
+      <p className="text-caption text-[var(--color-text-3)] mb-3">
+        {enabled
+          ? "켜짐 — 로그인할 때 인증 앱의 6자리 코드도 필요해."
+          : "비밀번호가 새도 인증 앱 코드 없이는 로그인 못 하게. 아이폰 '암호' 앱으로도 돼."}
+      </p>
+
+      {!enabled && !setup && (
+        <Button
+          variant="tonal"
+          disabled={busy}
+          onClick={() =>
+            startBusy(async () => {
+              setError(null);
+              setSetup(await startTotpSetupAction());
+            })
+          }
+        >
+          2단계 인증 켜기
+        </Button>
+      )}
+
+      {!enabled && setup && (
+        <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3">
+          <ol className="text-caption text-[var(--color-text-2)] list-decimal pl-4 space-y-1">
+            <li>아래 버튼으로 인증 앱에 추가 (아이폰은 &apos;암호&apos; 앱이 열려)</li>
+            <li>앱에 뜬 6자리 코드를 넣고 확인</li>
+          </ol>
+          <a href={setup.url} className={buttonClass({ variant: "tonal" })}>
+            인증 앱에 추가
+          </a>
+          <details className="text-micro text-[var(--color-text-3)]">
+            <summary className="cursor-pointer">직접 입력용 키 보기</summary>
+            <code className="mt-1 block break-all font-mono text-[var(--color-text-2)] select-all">{setup.secret}</code>
+          </details>
+          {codeInput}
+          {error && <p role="alert" className="text-caption text-[var(--color-danger)]">{error}</p>}
+          <Button
+            disabled={busy || code.replace(/\s/g, "").length !== 6}
+            onClick={() =>
+              startBusy(async () => {
+                const r = await confirmTotpAction(code);
+                if (r.error) return setError(r.error);
+                setEnabled(true);
+                setSetup(null);
+                setCode("");
+                setError(null);
+                show({ variant: "success", title: "2단계 인증을 켰어" });
+              })
+            }
+          >
+            확인하고 켜기
+          </Button>
+        </div>
+      )}
+
+      {enabled && (
+        <div className="flex flex-col gap-2">
+          {codeInput}
+          {error && <p role="alert" className="text-caption text-[var(--color-danger)]">{error}</p>}
+          <Button
+            variant="danger"
+            disabled={busy || code.replace(/\s/g, "").length !== 6}
+            onClick={() =>
+              startBusy(async () => {
+                const r = await disableTotpAction(code);
+                if (r.error) return setError(r.error);
+                setEnabled(false);
+                setCode("");
+                setError(null);
+                show({ variant: "success", title: "2단계 인증을 껐어" });
+              })
+            }
+          >
+            지금 코드로 2단계 인증 끄기
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

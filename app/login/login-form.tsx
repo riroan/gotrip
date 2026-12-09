@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { loginAction } from "./actions";
+import { loginAction, type LoginState } from "./actions";
 import { Button, Input, Label } from "@/components/ui";
 
 export function LoginForm({
@@ -15,9 +15,16 @@ export function LoginForm({
   // 제어 입력 — React 19 는 액션이 끝나면 비제어 폼을 비워서, 비밀번호가 틀려도 이메일까지 지워졌음.
   // 이메일은 남기고 비밀번호만 비움 (일반적인 로그인 화면 동작).
   const [email, setEmail] = useState("");
-  const [state, formAction, pending] = useActionState(loginAction, {
-    error: initialError ?? null,
-  });
+  // 비밀번호도 제어 — 2단계 인증 코드를 물을 때 다시 입력하지 않게. 비밀번호가 틀렸을 때만 비움.
+  const [password, setPassword] = useState("");
+  const [state, formAction, pending] = useActionState(
+    async (prev: LoginState, fd: FormData) => {
+      const result = await loginAction(prev, fd);
+      if (result.error && !result.needCode) setPassword("");
+      return result;
+    },
+    { error: initialError ?? null },
+  );
 
   return (
     <form action={formAction} className="space-y-4">
@@ -51,6 +58,8 @@ export function LoginForm({
             name="password"
             type={showPw ? "text" : "password"}
             required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
             placeholder="••••••••"
             className="pr-12"
@@ -67,6 +76,24 @@ export function LoginForm({
           </button>
         </div>
       </div>
+
+      {/* 2단계 인증을 켠 계정 — 비밀번호가 맞으면 인증 앱 코드 칸 */}
+      {state.needCode && (
+        <div>
+          <Label htmlFor="code">인증 코드 (6자리)</Label>
+          <Input
+            id="code"
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9 ]{6,7}"
+            maxLength={7}
+            required
+            autoFocus
+            placeholder="인증 앱의 6자리"
+          />
+        </div>
+      )}
 
       {(state.error || initialError) && (
         <p className="text-body-s text-[var(--color-danger)]">

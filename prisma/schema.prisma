@@ -23,6 +23,9 @@ model User {
   password  String // bcrypt hash (cost 12)
   // 세션 토큰(JWT)의 ver 와 비교 — 비밀번호 변경·"모든 기기에서 로그아웃" 때 +1 해서 기존 토큰 무효화
   sessionVersion Int @default(0)
+  // 2단계 인증(TOTP) 비밀키(base32). null 이면 꺼짐. pending 은 켜는 중(첫 코드 확인 전) 임시 키.
+  totpSecret        String? @db.VarChar(64)
+  totpPendingSecret String? @db.VarChar(64)
   trips     Trip[]
   createdAt DateTime @default(now())
 }

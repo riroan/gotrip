@@ -8,6 +8,9 @@ export default async function SettingsPage() {
   const email = (await currentSession())?.email ?? "";
   const userId = await requireUserIdOrLogin();
   // 읽기 전용 링크가 켜진 여행 — 한곳에서 확인하고 끌 수 있게
+  const totpEnabled = !!(
+    await prisma.user.findUnique({ where: { id: userId }, select: { totpSecret: true } })
+  )?.totpSecret;
   const shared = await prisma.trip.findMany({
     where: { userId, shareToken: { not: null } },
     orderBy: { startDate: "desc" },
@@ -26,7 +29,7 @@ export default async function SettingsPage() {
       <p className="text-caption text-[var(--color-text-3)] mb-6">
         로그인 계정 <span className="text-[var(--color-text-2)]">{email}</span>
       </p>
-      <SettingsForms email={email} sharedTrips={shared} />
+      <SettingsForms email={email} sharedTrips={shared} totpEnabled={totpEnabled} />
     </div>
   );
 }

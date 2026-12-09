@@ -28,7 +28,8 @@ async function main() {
     const user = await prisma.user.upsert({
       where: { email },
       // 비밀번호 재설정 = 기존 로그인(다른 기기 포함) 모두 무효화
-      update: { password: hash, sessionVersion: { increment: 1 } },
+      // 2단계 인증도 끔 — 인증 앱을 잃어버렸을 때의 복구 경로
+      update: { password: hash, sessionVersion: { increment: 1 }, totpSecret: null, totpPendingSecret: null },
       create: { email, password: hash },
     });
 

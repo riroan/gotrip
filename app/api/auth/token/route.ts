@@ -5,11 +5,13 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { signSession, verifyPassword, getDummyPasswordHash, SESSION_MAX_AGE_SEC } from "@/lib/auth";
 import { rateLimitHit, rateLimitReset, rateLimitStatus } from "@/lib/rate-limit";
+import { verifyTotp } from "@/lib/totp";
 import { clientIp, LOGIN_FAIL_LIMIT, LOGIN_WINDOW_MS, loginRateKey } from "@/lib/client-ip";
 
 const schema = z.object({
   email: z.string().email(),
   password: z.string().min(1).max(200),
+  code: z.string().max(20).optional(), // 2단계 인증을 켠 계정
 });
 
 export async function POST(req: Request) {
@@ -21,7 +23,7 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
-  const { email, password } = parsed.data;
+  const { email, password, code } = parsed.data;
 
   // 웹 로그인과 같은 실패 제한 버킷 — 이 엔드포인트로 무차별 대입 우회 불가
   const rlKey = loginRateKey(await clientIp());
@@ -42,6 +44,13 @@ export async function POST(req: Request) {
       { error: "이메일 또는 비밀번호가 맞지 않아." },
       { status: 401 },
     );
+  }
+  if (user.totpSecret) {
+    if (!code) return NextResponse.json({ error: "code_required" }, { status: 401 });
+    if (!verifyTotp(user.totpSecret, code)) {
+      rateLimitHit(rlKey, LOGIN_WINDOW_MS);
+      return NextResponse.json({ error: "invalid_code" }, { status: 401 });
+    }
   }
   rateLimitReset(rlKey);
 
