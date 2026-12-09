@@ -55,6 +55,7 @@ function DayBoxImpl({
   unassignedPlaces,
   onAssignPlace,
   weather,
+  compactEmpty,
   // 숨김 처리된 DayJournal 이 사용 (아래 주석 블록). 다시 켜면 _ 떼기.
   tripId: _tripId,
 }: {
@@ -64,6 +65,8 @@ function DayBoxImpl({
   isToday: boolean;
   /** 여행지 공휴일·연휴 (lib/holidays) */
   holiday?: { name: string; kind: "holiday" | "season" } | null;
+  /** 2주+ 여행: 빈 Day 의 '장소 추가' 를 낮게 — 한 달 치 빈 날이 화면을 다 차지하지 않게 */
+  compactEmpty?: boolean;
   isCollapsed: boolean;
   onToggleCollapse: (dayId: number) => void;
   placeById: Map<number, TripDetail["places"][number]>;
@@ -325,9 +328,11 @@ function DayBoxImpl({
               "hover:border-[var(--color-line-2)] hover:text-[var(--color-text)]",
               "hover:bg-[color-mix(in_oklab,var(--color-elevated)_60%,transparent)]",
               "transition-[border-color,background-color,color]",
-              day.items.length === 0
-                ? "py-6 text-body-s"
-                : "py-2.5 mt-1.5 text-caption",
+              day.items.length > 0
+                ? "py-2.5 mt-1.5 text-caption"
+                : compactEmpty
+                  ? "py-2.5 text-caption"
+                  : "py-6 text-body-s",
             )}
             aria-label={`Day ${dayNumber} 에 장소 추가`}
           >

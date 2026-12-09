@@ -451,6 +451,7 @@ export function PlanView({
                 })()}
                 <DayBox
                   day={d}
+                  compactEmpty={trip.days.length >= 14}
                   dayNumber={idx + 1}
                   accent={accent}
                   isToday={idx === todayIdx}
