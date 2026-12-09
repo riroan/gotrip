@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Banknote } from "lucide-react";
 import { useUpdateTripWallet, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { cashSpent, defaultCurrency, formatMoney } from "@/lib/money";
+import { chipClass } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
 
@@ -77,6 +78,22 @@ export function WalletCard({ trip }: { trip: TripDetail }) {
             취소
           </button>
         </div>
+        {/* 편의점 ATM 은 만 엔 단위로 뽑는 게 보통 — 한 번 탭으로 */}
+        {mode === "add" && cur === "JPY" && (
+          <div className="flex gap-1.5">
+            {[10000, 20000, 30000].map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setAmount(String(v))}
+                aria-pressed={amount === String(v)}
+                className={chipClass(amount === String(v))}
+              >
+                {formatMoney(v, cur)}
+              </button>
+            ))}
+          </div>
+        )}
       </form>
     );
   }
