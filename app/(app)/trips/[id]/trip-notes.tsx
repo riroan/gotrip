@@ -165,6 +165,16 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
             placeholder={"와이파이: …\n숙소 연락처: …\n대사관: …"}
             className="w-full rounded-[var(--radius-sm)] bg-[var(--color-app)] border border-[var(--color-line)] px-2.5 py-2 text-body-s outline-none focus:border-[var(--color-cyan)] resize-none"
           />
+          {/* 이 형식의 줄은 Today 탭이 읽어서 알려 줌 (lib/weekday-notes, today-cards) */}
+          <details className="mt-1 text-micro text-[var(--color-text-3)]">
+            <summary className="cursor-pointer select-none py-1">Today 에서 알려 주는 줄</summary>
+            <ul className="pl-1 pb-1 space-y-0.5 leading-relaxed">
+              <li><b className="text-[var(--color-text-2)]">쓰레기 — 타는 쓰레기: 월·목</b> → 전날 저녁·당일 아침</li>
+              <li><b className="text-[var(--color-text-2)]">매주 — 빨래: 수·일</b> → 그 요일 '오늘 할 일'</li>
+              <li><b className="text-[var(--color-text-2)]">현관·도어락: 1234#</b> → 체크인 날 숙소 카드</li>
+              <li><b className="text-[var(--color-text-2)]">체크아웃 방법: 열쇠는 우편함</b> → 체크아웃 전날·당일</li>
+            </ul>
+          </details>
           <div className="mt-1.5 flex items-center justify-end gap-2">
             {!draft.trim() && (
               <div className="mr-auto flex items-center gap-1.5" role="group" aria-label="메모 틀">
