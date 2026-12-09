@@ -77,7 +77,7 @@ function DayBoxImpl({
   onRegisterRowRef: (placeId: number, el: HTMLLIElement | null) => void;
   onFocusMap: (placeId: number) => void;
   onEditItem: (itemId: number, placeId: number) => void;
-  onDeletePlace: (placeId: number, placeName: string) => void;
+  onDeletePlace: (placeId: number, placeName: string, itemId?: number) => void;
   onAddPlace: (dayId: number) => void;
   now: Date | null;
   // 여행 기록 v2 — Today 탭에서만 true. Plan 탭은 visited/rating read-only 표시.

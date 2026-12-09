@@ -90,7 +90,7 @@ export function usePlanActions(
   const removeDayItemMut = useRemoveDayItem(trip.id);
   const removeMutate = removeDayItemMut.mutate;
   const removeFromDay = useCallback(
-    (itemId: number) => {
+    (itemId: number, title = "일정에서 뺐어 (날짜 미정으로)") => {
       const day = trip.days.find((d) => d.items.some((it) => it.id === itemId));
       if (!day) return;
       const snapshot = [day];
@@ -102,7 +102,7 @@ export function usePlanActions(
       let undone = false;
       show({
         variant: "info",
-        title: "일정에서 뺐어 (날짜 미정으로)",
+        title,
         duration: 5000,
         action: {
           label: "되돌리기",

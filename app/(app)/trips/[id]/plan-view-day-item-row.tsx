@@ -77,7 +77,7 @@ function DayItemRowImpl({
   onRegisterRef: (placeId: number, el: HTMLLIElement | null) => void;
   onEdit: (itemId: number, placeId: number) => void;
   onFocusMap: (placeId: number) => void;
-  onDelete: (placeId: number, placeName: string) => void;
+  onDelete: (placeId: number, placeName: string, itemId?: number) => void;
   // recordMode === true 일 때만 호출됨. visitedAt 토글 (null ↔ NOW), rating 1-5 set.
   onToggleVisited?: (itemId: number) => void;
   onSetRating?: (itemId: number, rating: number | null) => void;
@@ -111,7 +111,7 @@ function DayItemRowImpl({
         actions={
           <button
             type="button"
-            onClick={() => onDelete(place.id, label)}
+            onClick={() => onDelete(place.id, label, item.id)}
             aria-label={`${label} 삭제`}
             className="pressable w-full h-full flex items-center justify-center bg-[var(--color-danger)] text-[var(--color-app)] cursor-pointer"
           >

@@ -333,6 +333,17 @@ export function PlanView({
     assignToDay,
   } = usePlanActions(trip, placeById, layoutMut);
 
+  // Day 행의 삭제 — 같은 장소가 다른 날에도 있으면('이 여행에서 다시 가기') 이 날 항목만 빼고,
+  // 한 곳에만 있으면 예전처럼 장소 삭제. 단골 슈퍼 하루 빼다가 한 달 치 방문·별점이 다 사라지지 않게.
+  const deleteFromRow = useCallback(
+    (placeId: number, placeName: string, itemId?: number) => {
+      const uses = trip.days.reduce((n, d) => n + d.items.filter((it) => it.placeId === placeId).length, 0);
+      if (itemId != null && uses > 1) removeFromDay(itemId, "이 날에서만 뺐어 (다른 날은 그대로)");
+      else deletePlace(placeId, placeName);
+    },
+    [trip.days, removeFromDay, deletePlace],
+  );
+
   return (
     <>
       <DndContext
@@ -480,7 +491,7 @@ export function PlanView({
                   onRegisterRowRef={onRegisterRowRef}
                   onFocusMap={onFocusMap}
                   onEditItem={onEditItem}
-                  onDeletePlace={deletePlace}
+                  onDeletePlace={deleteFromRow}
                   onAddPlace={onAddPlace}
                   recordMode={recordMode}
                   onToggleVisited={onToggleVisited}
