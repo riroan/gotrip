@@ -309,9 +309,20 @@ function DayBoxImpl({
                 </button>
               </MenuTrigger>
               <MenuContent align="center">
-                {unassignedPlaces.map((p) => (
+                {/* 이 날 장소와 가까운 순 (동선) — 좌표 없는 건 뒤로, 순서 유지 */}
+                {unassignedPlaces
+                  .map((p) => {
+                    const kms = day.items.map((it) => {
+                      const o = placeById.get(it.placeId);
+                      return o ? haversineKm(p, o) : null;
+                    }).filter((k): k is number => k != null);
+                    return { p, km: kms.length ? Math.min(...kms) : null };
+                  })
+                  .sort((a, b) => (a.km == null ? (b.km == null ? 0 : 1) : b.km == null ? -1 : a.km - b.km))
+                  .map(({ p, km }) => (
                   <MenuItem key={p.id} onSelect={() => onAssignPlace(p.id, day.id)}>
                     {placeLabel(p)}
+                    {km != null && <span className="ml-1.5 text-micro text-[var(--color-text-3)] tabular-nums">{formatKm(km)}</span>}
                     {closedOn(p.notes, day.date.slice(0, 10)) && (
                       <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">이 날 휴무</span>
                     )}
