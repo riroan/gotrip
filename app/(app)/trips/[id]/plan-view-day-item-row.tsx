@@ -147,7 +147,7 @@ function DayItemRowImpl({
               "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]",
             // Today 탭 시각 상태: past 는 흐림, now 는 cyan border (위에서 처리됨).
             // 행 자체 opacity 는 뒤의 SwipeRow 빨간 삭제 패널을 비치게 함 → 내용만 흐림.
-            timeState === "past" && "[&>*]:opacity-50",
+            timeState === "past" && "[&>*]:opacity-85",
           )}
         >
           {/* 좌측 grip 핸들 — 드래그 전용. click bubble 막아 본체 dialog 가 열리지 않게.
