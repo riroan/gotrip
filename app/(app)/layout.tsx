@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { headers } from "next/headers";
+import { currentSession } from "@/lib/auth-server";
 import { logoutAction } from "./actions";
 import { QueryProvider } from "@/lib/query-client";
 import { ToastProvider } from "@/lib/toast";
@@ -9,14 +9,13 @@ import { UpdateNotice } from "@/lib/update-notice";
 import { BrandMark, IconButton, ConfirmProvider } from "@/components/ui";
 
 // 보호된 루트의 공통 쉘. proxy 가 모든 경로에 세션을 강제.
-// proxy 에서 x-user-email 헤더를 주입해주므로 서버 컴포넌트에서 바로 읽음.
+// 이메일은 세션 토큰에서 직접 (proxy 가 넣는 헤더에 의존하지 않음).
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const h = await headers();
-  const email = h.get("x-user-email") ?? "unknown";
+  const email = (await currentSession())?.email ?? "unknown";
 
   return (
     <QueryProvider>

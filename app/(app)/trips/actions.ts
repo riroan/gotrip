@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
+import { currentSession } from "@/lib/auth-server";
 import { prisma } from "@/lib/db";
 import {
   tripCreateSchema,
@@ -12,14 +12,10 @@ import {
 } from "@/lib/schemas/trip";
 
 async function requireUserId(): Promise<number> {
-  const h = await headers();
-  const raw = h.get("x-user-id");
-  const id = raw ? Number.parseInt(raw, 10) : NaN;
-  if (!Number.isFinite(id)) {
-    // proxy.ts가 x-user-id 주입하므로 여기 도달 시점에서는 인증된 상태.
-    // 안전망으로 /login 리다이렉트.
-    redirect("/login");
-  }
+  // 세션 토큰을 직접 검증 (lib/auth-server.ts). 없거나 무효면 /login.
+  const session = await currentSession();
+  const id = session ? Number.parseInt(session.sub, 10) : NaN;
+  if (!Number.isFinite(id)) redirect("/login");
   return id;
 }
 

@@ -45,11 +45,11 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // 세션 정보를 "요청" 헤더로 주입 (서버 컴포넌트·라우트가 headers() 로 읽음).
-  // 클라이언트가 보낸 같은 이름 헤더는 덮어써서 위조 불가. 응답 헤더로는 내보내지 않음.
+  // 사용자 식별은 각 서버 코드가 토큰을 직접 검증 (lib/auth-server.ts) — 헤더 주입에 의존하지 않음.
+  // 클라이언트가 보낸 x-user-* 헤더는 혹시 모를 옛 코드가 믿지 않도록 지워서 넘김.
   const requestHeaders = new Headers(req.headers);
-  requestHeaders.set("x-user-id", session.sub);
-  requestHeaders.set("x-user-email", session.email);
+  requestHeaders.delete("x-user-id");
+  requestHeaders.delete("x-user-email");
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
