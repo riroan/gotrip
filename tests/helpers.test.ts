@@ -791,3 +791,13 @@ describe("weekRecap", () => {
     expect(weekRecap({ ...trip, days: trip.days.slice(0, 7) }, 6)).toBeNull();
   });
 });
+
+import { parseRoutines } from "@/lib/weekday-notes";
+
+describe("parseRoutines", () => {
+  it("reads '매주 — 할 일: 요일' lines only", () => {
+    const notes = "쓰레기 — 타는 쓰레기: 월\n매주 — 빨래: 수·일\n매주 — 장보기: \n와이파이: x";
+    expect(parseRoutines(notes)).toEqual([{ kind: "빨래", days: [0, 3] }]);
+    expect(garbageOn(parseRoutines(notes), "2027-01-06")).toEqual(["빨래"]); // 수
+  });
+});

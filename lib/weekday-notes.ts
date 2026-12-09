@@ -24,10 +24,12 @@ const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 
 export type GarbageRule = { kind: string; days: number[] };
 
-export function parseGarbage(notes: string | null): GarbageRule[] {
+// "<접두어> — 이름: 요일" 줄들. 쓰레기와 매주 할 일(빨래·장보기)이 같은 형식.
+function parseRules(notes: string | null, prefix: string): GarbageRule[] {
+  const re = new RegExp(`^\\s*(?:${prefix})\\s*[—\\-–:]?\\s*([^:：]+?)\\s*[:：]\\s*(.+)$`);
   const rules: GarbageRule[] = [];
   for (const line of notes?.split("\n") ?? []) {
-    const m = /^\s*(?:쓰레기|ゴミ|ごみ)\s*[—\-–:]?\s*([^:：]+?)\s*[:：]\s*(.+)$/.exec(line);
+    const m = re.exec(line);
     if (!m) continue;
     const days = weekdaysIn(m[2]);
     if (days.length) rules.push({ kind: m[1].trim(), days });
@@ -35,7 +37,11 @@ export function parseGarbage(notes: string | null): GarbageRule[] {
   return rules;
 }
 
-// 그 날(YYYY-MM-DD) 내놓는 쓰레기 종류
+export const parseGarbage = (notes: string | null) => parseRules(notes, "쓰레기|ゴミ|ごみ");
+// 3) 여행 메모의 "매주 — 빨래: 수·일" — 한 달 살기의 요일 루틴. Today 에 그 요일이면 '오늘 할 일'.
+export const parseRoutines = (notes: string | null) => parseRules(notes, "매주|毎週");
+
+// 그 날(YYYY-MM-DD)에 해당하는 규칙 이름 (쓰레기 종류·할 일)
 export function garbageOn(rules: GarbageRule[], date: string): string[] {
   const wd = weekdayOf(date);
   return rules.filter((r) => r.days.includes(wd)).map((r) => r.kind);

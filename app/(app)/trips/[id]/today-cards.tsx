@@ -2,8 +2,8 @@
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
 import { formatDayMarker } from "@/lib/trip-helpers";
-import { CarTaxiFront, Check, ChevronRight, House, Link2, Receipt, Star, TrainFront, Trash2, Wallet } from "lucide-react";
-import { closedOn, garbageOn, parseGarbage } from "@/lib/weekday-notes";
+import { CarTaxiFront, Check, ChevronRight, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet } from "lucide-react";
+import { closedOn, garbageOn, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
@@ -629,5 +629,24 @@ export function WeekRecap({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
       )}
       {left > 0 && <div className="mt-1 text-micro text-[var(--color-text-3)]">남은 {left}일</div>}
     </section>
+  );
+}
+
+// 매주 할 일 — 여행 메모의 "매주 — 빨래: 수·일" 에서 오늘 요일 것. 한 달 살기의 생활 리듬(빨래·장보기·충전).
+export function TodayRoutines({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  const day = trip.days[todayIdx];
+  if (!day) return null;
+  const todo = garbageOn(parseRoutines(trip.notes), day.date.slice(0, 10));
+  if (todo.length === 0) return null;
+  return (
+    <div
+      role="status"
+      className="mb-4 flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)]"
+    >
+      <Repeat aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-violet)]" />
+      <span className="flex-1 min-w-0 text-body-s">
+        오늘 할 일 <b>{todo.join(" · ")}</b>
+      </span>
+    </div>
   );
 }
