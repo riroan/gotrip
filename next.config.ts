@@ -23,7 +23,12 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           // 다른 사이트의 iframe 안에 넣지 못하게 (클릭재킹)
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          // 스크립트 출처 제한(script-src)은 Maps 때문에 보류. 대신 부작용 없는 지시어만:
+          // 플러그인 차단, <base> 주입으로 상대경로 가로채기 방지, 폼 전송은 같은 출처로만.
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+          },
           // Google Maps 키의 HTTP referrer 제한이 동작하려면 origin 은 보내야 함 → strict-origin 계열
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           // 위치는 Today 탭에서 사용, 나머지 센서는 차단
