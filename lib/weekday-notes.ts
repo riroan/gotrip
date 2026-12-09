@@ -10,8 +10,13 @@ const WEEKDAYS: Record<string, number> = {
 };
 
 export function weekdaysIn(text: string): number[] {
-  // "수요일"·"공휴일"·"매일" 의 '일' 이 일요일로 읽히지 않게 먼저 뗌
-  const days = [...text.replace(/요일|曜日|공휴일|휴일|祝日|매일|毎日/g, "")].map((c) => WEEKDAYS[c]).filter((d) => d !== undefined);
+  const days: number[] = [];
+  // 한글: 요일 글자 묶음이 다른 한글과 붙어 있지 않을 때만 ("월·목", "월목", "수요일" O / "수거"·"공휴일"·"매일" X)
+  for (const m of text.matchAll(/(?<![가-힣])([일월화수목금토]+)(?=요일|[^가-힣]|$)/g)) {
+    for (const c of m[1]) days.push(WEEKDAYS[c]);
+  }
+  // 일본어: 뒤에 曜 가 오거나 한자가 이어지지 않을 때 ("水曜日", "月・木" O / "金属"·"曜日"의 日·"毎日" X)
+  for (const m of text.matchAll(/(?<![曜毎祝休定])([日月火水木金土])(?=曜|[^\u4e00-\u9fff]|$)/g)) days.push(WEEKDAYS[m[1]]);
   return [...new Set(days)].sort();
 }
 
