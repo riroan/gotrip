@@ -151,3 +151,8 @@ export const TAX_FREE_MIN_JPY = 5000;
 export function isTaxFreeCandidate(e: { amount: number; currency: string; category: string | null }): boolean {
   return e.currency === "JPY" && e.category === "shopping" && e.amount >= TAX_FREE_MIN_JPY;
 }
+
+// 지갑에 남은 현금 = 넣은 누계(ATM·환전) − 그 통화로 현금 결제한 경비 합
+export function cashSpent(expenses: { amount: number; currency: string; cash?: boolean }[], currency: string): number {
+  return expenses.reduce((a, e) => (e.cash && e.currency === currency ? a + e.amount : a), 0);
+}

@@ -1,0 +1,118 @@
+"use client";
+
+// 지갑 현금 — 일본처럼 현금을 많이 쓰는 곳에서 "지갑에 얼마 남았지? ATM 가야 하나?".
+// ATM 인출·환전한 금액을 더해 두면, 현금으로 기록한 경비를 빼서 남은 현금을 보여 줌.
+// '맞추기' = 지갑을 세어 본 실제 금액으로 보정 (기록 빠뜨린 현금 지출이 있어도 바로잡기).
+import { useState } from "react";
+import { Banknote } from "lucide-react";
+import { useUpdateTripWallet, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { cashSpent, defaultCurrency, formatMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
+
+export function WalletCard({ trip }: { trip: TripDetail }) {
+  const update = useUpdateTripWallet(trip.id);
+  const cur = defaultCurrency(trip.timezone);
+  const [mode, setMode] = useState<"add" | "set" | null>(null);
+  const [amount, setAmount] = useState("");
+  if (cur === "KRW") return null; // 국내 여행엔 의미 없음
+
+  const spent = cashSpent(trip.expenses, cur);
+  const cashIn = trip.walletCashIn ?? null;
+  const left = cashIn == null ? null : cashIn - spent;
+
+  function save() {
+    const n = Number(amount.replace(/,/g, ""));
+    if (!(n >= 0) || amount === "") return;
+    // 둘 다 '넣은 누계' 절대값으로 저장 — set 은 지금 지갑 금액 + 이미 쓴 현금
+    update.mutate(mode === "add" ? (cashIn ?? 0) + n : n + spent);
+    setMode(null);
+    setAmount("");
+  }
+
+  if (mode) {
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+        aria-label={mode === "add" ? "지갑에 현금 넣기" : "지갑 현금 맞추기"}
+        className="rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5 flex flex-col gap-2"
+      >
+        <div className="text-micro font-semibold text-[var(--color-text-3)]">
+          {mode === "add" ? "ATM 인출·환전한 금액" : "지금 지갑에 있는 현금 (세어 보고)"}
+        </div>
+        <div className="flex gap-2">
+          <input
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))}
+            inputMode="numeric"
+            enterKeyHint="done"
+            placeholder={cur === "JPY" ? "예: 30000" : "금액"}
+            aria-label={`금액 (${cur})`}
+            autoFocus
+            className="flex-1 min-w-0 h-11 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] font-bold tabular-nums outline-none focus:border-[var(--color-cyan)]"
+          />
+          <button
+            type="submit"
+            disabled={amount === ""}
+            className="pressable shrink-0 h-11 px-4 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] font-semibold disabled:opacity-40"
+          >
+            {mode === "add" ? "더하기" : "맞추기"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode(null)}
+            className="pressable shrink-0 h-11 px-3 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption"
+          >
+            취소
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  if (left == null) {
+    return (
+      <button
+        type="button"
+        onClick={() => setMode("add")}
+        className="pressable tap-target self-start text-caption text-[var(--color-cyan)]"
+      >
+        + 지갑 현금 관리 (ATM·환전 기록)
+      </button>
+    );
+  }
+
+  return (
+    <section
+      aria-label="지갑 현금"
+      className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--color-line)] px-3.5 py-3"
+    >
+      <Banknote aria-hidden className="w-5 h-5 shrink-0 text-[var(--color-ok)]" />
+      <div className="flex-1 min-w-0">
+        <div className="text-micro font-semibold text-[var(--color-text-3)]">지갑 현금</div>
+        <div className={cn("text-title font-bold tabular-nums", left < 0 && "text-[var(--color-danger)]")}>
+          {formatMoney(Math.round(left), cur)}
+        </div>
+        {left < 0 && (
+          <div className="text-micro text-[var(--color-danger)]">넣은 것보다 더 썼어 — 지갑을 세어 보고 맞추기</div>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={() => setMode("add")}
+        className="pressable shrink-0 h-9 px-3 rounded-full bg-[var(--color-elevated)] border border-[var(--color-line-2)] text-caption font-semibold"
+      >
+        + 인출
+      </button>
+      <button
+        type="button"
+        onClick={() => setMode("set")}
+        className="pressable tap-target shrink-0 text-micro text-[var(--color-text-3)]"
+      >
+        맞추기
+      </button>
+    </section>
+  );
+}

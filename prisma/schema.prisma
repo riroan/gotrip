@@ -45,6 +45,8 @@ model Trip {
   // 여행 예산 (선택) — 경비 탭에서 사용률·남은 날 하루 평균·현재 페이스 예상
   budgetAmount   Float?
   budgetCurrency String?     @db.VarChar(3)
+  // 지갑에 넣은 현금 누계(현지 통화) — ATM 인출·환전. 남은 현금 = 이 값 − 현금 경비 합. null = 안 씀
+  walletCashIn   Float?
   days       Day[]
   places     Place[]
   checklists ChecklistItem[]

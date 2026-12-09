@@ -14,12 +14,13 @@ export const GET = withUser<IdCtx>(async (_req, userId, ctx) => {
   return NextResponse.json(serializeTrip(trip));
 });
 
-// PATCH /api/trips/[id] { notes } / { budgetAmount, budgetCurrency } — 여행 메모·예산
+// PATCH /api/trips/[id] { notes } / { budgetAmount, budgetCurrency } / { walletCashIn } — 여행 메모·예산·지갑
 // (제목·기간 등은 편집 화면의 서버 액션). 보낸 필드만 바꿈.
 const patchSchema = z.object({
   notes: z.string().max(5000).nullable().optional(),
   budgetAmount: z.number().positive().max(1e12).nullable().optional(),
   budgetCurrency: z.string().regex(/^[A-Z]{3}$/).nullable().optional(),
+  walletCashIn: z.number().min(0).max(1e12).nullable().optional(),
 });
 
 export const PATCH = withUser<IdCtx>(async (req, userId, ctx) => {
@@ -31,6 +32,7 @@ export const PATCH = withUser<IdCtx>(async (req, userId, ctx) => {
       notes: map(body.notes, (n) => n?.trim() || null),
       budgetAmount: body.budgetAmount,
       budgetCurrency: body.budgetCurrency,
+      walletCashIn: body.walletCashIn,
     },
   });
   if (res.count === 0) throw notFound();

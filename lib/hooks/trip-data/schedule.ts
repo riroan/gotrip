@@ -55,6 +55,14 @@ export function useUpdateTripBudget(tripId: number) {
   });
 }
 
+// 지갑 현금 누계 — 낙관적, 오프라인 대기열.
+export function useUpdateTripWallet(tripId: number) {
+  return useTripMutation("updateTripWallet", tripId, {
+    errorTitle: "지갑 저장 실패",
+    optimistic: (trip, walletCashIn) => ({ ...trip, walletCashIn }),
+  });
+}
+
 // 여행 메모 — 낙관적, 오프라인 대기열.
 export function useUpdateTripNotes(tripId: number) {
   return useTripMutation("updateTripNotes", tripId, {

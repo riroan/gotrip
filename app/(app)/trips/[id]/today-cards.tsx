@@ -10,10 +10,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { tripKey, useLayoutMutation, useUpdateDayItem, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useToast } from "@/lib/toast";
 import { toLayout } from "@/lib/trip-layout";
-import { safeHttpUrl } from "@/lib/utils";
+import { cn, safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { haptic } from "@/lib/haptic";
-import { formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
+import { cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { bookingEventsOn, bookingIsoToInput } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
@@ -340,6 +340,9 @@ export function TodaySpend({
   if (!date || !onGoExpense) return null;
   const today = trip.expenses.filter((e) => e.spentOn.slice(0, 10) === date);
   const totals = totalsByCurrency(today);
+  // 지갑 현금을 쓰고 있으면 같이 — "ATM 들러야 하나?" 를 Today 에서 바로
+  const cur = defaultCurrency(trip.timezone);
+  const wallet = trip.walletCashIn != null ? trip.walletCashIn - cashSpent(trip.expenses, cur) : null;
   return (
     <button
       type="button"
@@ -355,6 +358,11 @@ export function TodaySpend({
           </>
         ) : (
           <span className="text-[var(--color-text-3)]">오늘 쓴 돈 기록하기</span>
+        )}
+        {wallet != null && (
+          <span className={cn("block text-micro tabular-nums", wallet < 0 ? "text-[var(--color-danger)]" : "text-[var(--color-text-3)]")}>
+            지갑 현금 {formatMoney(Math.round(wallet), cur)}
+          </span>
         )}
       </span>
       <span className="shrink-0 inline-flex items-center text-micro text-[var(--color-cyan)]">

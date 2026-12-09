@@ -739,3 +739,17 @@ describe("isTaxFreeCandidate", () => {
     expect(isTaxFreeCandidate({ amount: 90000, currency: "KRW", category: "shopping" })).toBe(false);
   });
 });
+
+import { cashSpent } from "@/lib/money";
+
+describe("cashSpent", () => {
+  it("sums only cash expenses in the currency", () => {
+    const ex = [
+      { amount: 1200, currency: "JPY", cash: true },
+      { amount: 800, currency: "JPY" },
+      { amount: 5000, currency: "KRW", cash: true },
+      { amount: 300, currency: "JPY", cash: true },
+    ];
+    expect(cashSpent(ex, "JPY")).toBe(1500);
+  });
+});

@@ -17,6 +17,8 @@ export type TripDetail = {
   // 여행 예산 (선택)
   budgetAmount: number | null;
   budgetCurrency: string | null;
+  // 지갑에 넣은 현금 누계 (현지 통화, 선택)
+  walletCashIn?: number | null;
   notes: string | null;
   days: Array<{
     id: number;
@@ -229,6 +231,9 @@ export const tripMutationFns = {
       method: "PATCH",
       body: { budgetAmount: budget?.amount ?? null, budgetCurrency: budget?.currency ?? null },
     }),
+  // 절대값으로 보냄 — 오프라인 대기열이 재전송해도 두 번 더해지지 않게
+  updateTripWallet: (tripId: number, walletCashIn: number | null) =>
+    apiJson<unknown>(`/api/trips/${tripId}`, { method: "PATCH", body: { walletCashIn } }),
   updateTripNotes: (tripId: number, notes: string | null) =>
     apiJson<unknown>(`/api/trips/${tripId}`, { method: "PATCH", body: { notes } }),
   createExpense: (tripId: number, input: Omit<ExpenseCreateInput, "tripId">) =>

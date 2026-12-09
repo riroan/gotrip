@@ -57,6 +57,7 @@ export function serializeTrip(trip: TripWithRelations): TripDetail {
     shareToken: trip.shareToken,
     budgetAmount: trip.budgetAmount,
     budgetCurrency: trip.budgetCurrency,
+    walletCashIn: trip.walletCashIn,
     notes: trip.notes,
     days: trip.days.map((d) => ({
       id: d.id,
