@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUserId } from "@/lib/auth-server";
+import { withUser, errorResponse } from "@/lib/api";
 import { fetchForecast, roundCoord, type DayWeather } from "@/lib/weather";
 
 // GET /api/weather?lat=&lng=&start=YYYY-MM-DD&end=YYYY-MM-DD — Day 헤더용 일별 예보.
@@ -15,12 +15,7 @@ function addDays(iso: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export async function GET(req: Request) {
-  try {
-    await requireUserId();
-  } catch {
-    return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
-  }
+export const GET = withUser(async (req) => {
   const sp = new URL(req.url).searchParams;
   const lat = Number(sp.get("lat"));
   const lng = Number(sp.get("lng"));
@@ -31,7 +26,7 @@ export async function GET(req: Request) {
     Math.abs(lat) > 90 || Math.abs(lng) > 180 ||
     !ISO.test(start) || !ISO.test(end)
   ) {
-    return NextResponse.json({ error: "invalid" }, { status: 400 });
+    return errorResponse(400, "invalid");
   }
   // 예보 가능 범위로 자르기 (UTC 기준 ±1일 여유)
   const today = new Date().toISOString().slice(0, 10);
@@ -51,4 +46,4 @@ export async function GET(req: Request) {
     // 외부 예보 실패 = "날씨 없음" — 502 로 주면 브라우저 콘솔에 매번 빨간 에러만 남음
     return NextResponse.json({ days: {} }, { headers: { "Cache-Control": "no-store" } });
   }
-}
+});

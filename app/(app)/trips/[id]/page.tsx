@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTripById } from "../actions";
 import { TripDetailClient } from "./trip-detail";
-import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import { serializeTrip } from "@/lib/serialize-trip";
 import { todayDayIndex, parseTripTab } from "@/lib/trip-helpers";
 
 export default async function TripPage({
@@ -19,69 +19,7 @@ export default async function TripPage({
   const trip = await getTripById(tripId);
   if (!trip) notFound();
 
-  const serialized: TripDetail = {
-    id: trip.id,
-    title: trip.title,
-    startDate: trip.startDate.toISOString(),
-    endDate: trip.endDate.toISOString(),
-    timezone: trip.timezone,
-    coverColor: trip.coverColor,
-    notes: trip.notes,
-    days: trip.days.map((d) => ({
-      id: d.id,
-      date: d.date.toISOString(),
-      order: d.order,
-      notes: d.notes,
-      items: d.items.map((it) => ({
-        id: it.id,
-        placeId: it.placeId,
-        order: it.order,
-        startTime: it.startTime,
-        durationMin: it.durationMin,
-        memo: it.memo,
-        visitedAt: it.visitedAt ? it.visitedAt.toISOString() : null,
-        rating: it.rating,
-      })),
-    })),
-    places: trip.places.map((p) => ({
-      id: p.id,
-      name: p.name,
-      alias: p.alias,
-      address: p.address,
-      lat: p.lat,
-      lng: p.lng,
-      category: p.category,
-      link: p.link,
-      notes: p.notes,
-      googlePlaceId: p.googlePlaceId,
-    })),
-    checklists: trip.checklists.map((c) => ({
-      id: c.id,
-      text: c.text,
-      category: c.category,
-      done: c.done,
-      order: c.order,
-    })),
-    bookings: trip.bookings.map((b) => ({
-      id: b.id,
-      kind: b.kind,
-      title: b.title,
-      startAt: b.startAt.toISOString(),
-      endAt: b.endAt ? b.endAt.toISOString() : null,
-      localTime: b.localTime,
-      location: b.location,
-      code: b.code,
-      notes: b.notes,
-    })),
-    expenses: trip.expenses.map((e) => ({
-      id: e.id,
-      amount: e.amount,
-      currency: e.currency,
-      category: e.category,
-      memo: e.memo,
-      spentOn: e.spentOn.toISOString(),
-    })),
-  };
+  const serialized = serializeTrip(trip);
 
   const flash = sp.created === "1" ? "created" : sp.updated === "1" ? "updated" : null;
 

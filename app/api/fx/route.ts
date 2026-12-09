@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUserId } from "@/lib/auth-server";
+import { withUser } from "@/lib/api";
 import { invertRates, type KrwRates } from "@/lib/fx";
 
 // GET /api/fx?cur=JPY,USD — 통화 1단위당 원화 (ECB 기준, Frankfurter·키 없음). 6시간 캐시.
@@ -8,12 +8,7 @@ const CODE = /^[A-Z]{3}$/;
 let cache: { at: number; rates: KrwRates } | null = null;
 const TTL = 6 * 60 * 60 * 1000;
 
-export async function GET(req: Request) {
-  try {
-    await requireUserId();
-  } catch {
-    return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
-  }
+export const GET = withUser(async (req) => {
   const want = (new URL(req.url).searchParams.get("cur") ?? "")
     .split(",")
     .filter((c) => CODE.test(c) && c !== "KRW")
@@ -35,4 +30,4 @@ export async function GET(req: Request) {
   const rates: KrwRates = {};
   for (const c of want) if (cache.rates[c]) rates[c] = cache.rates[c];
   return NextResponse.json({ rates });
-}
+});

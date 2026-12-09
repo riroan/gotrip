@@ -1,38 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUserId } from "@/lib/auth-server";
+import { withUser, parseBody, assertTripOwned } from "@/lib/api";
 import { placeCreateSchema } from "@/lib/schemas/place";
 
-export async function POST(req: Request) {
-  let userId: number;
-  try {
-    userId = await requireUserId();
-  } catch {
-    return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
-  }
-
-  const body = await req.json().catch(() => null);
-  const parsed = placeCreateSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "invalid", issues: parsed.error.issues.map((i) => i.message) },
-      { status: 400 },
-    );
-  }
-  const input = parsed.data;
-
-  // Trip 소유권 검증
-  const trip = await prisma.trip.findFirst({
-    where: { id: input.tripId, userId },
-    select: { id: true },
-  });
-  if (!trip) {
-    return NextResponse.json({ error: "trip_not_found" }, { status: 404 });
-  }
-
+export const POST = withUser(async (req, userId) => {
+  const input = await parseBody(req, placeCreateSchema);
+  await assertTripOwned(input.tripId, userId, "trip_not_found");
   const place = await prisma.place.create({
     data: {
-      tripId: trip.id,
+      tripId: input.tripId,
       name: input.name,
       alias: input.alias || null,
       address: input.address ?? null,
@@ -45,4 +21,4 @@ export async function POST(req: Request) {
     },
   });
   return NextResponse.json(place, { status: 201 });
-}
+});

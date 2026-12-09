@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { requireUserId } from "@/lib/auth-server";
+import { withUser, parseBody, notFound, ApiError } from "@/lib/api";
 import { pickItemsToImport } from "@/lib/checklist-import";
 
 // POST /api/checklist/import { tripId } — 체크리스트가 있는 가장 최근의 다른 여행에서
@@ -9,22 +9,14 @@ import { pickItemsToImport } from "@/lib/checklist-import";
 // PackPoint 같은 준비물 앱처럼 "매번 처음부터 쓰지 않게".
 const bodySchema = z.object({ tripId: z.number().int().positive() });
 
-export async function POST(req: Request) {
-  let userId: number;
-  try {
-    userId = await requireUserId();
-  } catch {
-    return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
-  }
-  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
-  const { tripId } = parsed.data;
+export const POST = withUser(async (req, userId) => {
+  const { tripId } = await parseBody(req, bodySchema);
 
   const trip = await prisma.trip.findFirst({
     where: { id: tripId, userId },
     select: { id: true, checklists: { select: { text: true, category: true, order: true } } },
   });
-  if (!trip) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (!trip) throw notFound();
 
   const source = await prisma.trip.findFirst({
     where: { userId, id: { not: tripId }, checklists: { some: {} } },
@@ -37,7 +29,7 @@ export async function POST(req: Request) {
       },
     },
   });
-  if (!source) return NextResponse.json({ error: "no_source" }, { status: 404 });
+  if (!source) throw new ApiError(404, "no_source");
 
   const toAdd = pickItemsToImport(trip.checklists, source.checklists);
   const base = trip.checklists.reduce((m, c) => Math.max(m, c.order), -1) + 1;
@@ -52,4 +44,4 @@ export async function POST(req: Request) {
     });
   }
   return NextResponse.json({ imported: toAdd.length, from: source.title });
-}
+});

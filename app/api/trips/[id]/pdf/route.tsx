@@ -1,27 +1,14 @@
-import { NextResponse } from "next/server";
 import { renderToStream } from "@react-pdf/renderer";
 import { prisma } from "@/lib/db";
-import { requireUserId } from "@/lib/auth-server";
+import { withUser, idParam, notFound, type IdCtx } from "@/lib/api";
 import { TripPDF } from "@/lib/pdf/trip-export";
 import { placeLabel } from "@/lib/place-label";
 
 // Node 런타임 강제 — react-pdf 가 node-only API (fs, stream) 사용.
 export const runtime = "nodejs";
 
-type Ctx = { params: Promise<{ id: string }> };
-
-export async function GET(_req: Request, { params }: Ctx) {
-  let userId: number;
-  try {
-    userId = await requireUserId();
-  } catch {
-    return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
-  }
-  const { id: raw } = await params;
-  const id = Number.parseInt(raw, 10);
-  if (!Number.isFinite(id)) {
-    return NextResponse.json({ error: "invalid_id" }, { status: 400 });
-  }
+export const GET = withUser<IdCtx>(async (_req, userId, ctx) => {
+  const id = await idParam(ctx);
 
   const trip = await prisma.trip.findFirst({
     where: { id, userId },
@@ -37,9 +24,7 @@ export async function GET(_req: Request, { params }: Ctx) {
       },
     },
   });
-  if (!trip) {
-    return NextResponse.json({ error: "not_found" }, { status: 404 });
-  }
+  if (!trip) throw notFound();
 
   // PDF 데이터 정규화 — react-pdf 컴포넌트가 받는 shape.
   const pdfData = {
@@ -89,4 +74,4 @@ export async function GET(_req: Request, { params }: Ctx) {
       "Cache-Control": "no-store",
     },
   });
-}
+});
