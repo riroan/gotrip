@@ -3,7 +3,9 @@
 // 길찾기 — 장소를 Google 지도 / Apple 지도 앱으로 넘김.
 // 앱 안 내비게이션은 스코프 밖(README "비핵심: 현장 내비게이션") 이라 외부 앱에 위임.
 // https URL(universal link) 을 쓰면 앱이 설치돼 있으면 앱으로, 아니면 웹으로 열린다.
+import { useState } from "react";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui";
+import { AddressScreen } from "./show-address";
 import { cn } from "@/lib/utils";
 import { placeLabel } from "@/lib/place-label";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
@@ -73,9 +75,12 @@ export function DirectionsMenu({
   variant?: "icon" | "pill";
   className?: string;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [addrOpen, setAddrOpen] = useState(false);
   if (!canNavigate(place)) return null;
   return (
-    <Menu>
+    <>
+    <Menu open={menuOpen} onOpenChange={setMenuOpen}>
       <MenuTrigger asChild>
         <button
           type="button"
@@ -104,8 +109,19 @@ export function DirectionsMenu({
         >
           <MenuItem href={googleDirectionsUrl(place)}>Google 지도로 길찾기</MenuItem>
           <MenuItem href={appleDirectionsUrl(place)}>Apple 지도로 길찾기</MenuItem>
+          {/* 택시 기사에게 보여줄 큰 글씨 화면 */}
+          <MenuItem
+            onSelect={() => {
+              setMenuOpen(false);
+              setAddrOpen(true);
+            }}
+          >
+            🚕 주소 크게 보기
+          </MenuItem>
         </div>
       </MenuContent>
     </Menu>
+    <AddressScreen open={addrOpen} onOpenChange={setAddrOpen} name={place.name} address={place.address} />
+    </>
   );
 }
