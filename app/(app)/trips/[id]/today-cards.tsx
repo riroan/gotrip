@@ -360,6 +360,8 @@ export function TodaySpend({
   // 지갑 현금을 쓰고 있으면 같이 — "ATM 들러야 하나?" 를 Today 에서 바로
   const cur = defaultCurrency(trip.timezone);
   const wallet = trip.walletCashIn != null ? trip.walletCashIn - cashSpent(trip.expenses, cur) : null;
+  // 마지막 이틀은 반대로 — 남은 엔화를 털고 가기 (한국 은행은 엔화 동전을 안 바꿔 줌)
+  const leaving = todayIdx >= trip.days.length - 2;
   return (
     <button
       type="button"
@@ -380,7 +382,8 @@ export function TodaySpend({
           <span className={cn("block text-micro tabular-nums", wallet < 0 ? "text-[var(--color-danger)]" : cur === "JPY" && wallet < 5000 ? "text-[var(--color-amber)]" : "text-[var(--color-text-3)]")}>
             지갑 현금 {formatMoney(Math.round(wallet), cur)}
             {/* 일본은 현금만 받는 가게가 아직 많음 — 바닥나기 전에. 편의점 ATM 은 해외 카드 대부분 됨 */}
-            {cur === "JPY" && wallet >= 0 && wallet < 5000 && " · 얼마 안 남았어, 편의점 ATM 들르기"}
+            {cur === "JPY" && !leaving && wallet >= 0 && wallet < 5000 && " · 얼마 안 남았어, 편의점 ATM 들르기"}
+            {cur === "JPY" && leaving && wallet > 0 && " · 귀국 전에 쓰고 가기 — 동전은 한국에서 못 바꿔 (편의점·IC카드 충전)"}
           </span>
         )}
       </span>
