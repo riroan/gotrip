@@ -21,6 +21,32 @@ export function copyValueOf(line: string): string {
   return m[2].trim();
 }
 
+// 빈 메모에서 한 번에 채우는 틀 — "이름: 값" 형식이라 줄마다 값만 복사·전화가 됨
+const TEMPLATES: { label: string; text: string }[] = [
+  {
+    label: "기본",
+    text: ["와이파이: ", "숙소 연락처: ", "비상 연락처: ", "영사콜센터: +82-2-3210-0404"].join("\n"),
+  },
+  {
+    label: "한 달 살기",
+    text: [
+      "숙소 주소: ",
+      "현관·도어락: ",
+      "와이파이: ",
+      "집주인 연락처: ",
+      "체크아웃 방법: ",
+      "쓰레기 — 타는 쓰레기: ",
+      "쓰레기 — 안 타는 쓰레기: ",
+      "쓰레기 — 캔·병·페트: ",
+      "가까운 역: ",
+      "동네 슈퍼·드럭스토어: ",
+      "빨래방: ",
+      "가까운 병원: ",
+      "영사콜센터: +82-2-3210-0404",
+    ].join("\n"),
+  },
+];
+
 export function TripNotes({ tripId, notes }: { tripId: number; notes: string | null }) {
   const mut = useUpdateTripNotes(tripId);
   const [open, setOpen] = useState(false);
@@ -118,6 +144,7 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
           <button
             type="button"
             onClick={startEdit}
+            aria-label="여행 메모 편집"
             className="pressable tap-target mt-2 text-micro text-[var(--color-cyan)]"
           >
             편집
@@ -129,14 +156,29 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
           <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            rows={4}
+            rows={Math.min(14, Math.max(4, draft.split("\n").length))}
             maxLength={5000}
             autoFocus
             aria-label="여행 메모"
             placeholder={"와이파이: …\n숙소 연락처: …\n대사관: …"}
             className="w-full rounded-[var(--radius-sm)] bg-[var(--color-app)] border border-[var(--color-line)] px-2.5 py-2 text-body-s outline-none focus:border-[var(--color-cyan)] resize-none"
           />
-          <div className="mt-1.5 flex justify-end gap-2">
+          <div className="mt-1.5 flex items-center justify-end gap-2">
+            {!draft.trim() && (
+              <div className="mr-auto flex items-center gap-1.5" role="group" aria-label="메모 틀">
+                <span className="text-micro text-[var(--color-text-3)]">틀:</span>
+                {TEMPLATES.map((t) => (
+                  <button
+                    key={t.label}
+                    type="button"
+                    onClick={() => setDraft(t.text)}
+                    className="pressable tap-target px-2.5 h-8 rounded-full border border-[var(--color-line-2)] text-caption text-[var(--color-text-2)]"
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <button
               type="button"
               onClick={() => setEditing(false)}
