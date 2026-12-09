@@ -189,6 +189,10 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
           {todayIdx >= 0 && (
             <Stat tone="live">
               TODAY · D{todayIdx + 1}
+              {/* 한 달 살기 — 며칠 남았는지가 더 궁금함 */}
+              {effective.days.length >= 14 && todayIdx < effective.days.length - 1 && (
+                <span className="normal-case"> · 귀국 D-{effective.days.length - 1 - todayIdx}</span>
+              )}
             </Stat>
           )}
           <LocalClock
