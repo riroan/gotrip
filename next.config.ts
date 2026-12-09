@@ -35,6 +35,10 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           // 위치는 Today 탭에서 사용, 나머지 센서는 차단
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
+          // 다른 사이트 창과 window 참조를 끊고(탭 가로채기·XS-Leak 방어), 우리 응답을 다른 사이트가
+          // 끌어다 쓰지 못하게. 팝업 로그인 같은 건 안 써서 영향 없음.
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
           // HTTPS(Ingress TLS) 에서만 의미 — HTTP 로 접속하면 브라우저가 무시
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
         ],
