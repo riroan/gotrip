@@ -34,6 +34,8 @@ const CATEGORIES: ReadonlyArray<{ value: string; label: string; Icon: LucideIcon
   { value: "living", label: "생활", Icon: ShoppingBasket },
   { value: "etc", label: "기타", Icon: Ellipsis },
 ];
+// 소수점 없는 통화 — 금액 칸을 숫자 키패드로
+const NO_DECIMAL = new Set(["JPY", "KRW", "TWD", "VND"]);
 const catOf = (v: string | null) => CATEGORIES.find((c) => c.value === v);
 // CATEGORIES 와 같은 순서
 const CAT_COLORS = [
@@ -117,6 +119,17 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
       return { ...c, pct: (v / sum) * 100, color: CAT_COLORS[i] };
     }).filter((b) => b.pct > 0).sort((a, b) => b.pct - a.pct);
   }, [totals, trip.expenses]);
+  // 자주 쓴 메모 — 한 달 살기처럼 매일 비슷한 지출(편의점·슈퍼·코인세탁)을 한 번에 채우기
+  const frequent = useMemo(() => {
+    const m = new Map<string, { memo: string; category: string | null; n: number; last: number }>();
+    trip.expenses.forEach((e, i) => {
+      const k = e.memo?.trim();
+      if (!k) return;
+      const cur = m.get(k);
+      m.set(k, { memo: k, category: e.category, n: (cur?.n ?? 0) + 1, last: Math.max(cur?.last ?? 0, i) });
+    });
+    return [...m.values()].sort((a, b) => b.n - a.n || b.last - a.last).slice(0, 6);
+  }, [trip.expenses]);
   const byDate = useMemo(() => {
     const m = new Map<string, Expense[]>();
     // 같은 날짜 안에선 최근 기록 먼저 — 아직 저장 전(음수 임시 id)인 방금 기록이 맨 위
@@ -292,7 +305,8 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
           <input
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))}
-            inputMode="decimal"
+            // 엔·원은 소수점이 없어 숫자 키패드(더 큰 버튼)로
+            inputMode={NO_DECIMAL.has(currency) ? "numeric" : "decimal"}
             enterKeyHint="done"
             placeholder="금액"
             aria-label="금액"
@@ -348,6 +362,28 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
             </button>
           ))}
         </div>
+        {frequent.length > 0 && editingId == null && (
+          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] -mx-0.5 px-0.5" role="group" aria-label="자주 쓴 메모">
+            {frequent.map((f) => {
+              const C = catOf(f.category)?.Icon;
+              return (
+                <button
+                  key={f.memo}
+                  type="button"
+                  onClick={() => {
+                    setMemo(f.memo);
+                    if (f.category) setCategory(f.category);
+                  }}
+                  aria-pressed={memo === f.memo}
+                  className={cn(chip(memo === f.memo), "inline-flex items-center max-w-[10rem]")}
+                >
+                  {C && <C aria-hidden className="w-3.5 h-3.5 mr-1 shrink-0" />}
+                  <span className="truncate">{f.memo}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="flex gap-2">
           <input
             value={memo}
