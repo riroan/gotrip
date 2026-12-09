@@ -6,6 +6,7 @@
 //   - plan-view-day-box.tsx         (Day 박스 + droppable)
 //   - plan-view-day-item-row.tsx    (item row + draggable + grip / drag preview)
 //   - lib/hooks/use-plan-view-state (드래그 힌트 + Day 접기/펼치기 영속 상태)
+import { formatDayMarker } from "@/lib/trip-helpers";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
@@ -420,6 +421,16 @@ export function PlanView({
                   else dayRefs.current.delete(d.id);
                 }}
               >
+                {/* 2주 이상 여행: 7일마다 주차 구분 — 30개 Day 사이에서 위치 감 잡기 */}
+                {singleDayIdx === undefined && trip.days.length >= 14 && idx % 7 === 0 && (
+                  <div className="flex items-center gap-2 mb-2 text-micro font-mono tracking-wider text-[var(--color-text-3)]">
+                    <span className="font-semibold">WEEK {idx / 7 + 1}</span>
+                    <span>
+                      {formatDayMarker(d.date)} – {formatDayMarker(trip.days[Math.min(idx + 6, trip.days.length - 1)].date)}
+                    </span>
+                    <span aria-hidden className="flex-1 h-px bg-[var(--color-line)]" />
+                  </div>
+                )}
                 <DayBox
                   day={d}
                   dayNumber={idx + 1}
