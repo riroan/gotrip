@@ -102,7 +102,6 @@ export function TodayView({
         <TodayBookings trip={trip} todayIdx={todayIdx} />
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} />
         <HomeBase trip={trip} todayIdx={todayIdx} />
-        <LocalGuideCard timezone={trip.timezone} className="mb-4" />
         <PlanView
           trip={trip}
           todayIdx={todayIdx}
@@ -113,6 +112,8 @@ export function TodayView({
           recordMode
         />
         <TomorrowPreview trip={trip} todayIdx={todayIdx} onGoPlan={onGoPlan} />
+        {/* 회화·환율·긴급 번호 — 헤더 버튼으로도 열리니 Today 에선 일정 아래 */}
+        <LocalGuideCard timezone={trip.timezone} className="mt-4" />
       </div>
     </div>
   );
