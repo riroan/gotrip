@@ -2,8 +2,6 @@
 
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
-import { isValidTimeZone, TZ_CITY_CHIPS } from "@/lib/timezone";
-import { cn } from "@/lib/utils";
 import {
   updateTripAction,
   deleteTripByIdAction,
@@ -12,29 +10,9 @@ import {
 } from "../../actions";
 import { dayCountInclusive } from "@/lib/schemas/trip";
 import { Button, Input, Label, DateRangePreview, useConfirm } from "@/components/ui";
-import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
+import { CoverColorPicker, TimezoneField } from "../../trip-form-fields";
 
-const TZ_PRESETS = [
-  "Asia/Seoul",
-  "Asia/Tokyo",
-  "Asia/Shanghai",
-  "Asia/Taipei",
-  "Asia/Bangkok",
-  "Asia/Singapore",
-  "Asia/Ho_Chi_Minh",
-  "Europe/London",
-  "Europe/Paris",
-  "Europe/Berlin",
-  "Europe/Rome",
-  "America/Los_Angeles",
-  "America/New_York",
-  "America/Vancouver",
-  "Australia/Sydney",
-  "Pacific/Auckland",
-  "UTC",
-];
 
-const COLOR_PRESETS = TRIP_COLOR_PRESETS;
 
 const initial: TripUpdateState = { error: null };
 
@@ -183,48 +161,12 @@ export function EditTripForm({ trip }: Props) {
       )}
 
       <section>
-        <Label htmlFor="timezone">현지 시간대</Label>
-        <div className="flex flex-wrap gap-1.5 mb-2" aria-label="여행지 시간대 빠른 선택">
-          {TZ_CITY_CHIPS.map(([label, tz]) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => setTimezone(tz)}
-              aria-pressed={timezone === tz}
-              className={cn(
-                "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-caption border",
-                timezone === tz
-                  ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_14%,transparent)]"
-                  : "border-[var(--color-line-2)] text-[var(--color-text-3)]",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <Input
-          id="timezone"
-          name="timezone"
-          list="tz-presets-edit"
-          required
-          value={timezone}
-          onChange={(e) => setTimezone(e.target.value)}
-        />
-        {!isValidTimeZone(timezone) && (
-          <p className="text-micro text-[var(--color-danger)] mt-1.5">
-            알 수 없는 시간대야 — 목록에서 골라줘 (예: Asia/Tokyo)
-          </p>
-        )}
-        <datalist id="tz-presets-edit">
-          {TZ_PRESETS.map((tz) => (
-            <option key={tz} value={tz} />
-          ))}
-        </datalist>
+        <TimezoneField name="timezone" value={timezone} onChange={setTimezone} />
       </section>
 
       <section>
         <Label>커버 컬러</Label>
-        <CoverColorPicker defaultValue={trip.coverColor ?? COLOR_PRESETS[0]} />
+        <CoverColorPicker name="coverColor" defaultValue={trip.coverColor} />
       </section>
 
       {state.error && (
@@ -281,31 +223,5 @@ export function EditTripForm({ trip }: Props) {
         </Button>
       </div>
     </form>
-  );
-}
-
-function CoverColorPicker({ defaultValue }: { defaultValue: string }) {
-  const inPresets = COLOR_PRESETS.includes(defaultValue);
-  return (
-    <div className="flex gap-2 items-center flex-wrap">
-      {COLOR_PRESETS.map((c, i) => (
-        <label
-          key={c}
-          className="pressable cursor-pointer block w-9 h-9 rounded-[var(--radius-md)]
-                     ring-offset-2 ring-offset-[var(--color-app)]
-                     has-[input:checked]:ring-2 has-[input:checked]:ring-[var(--color-cyan)]"
-          style={{ background: c }}
-          title={c}
-        >
-          <input
-            type="radio"
-            name="coverColor"
-            value={c}
-            defaultChecked={inPresets ? c === defaultValue : i === 0}
-            className="sr-only"
-          />
-        </label>
-      ))}
-    </div>
   );
 }

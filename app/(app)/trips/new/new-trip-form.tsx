@@ -5,33 +5,14 @@ import { useRouter } from "next/navigation";
 import { createTripAction, type TripCreateState } from "../actions";
 import { Button, Input, Label, DateRangePreview } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { isValidTimeZone, TZ_CITY_CHIPS } from "@/lib/timezone";
+import { isValidTimeZone } from "@/lib/timezone";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
+import { CoverColorPicker, TimezoneField } from "../trip-form-fields";
 
 const initial: TripCreateState = { error: null };
 
-const TZ_PRESETS = [
-  "Asia/Seoul",
-  "Asia/Tokyo",
-  "Asia/Shanghai",
-  "Asia/Taipei",
-  "Asia/Bangkok",
-  "Asia/Singapore",
-  "Asia/Ho_Chi_Minh",
-  "Europe/London",
-  "Europe/Paris",
-  "Europe/Berlin",
-  "Europe/Rome",
-  "America/Los_Angeles",
-  "America/New_York",
-  "America/Vancouver",
-  "Australia/Sydney",
-  "Pacific/Auckland",
-  "UTC",
-];
 
-const COLOR_PRESETS = TRIP_COLOR_PRESETS;
 
 
 // "YYYY-MM-DD" + n일
@@ -51,7 +32,7 @@ export function NewTripForm() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [timezone, setTimezone] = useState("Asia/Seoul");
-  const [coverColor, setCoverColor] = useState(COLOR_PRESETS[0]);
+  const [coverColor, setCoverColor] = useState(TRIP_COLOR_PRESETS[0]);
 
   const datesValid = !!startDate && !!endDate && startDate <= endDate;
   const canProceed =
@@ -198,49 +179,7 @@ export function NewTripForm() {
         )}
         <DateRangePreview startDate={startDate} endDate={endDate} />
         <div className="mt-2">
-          <Label htmlFor="timezone">현지 시간대</Label>
-          {/* 도시 이름으로 고르기 — "Asia/Tokyo" 같은 표기를 몰라도 되게 */}
-          <div className="flex flex-wrap gap-1.5 mb-2" aria-label="여행지 시간대 빠른 선택">
-            {TZ_CITY_CHIPS.map(([label, tz]) => {
-              const active = timezone === tz;
-              return (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => setTimezone(tz)}
-                  aria-pressed={active}
-                  className={cn(
-                    "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-caption border",
-                    active
-                      ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_14%,transparent)]"
-                      : "border-[var(--color-line-2)] text-[var(--color-text-3)]",
-                  )}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-          <Input
-            id="timezone"
-            list="tz-presets"
-            value={timezone}
-            onChange={(e) => setTimezone(e.target.value)}
-          />
-          <datalist id="tz-presets">
-            {TZ_PRESETS.map((tz) => (
-              <option key={tz} value={tz} />
-            ))}
-          </datalist>
-          {isValidTimeZone(timezone) ? (
-            <p className="text-micro text-[var(--color-text-3)] mt-1.5">
-              여행지 기준 — Day별 시간 표시에 사용
-            </p>
-          ) : (
-            <p className="text-micro text-[var(--color-danger)] mt-1.5">
-              알 수 없는 시간대야 — 목록에서 골라줘 (예: Asia/Tokyo)
-            </p>
-          )}
+          <TimezoneField value={timezone} onChange={setTimezone} />
         </div>
       </section>
 
@@ -257,7 +196,7 @@ export function NewTripForm() {
             여행 카드 좌측 인디케이터에 쓰여.
           </p>
         </div>
-        <CoverColorPicker value={coverColor} onChange={setCoverColor} />
+        <CoverColorPicker name="coverColorRadio" value={coverColor} onChange={setCoverColor} />
         <SummaryCard
           title={title}
           startDate={startDate}
@@ -307,40 +246,6 @@ export function NewTripForm() {
         )}
       </div>
     </form>
-  );
-}
-
-function CoverColorPicker({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (c: string) => void;
-}) {
-  return (
-    <div className="flex gap-2 items-center flex-wrap">
-      {COLOR_PRESETS.map((c) => (
-        <label
-          key={c}
-          className={cn(
-            "pressable cursor-pointer block w-10 h-10 rounded-[var(--radius-md)]",
-            "ring-offset-2 ring-offset-[var(--color-app)]",
-            "has-[input:checked]:ring-2 has-[input:checked]:ring-[var(--color-cyan)]",
-          )}
-          style={{ background: c }}
-          title={c}
-        >
-          <input
-            type="radio"
-            name="coverColorRadio"
-            value={c}
-            checked={value === c}
-            onChange={() => onChange(c)}
-            className="sr-only"
-          />
-        </label>
-      ))}
-    </div>
   );
 }
 
