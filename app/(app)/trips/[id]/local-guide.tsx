@@ -141,7 +141,7 @@ function LocalGuideSheet({
         <FxCalculator currency={guide.currency} />
       ) : view === "talk" ? (
         <div className="flex flex-col gap-5 pb-4">
-          <p className="text-caption text-[var(--color-text-3)]">
+          <p className="text-caption text-[var(--color-text-2)]">
             문장을 누르면 화면 가득 크게 — 직원에게 보여줘.
             {canSpeak && " 스피커 버튼은 소리로 들려줘."}
           </p>

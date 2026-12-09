@@ -98,7 +98,7 @@ export function DraggableSheet({
                     {title}
                   </Dialog.Title>
                   {description !== undefined ? (
-                    <Dialog.Description className="text-micro text-[var(--color-text-3)] mt-1">
+                    <Dialog.Description className="text-micro text-[var(--color-text-2)] mt-1">
                       {description}
                     </Dialog.Description>
                   ) : srDescription ? (

@@ -586,7 +586,7 @@ export function PlaceDialog({
         {/* 검색어가 비어 있을 때: 종류 칩 — 누르면 검색어로 들어가고 아래 '파는 곳 찾기'가 뜸 */}
         {ready && query.trim().length === 0 && (
           <div className="mt-2">
-            <div className="text-micro font-semibold text-[var(--color-text-3)] mb-1.5">근처에서 찾기</div>
+            <div className="text-micro font-semibold text-[var(--color-text-2)] mb-1.5">근처에서 찾기</div>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="종류로 찾기">
               {nearbyKeywordsFor(cachedTrip?.timezone ?? "").map((k) => (
                 <button
