@@ -5,6 +5,7 @@ import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet } from "lucide-react";
 import { closedOn, garbageOn, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
+import { holidayOn } from "@/lib/holidays";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -285,6 +286,8 @@ export function TomorrowPreview({
   const weather = useTripWeather(trip)[day?.date.slice(0, 10) ?? ""];
   if (!day || day.items.length === 0) return null;
   const wet = weather && /비|눈|뇌우|이슬비/.test(weather.label);
+  const date = day.date.slice(0, 10);
+  const holiday = holidayOn(trip.timezone, date);
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   const shown = day.items.slice(0, 3);
   return (
@@ -298,6 +301,11 @@ export function TomorrowPreview({
             </span>
           )}
           {wet && <span className="ml-1.5 font-normal text-[var(--color-cyan)]">· 우산 챙겨</span>}
+          {holiday && (
+            <span className={cn("ml-1.5 font-normal", holiday.kind === "holiday" ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]")}>
+              · {holiday.name}
+            </span>
+          )}
         </h2>
         {onGoPlan && (
           <button
@@ -319,6 +327,9 @@ export function TomorrowPreview({
                 {it.startTime ?? "·"}
               </span>
               <span className="truncate">{placeLabel(p)}</span>
+              {closedOn(p.notes, date) && (
+                <span className="shrink-0 text-micro font-semibold text-[var(--color-danger)]">휴무</span>
+              )}
             </li>
           );
         })}
