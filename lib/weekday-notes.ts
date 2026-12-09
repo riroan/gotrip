@@ -36,9 +36,13 @@ export function garbageOn(rules: GarbageRule[], date: string): string[] {
   return rules.filter((r) => r.days.includes(wd)).map((r) => r.kind);
 }
 
-// 2) 장소 메모의 "휴무: 화" / "정기휴일: 월·화" / "定休日: 水" — 일본 식당·가게는 요일 휴무가 흔함.
+// 2) 장소 메모의 "휴무: 화" / "월요일 휴무" / "정기휴일: 월·화" / "定休日: 水" — 일본 식당·가게는 요일 휴무가 흔함.
+// 키워드가 있는 줄에서 키워드·'공휴일' 을 지운 뒤 요일을 읽음 ('휴무일'·'공휴일' 의 '일' 이 일요일로 읽히지 않게).
 // 그 날(YYYY-MM-DD)이 휴무 요일이면 true.
+const CLOSED_KEY = /휴무일?|정기\s*휴일|쉬는\s*날|定休日?/;
 export function closedOn(notes: string | null, date: string): boolean {
-  const m = /(?:휴무|정기\s*휴일|쉬는\s*날|定休日?)\s*[:：]?\s*(.+)/.exec(notes ?? "");
-  return !!m && weekdaysIn(m[1].split("\n")[0]).includes(weekdayOf(date));
+  const line = notes?.split("\n").find((l) => CLOSED_KEY.test(l));
+  if (!line) return false;
+  const rest = line.replace(new RegExp(CLOSED_KEY, "g"), "").replace(/공휴일|祝日|휴일/g, "");
+  return weekdaysIn(rest).includes(weekdayOf(date));
 }

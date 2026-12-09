@@ -726,6 +726,9 @@ describe("closedOn (place regular holiday)", () => {
     expect(closedOn("정기휴일 월·목요일", "2027-01-07")).toBe(true);
     expect(closedOn(null, "2027-01-05")).toBe(false);
     expect(closedOn("수요일 저녁 예약", "2027-01-06")).toBe(false);
+    expect(closedOn("월요일 휴무", "2027-01-04")).toBe(true); // 월
+    expect(closedOn("휴무일: 화", "2027-01-03")).toBe(false); // 일요일 아님
+    expect(closedOn("공휴일 휴무", "2027-01-03")).toBe(false);
   });
 });
 
