@@ -15,7 +15,8 @@ import { toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { haptic } from "@/lib/haptic";
-import { cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
+import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
+import { useKrwRates } from "@/lib/hooks/use-fx";
 import { bookingEventsOn, bookingIsoToInput } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
@@ -370,9 +371,19 @@ export function TodaySpend({
   onGoExpense?: () => void;
 }) {
   const date = trip.days[todayIdx]?.date.slice(0, 10);
+  const rates = useKrwRates(trip.budgetCurrency ? [...trip.expenses.map((e) => e.currency), trip.budgetCurrency] : []);
   if (!date || !onGoExpense) return null;
   const today = trip.expenses.filter((e) => e.spentOn.slice(0, 10) === date);
   const totals = totalsByCurrency(today);
+  // 예산을 정했으면 '오늘 쓸 수 있는 돈' = 어제까지 남은 예산 ÷ 남은 날 − 오늘 쓴 돈 (숙소비는 하루치에서 제외)
+  let todayLeft: number | null = null;
+  if (trip.budgetAmount && trip.budgetCurrency) {
+    const b = { amount: trip.budgetAmount, currency: trip.budgetCurrency };
+    const range = { start: trip.startDate.slice(0, 10), end: trip.endDate.slice(0, 10), today: date };
+    const before = budgetStatus(b, trip.expenses.filter((e) => e.spentOn.slice(0, 10) < date), range, rates ?? {});
+    const spentToday = budgetStatus(b, today.filter((e) => e.category !== "stay"), range, rates ?? {}).spent;
+    if (before.perDayLeft != null) todayLeft = before.perDayLeft - spentToday;
+  }
   // 지갑 현금을 쓰고 있으면 같이 — "ATM 들러야 하나?" 를 Today 에서 바로
   const cur = defaultCurrency(trip.timezone);
   const wallet = trip.walletCashIn != null ? trip.walletCashIn - cashSpent(trip.expenses, cur) : null;
@@ -393,6 +404,13 @@ export function TodaySpend({
           </>
         ) : (
           <span className="text-[var(--color-text-3)]">오늘 쓴 돈 기록하기</span>
+        )}
+        {todayLeft != null && trip.budgetCurrency && (
+          <span className={cn("block text-micro tabular-nums", todayLeft < 0 ? "text-[var(--color-danger)]" : "text-[var(--color-text-3)]")}>
+            {todayLeft >= 0
+              ? `오늘 예산 ${formatMoney(Math.round(todayLeft), trip.budgetCurrency)} 남음`
+              : `오늘 예산 ${formatMoney(Math.round(-todayLeft), trip.budgetCurrency)} 넘음`}
+          </span>
         )}
         {wallet != null && (
           <span className={cn("block text-micro tabular-nums", wallet < 0 ? "text-[var(--color-danger)]" : cur === "JPY" && wallet < 5000 ? "text-[var(--color-amber)]" : "text-[var(--color-text-3)]")}>
