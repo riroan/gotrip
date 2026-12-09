@@ -14,6 +14,7 @@ import {
   Pill,
   ShoppingBag,
   Siren,
+  Star,
   TrainFront,
   UtensilsCrossed,
   Volume2,
@@ -99,6 +100,30 @@ function LocalGuideSheet({
   const [shown, setShown] = useState<Phrase | null>(null);
   const hydrated = useHydrated();
   const canSpeak = hydrated && typeof window !== "undefined" && "speechSynthesis" in window;
+  // 자주 쓰는 문장 ★ — 한 달 살면 매일 쓰는 몇 마디(봉투 괜찮아요 등)를 맨 위로. 이 기기에만 저장.
+  const favKey = `guide-favs:${guide.lang}`;
+  const [favs, setFavs] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(favKey) ?? "[]");
+    } catch {
+      return [];
+    }
+  });
+  function toggleFav(p: Phrase) {
+    setFavs((prev) => {
+      const next = prev.includes(p.local) ? prev.filter((f) => f !== p.local) : [...prev, p.local];
+      try {
+        localStorage.setItem(favKey, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }
+  const allPhrases = guide.groups.flatMap((g) => g.phrases);
+  const favPhrases = favs.map((f) => allPhrases.find((p) => p.local === f)).filter((p) => p != null);
+  const sections = [
+    ...(favPhrases.length ? [{ title: "자주 쓰는", icon: null, phrases: favPhrases, id: "guide-fav" }] : []),
+    ...guide.groups.map((g, i) => ({ ...g, id: `guide-g${i}` })),
+  ];
 
   function speak(p: Phrase) {
     const u = new SpeechSynthesisUtterance(p.local);
@@ -169,12 +194,12 @@ function LocalGuideSheet({
         <div className="flex flex-col gap-5 pb-4">
           <p className="text-caption text-[var(--color-text-2)]">
             문장을 누르면 화면 가득 크게 — 직원에게 보여줘.
-            {canSpeak && " 스피커 버튼은 소리로 들려줘."}
+            {canSpeak && " 스피커 버튼은 소리로 들려줘."} ★ 를 누르면 맨 위에 모아 둬.
           </p>
-          {guide.groups.map((g, i) => {
-            const Icon = ICONS[g.icon];
+          {sections.map((g) => {
+            const Icon = g.icon ? ICONS[g.icon] : Star;
             return (
-              <section key={g.title} id={`guide-g${i}`} aria-label={g.title} className="scroll-mt-32">
+              <section key={g.id} id={g.id} aria-label={g.title} className="scroll-mt-32">
                 <h3 className="flex items-center gap-1.5 mb-2 text-caption font-semibold text-[var(--color-text-2)]">
                   <Icon aria-hidden className="w-4 h-4" />
                   {g.title}
@@ -192,6 +217,15 @@ function LocalGuideSheet({
                           {p.local}
                         </span>
                         <span className="block text-micro text-[var(--color-text-3)]">{p.reading}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleFav(p)}
+                        aria-pressed={favs.includes(p.local)}
+                        aria-label={`'${p.ko}' 자주 쓰는 문장에 ${favs.includes(p.local) ? "빼기" : "넣기"}`}
+                        className="pressable shrink-0 w-10 flex items-center justify-center rounded-[var(--radius-md)] text-[var(--color-amber)]"
+                      >
+                        <Star aria-hidden className={cn("w-4.5 h-4.5", favs.includes(p.local) ? "fill-current" : "opacity-40")} />
                       </button>
                       {canSpeak && (
                         <button
