@@ -5,6 +5,20 @@
 import { useState } from "react";
 import { useUpdateTripNotes } from "@/lib/hooks/use-trip-data";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/lib/toast";
+
+// "와이파이: abc / 1234" → "abc / 1234" (값만). 콜론이 URL(https://) 의 일부면 줄 전체.
+export function isPhone(v: string): boolean {
+  if (/^\d{4}[-./]\d{1,2}[-./]\d{1,2}$/.test(v)) return false; // 날짜
+  return /^\+?[\d\s()-]{7,20}$/.test(v) && (v.match(/\d/g)?.length ?? 0) >= 7;
+}
+
+export function copyValueOf(line: string): string {
+  const t = line.trim();
+  const m = /^([^:：]{1,20})[:：]\s*(.+)$/.exec(t);
+  if (!m || /^[a-z]+$/i.test(m[1]) && m[2].startsWith("//")) return t;
+  return m[2].trim();
+}
 
 export function TripNotes({ tripId, notes }: { tripId: number; notes: string | null }) {
   const mut = useUpdateTripNotes(tripId);
@@ -12,6 +26,17 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const firstLine = notes?.split("\n").find((l) => l.trim())?.trim();
+
+  const { show } = useToast();
+  async function copyLine(line: string) {
+    const value = copyValueOf(line);
+    try {
+      await navigator.clipboard.writeText(value);
+      show({ variant: "success", title: "복사했어", description: value });
+    } catch {
+      show({ variant: "error", title: "복사 실패" });
+    }
+  }
 
   function startEdit() {
     setDraft(notes ?? "");
@@ -61,7 +86,34 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
       )}
       {open && !editing && (
         <div className="px-3 pb-2.5">
-          <p className="whitespace-pre-wrap break-words text-body-s select-text">{notes}</p>
+          {/* 줄마다 복사 버튼 — "와이파이: gotrip-5G / 1234" 처럼 "이름: 값" 이면 값만 복사 */}
+          <ul className="flex flex-col">
+            {(notes ?? "").split("\n").map((line, i) =>
+              line.trim() ? (
+                <li key={i} className="flex items-start gap-2 py-0.5">
+                  <span className="flex-1 min-w-0 whitespace-pre-wrap break-words text-body-s select-text">{line}</span>
+                  {isPhone(copyValueOf(line)) && (
+                    <a
+                      href={`tel:${copyValueOf(line).replace(/[^\d+]/g, "")}`}
+                      className="pressable tap-target shrink-0 px-1.5 text-micro text-[var(--color-cyan)]"
+                    >
+                      전화
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => copyLine(line)}
+                    aria-label={`"${line.trim()}" 복사`}
+                    className="pressable tap-target shrink-0 px-1.5 text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+                  >
+                    복사
+                  </button>
+                </li>
+              ) : (
+                <li key={i} aria-hidden className="h-2" />
+              ),
+            )}
+          </ul>
           <button
             type="button"
             onClick={startEdit}

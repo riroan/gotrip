@@ -458,3 +458,17 @@ describe("cn", () => {
     expect(cn("text-body-s text-sm")).toBe("text-sm");
   });
 });
+
+import { copyValueOf, isPhone } from "@/app/(app)/trips/[id]/trip-notes";
+
+describe("trip notes copy", () => {
+  it("copies the value part of 'label: value' lines", () => {
+    expect(copyValueOf("와이파이: gotrip-5G / 1234abcd")).toBe("gotrip-5G / 1234abcd");
+    expect(copyValueOf("숙소：+81-3-0000-0000")).toBe("+81-3-0000-0000");
+    expect(copyValueOf("https://example.com/a")).toBe("https://example.com/a");
+    expect(copyValueOf("그냥 메모")).toBe("그냥 메모");
+    expect(isPhone("+81-3-0000-0000")).toBe(true);
+    expect(isPhone("gotrip-5G / 1234abcd")).toBe(false);
+    expect(isPhone("2026-12-09")).toBe(false);
+  });
+});
