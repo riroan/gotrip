@@ -9,7 +9,7 @@ import { LocalGuideCard } from "./local-guide";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { PlanView } from "./plan-view";
 import { OutOfRangeView } from "./today-out-of-range";
-import { CarryOver, DayDone, GarbageDay, HomeBase, LocationNotice, NearbySaved, NextUp, TaxRefundReminder, TodayBookings, TodayRoutines, TodaySpend, TomorrowPreview, WeekRecap } from "./today-cards";
+import { CarryOver, DayDone, GarbageDay, HomeBase, LocationNotice, NearbySaved, NextUp, TaxRefundReminder, TodayBookings, TodayRoutines, TodaySpend, TomorrowPreview, WeekPlan, WeekRecap } from "./today-cards";
 import { LazyMapView } from "./map-view-lazy";
 import { useGeolocation } from "@/lib/hooks/use-geolocation";
 import { type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -101,6 +101,7 @@ export function TodayView({
         {now && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} onRecordExpense={onRecordExpense} />}
         <DayDone trip={trip} todayIdx={todayIdx} />
         {now && <WeekRecap trip={trip} todayIdx={todayIdx} now={now} />}
+        {now && <WeekPlan trip={trip} todayIdx={todayIdx} now={now} onGoPlan={onGoPlan} />}
         {now && <CarryOver trip={trip} todayIdx={todayIdx} now={now} />}
         <TodayBookings trip={trip} todayIdx={todayIdx} />
         <NearbySaved trip={trip} todayIdx={todayIdx} userLocation={userLocation} />
