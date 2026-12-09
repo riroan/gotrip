@@ -352,7 +352,9 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
             timezone={effective.timezone}
             days={effective.days.length}
             onRecordExpense={(memo) => {
-              setExpensePrefill({ memo, category: "shopping", key: Date.now() });
+              // 생필품·장보기류는 '생활', 나머지는 '쇼핑'
+              const living = /생필품|세제|장보기|휴지|샴푸|치약|수건|식재료|마트|슈퍼/.test(memo);
+              setExpensePrefill({ memo, category: living ? "living" : "shopping", key: Date.now() });
               setTab("expense");
             }}
           />
