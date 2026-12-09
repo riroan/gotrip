@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { tripKey, useLayoutMutation, useUpdateDayItem, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useToast } from "@/lib/toast";
 import { toLayout } from "@/lib/trip-layout";
+import { safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { haptic } from "@/lib/haptic";
 import { formatMoney, totalsByCurrency } from "@/lib/money";
@@ -200,6 +201,17 @@ export function NextUp({
             Apple 지도
           </a>
         </div>
+      )}
+      {/* 저장해 둔 링크(메뉴·예약·블로그) — 현장에서 바로 */}
+      {safeHttpUrl(place.link) && (
+        <a
+          href={safeHttpUrl(place.link)!}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="pressable mt-2 w-full h-10 inline-flex items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-line)] text-caption font-semibold text-[var(--color-text-2)]"
+        >
+          🔗 저장한 링크 열기
+        </a>
       )}
       {/* 택시·길 물어볼 때 — 현지어 이름·주소를 화면 가득 */}
       <ShowAddressButton
