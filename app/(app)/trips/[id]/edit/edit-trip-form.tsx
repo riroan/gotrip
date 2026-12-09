@@ -83,8 +83,8 @@ export function EditTripForm({ trip }: Props) {
       title: `"${trip.title}" 여행을 삭제할까?`,
       description:
         trip.assignedDayItemCount > 0
-          ? `Day·DayItem·Place 전부 사라져. 배치된 장소 ${trip.assignedDayItemCount}개 포함. 되돌릴 수 없음.`
-          : "Day·Place 전부 사라져. 되돌릴 수 없음.",
+          ? `일정 ${trip.assignedDayItemCount}개를 포함해 장소·예약·준비물·경비가 모두 사라져. 되돌릴 수 없어.`
+          : "일정·장소·예약·준비물·경비가 모두 사라져. 되돌릴 수 없어.",
       confirmLabel: "삭제",
       tone: "danger",
     });

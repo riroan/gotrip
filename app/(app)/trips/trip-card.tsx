@@ -45,7 +45,7 @@ export function TripCard({ trip, status, today }: TripCardProps) {
   async function onDelete() {
     const ok = await confirm({
       title: "이 여행을 삭제할까?",
-      description: "Day · DayItem · Place 전부 사라져. 되돌릴 수 없음.",
+      description: "일정·장소·예약·준비물·경비가 모두 사라져. 되돌릴 수 없어.",
       confirmLabel: "삭제",
       tone: "danger",
     });
