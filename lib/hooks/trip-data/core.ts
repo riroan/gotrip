@@ -110,6 +110,8 @@ export async function apiJson<T>(
   const res = await fetch(url, init);
   // 세션이 끝났으면(다른 기기 로그아웃·비밀번호 변경·만료) 오류 토스트 대신 로그인 화면으로
   if (res.status === 401 && typeof window !== "undefined") {
+    // 전체 새로고침이 의도 — 끊긴 세션의 메모리 캐시·대기열을 비우고 로그인 화면으로
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/login?error=session&next=${encodeURIComponent(location.pathname)}`);
     throw new Error("unauthenticated");
   }
