@@ -166,7 +166,7 @@ export function MapView({
           aria-label="전체 지도 보기"
           className="pressable tap-target absolute top-3 right-3 h-8 px-2.5 rounded-[var(--radius-pill)] inline-flex items-center gap-1 backdrop-blur border border-[var(--color-line)] text-micro font-mono font-bold tracking-wider uppercase"
           style={{
-            background: "color-mix(in oklab, var(--color-app) 72%, transparent)",
+            background: "color-mix(in oklab, var(--color-app) 90%, transparent)",
             boxShadow: "var(--shadow-2)",
             color: "var(--color-text-2)",
           }}
@@ -228,7 +228,7 @@ function DayTabs({
         reserveRight ? "right-[5.5rem]" : "right-3",
       )}
       style={{
-        background: "color-mix(in oklab, var(--color-app) 72%, transparent)",
+        background: "color-mix(in oklab, var(--color-app) 90%, transparent)",
         boxShadow: "var(--shadow-2)",
         maxWidth: "fit-content",
       }}
