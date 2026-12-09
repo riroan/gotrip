@@ -8,6 +8,7 @@ import {
   usePlacesAutocomplete,
   inferCategory,
   type AutocompletePrediction,
+  type KeywordResult,
 } from "@/lib/hooks/use-places-autocomplete";
 import {
   useCreatePlace,
@@ -19,6 +20,7 @@ import { toLayout } from "@/lib/trip-layout";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { searchBias } from "@/lib/search-bias";
+import { formatKm, haversineKm } from "@/lib/geo";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
 import type { PlaceCreateInput } from "@/lib/schemas/place";
 
@@ -106,7 +108,7 @@ export function PlaceDialog({
   // 검색 input ref — 시트 열림과 quick add 후 자동 focus.
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const { ready, predictions, loading, error, search, clear, getDetails } =
+  const { ready, predictions, loading, error, search, clear, getDetails, findByKeyword } =
     usePlacesAutocomplete();
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -167,6 +169,92 @@ export function PlaceDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [addingId, getDetails, createMut, show, clear, dayId],
   );
+
+  // ---- 메뉴·종류로 가게 찾기 (Text Search) ----
+  // 기준 위치: 이 날 담긴 장소들의 중심(있으면) → 여행지 범위. "내 위치 주변" 은 GPS.
+  const dayCenter = (() => {
+    const t = cachedTrip;
+    const day = t?.days.find((d) => d.id === dayId);
+    if (!t || !day) return null;
+    const byId = new Map(t.places.map((p) => [p.id, p]));
+    const pts = day.items
+      .map((it) => byId.get(it.placeId))
+      .filter((p): p is NonNullable<typeof p> => p?.lat != null && p?.lng != null);
+    if (pts.length === 0) return null;
+    return {
+      lat: pts.reduce((a, p) => a + p.lat!, 0) / pts.length,
+      lng: pts.reduce((a, p) => a + p.lng!, 0) / pts.length,
+    };
+  })();
+  const [kw, setKw] = useState<{
+    query: string;
+    label: string;
+    center: { lat: number; lng: number } | null;
+    results: KeywordResult[];
+  } | null>(null);
+  const [kwLoading, setKwLoading] = useState(false);
+  async function runKeywordSearch(where: "area" | "me") {
+    const q = query.trim();
+    if (!q) return;
+    setKwLoading(true);
+    try {
+      let center: { lat: number; lng: number } | null = null;
+      let label = "여행지 근처";
+      if (where === "me") {
+        center = await new Promise((resolve) =>
+          navigator.geolocation
+            ? navigator.geolocation.getCurrentPosition(
+                (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+                () => resolve(null),
+                { enableHighAccuracy: false, timeout: 8000, maximumAge: 60_000 },
+              )
+            : resolve(null),
+        );
+        if (!center) {
+          show({ variant: "error", title: "위치를 못 가져왔어", description: "위치 권한을 확인해줘" });
+          return;
+        }
+        label = "내 위치 주변";
+      } else if (dayCenter) {
+        center = dayCenter;
+        label = "이 날 장소 주변";
+      }
+      const t = cachedTrip;
+      const results = await findByKeyword(q, {
+        center: center ?? undefined,
+        bounds: center ? null : t ? searchBias(t.places, t.timezone) : null,
+      });
+      setKw({ query: q, label, center, results });
+    } finally {
+      setKwLoading(false);
+    }
+  }
+  async function addKeywordResult(r: KeywordResult) {
+    if (addingId) return;
+    setAddingId(r.placeId);
+    try {
+      const created = await createMut.mutateAsync({
+        name: r.name,
+        address: r.address,
+        lat: r.lat,
+        lng: r.lng,
+        category: inferCategory(r.types),
+        link: null,
+        notes: null,
+        googlePlaceId: r.placeId,
+      });
+      await appendPlaceToTargetDay(created.id);
+      show({
+        variant: "success",
+        title: dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`,
+        description: r.name,
+      });
+    } catch {
+      /* useCreatePlace onError 가 토스트 처리 */
+    } finally {
+      setAddingId(null);
+    }
+  }
 
   // ---- 지난 여행에서 담은 장소 (검색어가 비었을 때 제안) ----
   // 재방문 도시에서 Google 검색 없이 바로 추가 (API 비용 0). 여행 범위 밖·이미 있는 장소는 제외.
@@ -469,9 +557,94 @@ export function PlaceDialog({
             })}
           </ul>
         )}
+
+        {/* 메뉴·종류로 가게 찾기 — "라멘", "스시", "카페" 처럼 가게 이름이 아닌 걸 입력했을 때 */}
+        {ready && query.trim().length >= 2 && !isMapsLink && (
+          <div className="mt-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => runKeywordSearch("area")}
+                disabled={kwLoading}
+                className="pressable tap-target inline-flex items-center gap-1.5 px-3 h-9 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption font-semibold disabled:opacity-50"
+              >
+                🍽 &lsquo;{query.trim()}&rsquo; 파는 곳 찾기
+                <span className="font-normal text-[var(--color-text-3)]">
+                  {dayCenter ? "· 이 날 장소 주변" : "· 여행지 근처"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => runKeywordSearch("me")}
+                disabled={kwLoading}
+                className="pressable tap-target px-2.5 h-9 rounded-[var(--radius-pill)] border border-[var(--color-line-2)] text-caption text-[var(--color-text-2)] disabled:opacity-50"
+              >
+                📍 내 위치 주변
+              </button>
+            </div>
+            {kwLoading && <p className="mt-2 text-micro text-[var(--color-text-3)]">찾는 중…</p>}
+            {kw && !kwLoading && (
+              <div className="mt-2">
+                <div className="text-micro font-semibold text-[var(--color-text-3)] mb-1.5">
+                  {kw.label} &lsquo;{kw.query}&rsquo; {kw.results.length > 0 ? `${kw.results.length}곳` : "— 결과 없음"}
+                </div>
+                {kw.results.length > 0 && (
+                  <ul className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)] overflow-hidden">
+                    {kw.results.map((r) => {
+                      const km = kw.center ? haversineKm(kw.center, r) : null;
+                      return (
+                        <li key={r.placeId}>
+                          <button
+                            type="button"
+                            onClick={() => addKeywordResult(r)}
+                            disabled={addingId !== null}
+                            aria-label={`${r.name} ${targetDayLabel} 에 추가`}
+                            className="pressable w-full text-left px-3 py-2.5 flex items-center gap-3 hover:bg-[var(--color-elevated)] disabled:opacity-60"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-baseline gap-2 min-w-0">
+                                <span className="truncate text-body-s font-medium">{r.name}</span>
+                                {existingWhere.has(r.placeId) && (
+                                  <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">
+                                    {existingWhere.get(r.placeId)}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-0.5 flex items-center gap-1.5 text-micro text-[var(--color-text-3)] min-w-0">
+                                {r.rating != null && (
+                                  <span className="shrink-0 text-[var(--color-amber)] tabular-nums">
+                                    ★{r.rating.toFixed(1)}
+                                    {r.ratingCount != null && (
+                                      <span className="text-[var(--color-text-3)]"> ({r.ratingCount.toLocaleString("ko-KR")})</span>
+                                    )}
+                                  </span>
+                                )}
+                                {r.openNow != null && (
+                                  <span className={cn("shrink-0", r.openNow ? "text-[var(--color-ok)]" : "text-[var(--color-text-4)]")}>
+                                    {r.openNow ? "영업 중" : "영업 전·종료"}
+                                  </span>
+                                )}
+                                {km != null && <span className="shrink-0 tabular-nums">{formatKm(km)}</span>}
+                                <span className="truncate">{r.address}</span>
+                              </div>
+                            </div>
+                            <span aria-hidden className="shrink-0 text-[var(--color-cyan)] text-lg leading-none">
+                              {addingId === r.placeId ? "…" : "+"}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {ready && !query && predictions.length === 0 && (
           <p className="text-micro text-[var(--color-text-4)] mt-2 leading-relaxed">
-            예: 이노다 커피, Kyoto Tower, 강남역
+            예: 이노다 커피, Kyoto Tower, 강남역 · 라멘·스시처럼 메뉴로도 찾을 수 있어
           </p>
         )}
       </div>

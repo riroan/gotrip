@@ -7,6 +7,19 @@
 import { useMapsLibrary } from "@vis.gl/react-google-maps";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 
+// 메뉴·종류 검색 결과 (Text Search) — Details 없이 바로 추가 가능한 정보까지
+export type KeywordResult = {
+  placeId: string;
+  name: string;
+  address: string | null;
+  lat: number;
+  lng: number;
+  types: string[] | null;
+  rating: number | null;
+  ratingCount: number | null;
+  openNow: boolean | null;
+};
+
 export type AutocompletePrediction = {
   placeId: string;
   description: string;
@@ -135,6 +148,43 @@ export function usePlacesAutocomplete(_options?: {
     });
   }, []);
 
+  // 메뉴·종류로 가게 찾기 ("라멘", "카페", "스시") — Text Search. 자동완성은 가게 이름 위주라
+  // 메뉴로는 잘 안 나옴. 근처(center 반경 3km) 또는 여행지 범위에서. 버튼을 눌렀을 때만 호출 (과금).
+  const findByKeyword = useCallback(
+    (query: string, where: { center?: { lat: number; lng: number }; bounds?: google.maps.LatLngBoundsLiteral | null }) =>
+      new Promise<KeywordResult[]>((resolve) => {
+        if (!placesServiceRef.current || !query.trim()) return resolve([]);
+        const req: google.maps.places.TextSearchRequest = { query };
+        if (where.center) {
+          req.location = where.center;
+          req.radius = 3000;
+        } else if (where.bounds) {
+          req.bounds = where.bounds;
+        }
+        placesServiceRef.current.textSearch(req, (results, status) => {
+          if (status !== google.maps.places.PlacesServiceStatus.OK || !results) return resolve([]);
+          resolve(
+            results
+              .filter((r) => r.place_id && r.geometry?.location && r.business_status !== "CLOSED_PERMANENTLY")
+              .slice(0, 15)
+              .map((r) => ({
+                placeId: r.place_id!,
+                name: r.name ?? "",
+                address: r.formatted_address ?? null,
+                lat: r.geometry!.location!.lat(),
+                lng: r.geometry!.location!.lng(),
+                types: r.types ?? null,
+                rating: r.rating ?? null,
+                ratingCount: r.user_ratings_total ?? null,
+                // open_now: 검색 결과에 같이 오는 값 (isOpen() 은 시간대 정보가 없으면 실패)
+                openNow: r.opening_hours?.open_now ?? null,
+              })),
+          );
+        });
+      }),
+    [],
+  );
+
   return useMemo(
     () => ({
       ready: state.ready,
@@ -144,8 +194,9 @@ export function usePlacesAutocomplete(_options?: {
       search,
       clear,
       getDetails,
+      findByKeyword,
     }),
-    [state, search, clear, getDetails],
+    [state, search, clear, getDetails, findByKeyword],
   );
 }
 
