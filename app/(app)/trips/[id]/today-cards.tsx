@@ -554,11 +554,13 @@ export function HomeBase({
       ? { name: stayBooking.title, alias: null, address: stayBooking.location, lat: null, lng: null, googlePlaceId: null }
       : null);
   if (!stay) return null;
-  let checkout: { date: string; nights: number } | null = null;
+  let checkout: { date: string; nights: number; time: string } | null = null;
   if (stayBooking?.endAt && today) {
-    const end = bookingIsoToInput(stayBooking.endAt, stayBooking.localTime).slice(0, 10);
+    const endAt = bookingIsoToInput(stayBooking.endAt, stayBooking.localTime);
+    const end = endAt.slice(0, 10);
     const nights = Math.round((Date.parse(end + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
-    checkout = { date: formatDayMarker(end + "T00:00:00Z"), nights };
+    // 00:00 은 시각 없이 날짜만 넣은 예약 → 표시 안 함
+    checkout = { date: formatDayMarker(end + "T00:00:00Z"), nights, time: endAt.slice(11, 16) === "00:00" ? "" : endAt.slice(11, 16) };
   }
   const checkoutNote = noteValue(trip.notes, CHECKOUT_KEY);
   // 체크인 날: 메모의 '현관·도어락: 1234#' — 처음 도착해서 가장 먼저 찾는 것
@@ -582,8 +584,8 @@ export function HomeBase({
         {checkout && (
           <span className="block truncate text-micro text-[var(--color-text-3)] tabular-nums">
             {checkout.nights <= 0
-              ? "오늘 체크아웃"
-              : <>체크아웃 {checkout.date} · {checkout.nights === 1 ? "오늘 밤이 마지막" : `${checkout.nights}박 남음`}</>}
+              ? `오늘 체크아웃${checkout.time ? ` ${checkout.time}` : ""}`
+              : <>체크아웃 {checkout.date}{checkout.time && ` ${checkout.time}`} · {checkout.nights === 1 ? "오늘 밤이 마지막" : `${checkout.nights}박 남음`}</>}
           </span>
         )}
         {/* 체크아웃 전날·당일: 메모의 '체크아웃 방법: 열쇠는 우편함, 쓰레기 정리' 같은 집주인 안내를 바로 */}
