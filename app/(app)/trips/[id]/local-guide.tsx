@@ -51,7 +51,7 @@ export function LocalGuideCard({ timezone, className }: { timezone: string; clas
         <span className="flex-1 min-w-0">
           <span className="block text-body-s">{guide.country} 회화 · 생활 정보</span>
           <span className="block text-micro text-[var(--color-text-3)] truncate">
-            식당·편의점·택시 한마디, 긴급 번호, 면세·쓰레기
+            식당·쇼핑·택시 한마디, 긴급 전화, 현지 생활 팁
           </span>
         </span>
         <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
@@ -145,7 +145,7 @@ function LocalGuideSheet({
                         <button
                           type="button"
                           onClick={() => speak(p)}
-                          aria-label={`'${p.ko}' 일본어로 듣기`}
+                          aria-label={`'${p.ko}' ${guide.country} 말로 듣기`}
                           className="pressable shrink-0 w-11 flex items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-line)] text-[var(--color-cyan)]"
                         >
                           <Volume2 aria-hidden className="w-5 h-5" />

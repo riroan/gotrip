@@ -4,6 +4,7 @@ import { tripStatus, todayDayIndex, parseTripTab } from "@/lib/trip-helpers";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { bookingIsoToInput, formatBookingTime, wallClockToIso } from "@/lib/booking-time";
+import { localGuideFor } from "@/lib/local-guide";
 import { rateLimitHit, rateLimitReset, rateLimitStatus } from "@/lib/rate-limit";
 
 describe("tripStatus", () => {
@@ -616,5 +617,26 @@ describe("checklist suggestions", () => {
     const month = suggestedChecklist("Asia/Tokyo", 30);
     expect(month).toContain("세탁 세제·세탁망");
     expect(suggestedChecklist("Europe/Paris", 3).includes("엔화 현금")).toBe(false);
+  });
+});
+
+describe("localGuideFor", () => {
+  it("returns guides only for supported destinations, with complete phrases and dialable numbers", () => {
+    expect(localGuideFor("Europe/Paris")).toBe(null);
+    for (const tz of ["Asia/Tokyo", "Asia/Taipei", "Asia/Bangkok", "Asia/Ho_Chi_Minh"]) {
+      const g = localGuideFor(tz)!;
+      expect(g.groups.length > 0).toBe(true);
+      for (const p of g.groups.flatMap((x) => x.phrases)) {
+        expect(Boolean(p.local && p.reading && p.ko)).toBe(true);
+      }
+      for (const t of g.info.flatMap((i) => i.tel ?? [])) {
+        expect(/^\+?[\d-]{3,}$/.test(t.number)).toBe(true);
+      }
+      // 같은 그룹 안에 중복 문장 없음 (React key)
+      for (const grp of g.groups) {
+        expect(new Set(grp.phrases.map((p) => p.local)).size).toBe(grp.phrases.length);
+      }
+      expect(new Set(g.info.map((i) => i.title)).size).toBe(g.info.length);
+    }
   });
 });

@@ -146,8 +146,180 @@ const JAPAN: LocalGuide = {
   ],
 };
 
+const TAIWAN: LocalGuide = {
+  country: "대만",
+  lang: "zh-TW",
+  groups: [
+    {
+      title: "기본",
+      icon: "hand",
+      phrases: [
+        { local: "你好", reading: "니 하오", ko: "안녕하세요" },
+        { local: "謝謝", reading: "셰셰", ko: "감사합니다" },
+        { local: "不好意思", reading: "뿌 하오 이스", ko: "실례합니다 · 저기요" },
+        { local: "我不會說中文", reading: "워 부후이 숴 중원", ko: "중국어를 못해요" },
+      ],
+    },
+    {
+      title: "식당·카페",
+      icon: "food",
+      phrases: [
+        { local: "我要這個", reading: "워 야오 저거", ko: "이거 주세요" },
+        { local: "內用", reading: "네이용", ko: "먹고 갈게요" },
+        { local: "外帶", reading: "와이따이", ko: "포장이요" },
+        { local: "不要香菜", reading: "부야오 샹차이", ko: "고수 빼 주세요" },
+        { local: "少冰、半糖", reading: "샤오빙, 반탕", ko: "(음료) 얼음 적게, 당도 반" },
+        { local: "買單", reading: "마이딴", ko: "계산할게요" },
+      ],
+    },
+    {
+      title: "쇼핑·교통",
+      icon: "shop",
+      phrases: [
+        { local: "多少錢？", reading: "뚜어샤오 치엔", ko: "얼마예요?" },
+        { local: "可以刷卡嗎？", reading: "커이 솨카 마", ko: "카드 되나요?" },
+        { local: "不用袋子", reading: "부용 따이즈", ko: "봉투는 필요 없어요" },
+        { local: "請到這個地址", reading: "칭 따오 저거 띠즈", ko: "(택시) 이 주소로 가 주세요" },
+        { local: "捷運站在哪裡？", reading: "지에윈잔 짜이 나리", ko: "MRT역이 어디예요?" },
+      ],
+    },
+    {
+      title: "긴급",
+      icon: "alert",
+      phrases: [
+        { local: "請幫幫我", reading: "칭 빵빵 워", ko: "도와주세요" },
+        { local: "請叫救護車", reading: "칭 쟈오 지우후처", ko: "구급차 불러 주세요" },
+        { local: "我的護照不見了", reading: "워더 후자오 부젠러", ko: "여권을 잃어버렸어요" },
+      ],
+    },
+  ],
+  info: [
+    {
+      title: "긴급 전화",
+      body: "경찰 110 · 구급차·소방 119.",
+      tel: [
+        { label: "경찰", number: "110" },
+        { label: "구급·소방", number: "119" },
+      ],
+    },
+    CONSULAR_CALL_CENTER,
+    { title: "체류", body: "한국 여권은 무비자 90일. 입국 전 온라인 입국신고서 작성." },
+    { title: "전기", body: "110V, 11자 A타입 콘센트 — 돼지코 필요. 220V 전용 제품은 못 씀." },
+    { title: "교통·돈", body: "이지카드(悠遊卡)로 MRT·버스·편의점 결제. 야시장·노점은 현금 위주. 팁 문화 거의 없음." },
+  ],
+};
+
+const THAILAND: LocalGuide = {
+  country: "태국",
+  lang: "th-TH",
+  groups: [
+    {
+      title: "기본",
+      icon: "hand",
+      phrases: [
+        { local: "สวัสดีครับ/ค่ะ", reading: "싸왓디 캅/카", ko: "안녕하세요 (남자 캅, 여자 카)" },
+        { local: "ขอบคุณครับ/ค่ะ", reading: "컵쿤 캅/카", ko: "감사합니다" },
+        { local: "ขอโทษครับ/ค่ะ", reading: "커톳 캅/카", ko: "죄송해요 · 실례합니다" },
+      ],
+    },
+    {
+      title: "식당·쇼핑",
+      icon: "food",
+      phrases: [
+        { local: "เอาอันนี้", reading: "아오 안니", ko: "이거 주세요" },
+        { local: "ไม่เผ็ด", reading: "마이 펫", ko: "안 맵게 해 주세요" },
+        { local: "เผ็ดนิดหน่อย", reading: "펫 닛너이", ko: "조금만 맵게" },
+        { local: "เท่าไหร่ครับ/คะ", reading: "타오라이 캅/카", ko: "얼마예요?" },
+        { local: "ลดได้ไหม", reading: "롯 다이 마이", ko: "깎아 줄 수 있어요?" },
+        { local: "เช็คบิลครับ/ค่ะ", reading: "첵빈 캅/카", ko: "계산할게요" },
+      ],
+    },
+    {
+      title: "교통",
+      icon: "train",
+      phrases: [
+        { local: "ไปที่นี่", reading: "빠이 티 니", ko: "(택시) 여기로 가 주세요" },
+        { local: "เปิดมิเตอร์ได้ไหม", reading: "쁘엇 미터 다이 마이", ko: "미터기 켜 주실래요?" },
+      ],
+    },
+    {
+      title: "긴급",
+      icon: "alert",
+      phrases: [
+        { local: "ช่วยด้วย", reading: "추어이 두어이", ko: "도와주세요" },
+        { local: "ไปโรงพยาบาล", reading: "빠이 롱파야반", ko: "병원에 가 주세요" },
+      ],
+    },
+  ],
+  info: [
+    {
+      title: "긴급 전화",
+      body: "관광경찰 1155 (영어 가능) · 경찰 191 · 구급차 1669.",
+      tel: [
+        { label: "관광경찰", number: "1155" },
+        { label: "경찰", number: "191" },
+        { label: "구급차", number: "1669" },
+      ],
+    },
+    CONSULAR_CALL_CENTER,
+    { title: "전기", body: "220V. 한국 플러그가 대부분 그대로 맞지만 콘센트 모양이 섞여 있어 멀티 어댑터가 안전." },
+    { title: "돈", body: "택시는 미터기 사용 요청, 안 되면 그랩(Grab) 같은 앱이 편해. 사원은 어깨·무릎 가리는 옷." },
+  ],
+};
+
+const VIETNAM: LocalGuide = {
+  country: "베트남",
+  lang: "vi-VN",
+  groups: [
+    {
+      title: "기본",
+      icon: "hand",
+      phrases: [
+        { local: "Xin chào", reading: "씬 짜오", ko: "안녕하세요" },
+        { local: "Cảm ơn", reading: "깜 언", ko: "감사합니다" },
+        { local: "Xin lỗi", reading: "씬 로이", ko: "죄송해요 · 실례합니다" },
+      ],
+    },
+    {
+      title: "식당·쇼핑",
+      icon: "food",
+      phrases: [
+        { local: "Cho tôi cái này", reading: "쪼 또이 까이 나이", ko: "이거 주세요" },
+        { local: "Không bỏ rau mùi", reading: "콤 보 자우 무이", ko: "고수 빼 주세요" },
+        { local: "Bao nhiêu tiền?", reading: "바오 니우 띠엔", ko: "얼마예요?" },
+        { local: "Tính tiền", reading: "띤 띠엔", ko: "계산할게요" },
+      ],
+    },
+    {
+      title: "교통·긴급",
+      icon: "alert",
+      phrases: [
+        { local: "Cho tôi đến địa chỉ này", reading: "쪼 또이 덴 디아 찌 나이", ko: "(택시) 이 주소로 가 주세요" },
+        { local: "Giúp tôi với", reading: "줍 또이 버이", ko: "도와주세요" },
+        { local: "Gọi xe cấp cứu", reading: "고이 쎄 껍 끄우", ko: "구급차 불러 주세요" },
+      ],
+    },
+  ],
+  info: [
+    {
+      title: "긴급 전화",
+      body: "경찰 113 · 소방 114 · 구급차 115.",
+      tel: [
+        { label: "경찰", number: "113" },
+        { label: "소방", number: "114" },
+        { label: "구급차", number: "115" },
+      ],
+    },
+    CONSULAR_CALL_CENTER,
+    { title: "돈", body: "동(VND)은 0이 많아 지폐 혼동 주의 (10,000과 100,000). 이동은 그랩(Grab) 앱이 흥정 없이 편해." },
+  ],
+};
+
 const BY_TIMEZONE: Record<string, LocalGuide> = {
   "Asia/Tokyo": JAPAN,
+  "Asia/Taipei": TAIWAN,
+  "Asia/Bangkok": THAILAND,
+  "Asia/Ho_Chi_Minh": VIETNAM,
 };
 
 export function localGuideFor(timezone: string): LocalGuide | null {
