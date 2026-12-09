@@ -225,11 +225,11 @@ export function PlaceDialog({
         | { name: string | null; lat: number | null; lng: number | null; url: string; error?: string }
         | null;
       if (!res.ok || !data || data.error) {
-        show({
-          variant: "error",
-          title: "링크에서 장소를 못 찾았어",
-          description: "장소 페이지의 공유 링크인지 확인해줘",
-        });
+        show(
+          res.status === 429
+            ? { variant: "error", title: "링크를 너무 많이 불러왔어", description: "몇 분 뒤에 다시 해줘" }
+            : { variant: "error", title: "링크에서 장소를 못 찾았어", description: "장소 페이지의 공유 링크인지 확인해줘" },
+        );
         return;
       }
       const name = data.name ?? "지도에서 가져온 장소";
