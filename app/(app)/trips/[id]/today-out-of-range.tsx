@@ -87,7 +87,7 @@ function PreTrip({
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   const day1Weather = useTripWeather(trip)[day1?.date.slice(0, 10) ?? ""];
   return (
-    <div className="px-5 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-3">
+    <div className="px-5 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-3 md:max-w-3xl md:mx-auto md:w-full">
       <h2 className="text-display font-bold">{hydrated ? title : "출발 준비"}</h2>
       <p className="text-[var(--color-text-3)] text-body-s -mt-1 mb-2">출발일이 되면 여기서 오늘 일정이 펼쳐져.</p>
 
@@ -172,7 +172,7 @@ function PostTrip({
     .slice(0, 3);
   const totals = totalsByCurrency(trip.expenses);
   return (
-    <div className="px-5 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-3">
+    <div className="px-5 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-3 md:max-w-3xl md:mx-auto md:w-full">
       <h2 className="text-display font-bold">여행 끝! 수고했어</h2>
       <p className="text-[var(--color-text-3)] text-body-s -mt-1 mb-2">{trip.days.length}일 동안의 기록</p>
 

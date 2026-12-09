@@ -170,7 +170,7 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
 
 
   return (
-    <div className="flex-1 flex flex-col px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 gap-4">
+    <div className="flex-1 flex flex-col px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 gap-4 md:max-w-3xl md:mx-auto md:w-full">
       {/* 합계 — 통화별 */}
       <section aria-label="경비 합계" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
         <div className="flex items-baseline justify-between">

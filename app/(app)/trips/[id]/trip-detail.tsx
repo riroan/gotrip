@@ -95,6 +95,8 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
   const content = (
     <div className="flex-1 flex flex-col">
       <div className="px-5 pt-4 pb-4 border-b border-[var(--color-line)]">
+        {/* 데스크탑: 아래 탭 내용과 같은 폭으로 가운데 정렬 */}
+        <div className="md:max-w-3xl md:mx-auto md:px-5">
         <div className="flex items-center gap-2 mb-3">
           <Link href="/" aria-label="뒤로" className={iconButtonClass("md", "-ml-2")}>
             <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
@@ -177,6 +179,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
           />
         </div>
         <TripNotes tripId={effective.id} notes={effective.notes} />
+        </div>
       </div>
 
       {/* 탭 바 — 데스크탑 top underline / 모바일 bottom nav. responsive Tailwind 분기. */}
@@ -267,7 +270,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
                 </svg>
               </button>
             </div>
-            <div className="px-5 pt-5 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28">
+            <div className="px-5 pt-5 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 md:max-w-3xl md:mx-auto md:w-full">
               <PlanView
                 trip={effective}
                 todayIdx={todayIdx}

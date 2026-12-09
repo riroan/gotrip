@@ -80,7 +80,7 @@ export function BookingTab({
 
   return (
     <div className="flex-1 flex flex-col">
-      <div className="px-5 pt-3 pb-3 border-b border-[var(--color-line)] flex items-center justify-between gap-3">
+      <div className="px-5 pt-3 pb-3 border-b border-[var(--color-line)] flex items-center justify-between gap-3 md:max-w-3xl md:mx-auto md:w-full">
         <span className="text-micro font-mono tracking-wider uppercase text-[var(--color-text-3)]">
           {bookings.length} {bookings.length === 1 ? "ITEM" : "ITEMS"}
         </span>
@@ -102,7 +102,7 @@ export function BookingTab({
         </div>
       </div>
 
-      <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2.5">
+      <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2.5 md:max-w-3xl md:mx-auto md:w-full">
         <NextBookingCountdown bookings={bookings} timezone={timezone} />
         {sorted.map((b, i) => {
           // 날짜가 바뀌는 곳마다 "12.7 월" 헤더 (시작 시각 기준, 티켓 현지 날짜)

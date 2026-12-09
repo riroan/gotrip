@@ -79,7 +79,7 @@ export function ChecklistTab({
 
   return (
     <div className="flex-1 flex flex-col">
-      <div className="px-5 pt-3 pb-3 border-b border-[var(--color-line)] flex flex-col gap-2">
+      <div className="px-5 pt-3 pb-3 border-b border-[var(--color-line)] flex flex-col gap-2 md:max-w-3xl md:mx-auto md:w-full">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 whitespace-nowrap text-micro font-mono tracking-wider uppercase text-[var(--color-text)]">
             {done} / {total} 완료
@@ -122,7 +122,7 @@ export function ChecklistTab({
         </div>
       </div>
 
-      <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2">
+      <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2 md:max-w-3xl md:mx-auto md:w-full">
         {/* 빈 화면에서 첫 항목을 추가하면 목록 화면으로 바뀌며 입력칸이 새로 생김 → 포커스 이어받기 */}
         <QuickAdd tripId={tripId} autoFocus={keepTyping} />
         <CommonItems tripId={tripId} items={items} />
