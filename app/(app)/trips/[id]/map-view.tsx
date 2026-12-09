@@ -9,7 +9,9 @@ import {
   Pin,
   useMap,
 } from "@vis.gl/react-google-maps";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { formatDayMarker } from "@/lib/trip-helpers";
+import { cn } from "@/lib/utils";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { IconButton } from "@/components/ui";
 import { DAY_ACCENTS, BRAND } from "@/lib/brand-colors";
@@ -150,6 +152,9 @@ export function MapView({
         days={trip.days.length}
         value={selectedDayIdx}
         onChange={setSelectedDayIdx}
+        dates={trip.days.map((d) => formatDayMarker(d.date))}
+        // 오른쪽 '전체' 버튼 자리를 비움 — 칩이 버튼 밑으로 숨어 못 누르던 것
+        reserveRight={compact && !!onExpandFull}
       />
 
       {/* compact 모드: 우상단 확장 → 전체 Dialog. 아이콘 only 였는데 사용자가 인지 못함
@@ -196,20 +201,52 @@ function DayTabs({
   days,
   value,
   onChange,
+  dates,
+  reserveRight,
 }: {
   days: number;
   value: number | "all";
   onChange: (v: number | "all") => void;
+  dates?: string[]; // 접근성 이름용 "12.9 수" (한 달 여행이면 D12 만으로는 날짜를 모름)
+  reserveRight?: boolean;
 }) {
+  // 긴 여행(한 달 살기)에서 칩이 30개 넘게 가로로 늘어남 → 선택된 칩이 보이게 칩 줄만 가로 스크롤
+  // (scrollIntoView 는 페이지 세로 스크롤까지 움직여서 직접 scrollLeft 계산).
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    const chip = bar?.querySelector<HTMLElement>("[data-active]");
+    if (!bar || !chip) return;
+    const target = chip.offsetLeft - bar.clientWidth / 2 + chip.offsetWidth / 2;
+    bar.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
+  }, [value]);
   return (
     <div
-      className="absolute top-3 left-3 right-3 flex gap-0.5 rounded-[var(--radius-pill)] backdrop-blur border border-[var(--color-line)] p-1 overflow-x-auto scrollbar-hidden"
+      ref={barRef}
+      className={cn(
+        "absolute top-3 left-3 flex gap-0.5 rounded-[var(--radius-pill)] backdrop-blur border border-[var(--color-line)] p-1 overflow-x-auto scrollbar-hidden",
+        reserveRight ? "right-[5.5rem]" : "right-3",
+      )}
       style={{
         background: "color-mix(in oklab, var(--color-app) 72%, transparent)",
         boxShadow: "var(--shadow-2)",
         maxWidth: "fit-content",
       }}
     >
+      {/* ALL 을 맨 앞에 — 칩이 많으면 끝에 있는 ALL 은 화면 밖이라 찾기 어려웠음 */}
+      <button
+        type="button"
+        onClick={() => onChange("all")}
+        data-active={value === "all" || undefined}
+        aria-pressed={value === "all"}
+        className="pressable tap-target shrink-0 px-2.5 h-6 rounded-[var(--radius-pill)] text-micro font-mono font-bold tracking-wider transition-colors"
+        style={{
+          color: value === "all" ? "var(--color-app)" : "var(--color-text-3)",
+          background: value === "all" ? "var(--color-text-2)" : "transparent",
+        }}
+      >
+        ALL
+      </button>
       {Array.from({ length: days }).map((_, i) => {
         const accent = DAY_ACCENTS[i % DAY_ACCENTS.length];
         const active = value === i;
@@ -218,6 +255,9 @@ function DayTabs({
             key={i}
             type="button"
             onClick={() => onChange(i)}
+            data-active={active || undefined}
+            aria-pressed={active}
+            aria-label={dates?.[i] ? `Day ${i + 1} ${dates[i]}` : `Day ${i + 1}`}
             className="pressable tap-target shrink-0 px-2.5 h-6 rounded-[var(--radius-pill)] text-micro font-mono font-bold tracking-wider transition-colors"
             style={{
               color: active ? "var(--color-app)" : accent,
@@ -228,17 +268,6 @@ function DayTabs({
           </button>
         );
       })}
-      <button
-        type="button"
-        onClick={() => onChange("all")}
-        className="pressable tap-target px-2.5 h-6 rounded-[var(--radius-pill)] text-micro font-mono font-bold tracking-wider transition-colors"
-        style={{
-          color: value === "all" ? "var(--color-app)" : "var(--color-text-3)",
-          background: value === "all" ? "var(--color-text-2)" : "transparent",
-        }}
-      >
-        ALL
-      </button>
     </div>
   );
 }
