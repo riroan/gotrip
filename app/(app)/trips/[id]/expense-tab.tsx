@@ -162,7 +162,10 @@ export function ExpenseTab({
     }
     const max = Math.max(...weeks, 1);
     const thisWeek = todayIdx >= 0 ? Math.floor(todayIdx / 7) : -1;
-    return { main, weeks, max, thisWeek };
+    // 하루 평균 생활비 — 여행 중에만 (오늘까지 일수로)
+    const daysSoFar = todayIdx >= 0 ? todayIdx + 1 : 0;
+    const perDay = daysSoFar > 0 ? weeks.reduce((a, v) => a + v, 0) / daysSoFar : null;
+    return { main, weeks, max, thisWeek, perDay, daysSoFar };
   }, [totals, trip.days.length, trip.startDate, trip.expenses, todayIdx]);
   const byDate = useMemo(() => {
     const m = new Map<string, Expense[]>();
@@ -340,6 +343,12 @@ export function ExpenseTab({
                 </div>
               ))}
             </div>
+            {weekly.perDay != null && (
+              <div className="mt-2 text-caption text-[var(--color-text-3)] tabular-nums">
+                하루 평균 <b className="text-[var(--color-text)]">{formatMoney(Math.round(weekly.perDay), weekly.main)}</b>
+                {" "}· {weekly.daysSoFar}일 기준
+              </div>
+            )}
           </div>
         )}
         {breakdown.length > 1 && (
