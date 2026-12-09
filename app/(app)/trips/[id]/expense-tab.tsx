@@ -36,6 +36,11 @@ const CATEGORIES: ReadonlyArray<{ value: string; label: string; Icon: LucideIcon
 ];
 // 소수점 없는 통화 — 금액 칸을 숫자 키패드로
 const NO_DECIMAL = new Set(["JPY", "KRW", "TWD", "VND"]);
+// 막대 아래 좁은 칸용 짧은 숫자 (12,300 → 1.2만)
+function compactMoney(v: number) {
+  if (v >= 10000) return `${(v / 10000).toFixed(v >= 100000 ? 0 : 1)}만`;
+  return Math.round(v).toLocaleString("ko-KR");
+}
 const catOf = (v: string | null) => CATEGORIES.find((c) => c.value === v);
 // CATEGORIES 와 같은 순서
 const CAT_COLORS = [
@@ -130,6 +135,21 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
     });
     return [...m.values()].sort((a, b) => b.n - a.n || b.last - a.last).slice(0, 6);
   }, [trip.expenses]);
+  // 2주 이상 여행: 주 통화 기준 주차별 합계 (한 달 살기에서 "이번 주 얼마 썼지")
+  const weekly = useMemo(() => {
+    const main = totals[0]?.[0];
+    if (!main || trip.days.length < 14) return null;
+    const start = Date.parse(trip.startDate.slice(0, 10) + "T00:00:00Z");
+    const weeks = Array.from({ length: Math.ceil(trip.days.length / 7) }, () => 0);
+    for (const e of trip.expenses) {
+      if (e.currency !== main) continue;
+      const w = Math.floor((Date.parse(e.spentOn.slice(0, 10) + "T00:00:00Z") - start) / (7 * 86400000));
+      if (w >= 0 && w < weeks.length) weeks[w] += e.amount;
+    }
+    const max = Math.max(...weeks, 1);
+    const thisWeek = todayIdx >= 0 ? Math.floor(todayIdx / 7) : -1;
+    return { main, weeks, max, thisWeek };
+  }, [totals, trip.days.length, trip.startDate, trip.expenses, todayIdx]);
   const byDate = useMemo(() => {
     const m = new Map<string, Expense[]>();
     // 같은 날짜 안에선 최근 기록 먼저 — 아직 저장 전(음수 임시 id)인 방금 기록이 맨 위
@@ -263,6 +283,39 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
                 1인당 {totals.map(([c, s]) => formatMoney(s / people, c)).join(" · ")}
               </span>
             )}
+          </div>
+        )}
+        {weekly && (
+          <div className="mt-3" role="group" aria-label="주차별 지출">
+            <div className="flex items-end gap-1.5 h-14">
+              {weekly.weeks.map((v, i) => (
+                <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-1">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "w-full rounded-t-[var(--radius-xs)]",
+                      i === weekly.thisWeek ? "bg-[var(--color-cyan)]" : "bg-[var(--color-line-2)]",
+                    )}
+                    style={{ height: `${Math.max(v > 0 ? 6 : 2, (v / weekly.max) * 100)}%` }}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="mt-1 flex gap-1.5">
+              {weekly.weeks.map((v, i) => (
+                <div
+                  key={i}
+                  className={cn(
+                    "flex-1 min-w-0 text-center text-micro tabular-nums truncate",
+                    i === weekly.thisWeek ? "text-[var(--color-text)]" : "text-[var(--color-text-3)]",
+                  )}
+                >
+                  <div>{i + 1}주</div>
+                  <div className="sr-only">{formatMoney(v, weekly.main)}</div>
+                  <div aria-hidden>{v > 0 ? compactMoney(v) : "–"}</div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
         {breakdown.length > 1 && (
