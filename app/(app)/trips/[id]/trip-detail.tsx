@@ -213,7 +213,8 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
                 // max() 로 두 케이스 다 헤더 실 높이와 정확히 정렬.
                 // transition: top — Dynamic Island 가 라이브 액티비티/통화로 길어질 때
                 // env(safe-area-inset-top) 이 동적으로 바뀌면 sticky 가 점프. 0.2s 트랜지션으로 완화.
-                top: "max(56px, calc(env(safe-area-inset-top) + 2.75rem))",
+                // 헤더 실 높이와 같은 식 (layout.tsx 헤더 padding 과 맞춤)
+                top: "calc(max(env(safe-area-inset-top), 0.75rem) + 32px + 0.75rem)",
                 transition: "top 0.2s var(--ease-out)",
                 isolation: "isolate",
                 willChange: "transform",

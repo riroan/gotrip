@@ -64,11 +64,11 @@ export function TodayView({
   return (
     // 넓은 화면(1024px+)은 Plan 탭처럼 지도(왼쪽 고정) + 오늘 카드·일정(오른쪽) 2단
     <div className="flex-1 flex flex-col lg:grid lg:grid-cols-2 lg:items-start">
-      {/* 상단 sticky 미니지도. 데스크탑은 trip top tab(44) 바로 아래, 모바일은 글로벌 헤더 바로 아래.
-          헤더 실 높이 = max(56px, env+44px) — env=0(데탑) 56, iPhone(env~59) 103. 이전 env+56 은
-          노치 환경에서 12px sliver gap 이 보였음. md:top-11 override 는 그대로 동작 (CSS source order). */}
+      {/* 상단 sticky 미니지도 — 글로벌 헤더 바로 아래. top 은 헤더 실 높이와 같은 식
+          (위 패딩 max(env, 0.75rem) + 버튼 32px + 아래 패딩 0.75rem). 예전 md:top-11(44px) 은
+          태블릿·데스크탑에서 지도 위 13px 가 헤더 뒤에 가려졌음. */}
       <div
-        className="sticky top-[max(56px,calc(env(safe-area-inset-top)+2.75rem))] md:top-11 lg:top-[56px] lg:border-r lg:border-[var(--color-line)] z-[9] bg-[var(--color-app)]"
+        className="sticky top-[calc(max(env(safe-area-inset-top),0.75rem)+32px+0.75rem)] lg:border-r lg:border-[var(--color-line)] z-[9] bg-[var(--color-app)]"
         // Dynamic Island 가 라이브 액티비티로 길어질 때 env top 점프 완화.
         style={{ transition: "top var(--duration-standard) var(--ease-out)" }}
       >
