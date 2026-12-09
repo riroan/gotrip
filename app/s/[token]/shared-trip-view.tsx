@@ -24,7 +24,7 @@ function mapsUrl(p: SharedPlace) {
   return `https://www.google.com/maps/search/?api=1&query=${q}${id}`;
 }
 
-export function SharedTripView({ trip }: { trip: SharedTrip }) {
+export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; todayIdx?: number }) {
   return (
     <main className="min-h-dvh px-5 pt-[max(env(safe-area-inset-top),1.5rem)] pb-16 max-w-md mx-auto w-full">
       <BrandMark className="text-title mb-6" />
@@ -37,6 +37,15 @@ export function SharedTripView({ trip }: { trip: SharedTrip }) {
           </p>
         </div>
       </div>
+
+      {todayIdx >= 0 && (
+        <a
+          href="#today"
+          className="pressable mb-4 flex items-center justify-center h-10 rounded-[var(--radius-md)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption font-semibold"
+        >
+          오늘(DAY {todayIdx + 1}) 일정 보기 ↓
+        </a>
+      )}
 
       {trip.bookings.length > 0 && (
         <section aria-label="항공·숙소" className="mb-6 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
@@ -58,12 +67,24 @@ export function SharedTripView({ trip }: { trip: SharedTrip }) {
 
       <ol className="flex flex-col gap-3">
         {trip.days.map((d, i) => (
-          <li key={d.id} className="rounded-[var(--radius-xl)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
+          <li
+            key={d.id}
+            id={i === todayIdx ? "today" : undefined}
+            className={
+              "scroll-mt-4 rounded-[var(--radius-xl)] border bg-[var(--color-surface)] p-3.5 " +
+              (i === todayIdx ? "border-[var(--color-cyan)]" : "border-[var(--color-line)]")
+            }
+          >
             <h2 className="flex items-baseline gap-2.5 mb-2">
               <span className="font-mono text-caption font-bold tracking-[0.14em] text-[var(--color-cyan)]">
                 DAY {String(i + 1).padStart(2, "0")}
               </span>
               <span className="text-body-s text-[var(--color-text-2)]">{formatDayMarker(d.date)}</span>
+              {i === todayIdx && (
+                <span className="font-mono text-micro font-bold px-1.5 py-0.5 rounded bg-[var(--color-cyan)] text-[var(--color-app)]">
+                  TODAY
+                </span>
+              )}
             </h2>
             {d.items.length === 0 ? (
               <p className="text-caption text-[var(--color-text-4)]">아직 일정 없음</p>

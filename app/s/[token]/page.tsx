@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { SharedTripView } from "./shared-trip-view";
+import { todayDayIndex } from "@/lib/trip-helpers";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "공유된 일정 · gotrip", robots: { index: false, follow: false } };
@@ -44,5 +45,10 @@ export default async function SharedTripPage({ params }: { params: Promise<{ tok
     },
   });
   if (!trip) notFound();
-  return <SharedTripView trip={trip} />;
+  // 여행 중이면 오늘 Day 강조 (여행지 시간대 기준)
+  const todayIdx = todayDayIndex(
+    trip.days.map((d) => ({ date: d.date.toISOString() })) as Parameters<typeof todayDayIndex>[0],
+    trip.timezone,
+  );
+  return <SharedTripView trip={trip} todayIdx={todayIdx} />;
 }
