@@ -286,7 +286,7 @@ function DayBoxImpl({
               <MenuTrigger asChild>
                 <button
                   type="button"
-                  className="pressable w-full mt-1.5 py-2 rounded-[var(--radius-md)] text-caption text-[var(--color-cyan)] hover:bg-[var(--color-elevated)]"
+                  className="pressable w-full mt-1.5 h-11 rounded-[var(--radius-md)] text-caption text-[var(--color-cyan)] hover:bg-[var(--color-elevated)]"
                 >
                   날짜 미정에서 고르기 ({unassignedPlaces.length})
                 </button>

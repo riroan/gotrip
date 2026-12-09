@@ -57,7 +57,7 @@ export function LocationLink({
       onClick={(e) => e.stopPropagation()}
       aria-label={`${location} 지도에서 보기`}
       className={cn(
-        "truncate underline decoration-dotted underline-offset-2 hover:text-[var(--color-text)]",
+        "tap-target truncate underline decoration-dotted underline-offset-2 hover:text-[var(--color-text)]",
         className,
       )}
     >

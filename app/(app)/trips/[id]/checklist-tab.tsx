@@ -55,7 +55,7 @@ export function ChecklistTab({
             aria-selected={list === v}
             onClick={() => setList(v)}
             className={cn(
-              "pressable h-8 rounded-[var(--radius-sm)] text-caption font-semibold transition-colors",
+              "pressable h-10 rounded-[var(--radius-sm)] text-body-s font-semibold transition-colors",
               list === v ? "bg-[var(--color-elevated)] text-[var(--color-text)]" : "text-[var(--color-text-3)]",
             )}
           >

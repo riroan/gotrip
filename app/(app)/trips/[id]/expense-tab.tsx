@@ -284,7 +284,7 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
                     onClick={() => setCatFilter(on ? null : b.value)}
                     aria-pressed={on}
                     className={cn(
-                      "pressable inline-flex items-center gap-1 h-8 px-2 rounded-full border",
+                      "pressable tap-target inline-flex items-center gap-1 h-8 px-2 rounded-full border",
                       on ? "border-[var(--color-cyan)] text-[var(--color-text)]" : "border-transparent",
                     )}
                   >
