@@ -507,7 +507,17 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
 // 숙소로 돌아가기 — 한곳에 오래 머무는 여행(한 달 살기)에선 하루 끝마다 쓰는 동선.
 // 종류가 '숙소'인 장소(오늘 Day 에 든 것 우선), 없으면 지금 묵는 숙소 예약의 주소.
 // 숙소 예약이 오늘을 걸치면 체크아웃 날짜·남은 박 수도.
-export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+export function HomeBase({
+  trip,
+  todayIdx,
+  now,
+  userLocation,
+}: {
+  trip: TripDetail;
+  todayIdx: number;
+  now?: Date | null;
+  userLocation?: { lat: number; lng: number } | null;
+}) {
   const today = trip.days[todayIdx]?.date.slice(0, 10);
   // 묵는 중인 숙소 예약 — 체크아웃 당일도 포함하되, 같은 날 체크인하는 다음 숙소가 있으면 그쪽 우선
   const stayRange = (b: TripDetail["bookings"][number]) => ({
@@ -538,6 +548,10 @@ export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: numbe
   const checkinToday = !!stayBooking && stayRange(stayBooking).s === today;
   const doorNote = /(?:현관|도어락|비밀번호|키\s*박스)[^:：\n]*[:：][ \t]*(\S.*)/.exec(trip.notes ?? "")?.[1].trim();
   const wifiNote = /(?:와이파이|wi-?fi)[^:：\n]*[:：][ \t]*(\S.*)/i.exec(trip.notes ?? "")?.[1].trim();
+  // 밤에 숙소에서 멀리 나와 있으면 막차 — 일본 전철은 보통 0시 전후로 끊기고 심야 택시는 할증
+  const awayKm = userLocation ? haversineKm(userLocation, stay) : null;
+  const h = now?.getHours() ?? 12;
+  const lastTrain = awayKm != null && awayKm > 2 ? (h >= 22 ? "late" : h < 4 ? "gone" : null) : null;
   const pill =
     "pressable shrink-0 inline-flex items-center justify-center h-11 px-3 rounded-[var(--radius-md)] text-caption font-semibold";
   return (
@@ -564,6 +578,13 @@ export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: numbe
         )}
         {checkinToday && wifiNote && (
           <span className="block text-micro text-[var(--color-text-3)]">와이파이 {wifiNote}</span>
+        )}
+        {lastTrain && (
+          <span role="status" className="block text-micro font-semibold text-[var(--color-amber)]">
+            {lastTrain === "late"
+              ? `숙소까지 ${formatKm(awayKm!)} — 막차 시간 확인 (보통 0시 전후)`
+              : `막차가 끊겼으면 택시${stay.address ? " — '주소' 를 기사님께" : ""}`}
+          </span>
         )}
       </span>
       {canNavigate(stay) && (

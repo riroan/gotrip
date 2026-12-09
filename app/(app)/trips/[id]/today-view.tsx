@@ -108,7 +108,7 @@ export function TodayView({
         <TodayRoutines trip={trip} todayIdx={todayIdx} onGoChecklist={onGoChecklist} />
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} />
         <TaxRefundReminder trip={trip} todayIdx={todayIdx} />
-        <HomeBase trip={trip} todayIdx={todayIdx} />
+        <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />
         <PlanView
           trip={trip}
           todayIdx={todayIdx}
