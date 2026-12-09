@@ -7,16 +7,23 @@ import { memo, useState } from "react";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { formatDayMarker } from "@/lib/trip-helpers";
+import { formatKm, nearestDay } from "@/lib/geo";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 
 function UnassignedPlacesImpl({
   places,
   days,
+  placeById,
+  fromIdx = 0,
   onAssign,
   onDelete,
 }: {
   places: TripDetail["places"];
   days: TripDetail["days"];
+  /** 메뉴 맨 위 '가까운 날' 추천용 (이미 잡힌 장소 좌표) */
+  placeById?: Map<number, TripDetail["places"][number]>;
+  /** 여행 중이면 오늘부터만 추천 */
+  fromIdx?: number;
   onAssign: (placeId: number, dayId: number) => void;
   onDelete: (placeId: number, label: string) => void;
 }) {
@@ -59,6 +66,18 @@ function UnassignedPlacesImpl({
                   </button>
                 </MenuTrigger>
                 <MenuContent>
+                  {(() => {
+                    const near = placeById ? nearestDay(p, days, placeById, fromIdx) : null;
+                    if (!near) return null;
+                    return (
+                      <>
+                        <MenuItem onSelect={() => onAssign(p.id, days[near.idx].id)}>
+                          가까운 날 · Day {near.idx + 1} ({formatKm(near.km)})
+                        </MenuItem>
+                        <MenuSeparator />
+                      </>
+                    );
+                  })()}
                   {days.map((d, i) => (
                     <MenuItem key={d.id} onSelect={() => onAssign(p.id, d.id)}>
                       Day {i + 1} · {formatDayMarker(d.date)}

@@ -31,3 +31,23 @@ export function walkMinutes(km: number): number | null {
   if (km > WALK_MAX_KM) return null;
   return Math.max(1, Math.round(((km * DETOUR) / WALK_KMH) * 60));
 }
+
+// 날짜 미정 장소를 넣기 좋은 날 — 이미 잡힌 장소 중 가장 가까운 것이 있는 Day (fromIdx 이후만, 3km 이내).
+// 한 달 치 '가고 싶은 곳' 을 동네별로 묶어 넣기. ponytail: 일정 장소와의 최소 직선거리만 봄.
+export function nearestDay(
+  place: LatLng,
+  days: { items: { placeId: number }[] }[],
+  placeById: Map<number, LatLng>,
+  fromIdx = 0,
+  maxKm = 3,
+): { idx: number; km: number } | null {
+  let best: { idx: number; km: number } | null = null;
+  for (let i = Math.max(0, fromIdx); i < days.length; i++) {
+    for (const it of days[i].items) {
+      const other = placeById.get(it.placeId);
+      const km = other ? haversineKm(place, other) : null;
+      if (km != null && km <= maxKm && (!best || km < best.km)) best = { idx: i, km };
+    }
+  }
+  return best;
+}

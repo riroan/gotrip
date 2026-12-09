@@ -823,3 +823,20 @@ describe("note values", () => {
     expect(noteValue("체크아웃 시간: 10시", CHECKOUT_KEY)).toBe(undefined);
   });
 });
+
+import { nearestDay } from "@/lib/geo";
+
+describe("nearest day for an unscheduled place", () => {
+  const byId = new Map([
+    [1, { lat: 35.6595, lng: 139.7005 }], // 시부야
+    [2, { lat: 35.7148, lng: 139.7967 }], // 아사쿠사
+  ]);
+  const days = [{ items: [{ placeId: 1 }] }, { items: [{ placeId: 2 }] }, { items: [] }];
+  it("picks the day with the closest planned place", () => {
+    expect(nearestDay({ lat: 35.7101, lng: 139.8107 }, days, byId)?.idx).toBe(1); // 스카이트리 → 아사쿠사 날
+  });
+  it("ignores past days and far places", () => {
+    expect(nearestDay({ lat: 35.66, lng: 139.70 }, days, byId, 1)).toBe(null); // 시부야 날은 지났고 아사쿠사는 멀다
+    expect(nearestDay({ lat: null, lng: null }, days, byId)).toBe(null);
+  });
+});

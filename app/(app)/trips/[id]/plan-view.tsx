@@ -398,6 +398,8 @@ export function PlanView({
           <UnassignedPlaces
             places={unassignedPlaces}
             days={trip.days}
+            placeById={placeById}
+            fromIdx={Math.max(0, todayIdx)}
             onAssign={assignToDay}
             onDelete={deletePlace}
           />
