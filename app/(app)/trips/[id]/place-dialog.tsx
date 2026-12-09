@@ -3,6 +3,7 @@
 // 새 장소를 target Day 에 추가하는 시트.
 // 검색 결과 탭 → 즉시 저장 (단일 경로). 카테고리/메모 등 세부 편집은 추가된 row 를
 // 다시 탭해 통합 편집 시트(DayItemDialog) 로 진입.
+import { nearbyKeywordsFor } from "@/lib/local-guide";
 import { House, Link2, LocateFixed, Star, UtensilsCrossed } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
@@ -37,7 +38,7 @@ type RecentPlace = {
   tripTitle: string;
 };
 import { useToast } from "@/lib/toast";
-import { Input, DraggableSheet } from "@/components/ui";
+import { chipClass, Input, DraggableSheet } from "@/components/ui";
 
 // iOS Safari 는 사용자 탭 이벤트 안에서 focus() 해야만 키보드를 띄움. 시트 검색 input 은
 // 탭 시점엔 아직 없으므로, 탭 핸들러에서 이걸 먼저 호출 → 임시 input 에 focus 해 키보드를
@@ -562,6 +563,28 @@ export function PlaceDialog({
               );
             })}
           </ul>
+        )}
+
+        {/* 검색어가 비어 있을 때: 종류 칩 — 누르면 검색어로 들어가고 아래 '파는 곳 찾기'가 뜸 */}
+        {ready && query.trim().length === 0 && (
+          <div className="mt-2">
+            <div className="text-micro font-semibold text-[var(--color-text-3)] mb-1.5">근처에서 찾기</div>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="종류로 찾기">
+              {nearbyKeywordsFor(cachedTrip?.timezone ?? "").map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => {
+                    setQuery(k);
+                    setKw(null);
+                  }}
+                  className={chipClass(false)}
+                >
+                  {k}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
 
         {/* 메뉴·종류로 가게 찾기 — "라멘", "스시", "카페" 처럼 가게 이름이 아닌 걸 입력했을 때 */}
