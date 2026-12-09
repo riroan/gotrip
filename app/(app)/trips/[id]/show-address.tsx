@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,23 @@ export function AddressScreen({
   address: string | null;
   children?: React.ReactNode; // Trigger (선택)
 }) {
+  // 기사님이 읽는 동안 화면이 꺼지지 않게 (Wake Lock 지원 브라우저만, 실패는 무시)
+  useEffect(() => {
+    if (!open || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    navigator.wakeLock
+      .request("screen")
+      .then((l) => {
+        if (cancelled) void l.release();
+        else lock = l;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      void lock?.release().catch(() => {});
+    };
+  }, [open]);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       {children}
