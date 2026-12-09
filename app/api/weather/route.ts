@@ -48,6 +48,7 @@ export async function GET(req: Request) {
     cache.set(key, { at: Date.now(), data });
     return NextResponse.json({ days: data });
   } catch {
-    return NextResponse.json({ days: {} }, { status: 502 });
+    // 외부 예보 실패 = "날씨 없음" — 502 로 주면 브라우저 콘솔에 매번 빨간 에러만 남음
+    return NextResponse.json({ days: {} }, { headers: { "Cache-Control": "no-store" } });
   }
 }

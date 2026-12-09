@@ -28,7 +28,8 @@ export async function GET(req: Request) {
       const json = (await res.json()) as { rates?: Record<string, number>; date?: string };
       cache = { at: Date.now(), rates: invertRates(json.rates ?? {}) };
     } catch {
-      if (!cache) return NextResponse.json({ rates: {} }, { status: 502 });
+      // 환율 못 받음 = 환산 표시 생략 (502 대신 빈 결과)
+      if (!cache) return NextResponse.json({ rates: {} }, { headers: { "Cache-Control": "no-store" } });
     }
   }
   const rates: KrwRates = {};
