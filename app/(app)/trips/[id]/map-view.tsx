@@ -448,7 +448,7 @@ function SelectedCard({
     <div
       // bottom 에 safe-area 가산 — fullscreen Dialog 안에서 카드 하단이 iPhone 홈 인디케이터(34px)
       // 에 가리던 문제 해결. left/right 도 landscape safe-inset 회피.
-      className="absolute rounded-[var(--radius-lg)] bg-[var(--color-overlay)] border border-[var(--color-line-2)] p-3 flex items-center gap-3"
+      className="on-overlay absolute rounded-[var(--radius-lg)] bg-[var(--color-overlay)] border border-[var(--color-line-2)] p-3 flex items-center gap-3"
       style={{
         boxShadow: "var(--shadow-float)",
         bottom: "calc(env(safe-area-inset-bottom) + 12px)",

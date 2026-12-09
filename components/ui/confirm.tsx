@@ -85,7 +85,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                   }}
                   className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50
                              w-[min(360px,calc(100vw-2rem))] p-5
-                             rounded-[var(--radius-xl)] bg-[var(--color-overlay)]
+                             on-overlay rounded-[var(--radius-xl)] bg-[var(--color-overlay)]
                              border border-[var(--color-line-2)]"
                   style={{ boxShadow: "var(--shadow-float)" }}
                 >

@@ -81,7 +81,7 @@ export function PlaceSearch({ trip, onPick }: { trip: TripDetail; onPick: (place
       {q.trim() && (
         <ul
           aria-label="찾은 장소"
-          className="absolute z-20 left-0 right-0 mt-1 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-overlay)] shadow-[var(--shadow-float)] overflow-hidden"
+          className="absolute z-20 left-0 right-0 mt-1 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-overlay)] on-overlay shadow-[var(--shadow-float)] overflow-hidden"
         >
           {results.length === 0 ? (
             <li className="px-3 py-2.5 text-caption text-[var(--color-text-3)]">없어</li>
