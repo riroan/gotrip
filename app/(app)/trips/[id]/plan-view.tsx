@@ -50,6 +50,7 @@ import {
 import { DayBox } from "./plan-view-day-box";
 import { UnassignedPlaces } from "./unassigned-places";
 import { PlaceSearch } from "./place-search";
+import { MonthCalendar } from "./plan-view-calendar";
 import { haptic } from "@/lib/haptic";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
@@ -405,6 +406,20 @@ export function PlanView({
             </button>
             )}
           </div>
+        )}
+
+        {/* 2주+ 여행: 달력에서 날짜를 눌러 그 Day 로 (접혀 있으면 펼침) */}
+        {singleDayIdx === undefined && trip.days.length >= 14 && (
+          <MonthCalendar
+            days={trip.days}
+            timezone={trip.timezone}
+            todayIdx={todayIdx}
+            onJump={(idx) => {
+              const d = trip.days[idx];
+              if (collapsed[d.id]) toggleCollapse(d.id);
+              requestAnimationFrame(() => dayRefs.current.get(d.id)?.scrollIntoView({ block: "start", behavior: "smooth" }));
+            }}
+          />
         )}
 
         {/* Day 박스들 — singleDayIdx 면 그 Day 만 렌더 (Today 탭). */}
