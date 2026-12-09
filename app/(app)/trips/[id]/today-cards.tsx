@@ -185,15 +185,15 @@ export function NextUp({
       {canNavigate(place) && (
         <div className="mt-2 flex gap-2">
           <a
-            href={googleDirectionsUrl(place)}
+            href={googleDirectionsUrl(place, "transit")}
             target="_blank"
             rel="noopener noreferrer"
             className={`${linkClass} bg-[var(--color-cyan)] text-[var(--color-app)]`}
           >
-            Google 지도 길찾기
+            🚇 Google 지도 길찾기
           </a>
           <a
-            href={appleDirectionsUrl(place)}
+            href={appleDirectionsUrl(place, "transit")}
             target="_blank"
             rel="noopener noreferrer"
             className={`${linkClass} bg-[var(--color-elevated)] border border-[var(--color-line)]`}

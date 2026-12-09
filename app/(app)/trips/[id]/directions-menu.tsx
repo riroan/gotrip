@@ -24,18 +24,23 @@ function textQuery(p: Place) {
   return [p.name, p.address].filter(Boolean).join(" ");
 }
 
-export function googleDirectionsUrl(p: Place) {
+// mode 없으면 Google 이 운전으로 잡는 일이 많음 — 일본·도시 여행은 전철·도보가 기본.
+export type TravelMode = "transit" | "walking";
+
+export function googleDirectionsUrl(p: Place, mode?: TravelMode) {
   // https://developers.google.com/maps/documentation/urls/get-started#directions-action
   const params = new URLSearchParams({ api: "1" });
+  if (mode) params.set("travelmode", mode);
   params.set("destination", hasCoord(p) ? `${p.lat},${p.lng}` : textQuery(p));
   if (p.googlePlaceId) params.set("destination_place_id", p.googlePlaceId);
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
-export function appleDirectionsUrl(p: Place) {
-  // daddr = 목적지. q 는 핀 라벨(장소 이름) 표시용.
+export function appleDirectionsUrl(p: Place, mode?: TravelMode) {
+  // daddr = 목적지. q 는 핀 라벨(장소 이름) 표시용. dirflg: r=대중교통, w=도보.
   const params = new URLSearchParams();
   params.set("daddr", hasCoord(p) ? `${p.lat},${p.lng}` : textQuery(p));
+  if (mode) params.set("dirflg", mode === "transit" ? "r" : "w");
   params.set("q", placeLabel(p));
   return `https://maps.apple.com/?${params.toString()}`;
 }
@@ -107,8 +112,9 @@ export function DirectionsMenu({
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <MenuItem href={googleDirectionsUrl(place)}>Google 지도로 길찾기</MenuItem>
-          <MenuItem href={appleDirectionsUrl(place)}>Apple 지도로 길찾기</MenuItem>
+          <MenuItem href={googleDirectionsUrl(place, "transit")}>🚇 Google 지도 · 대중교통</MenuItem>
+          <MenuItem href={googleDirectionsUrl(place, "walking")}>🚶 Google 지도 · 걷기</MenuItem>
+          <MenuItem href={appleDirectionsUrl(place, "transit")}>🚇 Apple 지도 · 대중교통</MenuItem>
           {/* 택시 기사에게 보여줄 큰 글씨 화면 */}
           <MenuItem
             onSelect={() => {
