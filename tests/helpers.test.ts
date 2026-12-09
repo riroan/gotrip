@@ -806,3 +806,20 @@ describe("parseRoutines", () => {
     expect(garbageOn(parseRoutines(notes), "2027-01-06")).toEqual(["빨래"]); // 수
   });
 });
+
+import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, noteValue } from "@/lib/weekday-notes";
+
+describe("note values", () => {
+  it("skips an empty template line instead of grabbing the next line", () => {
+    const notes = "현관·도어락: \n와이파이: gotrip-5G / 1234\n체크아웃 방법: 열쇠는 우편함";
+    expect(noteValue(notes, DOOR_KEY)).toBe(undefined);
+    expect(noteValue(notes, WIFI_KEY)).toBe("gotrip-5G / 1234");
+    expect(noteValue(notes, CHECKOUT_KEY)).toBe("열쇠는 우편함");
+  });
+  it("reads values and ignores unrelated keys", () => {
+    expect(noteValue("Wi-Fi 비번: abc", WIFI_KEY)).toBe("abc");
+    expect(noteValue("현관 비밀번호: 4821#", DOOR_KEY)).toBe("4821#");
+    expect(noteValue("숙소 현관: 1234", DOOR_KEY)).toBe("1234");
+    expect(noteValue("체크아웃 시간: 10시", CHECKOUT_KEY)).toBe(undefined);
+  });
+});

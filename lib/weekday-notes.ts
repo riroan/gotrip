@@ -56,3 +56,15 @@ export function closedOn(notes: string | null, date: string): boolean {
   if (!line) return false;
   return weekdaysIn(line.replace(new RegExp(CLOSED_KEY, "g"), "")).includes(weekdayOf(date));
 }
+
+// 메모의 '키: 값' 줄에서 값 — 키 패턴이 맞는 첫 줄 중 값이 있는 것. 줄 단위라 빈 '현관: ' 이 다음 줄을 잡지 않음.
+export const DOOR_KEY = /(?:현관|도어락|비밀번호|키\s*박스)[^:：]*/;
+export const WIFI_KEY = /(?:와이파이|wi-?fi)[^:：]*/i;
+export const CHECKOUT_KEY = /체크아웃\s*(?:방법)?\s*/;
+export function noteValue(notes: string | null, key: RegExp): string | undefined {
+  const re = new RegExp(`(?:${key.source})[:：]\\s*(\\S.*)$`, key.flags);
+  for (const line of notes?.split("\n") ?? []) {
+    const m = re.exec(line);
+    if (m) return m[1].trim();
+  }
+}

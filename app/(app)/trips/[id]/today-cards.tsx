@@ -3,7 +3,7 @@
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet } from "lucide-react";
-import { closedOn, garbageOn, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
+import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, closedOn, garbageOn, noteValue, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { holidayOn } from "@/lib/holidays";
 import { WeatherIcon } from "@/components/weather-icon";
@@ -560,11 +560,11 @@ export function HomeBase({
     const nights = Math.round((Date.parse(end + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
     checkout = { date: formatDayMarker(end + "T00:00:00Z"), nights };
   }
-  const checkoutNote = /체크아웃[ \t]*(?:방법)?[ \t]*[:：][ \t]*(\S.*)/.exec(trip.notes ?? "")?.[1].trim();
+  const checkoutNote = noteValue(trip.notes, CHECKOUT_KEY);
   // 체크인 날: 메모의 '현관·도어락: 1234#' — 처음 도착해서 가장 먼저 찾는 것
   const checkinToday = !!stayBooking && stayRange(stayBooking).s === today;
-  const doorNote = /(?:현관|도어락|비밀번호|키\s*박스)[^:：\n]*[:：][ \t]*(\S.*)/.exec(trip.notes ?? "")?.[1].trim();
-  const wifiNote = /(?:와이파이|wi-?fi)[^:：\n]*[:：][ \t]*(\S.*)/i.exec(trip.notes ?? "")?.[1].trim();
+  const doorNote = noteValue(trip.notes, DOOR_KEY);
+  const wifiNote = noteValue(trip.notes, WIFI_KEY);
   // 밤에 숙소에서 멀리 나와 있으면 막차 — 일본 전철은 보통 0시 전후로 끊기고 심야 택시는 할증
   const awayKm = userLocation ? haversineKm(userLocation, stay) : null;
   const h = now?.getHours() ?? 12;
