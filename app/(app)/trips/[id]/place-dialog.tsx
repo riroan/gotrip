@@ -4,7 +4,7 @@
 // 검색 결과 탭 → 즉시 저장 (단일 경로). 카테고리/메모 등 세부 편집은 추가된 row 를
 // 다시 탭해 통합 편집 시트(DayItemDialog) 로 진입.
 import { nearbyKeywordsFor } from "@/lib/local-guide";
-import { House, Link2, LocateFixed, Star, UtensilsCrossed } from "lucide-react";
+import { ClipboardPaste, House, Link2, LocateFixed, Star, UtensilsCrossed } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   usePlacesAutocomplete,
@@ -411,6 +411,24 @@ export function PlaceDialog({
             enterKeyHint="search"
             className="pr-10"
           />
+          {!query && typeof navigator !== "undefined" && navigator.clipboard?.readText && (
+            // 구글 지도 앱 '공유 → 링크 복사' 후 한 번에 — 입력칸 길게 눌러 붙여넣기보다 쉬움 (iOS 는 붙여넣기 확인 말풍선)
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const t = (await navigator.clipboard.readText()).trim();
+                  if (t) setQuery(t.slice(0, 500));
+                } catch {
+                  show({ variant: "info", title: "붙여넣기가 막혀 있어", description: "입력칸을 길게 눌러 붙여넣어 줘" });
+                }
+              }}
+              aria-label="복사한 링크·주소 붙여넣기"
+              className="pressable tap-target absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 inline-flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
+            >
+              <ClipboardPaste aria-hidden className="w-4 h-4" />
+            </button>
+          )}
           {query && (
             <button
               type="button"
