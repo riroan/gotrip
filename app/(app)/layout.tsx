@@ -8,6 +8,7 @@ import { OfflineIndicator } from "@/lib/offline-indicator";
 import { PullToRefresh } from "@/lib/pull-to-refresh";
 import { UpdateNotice } from "@/lib/update-notice";
 import { BrandMark, IconButton, ConfirmProvider, iconButtonClass } from "@/components/ui";
+import { HideOnTripDetail } from "./hide-on-trip-detail";
 
 // 보호된 루트의 공통 쉘. proxy 가 모든 경로에 세션을 강제.
 // 이메일은 세션 토큰에서 직접 (proxy 가 넣는 헤더에 의존하지 않음).
@@ -27,6 +28,7 @@ export default async function AppLayout({
         <PullToRefresh />
         <UpdateNotice />
         <div className="min-h-dvh flex flex-col">
+          <HideOnTripDetail>
           <header
             // padding 4 방향 모두 inline style — utility 의 .pt-safe / .pl-safe 가 portrait
             // (env=0) 에서 0 으로 전개되며 .py-3 / .px-* 를 override 하던 문제 일괄 회피.
@@ -89,6 +91,7 @@ export default async function AppLayout({
             </form>
             </div>
           </header>
+          </HideOnTripDetail>
 
           {/* overflow-x:clip — 모바일에서 자식 어딘가가 viewport 폭 넘기는 경우
               페이지 자체로 가로 스크롤 새는 거 차단. clip 은 hidden 과 달리 scroll

@@ -33,7 +33,7 @@ import {
 } from "@/lib/hooks/use-plan-view-state";
 import { toLayout } from "@/lib/trip-layout";
 import { usePlanActions } from "./plan-view-actions";
-import { PlaceDialog } from "./place-dialog";
+import { PlaceDialog, primeKeyboard } from "./place-dialog";
 import { DayItemDialog } from "./day-item-dialog";
 import {
   DAY_ACCENTS,
@@ -298,6 +298,7 @@ export function PlanView({
   }, []);
   // Day 별 "+ 장소 추가" 다이얼로그 열기.
   const onAddPlace = useCallback((dayId: number) => {
+    primeKeyboard(); // 탭 이벤트 안에서 호출돼야 iOS 키보드가 뜸 — setState 보다 먼저.
     setCreateDialog({ open: true, dayId });
   }, []);
   // 자동 스크롤용 row ref 등록 — placeId 별 매핑 유지.
@@ -446,7 +447,10 @@ export function PlanView({
         {singleDayIdx === undefined && (
           <button
             type="button"
-            onClick={() => setCreateDialog({ open: true, dayId: null })}
+            onClick={() => {
+              primeKeyboard();
+              setCreateDialog({ open: true, dayId: null });
+            }}
             className="pressable mt-3 w-full py-3 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-line)] text-caption text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:border-[var(--color-line-2)] transition-colors"
           >
             + 날짜 미정으로 장소 모아두기

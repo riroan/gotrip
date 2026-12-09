@@ -39,10 +39,10 @@ export function MapFullscreenDialog({
             <Dialog.Overlay asChild>
               <motion.div
                 className="fixed left-0 right-0 bottom-0 z-40 bg-black/80 backdrop-blur-[2px]"
-                // 헤더 실 높이 = max(56px, env+44px). 이전 env+56 은 노치 환경에서 12px sliver gap.
+                // 글로벌 헤더 바로 아래 — globals.css --header-h (폰 trip 상세에선 헤더 숨김 → 상태바 높이).
                 // transition top: Dynamic Island 동적 변동(라이브 액티비티) 점프 완화.
                 style={{
-                  top: "max(56px, calc(env(safe-area-inset-top) + 2.75rem))",
+                  top: "var(--header-h)",
                   transition: "top var(--duration-standard) var(--ease-out)",
                   opacity: overlayOpacity,
                 }}
@@ -54,10 +54,10 @@ export function MapFullscreenDialog({
             <Dialog.Content asChild onOpenAutoFocus={(e) => e.preventDefault()}>
               <motion.div
                 // 글로벌 header 아래에서 시작 — 사용자 요청으로 header 가시성 유지.
-                // top: max(56px, env+44px) 로 데탑(env=0) / 노치 모두 헤더 실 높이와 일치.
+                // top: --header-h — 헤더 실 높이와 일치 (폰 trip 상세에선 상태바 높이).
                 className="fixed left-0 right-0 bottom-0 z-50 flex flex-col bg-[var(--color-app)]"
                 style={{
-                  top: "max(56px, calc(env(safe-area-inset-top) + 2.75rem))",
+                  top: "var(--header-h)",
                   y,
                 }}
                 initial={{ opacity: 0, y: 24 }}

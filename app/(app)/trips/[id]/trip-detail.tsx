@@ -94,7 +94,8 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
 
   const content = (
     <div className="flex-1 flex flex-col">
-      <div className="px-5 pt-4 pb-4 border-b border-[var(--color-line)]">
+      {/* 폰에선 글로벌 헤더가 숨겨짐(HideOnTripDetail) → 노치·Dynamic Island 회피를 여기서. */}
+      <div className="px-5 pt-[calc(env(safe-area-inset-top)+1rem)] md:pt-4 pb-4 border-b border-[var(--color-line)]">
         {/* 데스크탑: 아래 탭 내용과 같은 폭으로 가운데 정렬 */}
         <div className="md:max-w-3xl md:mx-auto md:px-5">
         <div className="flex items-center gap-2 mb-3">

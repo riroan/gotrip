@@ -130,8 +130,8 @@ export function PullToRefresh() {
       aria-live="polite"
       className="pointer-events-none fixed left-0 right-0 z-20 flex justify-center"
       style={{
-        // 글로벌 헤더(실 높이 max(56px, env+44px)) 바로 아래에서 내려옴.
-        top: "max(56px, calc(env(safe-area-inset-top) + 2.75rem))",
+        // 글로벌 헤더 바로 아래에서 내려옴 — globals.css --header-h.
+        top: "var(--header-h)",
         transform: `translateY(${offset - 40}px)`,
         transition: pull > 0 && !refreshing ? "none" : "transform 200ms ease-out",
       }}
