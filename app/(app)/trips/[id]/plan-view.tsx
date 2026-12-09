@@ -499,7 +499,8 @@ export function PlanView({
                   onOptimize={singleDayIdx === undefined ? optimizeDay : undefined}
                   onSortByTime={sortDayByTime}
                   bookings={singleDayIdx === undefined ? trip.bookings : undefined}
-                  unassignedPlaces={singleDayIdx === undefined ? unassignedPlaces : undefined}
+                  // Today 탭은 오늘이 비었을 때만 — 한 달 살기의 '오늘 뭐 하지?' 에 모아 둔 곳에서 바로 고르기
+                  unassignedPlaces={singleDayIdx === undefined || d.items.length === 0 ? unassignedPlaces : undefined}
                   onAssignPlace={assignToDay}
                   tripId={trip.id}
                 />

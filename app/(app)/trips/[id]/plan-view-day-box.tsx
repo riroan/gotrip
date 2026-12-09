@@ -312,6 +312,9 @@ function DayBoxImpl({
                 {unassignedPlaces.map((p) => (
                   <MenuItem key={p.id} onSelect={() => onAssignPlace(p.id, day.id)}>
                     {placeLabel(p)}
+                    {closedOn(p.notes, day.date.slice(0, 10)) && (
+                      <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">이 날 휴무</span>
+                    )}
                   </MenuItem>
                 ))}
               </MenuContent>
