@@ -45,6 +45,7 @@ import {
 } from "./plan-view-helpers";
 import { DayBox } from "./plan-view-day-box";
 import { UnassignedPlaces } from "./unassigned-places";
+import { PlaceSearch } from "./place-search";
 import { haptic } from "@/lib/haptic";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
@@ -97,6 +98,27 @@ export function PlanView({
 
   // 선택된 항목이 바뀌면 해당 요소로 스크롤
   const rowRefs = useRef<Map<number, HTMLLIElement | null>>(new Map());
+
+  // 장소 찾기에서 고른 장소로 — 접힌 Day 면 펼친 뒤 스크롤 + 잠깐 테두리 강조.
+  // 날짜 미정 장소는 그 목록으로.
+  const goToPlace = useCallback(
+    (placeId: number) => {
+      const day = trip.days.find((d) => d.items.some((it) => it.placeId === placeId));
+      if (day && collapsed[day.id]) toggleCollapse(day.id);
+      setTimeout(() => {
+        const el = day ? rowRefs.current.get(placeId) : document.querySelector('[aria-label="날짜 미정 장소"]');
+        if (!el) return;
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+        // 둥근 카드(행 안의 role=button)에 테두리 — 바깥 li 는 모서리가 각져서
+        (el.querySelector<HTMLElement>("[role=button]") ?? el).animate(
+          [{ boxShadow: "0 0 0 3px var(--color-cyan)" }, { boxShadow: "0 0 0 3px transparent" }],
+          { duration: 1800, easing: "ease-out" },
+        );
+      }, 60);
+    },
+    [trip.days, collapsed, toggleCollapse],
+  );
   useEffect(() => {
     if (selectedPlaceId == null) return;
     const el = rowRefs.current.get(selectedPlaceId);
@@ -356,9 +378,11 @@ export function PlanView({
           />
         )}
 
-        {/* 긴 여행(4일 이상)에서 Day 전체 접기/펼치기 */}
-        {singleDayIdx === undefined && trip.days.length >= 4 && (
-          <div className="flex justify-end -mt-1 mb-2">
+        {/* 장소 찾기(장소 6곳 이상) · 긴 여행(4일 이상)에서 Day 전체 접기/펼치기 */}
+        {singleDayIdx === undefined && (trip.places.length >= 6 || trip.days.length >= 4) && (
+          <div className="flex items-center justify-end gap-3 -mt-1 mb-2">
+            {trip.places.length >= 6 && <PlaceSearch trip={trip} onPick={goToPlace} />}
+            {trip.days.length >= 4 && (
             <button
               type="button"
               onClick={() => setAllCollapsed(trip.days.map((d) => d.id), !allCollapsed)}
@@ -366,6 +390,7 @@ export function PlanView({
             >
               {allCollapsed ? "모두 펼치기" : "모두 접기"}
             </button>
+            )}
           </div>
         )}
 
