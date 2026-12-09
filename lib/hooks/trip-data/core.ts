@@ -106,6 +106,11 @@ export async function apiJson<T>(
     init.body = JSON.stringify(body);
   }
   const res = await fetch(url, init);
+  // 세션이 끝났으면(다른 기기 로그아웃·비밀번호 변경·만료) 오류 토스트 대신 로그인 화면으로
+  if (res.status === 401 && typeof window !== "undefined") {
+    window.location.assign(`/login?error=session&next=${encodeURIComponent(location.pathname)}`);
+    throw new Error("unauthenticated");
+  }
   if (!res.ok) {
     const err = (await res.json().catch(() => null)) as
       | { error?: string }
