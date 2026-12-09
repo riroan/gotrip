@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { useTransition } from "react";
 import { SwipeRow, useConfirm } from "@/components/ui";
@@ -156,7 +157,7 @@ export function TripCard({ trip, status, today }: TripCardProps) {
                     <span className="truncate text-[var(--color-text)] font-medium">{today.next.label}</span>
                   </div>
                 ) : (
-                  <div className="font-semibold text-[var(--color-ok)]">오늘 일정 다 다녀왔어 ✓</div>
+                  <div className="font-semibold text-[var(--color-ok)]">오늘 일정 다 다녀왔어 <Check aria-hidden className="inline w-4 h-4 align-[-0.15em]" /></div>
                 )}
                 <div className="mt-0.5 text-[var(--color-text-3)] font-mono tabular-nums">
                   오늘 {today.total}곳 · 남은 {today.left}곳

@@ -1,11 +1,12 @@
 // 읽기 전용 공유 일정 화면 (데이터는 page.tsx 가 토큰으로 조회해 넘김)
+import { HotelIcon, PlaneIcon, TrainIcon } from "@/app/(app)/trips/[id]/booking-icons";
 import { formatDayMarker, timezoneCity } from "@/lib/trip-helpers";
 import { formatBookingTime } from "@/lib/booking-time";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { addMinutes } from "@/lib/time-order";
 import { BrandMark } from "@/components/ui";
 
-const KIND_ICON: Record<string, string> = { flight: "✈︎", stay: "⌂", transport: "⇄" };
+const KIND_ICON: Record<string, (p: { className?: string }) => React.ReactNode> = { flight: PlaneIcon, stay: HotelIcon, transport: TrainIcon };
 
 type SharedPlace = { name: string; alias: string | null; address: string | null; lat: number | null; lng: number | null; googlePlaceId: string | null };
 export type SharedTrip = {
@@ -53,7 +54,12 @@ export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; toda
           <ul className="flex flex-col gap-1.5">
             {trip.bookings.map((b) => (
               <li key={b.id} className="flex items-baseline gap-2 text-body-s">
-                <span aria-hidden className="text-[var(--color-text-3)]">{KIND_ICON[b.kind] ?? "•"}</span>
+                <span aria-hidden className="text-[var(--color-text-3)]">
+                  {(() => {
+                    const K = KIND_ICON[b.kind];
+                    return K ? <K className="w-3.5 h-3.5" /> : "•";
+                  })()}
+                </span>
                 <span className="font-mono tabular-nums text-caption text-[var(--color-text-2)] shrink-0">
                   {formatBookingTime(b.startAt.toISOString(), b.localTime)}
                   {b.endAt && <> → {formatBookingTime(b.endAt.toISOString(), b.localTime)}</>}

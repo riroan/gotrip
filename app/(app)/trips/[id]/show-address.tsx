@@ -1,5 +1,6 @@
 "use client";
 
+import { CarTaxiFront } from "lucide-react";
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
@@ -68,12 +69,17 @@ export function ShowAddressButton({
   name,
   address,
   className,
-  label = "🚕 주소 크게 보기",
+  label = (
+    <>
+      <CarTaxiFront aria-hidden className="w-4 h-4 mr-1 shrink-0" />
+      주소 크게 보기
+    </>
+  ),
 }: {
   name: string;
   address: string | null;
   className?: string;
-  label?: string;
+  label?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (

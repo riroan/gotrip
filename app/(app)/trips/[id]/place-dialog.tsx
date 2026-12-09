@@ -3,6 +3,7 @@
 // 새 장소를 target Day 에 추가하는 시트.
 // 검색 결과 탭 → 즉시 저장 (단일 경로). 카테고리/메모 등 세부 편집은 추가된 row 를
 // 다시 탭해 통합 편집 시트(DayItemDialog) 로 진입.
+import { House, Link2, LocateFixed, UtensilsCrossed } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   usePlacesAutocomplete,
@@ -443,7 +444,7 @@ export function PlaceDialog({
             disabled={addingId !== null}
             className="pressable mt-2 w-full h-11 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] text-body-s font-semibold disabled:opacity-60"
           >
-            {addingId === "maps-link" ? "링크 읽는 중…" : "🔗 구글 지도 링크에서 장소 추가"}
+            {addingId === "maps-link" ? "링크 읽는 중…" : <><Link2 aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />구글 지도 링크에서 장소 추가</>}
           </button>
         )}
         {!query.trim() && recentSuggestions.length > 0 && (
@@ -573,7 +574,7 @@ export function PlaceDialog({
                 disabled={kwLoading}
                 className="pressable tap-target inline-flex items-center gap-1.5 px-3 h-9 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption font-semibold disabled:opacity-50"
               >
-                🍽 &lsquo;{query.trim()}&rsquo; 파는 곳 찾기
+                <UtensilsCrossed aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />&lsquo;{query.trim()}&rsquo; 파는 곳 찾기
                 <span className="font-normal text-[var(--color-text-3)]">
                   {dayCenter ? "· 이 날 장소 주변" : "· 여행지 근처"}
                 </span>
@@ -585,7 +586,7 @@ export function PlaceDialog({
                   disabled={kwLoading}
                   className="pressable tap-target px-2.5 h-9 rounded-[var(--radius-pill)] border border-[var(--color-line-2)] text-caption text-[var(--color-text-2)] disabled:opacity-50"
                 >
-                  🏠 숙소 주변
+                  <House aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />숙소 주변
                 </button>
               )}
               <button
@@ -594,7 +595,7 @@ export function PlaceDialog({
                 disabled={kwLoading}
                 className="pressable tap-target px-2.5 h-9 rounded-[var(--radius-pill)] border border-[var(--color-line-2)] text-caption text-[var(--color-text-2)] disabled:opacity-50"
               >
-                📍 내 위치 주변
+                <LocateFixed aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />내 위치 주변
               </button>
             </div>
             {kwLoading && <p className="mt-2 text-micro text-[var(--color-text-3)]">찾는 중…</p>}

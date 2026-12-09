@@ -5,6 +5,8 @@
 //
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
+import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
+import { WeatherIcon } from "@/components/weather-icon";
 import { memo } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { cn } from "@/lib/utils";
@@ -180,7 +182,7 @@ function DayBoxImpl({
         <div className="px-1 -mt-1.5 pb-2 text-micro font-mono text-[var(--color-text-4)] tracking-wider tabular-nums">
           {weather && (
             <span title={weather.label} aria-label={`${weather.label} 최고 ${weather.max}도 최저 ${weather.min}도`}>
-              <span aria-hidden>{weather.emoji}</span>{" "}
+              <WeatherIcon label={weather.label} />{" "}
               <span className="text-[var(--color-text-3)]">{weather.max}°</span>/{weather.min}°
               {day.items.length > 0 && " · "}
             </span>
@@ -210,7 +212,13 @@ function DayBoxImpl({
                   key={`${booking.id}-${label}`}
                   className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] text-micro bg-[var(--color-elevated)] border border-[var(--color-line)]"
                 >
-                  <span aria-hidden>{booking.kind === "flight" ? "✈︎" : booking.kind === "stay" ? "⌂" : "⇄"}</span>
+                  {booking.kind === "flight" ? (
+                    <PlaneIcon className="w-3.5 h-3.5" />
+                  ) : booking.kind === "stay" ? (
+                    <HotelIcon className="w-3.5 h-3.5" />
+                  ) : (
+                    <TrainIcon className="w-3.5 h-3.5" />
+                  )}
                   <span className="font-mono tabular-nums font-semibold">{time}</span>
                   <span className="text-[var(--color-text-3)]">{label}</span>
                   <span className="truncate max-w-[9rem]">{booking.title}</span>

@@ -3,6 +3,7 @@
 // 길찾기 — 장소를 Google 지도 / Apple 지도 앱으로 넘김.
 // 앱 안 내비게이션은 스코프 밖(README "비핵심: 현장 내비게이션") 이라 외부 앱에 위임.
 // https URL(universal link) 을 쓰면 앱이 설치돼 있으면 앱으로, 아니면 웹으로 열린다.
+import { CarTaxiFront, Footprints, TrainFront } from "lucide-react";
 import { useState } from "react";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui";
 import { AddressScreen } from "./show-address";
@@ -112,9 +113,9 @@ export function DirectionsMenu({
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <MenuItem href={googleDirectionsUrl(place, "transit")}>🚇 Google 지도 · 대중교통</MenuItem>
-          <MenuItem href={googleDirectionsUrl(place, "walking")}>🚶 Google 지도 · 걷기</MenuItem>
-          <MenuItem href={appleDirectionsUrl(place, "transit")}>🚇 Apple 지도 · 대중교통</MenuItem>
+          <MenuItem href={googleDirectionsUrl(place, "transit")}><TrainFront aria-hidden className="w-4 h-4 mr-2 shrink-0" />Google 지도 · 대중교통</MenuItem>
+          <MenuItem href={googleDirectionsUrl(place, "walking")}><Footprints aria-hidden className="w-4 h-4 mr-2 shrink-0" />Google 지도 · 걷기</MenuItem>
+          <MenuItem href={appleDirectionsUrl(place, "transit")}><TrainFront aria-hidden className="w-4 h-4 mr-2 shrink-0" />Apple 지도 · 대중교통</MenuItem>
           {/* 택시 기사에게 보여줄 큰 글씨 화면 */}
           <MenuItem
             onSelect={() => {
@@ -122,7 +123,7 @@ export function DirectionsMenu({
               setAddrOpen(true);
             }}
           >
-            🚕 주소 크게 보기
+            <CarTaxiFront aria-hidden className="w-4 h-4 mr-2 shrink-0" />주소 크게 보기
           </MenuItem>
         </div>
       </MenuContent>

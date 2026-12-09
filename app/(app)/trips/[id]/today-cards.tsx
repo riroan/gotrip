@@ -1,6 +1,8 @@
 "use client";
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
+import { CarTaxiFront, Check, House, Link2, TrainFront, Wallet } from "lucide-react";
+import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { useQueryClient } from "@tanstack/react-query";
 import { tripKey, useLayoutMutation, useUpdateDayItem, type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -180,7 +182,7 @@ export function NextUp({
         }}
         className="pressable mt-3 w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption font-semibold"
       >
-        ✓ 다녀왔어 — 다음으로
+        <Check aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />다녀왔어 — 다음으로
       </button>
       {canNavigate(place) && (
         <div className="mt-2 flex gap-2">
@@ -190,7 +192,7 @@ export function NextUp({
             rel="noopener noreferrer"
             className={`${linkClass} bg-[var(--color-cyan)] text-[var(--color-app)]`}
           >
-            🚇 Google 지도 길찾기
+            <TrainFront aria-hidden className="w-4 h-4 mr-1" />Google 지도 길찾기
           </a>
           <a
             href={appleDirectionsUrl(place, "transit")}
@@ -210,7 +212,7 @@ export function NextUp({
           rel="noopener noreferrer"
           className="pressable mt-2 w-full h-10 inline-flex items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-line)] text-caption font-semibold text-[var(--color-text-2)]"
         >
-          🔗 저장한 링크 열기
+          <Link2 aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />저장한 링크 열기
         </a>
       )}
       {/* 택시·길 물어볼 때 — 현지어 이름·주소를 화면 가득 */}
@@ -245,7 +247,7 @@ export function DayDone({ trip, todayIdx }: { trip: TripDetail; todayIdx: number
       aria-label="오늘 일정 완료"
       className="mb-4 rounded-[var(--radius-lg)] border border-[color-mix(in_oklab,var(--color-ok)_45%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-ok)_8%,var(--color-surface))] p-3.5"
     >
-      <div className="text-title font-bold">오늘 일정 끝! 🎉</div>
+      <div className="text-title font-bold">오늘 일정 끝!</div>
       <div className="mt-1 text-caption text-[var(--color-text-2)] font-mono tabular-nums">
         {day.items.length}곳
         {avg != null && <> · 평균 ★{avg.toFixed(1)}</>}
@@ -284,7 +286,7 @@ export function TomorrowPreview({
           내일 · {day.items.length}곳
           {weather && (
             <span className="ml-1.5 font-normal tabular-nums" aria-label={`${weather.label} 최고 ${weather.max}도 최저 ${weather.min}도`}>
-              <span aria-hidden>{weather.emoji}</span> {weather.max}°/{weather.min}°
+              <WeatherIcon label={weather.label} /> {weather.max}°/{weather.min}°
             </span>
           )}
           {wet && <span className="ml-1.5 font-normal text-[var(--color-cyan)]">· 우산 챙겨</span>}
@@ -342,7 +344,7 @@ export function TodaySpend({
       onClick={onGoExpense}
       className="pressable mb-4 w-full flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] text-left"
     >
-      <span aria-hidden>💳</span>
+      <Wallet aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
       <span className="flex-1 min-w-0 text-body-s">
         {totals.length ? (
           <>
@@ -447,7 +449,7 @@ export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: numbe
       aria-label="숙소로 돌아가기"
       className="mb-4 flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--color-line)]"
     >
-      <span aria-hidden>🏠</span>
+      <House aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-violet)]" />
       <span className="flex-1 min-w-0 truncate text-body-s">{placeLabel(stay)}</span>
       <a
         href={googleDirectionsUrl(stay, "transit")}
@@ -456,13 +458,13 @@ export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: numbe
         aria-label={`${placeLabel(stay)}로 돌아가는 길 (대중교통)`}
         className={`${pill} bg-[var(--color-cyan)] text-[var(--color-app)]`}
       >
-        🚇 돌아가기
+        <TrainFront aria-hidden className="w-4 h-4 mr-1" />돌아가기
       </a>
       {stay.address && (
         <ShowAddressButton
           name={stay.name}
           address={stay.address}
-          label="🚕 주소"
+          label={<><CarTaxiFront aria-hidden className="w-4 h-4 mr-1" />주소</>}
           className={`${pill} bg-[var(--color-elevated)] border border-[var(--color-line)]`}
         />
       )}

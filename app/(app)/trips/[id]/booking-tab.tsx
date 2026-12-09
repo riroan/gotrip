@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarPlus, CarTaxiFront } from "lucide-react";
 import { useState } from "react";
 import { type TripDetail, useDeleteBookingWithUndo } from "@/lib/hooks/use-trip-data";
 import { Button, EmptyState, SwipeRow } from "@/components/ui";
@@ -90,7 +91,7 @@ export function BookingTab({
             href={`/api/trips/${tripId}/calendar`}
             className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-line-2)] text-[var(--color-text-2)] text-micro font-mono tracking-wider"
           >
-            <span aria-hidden>📅</span> 캘린더에 넣기
+            <CalendarPlus aria-hidden className="w-4 h-4" /> 캘린더에 넣기
           </a>
           <button
             type="button"
@@ -254,7 +255,7 @@ function BookingRow({
           <ShowAddressButton
             name={booking.title}
             address={booking.location}
-            label="🚕 주소 크게"
+            label={<><CarTaxiFront aria-hidden className="w-4 h-4 mr-1 shrink-0" />주소 크게</>}
             className="pressable self-start mt-1 px-2 py-1 rounded-[var(--radius-sm)] border border-[var(--color-line)] text-micro text-[var(--color-text-2)]"
           />
         )}

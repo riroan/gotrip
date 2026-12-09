@@ -1,6 +1,8 @@
 "use client";
 
 // Today 탭: 오늘이 여행 기간 밖일 때 — 출발 전(할 일 카드)·여행 후(회고)·그 외 안내.
+import { Check } from "lucide-react";
+import { WeatherIcon } from "@/components/weather-icon";
 import { Button, EmptyState } from "@/components/ui";
 import { type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useTripWeather } from "@/lib/hooks/use-weather";
@@ -96,7 +98,7 @@ function PreTrip({
         {trip.checklists.length === 0 ? (
           <span>아직 목록이 없어 — 여권부터 적어보자</span>
         ) : left.length === 0 ? (
-          <span className="text-[var(--color-cyan)] font-semibold">다 챙겼어 ✓</span>
+          <span className="text-[var(--color-cyan)] font-semibold">다 챙겼어 <Check aria-hidden className="inline w-4 h-4 align-[-0.15em]" /></span>
         ) : (
           <>
             <span className="font-semibold">{left.length}개 남음</span>
@@ -128,7 +130,7 @@ function PreTrip({
             첫날 일정
             {day1Weather && (
               <span className="ml-1.5 font-normal tabular-nums">
-                {day1Weather.emoji} {day1Weather.max}°/{day1Weather.min}°
+                <WeatherIcon label={day1Weather.label} /> {day1Weather.max}°/{day1Weather.min}°
               </span>
             )}
           </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ClipboardPaste } from "lucide-react";
 import { useState } from "react";
 import { parseBookingText, type ParsedBooking } from "@/lib/booking-parse";
 import { useQueryClient } from "@tanstack/react-query";
@@ -386,7 +387,7 @@ function PasteFill({ onFill, year }: { onFill: (p: ParsedBooking) => number; yea
   return (
     <details className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-line-2)] px-3 py-2">
       <summary className="cursor-pointer text-caption text-[var(--color-text-2)] list-none [&::-webkit-details-marker]:hidden">
-        📋 예약 메일 붙여넣어 채우기
+        <ClipboardPaste aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />예약 메일 붙여넣어 채우기
       </summary>
       <textarea
         value={text}

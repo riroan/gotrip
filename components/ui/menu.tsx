@@ -84,7 +84,7 @@ export function MenuItem({
       )}
     >
       {href != null ? (
-        <a href={href} target="_blank" rel="noopener noreferrer">
+        <a href={href} target="_blank" rel="noopener noreferrer" className="flex items-center w-full h-full">
           {children}
         </a>
       ) : (

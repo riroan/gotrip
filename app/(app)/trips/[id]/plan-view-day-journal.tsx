@@ -7,6 +7,7 @@
 // - 저장 indicator 잠깐 뜸 ("저장됨 ✓").
 // - source of truth = trip cache (day.notes). 로컬 입력 중엔 controlled local state 로 cursor 보존.
 
+import { Check, NotebookPen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useUpdateDayNotes } from "@/lib/hooks/use-trip-data";
@@ -111,7 +112,7 @@ export function DayJournal({ tripId, dayId, notes }: Props) {
           aria-label={hasContent ? "오늘 일기 펼치기" : "오늘 일기 추가"}
           aria-expanded={false}
         >
-          <span aria-hidden className="text-caption">📔</span>
+          <NotebookPen aria-hidden className="w-4 h-4 shrink-0" />
           {hasContent ? (
             <span className="flex-1 min-w-0 truncate text-body-s">
               {preview}
@@ -127,7 +128,7 @@ export function DayJournal({ tripId, dayId, notes }: Props) {
         <div className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] p-2">
           <div className="flex items-center justify-between gap-2 mb-1">
             <span className="text-caption tracking-wider uppercase font-mono text-[var(--color-text-3)] flex items-center gap-1.5">
-              <span aria-hidden>📔</span> 오늘 일기
+              <NotebookPen aria-hidden className="w-4 h-4 shrink-0" /> 오늘 일기
             </span>
             <span className="flex items-center gap-2">
               {savedRecently && (
@@ -135,7 +136,7 @@ export function DayJournal({ tripId, dayId, notes }: Props) {
                   className="text-micro font-mono text-[var(--color-ok)] inline-flex items-center gap-0.5"
                   aria-live="polite"
                 >
-                  <span aria-hidden>✓</span> 저장됨
+                  <Check aria-hidden className="w-3.5 h-3.5" /> 저장됨
                 </span>
               )}
               <button

@@ -2,6 +2,7 @@
 
 // 경비 탭 — 현장에서 바로 기록 (Trabee Pocket 류). 통화별 합계, 날짜별 목록, 밀어서 삭제(되돌리기).
 // 오프라인에서도 기록 → 대기열 → 연결되면 전송.
+import { BedDouble, Ellipsis, ShoppingBag, ShoppingBasket, Ticket, TrainFront, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   useCreateExpense,
@@ -23,15 +24,15 @@ import type { ExpenseCreateInput } from "@/lib/schemas/expense";
 
 type Expense = TripDetail["expenses"][number];
 
-const CATEGORIES: ReadonlyArray<{ value: string; label: string; emoji: string }> = [
-  { value: "food", label: "식비", emoji: "🍜" },
-  { value: "transport", label: "교통", emoji: "🚃" },
-  { value: "shopping", label: "쇼핑", emoji: "🛍️" },
-  { value: "sight", label: "관광", emoji: "🎟️" },
-  { value: "stay", label: "숙소", emoji: "🏨" },
+const CATEGORIES: ReadonlyArray<{ value: string; label: string; Icon: LucideIcon }> = [
+  { value: "food", label: "식비", Icon: UtensilsCrossed },
+  { value: "transport", label: "교통", Icon: TrainFront },
+  { value: "shopping", label: "쇼핑", Icon: ShoppingBag },
+  { value: "sight", label: "관광", Icon: Ticket },
+  { value: "stay", label: "숙소", Icon: BedDouble },
   // 장보기·빨래·생필품 — 한 달 살기처럼 긴 체류에서 큰 비중
-  { value: "living", label: "생활", emoji: "🧺" },
-  { value: "etc", label: "기타", emoji: "•" },
+  { value: "living", label: "생활", Icon: ShoppingBasket },
+  { value: "etc", label: "기타", Icon: Ellipsis },
 ];
 const catOf = (v: string | null) => CATEGORIES.find((c) => c.value === v);
 // CATEGORIES 와 같은 순서
@@ -340,9 +341,10 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
               type="button"
               onClick={() => setCategory(c.value)}
               aria-pressed={category === c.value}
-              className={chip(category === c.value)}
+              className={cn(chip(category === c.value), "inline-flex items-center")}
             >
-              {c.emoji} {c.label}
+              <c.Icon aria-hidden className="w-3.5 h-3.5 mr-1" />
+              {c.label}
             </button>
           ))}
         </div>
@@ -373,7 +375,7 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
       {catFilter && (
         <div className="flex items-center justify-between text-caption text-[var(--color-text-3)]">
           <span>
-            {catOf(catFilter)?.emoji} {catOf(catFilter)?.label}만 보는 중 ·{" "}
+            {catOf(catFilter)?.label}만 보는 중 ·{" "}
             <span className="tabular-nums text-[var(--color-text)]">
               {totalsByCurrency(byDate.flatMap(([, l]) => l)).map(([c, s]) => formatMoney(s, c)).join(" · ")}
             </span>
@@ -424,7 +426,9 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
                         editingId === e.id ? "border-[var(--color-cyan)]" : "border-[var(--color-line)]",
                       )}
                     >
-                      <span aria-hidden className="w-6 text-center">{c?.emoji ?? "•"}</span>
+                      <span aria-hidden className="w-6 flex justify-center text-[var(--color-text-3)]">
+                        {c ? <c.Icon className="w-4 h-4" /> : <Ellipsis className="w-4 h-4" />}
+                      </span>
                       <span className="flex-1 min-w-0 truncate text-body-s">
                         {e.memo ?? c?.label ?? "경비"}
                       </span>

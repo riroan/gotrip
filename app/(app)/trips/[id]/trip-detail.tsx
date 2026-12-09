@@ -171,7 +171,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
         </div>
 
         {/* stats — 한 줄 가로 스크롤. 좁은 폭에서 칩이 잘려도 가로 스크롤로 노출. */}
-        <div className="-mx-1 px-1 flex items-center gap-2 overflow-x-auto text-micro font-mono tracking-wider uppercase text-[var(--color-text-3)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="-mx-1 px-1 flex flex-wrap items-center gap-2 text-micro font-mono tracking-wider uppercase text-[var(--color-text-3)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Stat>
             <b className="text-[var(--color-text)] font-semibold">{effective.days.length}</b>{" "}
             days

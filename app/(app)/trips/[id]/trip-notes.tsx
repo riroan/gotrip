@@ -2,6 +2,7 @@
 
 // 여행 메모 — 와이파이 비번·비상 연락처·대사관 번호처럼 여행 내내 꺼내 보는 것.
 // 헤더에 첫 줄만, 탭하면 펼쳐서 읽기/편집. 링크·전화번호는 iOS 가 자동 인식하도록 텍스트 그대로.
+import { StickyNote } from "lucide-react";
 import { useState } from "react";
 import { useUpdateTripNotes } from "@/lib/hooks/use-trip-data";
 import { cn } from "@/lib/utils";
@@ -70,7 +71,7 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
           aria-expanded={open}
           className="pressable w-full flex items-center gap-2 px-3 py-2 text-left"
         >
-          <span aria-hidden>📝</span>
+          <StickyNote aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-amber)]" />
           <span className={cn("flex-1 min-w-0 text-caption", !open && "truncate")}>
             {open ? "여행 메모" : firstLine}
           </span>
