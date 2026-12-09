@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { defaultCurrency, expenseSummaryText, formatMoney, totalsByCurrency } from "@/lib/money";
 import { totalInKrw } from "@/lib/fx";
 import { useKrwRates } from "@/lib/hooks/use-fx";
-import { useToast } from "@/lib/toast";
+import { useShareText } from "@/lib/hooks/use-share-text";
 import { formatDayMarker, todayDayIndex } from "@/lib/trip-helpers";
 import { haptic } from "@/lib/haptic";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
@@ -70,25 +70,13 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
   const [peopleRaw, setPeopleRaw] = useLocalStorageString(`gotrip:split:${trip.id}`);
   const people = Math.max(1, Number.parseInt(peopleRaw ?? "1", 10) || 1);
   const setPeople = (n: number) => setPeopleRaw(String(n));
-  const { show } = useToast();
-  async function shareSummary() {
-    const text = expenseSummaryText(trip.title, trip.expenses, people, (d) =>
-      formatDayMarker(`${d}T00:00:00Z`),
-    );
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: `${trip.title} 경비`, text });
-      } catch {
-        /* 공유 시트 닫음 */
-      }
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      show({ variant: "success", title: "정산 내용을 복사했어" });
-    } catch {
-      show({ variant: "error", title: "복사 실패" });
-    }
+  const shareText = useShareText();
+  function shareSummary() {
+    void shareText({
+      title: `${trip.title} 경비`,
+      text: expenseSummaryText(trip.title, trip.expenses, people, (d) => formatDayMarker(`${d}T00:00:00Z`)),
+      copied: "정산 내용을 복사했어",
+    });
   }
   // 가장 많이 쓴 통화 기준 분류별 비율 (통화를 섞지 않으려고 주 통화만)
   const breakdown = useMemo(() => {

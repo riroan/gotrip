@@ -9,7 +9,7 @@ import { EmptyState, SwipeRow } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { ChecklistDialog } from "./checklist-dialog";
 import { haptic } from "@/lib/haptic";
-import { useToast } from "@/lib/toast";
+import { useShareText } from "@/lib/hooks/use-share-text";
 
 type ChecklistItem = TripDetail["checklists"][number];
 
@@ -34,27 +34,13 @@ export function ChecklistTab({
   const doneItems = useMemo(() => items.filter((c) => c.done), [items]);
   const [showDone, setShowDone] = useState(true);
   const [keepTyping, setKeepTyping] = useState(false);
-  const { show } = useToast();
+  const shareText = useShareText();
 
   // 같이 가는 사람에게 "아직 안 챙긴 것" 위주로 공유 (카카오톡 등)
-  async function shareList() {
+  function shareList() {
     const lines = [`준비물 ${done}/${total}`, ...openItems.map((c) => `☐ ${c.text}`)];
     if (doneItems.length > 0) lines.push("", ...doneItems.map((c) => `✓ ${c.text}`));
-    const text = lines.join("\n");
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "준비물", text });
-      } catch {
-        /* 공유 시트 닫음 */
-      }
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      show({ variant: "success", title: "준비물 목록을 복사했어" });
-    } catch {
-      show({ variant: "error", title: "복사 실패" });
-    }
+    void shareText({ title: "준비물", text: lines.join("\n"), copied: "준비물 목록을 복사했어" });
   }
 
   if (total === 0) {

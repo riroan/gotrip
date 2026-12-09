@@ -1,0 +1,207 @@
+"use client";
+
+// Today 탭: 오늘이 여행 기간 밖일 때 — 출발 전(할 일 카드)·여행 후(회고)·그 외 안내.
+import { Button, EmptyState } from "@/components/ui";
+import { type TripDetail } from "@/lib/hooks/use-trip-data";
+import { useTripWeather } from "@/lib/hooks/use-weather";
+import { formatMoney, totalsByCurrency } from "@/lib/money";
+import { bookingIsoToInput, formatBookingTime } from "@/lib/booking-time";
+import { useHydrated } from "@/lib/hooks/use-hydrated";
+import { placeLabel } from "@/lib/place-label";
+
+// 탭하면 해당 탭으로 가는 요약 카드
+const card =
+  "pressable w-full text-left rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 flex flex-col gap-1";
+
+type Range = { kind: "before"; days: number } | { kind: "after" } | { kind: "unknown" };
+
+// 기기 날짜 기준 여행 기간 밖의 어디인지.
+export function outOfRange(trip: TripDetail, now = new Date()): Range {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const start = new Date(trip.startDate);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(trip.endDate);
+  end.setHours(0, 0, 0, 0);
+  if (today < start) return { kind: "before", days: Math.round((start.getTime() - today.getTime()) / 86_400_000) };
+  if (today > end) return { kind: "after" };
+  return { kind: "unknown" }; // 시간대 경계 등
+}
+
+export function OutOfRangeView({
+  trip,
+  onGoPlan,
+  onGoChecklist,
+  onGoBooking,
+  onGoExpense,
+}: {
+  trip: TripDetail;
+  onGoPlan?: () => void;
+  onGoChecklist?: () => void;
+  onGoBooking?: () => void;
+  onGoExpense?: () => void;
+}) {
+  const range = outOfRange(trip);
+  if (range.kind === "before") {
+    // 출발 전: "D-n" 만 보여주던 빈 화면 대신 지금 할 일(남은 준비물·첫 예약·첫날 일정)
+    return (
+      <PreTrip
+        trip={trip}
+        title={`여행 시작까지 ${range.days}일`}
+        onGoPlan={onGoPlan}
+        onGoChecklist={onGoChecklist}
+        onGoBooking={onGoBooking}
+      />
+    );
+  }
+  if (range.kind === "after") return <PostTrip trip={trip} onGoPlan={onGoPlan} onGoExpense={onGoExpense} />;
+  return (
+    <EmptyState
+      title="오늘은 일정 없어"
+      description="Plan 탭에서 전체 일정 확인."
+      action={onGoPlan && <Button onClick={onGoPlan}>Plan 보기</Button>}
+    />
+  );
+}
+
+function PreTrip({
+  trip,
+  title,
+  onGoPlan,
+  onGoChecklist,
+  onGoBooking,
+}: {
+  trip: TripDetail;
+  title: string;
+  onGoPlan?: () => void;
+  onGoChecklist?: () => void;
+  onGoBooking?: () => void;
+}) {
+  // describeOutOfRange 가 기기 날짜로 계산 → 서버/기기 날짜가 다를 수 있어 hydration 후에만 숫자 표시
+  const hydrated = useHydrated();
+  const left = trip.checklists.filter((c) => !c.done);
+  const firstBooking = [...trip.bookings].sort((a, b) =>
+    bookingIsoToInput(a.startAt, a.localTime).localeCompare(bookingIsoToInput(b.startAt, b.localTime)),
+  )[0];
+  const day1 = trip.days[0];
+  const placeById = new Map(trip.places.map((p) => [p.id, p]));
+  const day1Weather = useTripWeather(trip)[day1?.date.slice(0, 10) ?? ""];
+  return (
+    <div className="px-5 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-3">
+      <h2 className="text-display font-bold">{hydrated ? title : "출발 준비"}</h2>
+      <p className="text-[var(--color-text-3)] text-body-s -mt-1 mb-2">출발일이 되면 여기서 오늘 일정이 펼쳐져.</p>
+
+      <button type="button" onClick={onGoChecklist} className={card}>
+        <span className="text-caption font-semibold text-[var(--color-text-3)]">준비물</span>
+        {trip.checklists.length === 0 ? (
+          <span>아직 목록이 없어 — 여권부터 적어보자</span>
+        ) : left.length === 0 ? (
+          <span className="text-[var(--color-cyan)] font-semibold">다 챙겼어 ✓</span>
+        ) : (
+          <>
+            <span className="font-semibold">{left.length}개 남음</span>
+            <span className="text-body-s text-[var(--color-text-2)] truncate">
+              {left.slice(0, 4).map((c) => c.text).join(" · ")}
+              {left.length > 4 && " …"}
+            </span>
+          </>
+        )}
+      </button>
+
+      <button type="button" onClick={onGoBooking} className={card}>
+        <span className="text-caption font-semibold text-[var(--color-text-3)]">첫 예약</span>
+        {firstBooking ? (
+          <span className="truncate">
+            <span className="font-mono tabular-nums font-semibold mr-2">
+              {formatBookingTime(firstBooking.startAt, firstBooking.localTime)}
+            </span>
+            {firstBooking.title}
+          </span>
+        ) : (
+          <span>항공권·숙소를 넣어두면 출발 날 바로 보여</span>
+        )}
+      </button>
+
+      {day1 && (
+        <button type="button" onClick={onGoPlan} className={card}>
+          <span className="text-caption font-semibold text-[var(--color-text-3)]">
+            첫날 일정
+            {day1Weather && (
+              <span className="ml-1.5 font-normal tabular-nums">
+                {day1Weather.emoji} {day1Weather.max}°/{day1Weather.min}°
+              </span>
+            )}
+          </span>
+          {day1.items.length === 0 ? (
+            <span>아직 비어 있어 — Plan 에서 장소를 담아봐</span>
+          ) : (
+            <span className="text-body-s text-[var(--color-text-2)] truncate">
+              {day1.items
+                .slice(0, 4)
+                .map((it) => {
+                  const p = placeById.get(it.placeId);
+                  return p ? placeLabel(p) : null;
+                })
+                .filter(Boolean)
+                .join(" → ")}
+              {day1.items.length > 4 && " …"}
+            </span>
+          )}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// 여행이 끝난 뒤: 다녀온 곳·쓴 돈·별점 높은 곳 요약 (회고)
+function PostTrip({
+  trip,
+  onGoPlan,
+  onGoExpense,
+}: {
+  trip: TripDetail;
+  onGoPlan?: () => void;
+  onGoExpense?: () => void;
+}) {
+  const items = trip.days.flatMap((d) => d.items);
+  const visited = items.filter((it) => it.visitedAt);
+  const placeById = new Map(trip.places.map((p) => [p.id, p]));
+  const top = items
+    .filter((it) => (it.rating ?? 0) >= 4)
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+    .slice(0, 3);
+  const totals = totalsByCurrency(trip.expenses);
+  return (
+    <div className="px-5 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-3">
+      <h2 className="text-display font-bold">여행 끝! 수고했어</h2>
+      <p className="text-[var(--color-text-3)] text-body-s -mt-1 mb-2">{trip.days.length}일 동안의 기록</p>
+
+      <button type="button" onClick={onGoPlan} className={card}>
+        <span className="text-caption font-semibold text-[var(--color-text-3)]">다녀온 곳</span>
+        <span className="font-semibold">
+          {visited.length > 0 ? `${visited.length}곳 / 계획 ${items.length}곳` : `계획한 곳 ${items.length}곳`}
+        </span>
+        {top.length > 0 && (
+          <span className="text-body-s text-[var(--color-text-2)] truncate">
+            {top
+              .map((it) => {
+                const p = placeById.get(it.placeId);
+                return p ? `${placeLabel(p)} ★${it.rating}` : null;
+              })
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        )}
+      </button>
+
+      <button type="button" onClick={onGoExpense} className={card}>
+        <span className="text-caption font-semibold text-[var(--color-text-3)]">쓴 돈</span>
+        {totals.length === 0 ? (
+          <span>기록 없음</span>
+        ) : (
+          <span className="font-semibold tabular-nums">{totals.map(([c, v]) => formatMoney(v, c)).join(" · ")}</span>
+        )}
+      </button>
+    </div>
+  );
+}

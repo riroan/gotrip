@@ -12,7 +12,8 @@ import {
   minutesUntilStart,
   formatCountdown,
 } from "@/lib/booking-time";
-import { Fragment, useSyncExternalStore } from "react";
+import { Fragment } from "react";
+import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 import { addMinutes } from "@/lib/time-order";
@@ -277,18 +278,9 @@ function PlusIcon({ className }: { className?: string }) {
 
 
 // 다음 예약까지 남은 시간 (TripIt 카운트다운). 1분마다 갱신, 서버 렌더에선 숨김.
-function subscribeMinute(cb: () => void) {
-  const id = setInterval(cb, 30_000);
-  return () => clearInterval(id);
-}
 function NextBookingCountdown({ bookings, timezone }: { bookings: Booking[]; timezone: string }) {
-  const minute = useSyncExternalStore(
-    subscribeMinute,
-    () => Math.floor(Date.now() / 60_000),
-    () => null,
-  );
-  if (minute == null) return null;
-  const now = new Date(minute * 60_000);
+  const now = useNowMinute();
+  if (!now) return null;
   let best: { b: Booking; min: number } | null = null;
   for (const b of bookings) {
     const min = minutesUntilStart(b, timezone, now);

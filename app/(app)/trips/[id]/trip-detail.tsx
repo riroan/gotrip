@@ -18,6 +18,7 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { tripToText } from "@/lib/trip-share";
 import { IconButton, iconButtonClass } from "@/components/ui";
 import { useToast } from "@/lib/toast";
+import { useShareText } from "@/lib/hooks/use-share-text";
 import { cn } from "@/lib/utils";
 import { formatDayMarker, todayDayIndex, timezoneCity } from "@/lib/trip-helpers";
 
@@ -59,6 +60,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
   // DayItemRow "지도에서 보기" 메뉴가 모두 이 Dialog 를 띄움.
   const [mapDialogOpen, setMapDialogOpen] = useState(false);
   const { show } = useToast();
+  const shareText = useShareText();
   // 예전 방식(localTime=false) 예약은 기기 시간대로 표시돼 서버(UTC)가 시각을 알 수 없음 →
   // hydration 불일치 방지로 클라이언트가 붙은 뒤에만 포함 (한 프레임 뒤 나타남).
   const hydrated = useHydrated();
@@ -144,23 +146,14 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
           <IconButton
             label="일정 공유"
             size="md"
-            onClick={async () => {
-              const text = tripToText(effective);
-              if (navigator.share) {
-                try {
-                  await navigator.share({ title: effective.title, text });
-                } catch {
-                  /* 사용자가 공유 시트를 닫음 */
-                }
-                return;
-              }
-              try {
-                await navigator.clipboard.writeText(text);
-                show({ variant: "success", title: "일정을 복사했어", description: "메신저에 붙여넣기" });
-              } catch {
-                show({ variant: "error", title: "복사 실패" });
-              }
-            }}
+            onClick={() =>
+              shareText({
+                title: effective.title,
+                text: tripToText(effective),
+                copied: "일정을 복사했어",
+                copiedDescription: "메신저에 붙여넣기",
+              })
+            }
           >
             <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
               <path

@@ -35,3 +35,15 @@ export function useDayWeather(points: Pt[], start: string | undefined, end: stri
   });
   return data ?? {};
 }
+
+// 여행 전체 기간 예보 (장소 좌표 중심). PlanView·Today 카드들이 같은 queryKey 를 써서 요청은 1번.
+export function useTripWeather(trip: {
+  places: Pt[];
+  days: { date: string }[];
+}): Record<string, DayWeather> {
+  return useDayWeather(
+    trip.places,
+    trip.days[0]?.date.slice(0, 10),
+    trip.days[trip.days.length - 1]?.date.slice(0, 10),
+  );
+}

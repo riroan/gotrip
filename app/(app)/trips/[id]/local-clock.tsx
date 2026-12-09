@@ -3,14 +3,7 @@
 // 여행지 시간대가 기기와 다르면 현지 시각 칩 ("현지 14:20 · -7h") — 트리플의 현지 시간 표시.
 // 한국에서 계획할 때 "지금 거기 몇 시?" 를, 현지에선 폰 시간대가 안 바뀐 경우를 보정.
 // 서버 렌더에선 숨김 (기기 시간대를 모름) → hydration 불일치 없음.
-import { useSyncExternalStore } from "react";
-
-function subscribeMinute(cb: () => void) {
-  const id = setInterval(cb, 15_000);
-  return () => clearInterval(id);
-}
-const minuteSnapshot = () => Math.floor(Date.now() / 60_000);
-const serverSnapshot = () => null;
+import { useNowMinute } from "@/lib/hooks/use-now-minute";
 
 // 해당 시간대의 UTC 오프셋(분)
 export function offsetMinutes(timeZone: string, at: Date): number {
@@ -35,9 +28,8 @@ export function LocalClock({
   timeZone: string;
   render: (label: string) => React.ReactNode;
 }) {
-  const minute = useSyncExternalStore(subscribeMinute, minuteSnapshot, serverSnapshot);
-  if (minute == null) return null;
-  const now = new Date(minute * 60_000);
+  const now = useNowMinute();
+  if (!now) return null;
   let tripOffset: number;
   try {
     tripOffset = offsetMinutes(timeZone, now);
