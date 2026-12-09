@@ -43,6 +43,10 @@ export async function requireUserId(): Promise<number> {
 export async function requireUserIdOrLogin(): Promise<number> {
   const session = await currentSession();
   const id = session ? Number.parseInt(session.sub, 10) : NaN;
-  if (!Number.isFinite(id)) redirect("/login");
+  if (!Number.isFinite(id)) {
+    // 서명은 맞는 쿠키가 있는데 무효 = 비밀번호 변경·다른 기기 로그아웃으로 끊긴 세션 → 이유를 알려줌
+    const hasCookie = !!(await cookies()).get(SESSION_COOKIE_NAME)?.value;
+    redirect(hasCookie ? "/login?error=session" : "/login");
+  }
   return id;
 }
