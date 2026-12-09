@@ -448,3 +448,13 @@ describe("link safety", () => {
     expect(safeHttpUrl("https://a.com/x")).toBe("https://a.com/x");
   });
 });
+
+import { cn } from "@/lib/utils";
+
+describe("cn", () => {
+  it("keeps custom font-size and color together", () => {
+    expect(cn("text-micro text-[var(--color-cyan)]")).toBe("text-micro text-[var(--color-cyan)]");
+    expect(cn("text-caption", "text-micro")).toBe("text-micro");
+    expect(cn("text-body-s text-sm")).toBe("text-sm");
+  });
+});
