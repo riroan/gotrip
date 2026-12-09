@@ -365,10 +365,12 @@ export function TodaySpend({
   trip,
   todayIdx,
   onGoExpense,
+  onRecordExpense,
 }: {
   trip: TripDetail;
   todayIdx: number;
   onGoExpense?: () => void;
+  onRecordExpense?: (memo: string, category: string, dayIdx?: number) => void;
 }) {
   const date = trip.days[todayIdx]?.date.slice(0, 10);
   const rates = useKrwRates(trip.budgetCurrency ? [...trip.expenses.map((e) => e.currency), trip.budgetCurrency] : []);
@@ -389,43 +391,58 @@ export function TodaySpend({
   const wallet = trip.walletCashIn != null ? trip.walletCashIn - cashSpent(trip.expenses, cur) : null;
   // 마지막 이틀은 반대로 — 남은 엔화를 털고 가기 (한국 은행은 엔화 동전을 안 바꿔 줌)
   const leaving = todayIdx >= trip.days.length - 2;
+  // 어제 기록이 하나도 없으면 — 긴 여행일수록 하루 빠뜨리면 그대로 잊힘. 그날 날짜로 바로 기록
+  const yesterday = trip.days[todayIdx - 1]?.date.slice(0, 10);
+  const missedYesterday =
+    !!yesterday && !!onRecordExpense && trip.expenses.length > 0 && !trip.expenses.some((e) => e.spentOn.slice(0, 10) === yesterday);
   return (
-    <button
-      type="button"
-      onClick={onGoExpense}
-      className="pressable mb-4 w-full flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] text-left"
-    >
-      <Wallet aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
-      <span className="flex-1 min-w-0 text-body-s">
-        {totals.length ? (
-          <>
-            오늘 지출{" "}
-            <b className="tabular-nums">{totals.map(([c, s]) => formatMoney(s, c)).join(" · ")}</b>
-          </>
-        ) : (
-          <span className="text-[var(--color-text-3)]">오늘 쓴 돈 기록하기</span>
-        )}
-        {todayLeft != null && trip.budgetCurrency && (
-          <span className={cn("block text-micro tabular-nums", todayLeft < 0 ? "text-[var(--color-danger)]" : "text-[var(--color-text-3)]")}>
-            {todayLeft >= 0
-              ? `오늘 예산 ${formatMoney(Math.round(todayLeft), trip.budgetCurrency)} 남음`
-              : `오늘 예산 ${formatMoney(Math.round(-todayLeft), trip.budgetCurrency)} 넘음`}
-          </span>
-        )}
-        {wallet != null && (
-          <span className={cn("block text-micro tabular-nums", wallet < 0 ? "text-[var(--color-danger)]" : cur === "JPY" && wallet < 5000 ? "text-[var(--color-amber)]" : "text-[var(--color-text-3)]")}>
-            지갑 현금 {formatMoney(Math.round(wallet), cur)}
-            {/* 일본은 현금만 받는 가게가 아직 많음 — 바닥나기 전에. 편의점 ATM 은 해외 카드 대부분 됨 */}
-            {cur === "JPY" && !leaving && wallet >= 0 && wallet < 5000 && " · 얼마 안 남았어, 편의점 ATM 들르기"}
-            {cur === "JPY" && leaving && wallet > 0 && " · 귀국 전에 쓰고 가기 — 동전은 한국에서 못 바꿔 (편의점·IC카드 충전)"}
-          </span>
-        )}
-      </span>
-      <span className="shrink-0 inline-flex items-center text-micro text-[var(--color-cyan)]">
-        기록
-        <ChevronRight aria-hidden className="w-3.5 h-3.5" />
-      </span>
-    </button>
+    <div className="mb-4">
+      <button
+        type="button"
+        onClick={onGoExpense}
+        className="pressable w-full flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] text-left"
+      >
+        <Wallet aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
+        <span className="flex-1 min-w-0 text-body-s">
+          {totals.length ? (
+            <>
+              오늘 지출{" "}
+              <b className="tabular-nums">{totals.map(([c, s]) => formatMoney(s, c)).join(" · ")}</b>
+            </>
+          ) : (
+            <span className="text-[var(--color-text-3)]">오늘 쓴 돈 기록하기</span>
+          )}
+          {todayLeft != null && trip.budgetCurrency && (
+            <span className={cn("block text-micro tabular-nums", todayLeft < 0 ? "text-[var(--color-danger)]" : "text-[var(--color-text-3)]")}>
+              {todayLeft >= 0
+                ? `오늘 예산 ${formatMoney(Math.round(todayLeft), trip.budgetCurrency)} 남음`
+                : `오늘 예산 ${formatMoney(Math.round(-todayLeft), trip.budgetCurrency)} 넘음`}
+            </span>
+          )}
+          {wallet != null && (
+            <span className={cn("block text-micro tabular-nums", wallet < 0 ? "text-[var(--color-danger)]" : cur === "JPY" && wallet < 5000 ? "text-[var(--color-amber)]" : "text-[var(--color-text-3)]")}>
+              지갑 현금 {formatMoney(Math.round(wallet), cur)}
+              {/* 일본은 현금만 받는 가게가 아직 많음 — 바닥나기 전에. 편의점 ATM 은 해외 카드 대부분 됨 */}
+              {cur === "JPY" && !leaving && wallet >= 0 && wallet < 5000 && " · 얼마 안 남았어, 편의점 ATM 들르기"}
+              {cur === "JPY" && leaving && wallet > 0 && " · 귀국 전에 쓰고 가기 — 동전은 한국에서 못 바꿔 (편의점·IC카드 충전)"}
+            </span>
+          )}
+        </span>
+        <span className="shrink-0 inline-flex items-center text-micro text-[var(--color-cyan)]">
+          기록
+          <ChevronRight aria-hidden className="w-3.5 h-3.5" />
+        </span>
+      </button>
+      {missedYesterday && (
+        <button
+          type="button"
+          onClick={() => onRecordExpense!("", "food", todayIdx - 1)}
+          className="pressable tap-target mt-1 px-1 text-micro text-[var(--color-text-3)]"
+        >
+          어제({formatDayMarker(trip.days[todayIdx - 1].date)}) 기록이 없어 — <span className="text-[var(--color-cyan)]">빠뜨린 거 적기</span>
+        </button>
+      )}
+    </div>
   );
 }
 

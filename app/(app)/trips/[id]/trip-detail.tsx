@@ -37,7 +37,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
   // replaceState 는 Next app router 가 지원(서버 왕복 없음). 생성/수정 flash 파라미터는
   // 함께 제거해 새로고침 시 토스트가 다시 뜨지 않게.
   // 체크리스트 '살 것' → 경비 탭으로 넘길 메모
-  const [expensePrefill, setExpensePrefill] = useState<{ memo: string; category: string; key: number } | null>(null);
+  const [expensePrefill, setExpensePrefill] = useState<{ memo: string; category: string; key: number; dayIdx?: number } | null>(null);
   const setTab = useCallback((next: TripTabValue) => {
     // 지금 탭을 다시 누르면 맨 위로 (iOS 탭바 관례)
     if (next === tabRef.current) {
@@ -344,8 +344,8 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
             onGoExpense={() => setTab("expense")}
             onGoChecklist={() => setTab("checklist")}
             onGoBooking={() => setTab("booking")}
-            onRecordExpense={(memo, category) => {
-              setExpensePrefill({ memo, category, key: Date.now() });
+            onRecordExpense={(memo, category, dayIdx) => {
+              setExpensePrefill({ memo, category, dayIdx, key: Date.now() });
               setTab("expense");
             }}
           />

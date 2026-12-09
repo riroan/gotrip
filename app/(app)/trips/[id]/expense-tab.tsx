@@ -61,7 +61,7 @@ export function ExpenseTab({
 }: {
   trip: TripDetail;
   /** 다른 탭에서 넘어온 기록 (예: '살 것' 체크 → 메모·분류 채움, 금액 칸 포커스) */
-  prefill?: { memo: string; category: string; key: number } | null;
+  prefill?: { memo: string; category: string; key: number; dayIdx?: number } | null;
 }) {
   const createMut = useCreateExpense(trip.id);
   const deleteWithUndo = useDeleteExpenseWithUndo(trip.id);
@@ -92,7 +92,7 @@ export function ExpenseTab({
   // 한 달 치 날짜 목록은 길어서 최근 며칠만 먼저 (분류 필터 중엔 전부)
   const [showAllDates, setShowAllDates] = useState(false);
   // 기록 날짜: 여행 중이면 오늘, 아니면 첫날
-  const [dayIdx, setDayIdx] = useState(Math.max(0, todayIdx));
+  const [dayIdx, setDayIdx] = useState(prefill?.dayIdx ?? Math.max(0, todayIdx));
 
   const totals = totalsByCurrency(trip.expenses);
   const cashTotals = useMemo(() => totalsByCurrency(trip.expenses.filter((e) => e.cash)), [trip.expenses]);

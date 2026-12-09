@@ -25,7 +25,7 @@ type Props = {
   onGoExpense?: () => void;
   onGoChecklist?: () => void;
   onGoBooking?: () => void;
-  onRecordExpense?: (memo: string, category: string) => void;
+  onRecordExpense?: (memo: string, category: string, dayIdx?: number) => void;
 };
 
 export function TodayView({
@@ -106,7 +106,7 @@ export function TodayView({
         <NearbySaved trip={trip} todayIdx={todayIdx} userLocation={userLocation} />
         {now && <GarbageDay trip={trip} todayIdx={todayIdx} now={now} />}
         <TodayRoutines trip={trip} todayIdx={todayIdx} onGoChecklist={onGoChecklist} />
-        <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} />
+        <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} onRecordExpense={onRecordExpense} />
         <TaxRefundReminder trip={trip} todayIdx={todayIdx} />
         <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />
         <PlanView
