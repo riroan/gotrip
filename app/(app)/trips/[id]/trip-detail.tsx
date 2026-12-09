@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { APIProvider } from "@vis.gl/react-google-maps";
@@ -285,7 +286,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
                 </svg>
               </button>
             </div>
-            <div className="px-5 pt-5 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 md:max-w-3xl md:mx-auto md:w-full">
+            <div className="px-5 pt-5 pb-[calc(140px+env(safe-area-inset-bottom))] md:pb-28 md:max-w-3xl md:mx-auto md:w-full">
               <PlanView
                 trip={effective}
                 todayIdx={todayIdx}
@@ -301,6 +302,22 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
                 }}
               />
             </div>
+            {/* 긴 여행에서 다른 날을 보다가 오늘로 한 번에 — 엄지 닿는 아래쪽 */}
+            {todayIdx >= 0 && typeof activeDayIdx === "number" && activeDayIdx !== todayIdx && (
+              <button
+                type="button"
+                onClick={() => selectDayFromMap(todayIdx)}
+                style={{ bottom: "calc(env(safe-area-inset-bottom) + var(--jump-today-bottom))" }}
+                className="pressable fixed z-30 left-1/2 -translate-x-1/2 [--jump-today-bottom:5.25rem] md:[--jump-today-bottom:1.5rem] inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-[var(--color-elevated)] border border-[var(--color-line-2)] shadow-[var(--shadow-float)] text-caption font-semibold text-[var(--color-cyan)]"
+              >
+                {todayIdx < activeDayIdx ? (
+                  <ArrowUp aria-hidden className="w-4 h-4" />
+                ) : (
+                  <ArrowDown aria-hidden className="w-4 h-4" />
+                )}
+                오늘 D{todayIdx + 1}로
+              </button>
+            )}
           </div>
         )}
         {tab === "today" && (
