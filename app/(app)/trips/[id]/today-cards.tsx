@@ -860,6 +860,7 @@ export function NearbySaved({
               <button
                 type="button"
                 onClick={() => addToday(p.id, label)}
+                aria-label={`${label} 오늘 일정에 넣기`}
                 className="pressable tap-target shrink-0 px-2 text-caption font-semibold text-[var(--color-text-2)]"
               >
                 + 오늘
