@@ -27,7 +27,8 @@ async function main() {
 
     const user = await prisma.user.upsert({
       where: { email },
-      update: { password: hash },
+      // 비밀번호 재설정 = 기존 로그인(다른 기기 포함) 모두 무효화
+      update: { password: hash, sessionVersion: { increment: 1 } },
       create: { email, password: hash },
     });
 

@@ -8,6 +8,8 @@ export const SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 30; // 30일
 export type SessionPayload = {
   sub: string;
   email: string;
+  // User.sessionVersion — 서버가 DB 값과 비교해 다르면 무효 (예전 토큰은 ver 없음 = 0)
+  ver?: number;
 };
 
 function getSecret(): Uint8Array {
@@ -19,7 +21,7 @@ function getSecret(): Uint8Array {
 }
 
 export async function signSession(payload: SessionPayload): Promise<string> {
-  return new SignJWT({ sub: payload.sub, email: payload.email })
+  return new SignJWT({ sub: payload.sub, email: payload.email, ver: payload.ver ?? 0 })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${SESSION_MAX_AGE_SEC}s`)
@@ -34,7 +36,8 @@ export async function verifySession(token: string): Promise<SessionPayload | nul
     if (typeof payload.sub !== "string" || typeof payload.email !== "string") {
       return null;
     }
-    return { sub: payload.sub, email: payload.email };
+    const ver = typeof payload.ver === "number" ? payload.ver : 0;
+    return { sub: payload.sub, email: payload.email, ver };
   } catch {
     return null;
   }

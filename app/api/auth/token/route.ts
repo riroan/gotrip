@@ -45,7 +45,7 @@ export async function POST(req: Request) {
   }
   rateLimitReset(rlKey);
 
-  const token = await signSession({ sub: String(user.id), email: user.email });
+  const token = await signSession({ sub: String(user.id), email: user.email, ver: user.sessionVersion });
   return NextResponse.json({
     token,
     expiresInSec: SESSION_MAX_AGE_SEC,

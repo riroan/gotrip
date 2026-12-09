@@ -21,6 +21,8 @@ model User {
   id        Int      @id @default(autoincrement())
   email     String   @unique
   password  String // bcrypt hash (cost 12)
+  // 세션 토큰(JWT)의 ver 와 비교 — 비밀번호 변경·"모든 기기에서 로그아웃" 때 +1 해서 기존 토큰 무효화
+  sessionVersion Int @default(0)
   trips     Trip[]
   createdAt DateTime @default(now())
 }

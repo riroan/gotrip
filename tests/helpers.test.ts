@@ -472,3 +472,16 @@ describe("trip notes copy", () => {
     expect(isPhone("2026-12-09")).toBe(false);
   });
 });
+
+import { signSession, verifySession } from "@/lib/session";
+
+describe("session version", () => {
+  it("carries ver through the token (old tokens read as 0)", async () => {
+    process.env.AUTH_SECRET ??= "test-secret-test-secret-123456";
+    const t = await signSession({ sub: "1", email: "a@b.c", ver: 3 });
+    expect((await verifySession(t))?.ver).toBe(3);
+    const old = await signSession({ sub: "1", email: "a@b.c" });
+    expect((await verifySession(old))?.ver).toBe(0);
+    expect(await verifySession(t.slice(0, -2) + "xx")).toBe(null);
+  });
+});

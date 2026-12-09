@@ -1,6 +1,5 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -8,10 +7,9 @@ import {
   signSession,
   verifyPassword,
   getDummyPasswordHash,
-  SESSION_COOKIE_NAME,
-  SESSION_MAX_AGE_SEC,
 } from "@/lib/auth";
 import { rateLimitHit, rateLimitReset, rateLimitStatus } from "@/lib/rate-limit";
+import { setSessionCookie } from "@/lib/session-cookie";
 import { clientIp, LOGIN_FAIL_LIMIT, LOGIN_WINDOW_MS, loginRateKey } from "@/lib/client-ip";
 
 export type LoginState = { error: string | null };
@@ -54,17 +52,9 @@ export async function loginAction(
   }
   rateLimitReset(rlKey);
 
-  const token = await signSession({ sub: String(user.id), email: user.email });
-  const cookieStore = await cookies();
-  cookieStore.set({
-    name: SESSION_COOKIE_NAME,
-    value: token,
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: SESSION_MAX_AGE_SEC,
-  });
+  const token = await signSession({ sub: String(user.id), email: user.email, ver: user.sessionVersion });
+  await setSessionCookie(token);
+
 
   // next 경로 open-redirect 방지: 내부 경로 (/ 로 시작, //로 시작 안 함)만 허용
   const target = isSafeInternalPath(next) ? next! : "/";

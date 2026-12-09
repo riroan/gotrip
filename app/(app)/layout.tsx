@@ -7,7 +7,7 @@ import { ToastProvider } from "@/lib/toast";
 import { OfflineIndicator } from "@/lib/offline-indicator";
 import { PullToRefresh } from "@/lib/pull-to-refresh";
 import { UpdateNotice } from "@/lib/update-notice";
-import { BrandMark, IconButton, ConfirmProvider } from "@/components/ui";
+import { BrandMark, IconButton, ConfirmProvider, iconButtonClass } from "@/components/ui";
 
 // 보호된 루트의 공통 쉘. proxy 가 모든 경로에 세션을 강제.
 // 이메일은 세션 토큰에서 직접 (proxy 가 넣는 헤더에 의존하지 않음).
@@ -50,6 +50,20 @@ export default async function AppLayout({
             >
               <BrandMark className="text-title" />
             </Link>
+            <div className="flex items-center gap-1">
+            {/* 설정 — 비밀번호 변경·다른 기기 로그아웃 */}
+            <Link href="/settings" aria-label="설정" className={iconButtonClass("sm")}>
+              <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+                <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.5" />
+                <path
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </Link>
             <form action={logoutAction}>
               <IconButton
                 type="submit"
@@ -73,6 +87,7 @@ export default async function AppLayout({
                 </svg>
               </IconButton>
             </form>
+            </div>
           </header>
 
           {/* overflow-x:clip — 모바일에서 자식 어딘가가 viewport 폭 넘기는 경우
