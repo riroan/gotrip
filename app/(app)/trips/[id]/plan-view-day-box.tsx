@@ -19,6 +19,7 @@ import {
   type ItemTimeState,
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
+import { closedOn } from "@/lib/weekday-notes";
 import { haversineKm, formatKm } from "@/lib/geo";
 import { outOfOrderIds, daySpan } from "@/lib/time-order";
 import { bookingEventsOn } from "@/lib/booking-time";
@@ -276,6 +277,7 @@ function DayBoxImpl({
                     index={i}
                     legKm={legs[i]}
                     timeWarning={timeWarnIds.has(it.id)}
+                    closed={closedOn(place.notes, day.date.slice(0, 10))}
                     accent={accent}
                     place={place}
                     selected={selectedPlaceId === place.id}

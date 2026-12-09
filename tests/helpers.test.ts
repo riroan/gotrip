@@ -678,7 +678,7 @@ describe("guessTimeZone", () => {
   });
 });
 
-import { garbageOn, parseGarbage } from "@/lib/garbage";
+import { garbageOn, parseGarbage } from "@/lib/weekday-notes";
 
 describe("garbage schedule from notes", () => {
   const notes = [
@@ -700,5 +700,18 @@ describe("garbage schedule from notes", () => {
     expect(garbageOn(rules, "2027-01-04")).toEqual(["타는 쓰레기"]); // 월
     expect(garbageOn(rules, "2027-01-06")).toEqual(["캔·병·페트"]); // 수
     expect(garbageOn(rules, "2027-01-05")).toEqual([]); // 화
+  });
+});
+
+import { closedOn } from "@/lib/weekday-notes";
+
+describe("closedOn (place regular holiday)", () => {
+  it("matches the weekday of the date", () => {
+    expect(closedOn("라멘 맛집\n휴무: 화", "2027-01-05")).toBe(true); // 화
+    expect(closedOn("휴무: 화", "2027-01-06")).toBe(false);
+    expect(closedOn("定休日：水曜日", "2027-01-06")).toBe(true);
+    expect(closedOn("정기휴일 월·목요일", "2027-01-07")).toBe(true);
+    expect(closedOn(null, "2027-01-05")).toBe(false);
+    expect(closedOn("수요일 저녁 예약", "2027-01-06")).toBe(false);
   });
 });

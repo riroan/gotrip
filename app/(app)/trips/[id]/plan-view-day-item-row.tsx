@@ -46,6 +46,7 @@ function DayItemRowImpl({
   index,
   legKm,
   timeWarning,
+  closed,
   accent,
   place,
   selected,
@@ -64,6 +65,8 @@ function DayItemRowImpl({
   legKm?: number | null;
   // 앞 일정보다 이른 시각 — 시간 칩을 amber 로
   timeWarning?: boolean;
+  // 장소 메모의 '휴무: 화' 가 이 Day 요일과 겹침 — 가 보니 닫혀 있는 일 막기
+  closed?: boolean;
   accent: string;
   place: TripDetail["places"][number];
   selected: boolean;
@@ -192,6 +195,11 @@ function DayItemRowImpl({
             )}
             {/* 메모 첫 줄 미리보기 — 편집 시트의 "메모"(place.notes). 예전엔 목록에서 안 보여서
                 숙소 주소·예약 정보 같은 걸 적어도 매번 시트를 열어야 했음. */}
+            {closed && (
+              <div className="text-micro font-semibold text-[var(--color-danger)] mt-0.5 leading-tight">
+                이 날은 정기휴일 — 메모의 휴무 요일
+              </div>
+            )}
             {memoPreview && (
               <div className="text-micro text-[var(--color-amber)] truncate mt-0.5 leading-tight">
                 {memoPreview}

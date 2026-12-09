@@ -230,6 +230,8 @@ export function DayItemDialog({
             rows={3}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
+            // '휴무: 화' 줄이 있으면 그 요일 일정에 정기휴일 경고 (lib/weekday-notes)
+            placeholder={"추천 메뉴, 예약 정보…\n휴무: 화  ← 적어 두면 그 요일 일정에 경고"}
           />
         </div>
 

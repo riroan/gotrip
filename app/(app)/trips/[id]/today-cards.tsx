@@ -3,7 +3,7 @@
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, House, Link2, Star, TrainFront, Trash2, Wallet } from "lucide-react";
-import { garbageOn, parseGarbage } from "@/lib/garbage";
+import { garbageOn, parseGarbage } from "@/lib/weekday-notes";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { useQueryClient } from "@tanstack/react-query";
