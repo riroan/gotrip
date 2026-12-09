@@ -53,7 +53,14 @@ const CAT_COLORS = [
   "var(--color-text-4)",
 ];
 
-export function ExpenseTab({ trip }: { trip: TripDetail }) {
+export function ExpenseTab({
+  trip,
+  prefill,
+}: {
+  trip: TripDetail;
+  /** 다른 탭에서 넘어온 기록 (예: '살 것' 체크 → 메모·분류 채움, 금액 칸 포커스) */
+  prefill?: { memo: string; category: string; key: number } | null;
+}) {
   const createMut = useCreateExpense(trip.id);
   const deleteWithUndo = useDeleteExpenseWithUndo(trip.id);
   const updateMut = useUpdateExpense(trip.id);
@@ -70,8 +77,8 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
   const todayIdx = todayDayIndex(trip.days, trip.timezone);
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState(localCur);
-  const [category, setCategory] = useState<string | null>("food");
-  const [memo, setMemo] = useState("");
+  const [category, setCategory] = useState<string | null>(prefill?.category ?? "food");
+  const [memo, setMemo] = useState(prefill?.memo ?? "");
   // 분류 필터 — 한 달 치 기록에서 '식비만', '생활만' 골라 보기
   const [catFilter, setCatFilter] = useState<string | null>(null);
   // 기록 날짜: 여행 중이면 오늘, 아니면 첫날
@@ -363,6 +370,7 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
             enterKeyHint="done"
             placeholder="금액"
             aria-label="금액"
+            autoFocus={!!prefill}
             className={cn(
               "flex-1 min-w-0 h-11 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-title font-bold tabular-nums outline-none focus:border-[var(--color-cyan)]",
               inputKrw != null && "pr-28",

@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/lib/toast";
 import { useMemo, useState } from "react";
 import {
   useUpdateChecklist, useImportChecklist, useCreateChecklist, useDeleteChecklistWithUndo,
@@ -23,12 +24,16 @@ export function ChecklistTab({
   items: allItems,
   timezone = "Asia/Seoul",
   days = 1,
+  onRecordExpense,
 }: {
   tripId: number;
   items: ChecklistItem[];
   timezone?: string;
   days?: number;
+  /** '살 것'을 체크하면 토스트의 "경비 기록" → 경비 탭(메모 채움) */
+  onRecordExpense?: (memo: string) => void;
 }) {
+  const { show } = useToast();
   const suggestions = suggestedChecklist(timezone, days);
   // 목록 두 개: 출발 전 챙길 것(준비물) / 현지에서 살 것 — 한 달 살기면 장보기·드럭스토어·기념품 메모가 많음.
   // 구분은 checklist.category 로 ("buy" = 살 것, 그 외 = 준비물).
@@ -138,7 +143,7 @@ export function ChecklistTab({
           <button
             type="button"
             onClick={shareList}
-            aria-label="준비물 목록 공유"
+            aria-label={`${listName} 목록 공유`}
             className="pressable tap-target px-2 py-1 text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
           >
             공유
@@ -182,6 +187,13 @@ export function ChecklistTab({
             onToggle={() => {
               haptic();
               updateMut.mutate({ id: item.id, done: !item.done });
+              if (list === "buy" && !item.done && onRecordExpense) {
+                show({
+                  variant: "success",
+                  title: `'${item.text}' 샀어`,
+                  action: { label: "경비 기록", onClick: () => onRecordExpense(item.text) },
+                });
+              }
             }}
             onEdit={() => setMode({ kind: "edit", item })}
                   onDelete={() => deleteWithUndo(item.id, item.text)}

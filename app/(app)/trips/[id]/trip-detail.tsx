@@ -35,6 +35,8 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
   // 탭을 URL(?tab=) 에 기록 — iOS 가 백그라운드 앱을 종료했다 다시 열어도 보던 탭 유지.
   // replaceState 는 Next app router 가 지원(서버 왕복 없음). 생성/수정 flash 파라미터는
   // 함께 제거해 새로고침 시 토스트가 다시 뜨지 않게.
+  // 체크리스트 '살 것' → 경비 탭으로 넘길 메모
+  const [expensePrefill, setExpensePrefill] = useState<{ memo: string; category: string; key: number } | null>(null);
   const setTab = useCallback((next: TripTabValue) => {
     // 지금 탭을 다시 누르면 맨 위로 (iOS 탭바 관례)
     if (next === tabRef.current) {
@@ -43,6 +45,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
     }
     tabRef.current = next;
     setTabState(next);
+    if (next !== "expense") setExpensePrefill(null);
     const url = new URL(window.location.href);
     url.searchParams.set("tab", next);
     url.searchParams.delete("created");
@@ -346,9 +349,13 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
             items={effective.checklists}
             timezone={effective.timezone}
             days={effective.days.length}
+            onRecordExpense={(memo) => {
+              setExpensePrefill({ memo, category: "shopping", key: Date.now() });
+              setTab("expense");
+            }}
           />
         )}
-        {tab === "expense" && <ExpenseTab trip={effective} />}
+        {tab === "expense" && <ExpenseTab key={expensePrefill?.key} trip={effective} prefill={expensePrefill} />}
       </div>
 
       {/* 전체 지도 Dialog — Map 탭 대체. mapDialogOpen 으로 통제. */}
