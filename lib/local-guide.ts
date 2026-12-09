@@ -1,0 +1,155 @@
+// 현지 가이드 콘텐츠 — 여행지(시간대)별 회화와 생활 정보.
+// 회화: 직원에게 화면을 크게 보여주거나(읽기는 한국어로), 기기 음성으로 들려주기 용.
+// 정보는 바뀔 수 있는 것(제도·번호)만 짧게. 출처가 확실한 것만 넣음.
+
+export type Phrase = { local: string; reading: string; ko: string };
+export type PhraseGroup = { title: string; icon: GuideIcon; phrases: Phrase[] };
+export type InfoItem = { title: string; body: string; tel?: { label: string; number: string }[] };
+export type GuideIcon = "hand" | "food" | "shop" | "train" | "home" | "alert" | "info";
+
+export type LocalGuide = {
+  country: string;
+  /** speechSynthesis 언어 태그 */
+  lang: string;
+  groups: PhraseGroup[];
+  info: InfoItem[];
+};
+
+// 해외 어디서나 — 외교부 영사콜센터 (24시간, 해외에서 거는 번호)
+export const CONSULAR_CALL_CENTER: InfoItem = {
+  title: "영사콜센터 (24시간·한국어)",
+  body: "여권 분실·사건사고·긴급 상황 상담. 현지 대사관·영사관 연결도 해 줘.",
+  tel: [{ label: "영사콜센터", number: "+82-2-3210-0404" }],
+};
+
+const JAPAN: LocalGuide = {
+  country: "일본",
+  lang: "ja-JP",
+  groups: [
+    {
+      title: "기본",
+      icon: "hand",
+      phrases: [
+        { local: "すみません", reading: "스미마센", ko: "저기요 · 실례합니다" },
+        { local: "ありがとうございます", reading: "아리가토 고자이마스", ko: "감사합니다" },
+        { local: "日本語は少しだけ話せます", reading: "니혼고와 스코시다케 하나세마스", ko: "일본어는 조금만 할 수 있어요" },
+        { local: "韓国語のメニューはありますか？", reading: "칸코쿠고노 메뉴와 아리마스카", ko: "한국어 메뉴 있나요?" },
+        { local: "もう一度お願いします", reading: "모 이치도 오네가이시마스", ko: "한 번 더 말해 주세요" },
+      ],
+    },
+    {
+      title: "식당·카페",
+      icon: "food",
+      phrases: [
+        { local: "一人です", reading: "히토리데스", ko: "한 명이에요" },
+        { local: "二人です", reading: "후타리데스", ko: "두 명이에요" },
+        { local: "これをください", reading: "코레오 쿠다사이", ko: "이거 주세요" },
+        { local: "おすすめは何ですか？", reading: "오스스메와 난데스카", ko: "추천 메뉴가 뭐예요?" },
+        { local: "持ち帰りでお願いします", reading: "모치카에리데 오네가이시마스", ko: "포장해 주세요" },
+        { local: "えび・かにのアレルギーがあります", reading: "에비 카니노 아레루기가 아리마스", ko: "새우·게 알레르기가 있어요" },
+        { local: "カードは使えますか？", reading: "카도와 츠카에마스카", ko: "카드 되나요?" },
+        { local: "お会計お願いします", reading: "오카이케 오네가이시마스", ko: "계산할게요" },
+      ],
+    },
+    {
+      title: "쇼핑·편의점·드럭스토어",
+      icon: "shop",
+      phrases: [
+        { local: "免税できますか？", reading: "멘제 데키마스카", ko: "면세 되나요?" },
+        { local: "袋はいりません", reading: "후쿠로와 이리마센", ko: "봉투는 필요 없어요" },
+        { local: "袋をください", reading: "후쿠로오 쿠다사이", ko: "봉투 주세요" },
+        { local: "温めてください", reading: "아타타메테 쿠다사이", ko: "데워 주세요 (편의점 도시락)" },
+        { local: "これはどこにありますか？", reading: "코레와 도코니 아리마스카", ko: "이거 어디 있어요? (사진 보여주며)" },
+        { local: "頭痛薬はありますか？", reading: "즈츠야쿠와 아리마스카", ko: "두통약 있나요?" },
+        { local: "風邪薬はありますか？", reading: "카제구스리와 아리마스카", ko: "감기약 있나요?" },
+      ],
+    },
+    {
+      title: "교통",
+      icon: "train",
+      phrases: [
+        { local: "この住所までお願いします", reading: "코노 쥬쇼마데 오네가이시마스", ko: "(택시) 이 주소로 가 주세요" },
+        { local: "この電車はここに行きますか？", reading: "코노 덴샤와 코코니 이키마스카", ko: "이 전철 여기 가나요? (지도 보여주며)" },
+        { local: "一番近い駅はどこですか？", reading: "이치반 치카이 에키와 도코데스카", ko: "가장 가까운 역이 어디예요?" },
+        { local: "ICカードにチャージしたいです", reading: "아이시 카도니 챠지 시타이데스", ko: "교통카드 충전하고 싶어요" },
+        { local: "乗り過ごしました", reading: "노리스고시마시타", ko: "내릴 역을 지나쳤어요" },
+      ],
+    },
+    {
+      title: "숙소·생활",
+      icon: "home",
+      phrases: [
+        { local: "チェックインお願いします", reading: "첵쿠인 오네가이시마스", ko: "체크인할게요" },
+        { local: "荷物を預かってもらえますか？", reading: "니모츠오 아즈캇테 모라에마스카", ko: "짐 맡아 주실 수 있나요?" },
+        { local: "ゴミはどこに捨てればいいですか？", reading: "고미와 도코니 스테레바 이이데스카", ko: "쓰레기는 어디에 버리면 돼요?" },
+        { local: "ゴミの日はいつですか？", reading: "고미노 히와 이츠데스카", ko: "쓰레기 내놓는 날이 언제예요?" },
+        { local: "コインランドリーはどこですか？", reading: "코인란도리와 도코데스카", ko: "빨래방 어디예요?" },
+        { local: "お湯が出ません", reading: "오유가 데마센", ko: "뜨거운 물이 안 나와요" },
+      ],
+    },
+    {
+      title: "긴급",
+      icon: "alert",
+      phrases: [
+        { local: "助けてください", reading: "타스케테 쿠다사이", ko: "도와주세요" },
+        { local: "救急車を呼んでください", reading: "큐큐샤오 욘데 쿠다사이", ko: "구급차 불러 주세요" },
+        { local: "警察を呼んでください", reading: "케이사츠오 욘데 쿠다사이", ko: "경찰 불러 주세요" },
+        { local: "病院に行きたいです", reading: "뵤인니 이키타이데스", ko: "병원에 가고 싶어요" },
+        { local: "財布をなくしました", reading: "사이후오 나쿠시마시타", ko: "지갑을 잃어버렸어요" },
+        { local: "パスポートをなくしました", reading: "파스포토오 나쿠시마시타", ko: "여권을 잃어버렸어요" },
+      ],
+    },
+  ],
+  info: [
+    {
+      title: "긴급 전화",
+      body: "경찰 110 · 구급차·소방 119 (무료, 휴대폰 가능). 영어·한국어 통역은 아래 방일 외국인 핫라인.",
+      tel: [
+        { label: "경찰", number: "110" },
+        { label: "구급·소방", number: "119" },
+      ],
+    },
+    {
+      title: "Japan Visitor Hotline (일본정부관광국, 24시간)",
+      body: "사고·질병·재해 때 외국어 안내 (영어·한국어 등).",
+      tel: [{ label: "방일 외국인 핫라인", number: "+81-50-3816-2787" }],
+    },
+    CONSULAR_CALL_CENTER,
+    {
+      title: "체류",
+      body: "한국 여권은 관광 목적 무비자 90일. 한 달 살기는 그대로 OK, 단 일·유학은 안 돼.",
+    },
+    {
+      title: "면세",
+      body: "여권 원본 필수. 보통 같은 날 같은 가게에서 세전 5,000엔 이상. 2026년 11월부터는 매장에서 세금까지 내고, 출국할 때 공항에서 돌려받는 환급 방식 — 영수증·물건을 출국 때까지 챙겨 둬.",
+    },
+    {
+      title: "쓰레기",
+      body: "지역마다 요일·분류가 달라 (타는 쓰레기 · 안 타는 쓰레기 · 캔·병·페트병 · 자원). 숙소 안내문이나 집주인에게 꼭 확인. 길에 쓰레기통이 적으니 작은 봉투를 들고 다니면 편해.",
+    },
+    {
+      title: "전기",
+      body: "100V, 11자 모양 A타입 콘센트. 한국 220V 제품은 '100-240V' 표시(프리볼트)인지 확인하고 돼지코 사용.",
+    },
+    {
+      title: "돈",
+      body: "팁 문화 없음. 작은 식당·시장은 현금만 받는 곳이 아직 있어. 편의점(세븐일레븐 등) ATM에서 해외 카드로 엔화 인출 가능.",
+    },
+    {
+      title: "교통카드",
+      body: "Suica·ICOCA·PASMO 같은 IC카드는 전국 대부분 호환. 아이폰은 지갑 앱에 Suica를 추가해 바로 충전·사용 가능.",
+    },
+    {
+      title: "지진·재해",
+      body: "흔들리면 탁자 밑으로, 문을 열어 출구 확보. 일본정부관광국 'Safety tips' 앱을 깔면 지진·쓰나미 경보를 한국어로 받아.",
+    },
+  ],
+};
+
+const BY_TIMEZONE: Record<string, LocalGuide> = {
+  "Asia/Tokyo": JAPAN,
+};
+
+export function localGuideFor(timezone: string): LocalGuide | null {
+  return BY_TIMEZONE[timezone] ?? null;
+}

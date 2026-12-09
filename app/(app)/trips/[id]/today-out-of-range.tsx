@@ -1,6 +1,7 @@
 "use client";
 
 // Today 탭: 오늘이 여행 기간 밖일 때 — 출발 전(할 일 카드)·여행 후(회고)·그 외 안내.
+import { LocalGuideCard } from "./local-guide";
 import { Check } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
 import { Button, EmptyState } from "@/components/ui";
@@ -151,6 +152,7 @@ function PreTrip({
           )}
         </button>
       )}
+      <LocalGuideCard timezone={trip.timezone} />
     </div>
   );
 }

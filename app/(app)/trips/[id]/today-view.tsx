@@ -5,6 +5,7 @@
 // - PlanView(singleDayIdx={todayIdx}, now=...) 로 오늘 Day 1개만 렌더 + 시간 상태
 // - todayIdx<0 → EmptyState (여행 전/후)
 // 설계: ~/.gstack/projects/gotrip/riroan-main-design-20260426-202305.md
+import { LocalGuideCard } from "./local-guide";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { PlanView } from "./plan-view";
 import { OutOfRangeView } from "./today-out-of-range";
@@ -100,6 +101,7 @@ export function TodayView({
         <TodayBookings trip={trip} todayIdx={todayIdx} />
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} />
         <HomeBase trip={trip} todayIdx={todayIdx} />
+        <LocalGuideCard timezone={trip.timezone} className="mb-4" />
         <PlanView
           trip={trip}
           todayIdx={todayIdx}
