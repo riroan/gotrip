@@ -4,6 +4,7 @@
 // 동작할 수 있기 때문. 요청당 한 번만 검증(React cache).
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME, verifySession, type SessionPayload } from "@/lib/session";
 
 export const currentSession = cache(async (): Promise<SessionPayload | null> => {
@@ -22,5 +23,13 @@ export async function requireUserId(): Promise<number> {
   if (!Number.isFinite(id)) {
     throw new Error("UNAUTHENTICATED");
   }
+  return id;
+}
+
+// 페이지·서버 액션용: 로그인 안 돼 있으면 /login 으로 (API 라우트는 requireUserId + 401).
+export async function requireUserIdOrLogin(): Promise<number> {
+  const session = await currentSession();
+  const id = session ? Number.parseInt(session.sub, 10) : NaN;
+  if (!Number.isFinite(id)) redirect("/login");
   return id;
 }

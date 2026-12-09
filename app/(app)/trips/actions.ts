@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { currentSession } from "@/lib/auth-server";
+import { requireUserIdOrLogin } from "@/lib/auth-server";
 import { TRIP_DETAIL_INCLUDE } from "@/lib/serialize-trip";
 import { createTripWithDays, TOO_MANY_DAYS } from "@/lib/trip-create";
 import { prisma } from "@/lib/db";
@@ -15,13 +15,7 @@ import {
   MAX_TRIP_DAYS,
 } from "@/lib/schemas/trip";
 
-async function requireUserId(): Promise<number> {
-  // 세션 토큰을 직접 검증 (lib/auth-server.ts). 없거나 무효면 /login.
-  const session = await currentSession();
-  const id = session ? Number.parseInt(session.sub, 10) : NaN;
-  if (!Number.isFinite(id)) redirect("/login");
-  return id;
-}
+const requireUserId = requireUserIdOrLogin;
 
 export type TripCreateState = { error: string | null };
 
