@@ -6,6 +6,7 @@
 //   - plan-view-day-box.tsx         (Day 박스 + droppable)
 //   - plan-view-day-item-row.tsx    (item row + draggable + grip / drag preview)
 //   - lib/hooks/use-plan-view-state (드래그 힌트 + Day 접기/펼치기 영속 상태)
+import { holidayOn } from "@/lib/holidays";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -436,6 +437,7 @@ export function PlanView({
                   dayNumber={idx + 1}
                   accent={accent}
                   isToday={idx === todayIdx}
+                  holiday={holidayOn(trip.timezone, d.date.slice(0, 10))}
                   isCollapsed={!!collapsed[d.id]}
                   onToggleCollapse={toggleCollapse}
                   placeById={placeById}

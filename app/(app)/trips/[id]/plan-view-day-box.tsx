@@ -5,7 +5,7 @@
 //
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
-import { ChevronDown } from "lucide-react";
+import { CalendarDays, ChevronDown } from "lucide-react";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { WeatherIcon } from "@/components/weather-icon";
 import { memo } from "react";
@@ -34,6 +34,7 @@ function DayBoxImpl({
   dayNumber,
   accent,
   isToday,
+  holiday,
   isCollapsed,
   onToggleCollapse,
   placeById,
@@ -60,6 +61,8 @@ function DayBoxImpl({
   dayNumber: number;
   accent: string;
   isToday: boolean;
+  /** 여행지 공휴일·연휴 (lib/holidays) */
+  holiday?: { name: string; kind: "holiday" | "season" } | null;
   isCollapsed: boolean;
   onToggleCollapse: (dayId: number) => void;
   placeById: Map<number, TripDetail["places"][number]>;
@@ -176,6 +179,17 @@ function DayBoxImpl({
 
       </header>
       {/* 하루 요약 — 헤더 한 줄에 다 넣으면 좁은 폰에서 날짜와 겹쳐서 별도 줄로 */}
+      {holiday && (
+        <div
+          className={cn(
+            "px-1 -mt-1 pb-1.5 flex items-center gap-1 text-micro font-semibold",
+            holiday.kind === "holiday" ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]",
+          )}
+        >
+          <CalendarDays aria-hidden className="w-3.5 h-3.5" />
+          {holiday.name}
+        </div>
+      )}
       {(day.items.length > 0 || weather) && (
         <div className="px-1 -mt-1.5 pb-2 text-micro font-mono text-[var(--color-text-4)] tracking-wider tabular-nums">
           {weather && (

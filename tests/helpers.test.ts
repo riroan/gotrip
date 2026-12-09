@@ -4,6 +4,7 @@ import { tripStatus, todayDayIndex, parseTripTab } from "@/lib/trip-helpers";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { bookingIsoToInput, formatBookingTime, wallClockToIso } from "@/lib/booking-time";
+import { holidayOn } from "@/lib/holidays";
 import { localGuideFor } from "@/lib/local-guide";
 import { rateLimitHit, rateLimitReset, rateLimitStatus } from "@/lib/rate-limit";
 
@@ -638,5 +639,16 @@ describe("localGuideFor", () => {
       }
       expect(new Set(g.info.map((i) => i.title)).size).toBe(g.info.length);
     }
+  });
+});
+
+describe("holidayOn", () => {
+  it("marks Japanese holidays, year-end and Golden Week only for Japan trips", () => {
+    expect(holidayOn("Asia/Tokyo", "2027-03-22")?.name).toBe("공휴일 · 대체 휴일");
+    expect(holidayOn("Asia/Tokyo", "2027-01-01")?.kind).toBe("holiday");
+    expect(holidayOn("Asia/Tokyo", "2026-12-30")?.kind).toBe("season");
+    expect(holidayOn("Asia/Tokyo", "2027-05-01")?.name).toContain("골든위크");
+    expect(holidayOn("Asia/Tokyo", "2027-06-15")).toBe(null);
+    expect(holidayOn("Europe/Paris", "2027-01-01")).toBe(null);
   });
 });
