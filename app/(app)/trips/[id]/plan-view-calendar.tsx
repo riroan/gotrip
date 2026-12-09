@@ -1,7 +1,7 @@
 "use client";
 
 // 한 달 달력 — 2주+ 여행의 Plan 맨 위. 30개 Day 박스를 스크롤로 뒤지지 않고 날짜를 눌러 바로 이동.
-// 장소가 있는 날은 점, 공휴일은 빨간 숫자, 오늘은 테두리. 요일 칸에 맞춰 첫 주 앞은 비움.
+// 장소가 있는 날은 점, 공휴일은 빨강·연휴 시즌은 주황 숫자, 오늘은 테두리. 요일 칸에 맞춰 첫 주 앞은 비움.
 import { holidayOn } from "@/lib/holidays";
 import { cn } from "@/lib/utils";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
@@ -46,7 +46,7 @@ export function MonthCalendar({
                 "pressable h-10 flex flex-col items-center justify-center rounded-[var(--radius-sm)] tabular-nums text-caption",
                 idx === todayIdx ? "ring-1 ring-[var(--color-cyan)] text-[var(--color-cyan)] font-bold" : "hover:bg-[var(--color-elevated)]",
                 idx < todayIdx && "opacity-50",
-                holiday?.kind === "holiday" && idx !== todayIdx && "text-[var(--color-danger)]",
+                holiday && idx !== todayIdx && (holiday.kind === "holiday" ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]"),
               )}
             >
               {/* 달이 바뀌는 첫날·여행 첫날엔 '월/일' */}

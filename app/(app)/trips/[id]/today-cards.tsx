@@ -479,6 +479,7 @@ export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: numbe
     const nights = Math.round((Date.parse(end + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
     checkout = { date: formatDayMarker(end + "T00:00:00Z"), nights };
   }
+  const checkoutNote = /체크아웃\s*(?:방법)?\s*[:：]\s*(\S.*)/.exec(trip.notes ?? "")?.[1].trim();
   const pill =
     "pressable shrink-0 inline-flex items-center justify-center h-11 px-3 rounded-[var(--radius-md)] text-caption font-semibold";
   return (
@@ -493,6 +494,10 @@ export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: numbe
           <span className="block truncate text-micro text-[var(--color-text-3)] tabular-nums">
             체크아웃 {checkout.date} · {checkout.nights === 1 ? "오늘 밤이 마지막" : `${checkout.nights}박 남음`}
           </span>
+        )}
+        {/* 체크아웃 전날·당일: 메모의 '체크아웃 방법: 열쇠는 우편함, 쓰레기 정리' 같은 집주인 안내를 바로 */}
+        {checkout && checkout.nights <= 1 && checkoutNote && (
+          <span className="block text-micro text-[var(--color-amber)]">{checkoutNote}</span>
         )}
       </span>
       {canNavigate(stay) && (
