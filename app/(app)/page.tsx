@@ -55,7 +55,7 @@ export default async function HomePage({
   );
 
   return (
-    <div className="flex-1 px-5 pt-8 pb-28 max-w-md mx-auto w-full">
+    <div className="flex-1 px-5 pt-8 pb-28 max-w-md lg:max-w-4xl mx-auto w-full">
       <div className="flex items-baseline justify-between mb-6">
         <h1 className="text-display font-bold tracking-tight">
           내 여행
@@ -66,7 +66,7 @@ export default async function HomePage({
       </div>
 
       {ongoing.length > 0 && (
-        <ul className="grid gap-3 mb-7">
+        <ul className="grid gap-3 lg:grid-cols-2 mb-7">
           {ongoing.map(({ trip, status }) => (
             <TripCard key={trip.id} trip={trip} status={status} today={todaySummaries.get(trip.id)} />
           ))}
@@ -76,7 +76,7 @@ export default async function HomePage({
       {upcoming.length > 0 && (
         <section className="mb-7">
           <SectionLabel>다가오는 여행</SectionLabel>
-          <ul className="grid gap-3">
+          <ul className="grid gap-3 lg:grid-cols-2">
             {upcoming.map(({ trip, status }) => (
               <TripCard key={trip.id} trip={trip} status={status} />
             ))}
@@ -99,7 +99,7 @@ export default async function HomePage({
               </svg>
               지난 여행 {past.length}
             </summary>
-            <ul className="grid gap-3">
+            <ul className="grid gap-3 lg:grid-cols-2">
               {past.map(({ trip, status }) => (
                 <TripCard key={trip.id} trip={trip} status={status} />
               ))}
@@ -108,7 +108,7 @@ export default async function HomePage({
         ) : (
           <section>
             <SectionLabel>지난 여행</SectionLabel>
-            <ul className="grid gap-3">
+            <ul className="grid gap-3 lg:grid-cols-2">
               {past.map(({ trip, status }) => (
                 <TripCard key={trip.id} trip={trip} status={status} />
               ))}
