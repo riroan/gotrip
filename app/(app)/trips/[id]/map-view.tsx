@@ -18,6 +18,7 @@ import { IconButton } from "@/components/ui";
 import { DAY_ACCENTS, BRAND } from "@/lib/brand-colors";
 import { DirectionsMenu } from "./directions-menu";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
+import { tzCenter } from "@/lib/search-bias";
 
 type Props = {
   trip: TripDetail;
@@ -118,7 +119,7 @@ export function MapView({
     >
       <GMap
         mapId="gotrip-dark"
-        defaultCenter={{ lat: 35.01, lng: 135.77 }}
+        defaultCenter={tzCenter(trip.timezone) ?? { lat: 35.01, lng: 135.77 }}
         defaultZoom={12}
         // compact (Plan/Today 상단 미니지도 strip): cooperative — 한 손가락 = 페이지 스크롤,
         // 두 손가락 = 지도 팬. iPhone PWA 에서 220px sticky strip 위에서 시작한 스크롤이

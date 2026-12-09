@@ -25,6 +25,12 @@ const TZ_CENTER: Record<string, [number, number]> = {
   "Pacific/Auckland": [-36.8485, 174.7633],
 };
 
+// 지도 기본 중심 — 좌표 있는 장소가 아직 없을 때 (예전엔 모든 여행이 교토로 열림)
+export function tzCenter(timezone: string): { lat: number; lng: number } | null {
+  const c = TZ_CENTER[timezone];
+  return c ? { lat: c[0], lng: c[1] } : null;
+}
+
 const PAD = 0.15; // 위경도 약 15km 여유
 
 export function searchBias(places: Pt[], timezone: string): Bounds | null {
