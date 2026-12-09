@@ -12,7 +12,7 @@ import {
 } from "@/lib/hooks/use-trip-data";
 import { SwipeRow, chipClass } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { defaultCurrency, expenseSummaryText, expensesToCsv, formatMoney, totalsByCurrency } from "@/lib/money";
+import { defaultCurrency, expenseSummaryText, expensesToCsv, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { totalInKrw } from "@/lib/fx";
 import { BudgetCard } from "./budget-card";
 import { useKrwRates } from "@/lib/hooks/use-fx";
@@ -450,7 +450,7 @@ export function ExpenseTab({
           ))}
         </div>
         {/* 일본 면세: 같은 날 같은 가게 세전 5,000엔↑ — 2026.11 부터 출국 때 공항 환급이라 영수증 보관이 핵심 */}
-        {currency === "JPY" && category === "shopping" && amountNum >= 5000 && (
+        {isTaxFreeCandidate({ amount: amountNum, currency, category }) && (
           <p role="status" className="text-micro text-[var(--color-amber)] leading-snug">
             5,000엔 이상(세전)이면 면세 가능 — 여권 보여주고, 영수증·물건은 출국 때 공항 환급까지 보관
           </p>

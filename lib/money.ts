@@ -144,3 +144,10 @@ export function budgetStatus(
     unconverted: [...unconverted],
   };
 }
+
+// 일본 면세 후보 — 같은 날 같은 가게 세전 5,000엔 이상 쇼핑. 2026.11 부터 출국 때 공항 환급 방식이라
+// 기록 때 안내 + 출국 전날·당일 Today 에 모아서 보여 줌. ponytail: 세전/세후·가게 합산은 구분 안 함(대략 후보).
+export const TAX_FREE_MIN_JPY = 5000;
+export function isTaxFreeCandidate(e: { amount: number; currency: string; category: string | null }): boolean {
+  return e.currency === "JPY" && e.category === "shopping" && e.amount >= TAX_FREE_MIN_JPY;
+}

@@ -728,3 +728,14 @@ describe("closedOn (place regular holiday)", () => {
     expect(closedOn("수요일 저녁 예약", "2027-01-06")).toBe(false);
   });
 });
+
+import { isTaxFreeCandidate } from "@/lib/money";
+
+describe("isTaxFreeCandidate", () => {
+  it("is JPY shopping at or above 5,000", () => {
+    expect(isTaxFreeCandidate({ amount: 5000, currency: "JPY", category: "shopping" })).toBe(true);
+    expect(isTaxFreeCandidate({ amount: 4999, currency: "JPY", category: "shopping" })).toBe(false);
+    expect(isTaxFreeCandidate({ amount: 9000, currency: "JPY", category: "food" })).toBe(false);
+    expect(isTaxFreeCandidate({ amount: 90000, currency: "KRW", category: "shopping" })).toBe(false);
+  });
+});

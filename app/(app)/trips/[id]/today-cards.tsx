@@ -2,7 +2,7 @@
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
 import { formatDayMarker } from "@/lib/trip-helpers";
-import { CarTaxiFront, Check, ChevronRight, House, Link2, Star, TrainFront, Trash2, Wallet } from "lucide-react";
+import { CarTaxiFront, Check, ChevronRight, House, Link2, Receipt, Star, TrainFront, Trash2, Wallet } from "lucide-react";
 import { garbageOn, parseGarbage } from "@/lib/weekday-notes";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
@@ -13,7 +13,7 @@ import { toLayout } from "@/lib/trip-layout";
 import { safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { haptic } from "@/lib/haptic";
-import { formatMoney, totalsByCurrency } from "@/lib/money";
+import { formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { bookingEventsOn, bookingIsoToInput } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
@@ -532,6 +532,29 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
       <span className="flex-1 min-w-0 text-body-s">
         {tomorrow ? "내일 아침" : "오늘 아침"} <b>{kinds.join(" · ")}</b> 내놓는 날
         <span className="block text-micro text-[var(--color-text-3)]">보통 8시까지 · 정해진 봉투·장소에</span>
+      </span>
+    </div>
+  );
+}
+
+// 출국 전날·당일 — 면세 후보 쇼핑(엔화 5,000↑)이 있으면 공항 환급 잊지 않게. 2026.11 부터 일본 면세는
+// 매장에서 세금까지 내고 출국 때 세관에서 돌려받는 방식 → 영수증·물건·여권을 기내 수하물로.
+export function TaxRefundReminder({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  if (todayIdx < trip.days.length - 2) return null;
+  const items = trip.expenses.filter(isTaxFreeCandidate);
+  if (items.length === 0) return null;
+  const sum = items.reduce((a, e) => a + e.amount, 0);
+  return (
+    <div
+      role="status"
+      className="mb-4 flex items-start gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-amber)_45%,var(--color-line))] bg-[var(--color-surface)]"
+    >
+      <Receipt aria-hidden className="w-4 h-4 mt-0.5 shrink-0 text-[var(--color-amber)]" />
+      <span className="flex-1 min-w-0 text-body-s">
+        면세 환급 받을 쇼핑 <b className="tabular-nums">{items.length}건 · {formatMoney(sum, "JPY")}</b>
+        <span className="block text-micro text-[var(--color-text-3)]">
+          출국 때 공항 세관 환급 — 여권·영수증·산 물건을 부치지 말고 들고 가기
+        </span>
       </span>
     </div>
   );
