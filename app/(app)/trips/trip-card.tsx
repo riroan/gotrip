@@ -178,6 +178,18 @@ function StatusBadge({ status }: { status: TripStatus }) {
       <span className="inline-flex items-center gap-1.5 mb-2 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-cyan)] text-[var(--color-app)] text-micro font-mono font-bold tracking-wider">
         <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-[var(--color-app)] animate-pulse" />
         여행 중 · DAY {status.dayNumber}/{status.totalDays}
+        {/* 1주 이상: 얼마나 지났는지 막대 — 한 달 살기에서 "벌써 절반" 감 */}
+        {status.totalDays >= 7 && (
+          <span
+            aria-hidden
+            className="ml-0.5 w-10 h-1 rounded-full bg-[color-mix(in_oklab,var(--color-app)_35%,transparent)] overflow-hidden"
+          >
+            <span
+              className="block h-full bg-[var(--color-app)]"
+              style={{ width: `${Math.round((status.dayNumber / status.totalDays) * 100)}%` }}
+            />
+          </span>
+        )}
       </span>
     );
   }
