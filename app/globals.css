@@ -137,6 +137,18 @@ button,
     --map-strip-h: min(440px, 45dvh);
   }
 }
+/* Plan 탭 지도: 평소엔 위 지도 띠와 같고, 1024px+ 는 지도·일정 2단이라 헤더(56px) 아래 화면 높이 전체.
+   Day 로 스크롤할 때 상단 여백도 같이 (지도 띠가 위에 있으면 그만큼, 2단이면 헤더만). */
+:root {
+  --plan-map-h: var(--map-strip-h);
+  --day-scroll-margin: calc(var(--map-strip-h) + 80px);
+}
+@media (min-width: 1024px) {
+  :root {
+    --plan-map-h: calc(100dvh - 56px);
+    --day-scroll-margin: 80px;
+  }
+}
 
 /* 접근성 — 애니메이션 최소 모드 */
 @media (prefers-reduced-motion: reduce) {

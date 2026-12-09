@@ -187,7 +187,8 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
 
       <div className="flex-1 flex flex-col">
         {tab === "plan" && (
-          <>
+          // 넓은 화면(1024px+)은 지도(왼쪽, 화면 높이만큼 고정) + 일정(오른쪽) 2단
+          <div className="lg:grid lg:grid-cols-2 lg:items-start">
             {/* 스티키 지도 strip + 토글. 글로벌 header(sticky top-0, pt-safe + py-3 + 56px content) 아래 정렬.
                 top 을 env(safe-area-inset-top) + 3.5rem 으로 고정 — 모바일 (notch 환경) 과
                 데스크탑 (env=0) 모두에서 header 직하단에 붙음. 기존 mobile top-0 은 header 뒤에
@@ -203,7 +204,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
                 z-index 가 정상 적용. transform 자체는 sticky 동작을 깨므로 willChange 만 사용. */}
             <div
               data-map-strip
-              className="sticky z-[20] bg-[var(--color-app)]"
+              className="sticky z-[20] bg-[var(--color-app)] lg:border-r lg:border-[var(--color-line)]"
               style={{
                 // 헤더 실 높이 = paddingTop(max(env, 12px)) + IconButton(32px) + paddingBottom(12px)
                 //   - 노치 없는 환경(env=0): 12+32+12 = 56px
@@ -219,13 +220,14 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
               }}
             >
               <div
-                className="overflow-hidden"
+                // 2단(lg)에선 접기 없이 항상 화면 높이만큼
+                className="overflow-hidden lg:!h-[var(--plan-map-h)] lg:!opacity-100"
                 // height + opacity 동시 트랜지션으로 collapse 가 더 부드럽게 보임.
                 // height 만 transition 시 220→0 사이 빈 공간이 잠깐 깜빡거림.
                 // ease-out 으로 마지막에 settle — 사용자 의도 반영된 느낌.
                 style={{
                   // 폰 28%(최대 220px) / 데스크탑 45%(최대 440px) — globals.css --map-strip-h
-                  height: planMapCollapsed ? 0 : "var(--map-strip-h)",
+                  height: planMapCollapsed ? 0 : "var(--plan-map-h)",
                   opacity: planMapCollapsed ? 0 : 1,
                   transition:
                     "height 220ms var(--ease-out), opacity 160ms var(--ease-out)",
@@ -249,7 +251,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
                 onClick={() => setPlanMapCollapsed((c) => !c)}
                 aria-label={planMapCollapsed ? "지도 펼치기" : "지도 접기"}
                 aria-expanded={!planMapCollapsed}
-                className="pressable tap-target w-full h-7 flex items-center justify-center border-b border-[var(--color-line)] bg-[var(--color-app)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)] transition-colors"
+                className="lg:hidden pressable tap-target w-full h-7 flex items-center justify-center border-b border-[var(--color-line)] bg-[var(--color-app)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)] transition-colors"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -282,7 +284,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
                 onActiveDayChange={(idx) => setActiveDayIdx(idx)}
               />
             </div>
-          </>
+          </div>
         )}
         {tab === "today" && (
           <TodayView
