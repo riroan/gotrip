@@ -25,12 +25,15 @@ export function ChecklistTab({
   items: allItems,
   timezone = "Asia/Seoul",
   days = 1,
+  traveling = false,
   onRecordExpense,
 }: {
   tripId: number;
   items: ChecklistItem[];
   timezone?: string;
   days?: number;
+  /** 여행 중이면 '살 것' 목록부터 — 짐은 이미 쌌고 현지에선 장보기·기념품 메모를 봄 */
+  traveling?: boolean;
   /** '살 것'을 체크하면 토스트의 "경비 기록" → 경비 탭(메모 채움) */
   onRecordExpense?: (memo: string) => void;
 }) {
@@ -39,7 +42,7 @@ export function ChecklistTab({
   const buySuggestions = suggestedBuyList(timezone);
   // 목록 두 개: 출발 전 챙길 것(준비물) / 현지에서 살 것 — 한 달 살기면 장보기·드럭스토어·기념품 메모가 많음.
   // 구분은 checklist.category 로 ("buy" = 살 것, 그 외 = 준비물).
-  const [list, setList] = useState<"pack" | "buy">("pack");
+  const [list, setList] = useState<"pack" | "buy">(traveling ? "buy" : "pack");
   const items = useMemo(
     () => allItems.filter((c) => (list === "buy" ? c.category === BUY : c.category !== BUY)),
     [allItems, list],
