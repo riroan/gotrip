@@ -3,7 +3,7 @@
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, House, Link2, Receipt, Star, TrainFront, Trash2, Wallet } from "lucide-react";
-import { garbageOn, parseGarbage } from "@/lib/weekday-notes";
+import { closedOn, garbageOn, parseGarbage } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
@@ -170,6 +170,11 @@ export function NextUp({
         {found.item.startTime && <span className="tabular-nums">{found.item.startTime}</span>}
       </div>
       <div className="mt-1 text-title font-bold truncate">{placeLabel(place)}</div>
+      {closedOn(place.notes, day.date.slice(0, 10)) && (
+        <div role="status" className="mt-0.5 text-caption font-semibold text-[var(--color-danger)]">
+          오늘은 정기휴일일 수 있어 — 메모의 휴무 요일
+        </div>
+      )}
       {km != null && (
         <div className="mt-0.5 text-caption text-[var(--color-text-3)] font-mono tabular-nums">
           여기서 {formatKm(km)}
