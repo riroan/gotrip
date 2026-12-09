@@ -532,7 +532,21 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
   if (!tomorrow && h >= 12) return null;
   const day = trip.days[todayIdx + (tomorrow ? 1 : 0)];
   if (!day) return null;
-  const kinds = garbageOn(parseGarbage(trip.notes), day.date.slice(0, 10));
+  const rules = parseGarbage(trip.notes);
+  // 한 달 살기 첫 사흘(동네 익히는 때)만 — 규칙을 적어 두면 알려 준다는 걸 한 번 알려 줌
+  if (rules.length === 0) {
+    if (trip.timezone !== "Asia/Tokyo" || trip.days.length < 14 || todayIdx > 2) return null;
+    return (
+      <p className="mb-4 flex items-start gap-2 text-micro text-[var(--color-text-3)]">
+        <Trash2 aria-hidden className="w-3.5 h-3.5 mt-px shrink-0" />
+        <span>
+          쓰레기 내놓는 요일을 여행 메모에 <b className="text-[var(--color-text-2)]">쓰레기 — 타는 쓰레기: 월·목</b> 처럼 적어 두면
+          전날 저녁·당일 아침에 알려 줄게
+        </span>
+      </p>
+    );
+  }
+  const kinds = garbageOn(rules, day.date.slice(0, 10));
   if (kinds.length === 0) return null;
   return (
     <div
