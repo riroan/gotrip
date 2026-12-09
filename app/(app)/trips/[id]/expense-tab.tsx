@@ -85,6 +85,10 @@ export function ExpenseTab({
   const [cash, setCash] = useState(!!trip.expenses[trip.expenses.length - 1]?.cash);
   // 분류 필터 — 한 달 치 기록에서 '식비만', '생활만' 골라 보기
   const [catFilter, setCatFilter] = useState<string | null>(null);
+  // 메모 검색 — 한 달이면 기록이 수백 건. "Suica 충전 얼마 했지?" 를 바로
+  const [memoQ, setMemoQ] = useState("");
+  const memoKey = memoQ.trim().toLowerCase();
+  const filtering = !!catFilter || !!memoKey;
   // 한 달 치 날짜 목록은 길어서 최근 며칠만 먼저 (분류 필터 중엔 전부)
   const [showAllDates, setShowAllDates] = useState(false);
   // 기록 날짜: 여행 중이면 오늘, 아니면 첫날
@@ -175,7 +179,10 @@ export function ExpenseTab({
     const m = new Map<string, Expense[]>();
     // 같은 날짜 안에선 최근 기록 먼저 — 아직 저장 전(음수 임시 id)인 방금 기록이 맨 위
     const recency = (id: number) => (id < 0 ? Number.MAX_SAFE_INTEGER + id : id);
-    const src = catFilter ? trip.expenses.filter((e) => (e.category ?? "etc") === catFilter) : trip.expenses;
+    const src = trip.expenses.filter(
+      (e) =>
+        (!catFilter || (e.category ?? "etc") === catFilter) && (!memoKey || !!e.memo?.toLowerCase().includes(memoKey)),
+    );
     for (const e of [...src].sort(
       (a, b) => b.spentOn.localeCompare(a.spentOn) || recency(b.id) - recency(a.id),
     )) {
@@ -183,7 +190,7 @@ export function ExpenseTab({
       m.set(k, [...(m.get(k) ?? []), e]);
     }
     return [...m.entries()];
-  }, [trip.expenses, catFilter]);
+  }, [trip.expenses, catFilter, memoKey]);
   const amountNum = Number(amount.replace(/,/g, ""));
   const inputKrw =
     currency !== "KRW" && amountNum > 0 && rates?.[currency] ? Math.round(amountNum * rates[currency]) : null;
@@ -517,22 +524,42 @@ export function ExpenseTab({
         </div>
       </form>
 
-      {catFilter && (
+      {trip.expenses.length >= 20 && (
+        <input
+          type="search"
+          value={memoQ}
+          onChange={(e) => setMemoQ(e.target.value)}
+          placeholder="메모로 찾기 (예: Suica, 라멘)"
+          aria-label="경비 메모 검색"
+          enterKeyHint="search"
+          className="h-10 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-body-s outline-none focus:border-[var(--color-cyan)]"
+        />
+      )}
+
+      {filtering && (
         <div className="flex items-center justify-between text-caption text-[var(--color-text-3)]">
           <span>
-            {catOf(catFilter)?.label}만 보는 중 ·{" "}
+            {[catFilter && catOf(catFilter)?.label, memoKey && `"${memoQ.trim()}"`].filter(Boolean).join(" · ")}
+            {byDate.length === 0 ? " — 없음" : " ·"}{" "}
             <span className="tabular-nums text-[var(--color-text)]">
               {totalsByCurrency(byDate.flatMap(([, l]) => l)).map(([c, s]) => formatMoney(s, c)).join(" · ")}
             </span>
           </span>
-          <button type="button" onClick={() => setCatFilter(null)} className="pressable tap-target px-2 h-8 text-[var(--color-cyan)]">
+          <button
+            type="button"
+            onClick={() => {
+              setCatFilter(null);
+              setMemoQ("");
+            }}
+            className="pressable tap-target px-2 h-8 text-[var(--color-cyan)]"
+          >
             전체 보기
           </button>
         </div>
       )}
 
       {/* 날짜별 목록 (최근 날짜 먼저) */}
-      {(showAllDates || catFilter ? byDate : byDate.slice(0, RECENT_DATES)).map(([date, list]) => (
+      {(showAllDates || filtering ? byDate : byDate.slice(0, RECENT_DATES)).map(([date, list]) => (
         <section key={date} aria-label={`${formatDayMarker(`${date}T00:00:00Z`)} 경비`}>
           <div className="flex items-baseline justify-between mb-1.5">
             <h3 className="text-caption font-semibold text-[var(--color-text-3)] font-mono">
@@ -587,7 +614,7 @@ export function ExpenseTab({
           </ul>
         </section>
       ))}
-      {!showAllDates && !catFilter && byDate.length > RECENT_DATES && (
+      {!showAllDates && !filtering && byDate.length > RECENT_DATES && (
         <button
           type="button"
           onClick={() => setShowAllDates(true)}
