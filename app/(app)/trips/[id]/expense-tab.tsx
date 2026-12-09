@@ -449,6 +449,12 @@ export function ExpenseTab({
             </button>
           ))}
         </div>
+        {/* 일본 면세: 같은 날 같은 가게 세전 5,000엔↑ — 2026.11 부터 출국 때 공항 환급이라 영수증 보관이 핵심 */}
+        {currency === "JPY" && category === "shopping" && amountNum >= 5000 && (
+          <p role="status" className="text-micro text-[var(--color-amber)] leading-snug">
+            5,000엔 이상(세전)이면 면세 가능 — 여권 보여주고, 영수증·물건은 출국 때 공항 환급까지 보관
+          </p>
+        )}
         {frequent.length > 0 && editingId == null && (
           <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] -mx-0.5 px-0.5" role="group" aria-label="자주 쓴 메모">
             {frequent.map((f) => {
