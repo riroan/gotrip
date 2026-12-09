@@ -7,7 +7,7 @@
 // - 저장 indicator 잠깐 뜸 ("저장됨 ✓").
 // - source of truth = trip cache (day.notes). 로컬 입력 중엔 controlled local state 로 cursor 보존.
 
-import { Check, NotebookPen } from "lucide-react";
+import { Check, ChevronDown, NotebookPen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useUpdateDayNotes } from "@/lib/hooks/use-trip-data";
@@ -122,7 +122,7 @@ export function DayJournal({ tripId, dayId, notes }: Props) {
               오늘 일기
             </span>
           )}
-          <span aria-hidden className="text-[var(--color-text-4)]">▾</span>
+          <ChevronDown aria-hidden className="w-4 h-4 text-[var(--color-text-4)]" />
         </button>
       ) : (
         <div className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] p-2">

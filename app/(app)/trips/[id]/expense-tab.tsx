@@ -2,7 +2,7 @@
 
 // 경비 탭 — 현장에서 바로 기록 (Trabee Pocket 류). 통화별 합계, 날짜별 목록, 밀어서 삭제(되돌리기).
 // 오프라인에서도 기록 → 대기열 → 연결되면 전송.
-import { BedDouble, Ellipsis, ShoppingBag, ShoppingBasket, Ticket, TrainFront, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { BedDouble, Ellipsis, Minus, Plus, ShoppingBag, ShoppingBasket, Ticket, TrainFront, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   useCreateExpense,
@@ -267,7 +267,7 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
               aria-label="인원 줄이기"
               className="pressable tap-target w-7 h-7 rounded-full border border-[var(--color-line-2)]"
             >
-              −
+              <Minus aria-hidden className="w-3.5 h-3.5 mx-auto" />
             </button>
             <span className="tabular-nums text-[var(--color-text)] min-w-[2.5rem] text-center">{people}명</span>
             <button
@@ -276,7 +276,7 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
               aria-label="인원 늘리기"
               className="pressable tap-target w-7 h-7 rounded-full border border-[var(--color-line-2)]"
             >
-              +
+              <Plus aria-hidden className="w-3.5 h-3.5 mx-auto" />
             </button>
             {people > 1 && (
               <span className="tabular-nums text-[var(--color-text)]">

@@ -1,7 +1,7 @@
 "use client";
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
-import { CarTaxiFront, Check, House, Link2, Star, TrainFront, Wallet } from "lucide-react";
+import { CarTaxiFront, Check, ChevronRight, House, Link2, Star, TrainFront, Wallet } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -355,7 +355,10 @@ export function TodaySpend({
           <span className="text-[var(--color-text-3)]">오늘 쓴 돈 기록하기</span>
         )}
       </span>
-      <span className="shrink-0 text-micro text-[var(--color-cyan)]">기록 →</span>
+      <span className="shrink-0 inline-flex items-center text-micro text-[var(--color-cyan)]">
+        기록
+        <ChevronRight aria-hidden className="w-3.5 h-3.5" />
+      </span>
     </button>
   );
 }

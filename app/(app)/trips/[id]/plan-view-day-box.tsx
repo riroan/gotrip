@@ -5,6 +5,7 @@
 //
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
+import { ChevronDown } from "lucide-react";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { WeatherIcon } from "@/components/weather-icon";
 import { memo } from "react";
@@ -134,15 +135,12 @@ function DayBoxImpl({
           aria-expanded={!isCollapsed}
           aria-label={`Day ${dayNumber} ${isCollapsed ? "펼치기" : "접기"}`}
         >
-          <span
-            className={cn(
-              "font-mono text-caption tracking-[0.14em] font-bold transition-transform",
-              isCollapsed ? "-rotate-90" : "rotate-0",
-            )}
+          <ChevronDown
+            aria-hidden
+            strokeWidth={2.5}
+            className={cn("w-4 h-4 shrink-0 transition-transform", isCollapsed ? "-rotate-90" : "rotate-0")}
             style={{ color: accent }}
-          >
-            ▼
-          </span>
+          />
           <span
             className="font-mono text-caption tracking-[0.14em] font-bold whitespace-nowrap"
             style={{ color: accent }}

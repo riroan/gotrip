@@ -1,4 +1,5 @@
 // 읽기 전용 공유 일정 화면 (데이터는 page.tsx 가 토큰으로 조회해 넘김)
+import { ArrowDown } from "lucide-react";
 import { HotelIcon, PlaneIcon, TrainIcon } from "@/app/(app)/trips/[id]/booking-icons";
 import { formatDayMarker, timezoneCity } from "@/lib/trip-helpers";
 import { formatBookingTime } from "@/lib/booking-time";
@@ -44,7 +45,7 @@ export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; toda
           href="#today"
           className="pressable mb-4 flex items-center justify-center h-10 rounded-[var(--radius-md)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption font-semibold"
         >
-          오늘(DAY {todayIdx + 1}) 일정 보기 ↓
+          오늘(DAY {todayIdx + 1}) 일정 보기 <ArrowDown aria-hidden className="inline w-4 h-4 align-[-0.15em]" />
         </a>
       )}
 
