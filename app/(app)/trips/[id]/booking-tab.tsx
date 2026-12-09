@@ -256,7 +256,7 @@ function BookingRow({
             name={booking.title}
             address={booking.location}
             label={<><CarTaxiFront aria-hidden className="w-4 h-4 mr-1 shrink-0" />주소 크게</>}
-            className="pressable self-start mt-1 px-2 py-1 rounded-[var(--radius-sm)] border border-[var(--color-line)] text-micro text-[var(--color-text-2)]"
+            className="pressable tap-target self-start mt-1 px-2.5 h-8 rounded-[var(--radius-sm)] border border-[var(--color-line)] text-caption text-[var(--color-text-2)]"
           />
         )}
       </div>
