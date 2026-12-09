@@ -6,6 +6,8 @@
 //   - plan-view-day-box.tsx         (Day 박스 + droppable)
 //   - plan-view-day-item-row.tsx    (item row + draggable + grip / drag preview)
 //   - lib/hooks/use-plan-view-state (드래그 힌트 + Day 접기/펼치기 영속 상태)
+import { cn } from "@/lib/utils";
+import { ChevronDown } from "lucide-react";
 import { holidayOn } from "@/lib/holidays";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -423,15 +425,30 @@ export function PlanView({
                 }}
               >
                 {/* 2주 이상 여행: 7일마다 주차 구분 — 30개 Day 사이에서 위치 감 잡기 */}
-                {singleDayIdx === undefined && trip.days.length >= 14 && idx % 7 === 0 && (
-                  <div className="flex items-center gap-2 mb-2 text-micro font-mono tracking-wider text-[var(--color-text-3)]">
-                    <span className="font-semibold">WEEK {idx / 7 + 1}</span>
-                    <span>
-                      {formatDayMarker(d.date)} – {formatDayMarker(trip.days[Math.min(idx + 6, trip.days.length - 1)].date)}
-                    </span>
-                    <span aria-hidden className="flex-1 h-px bg-[var(--color-line)]" />
-                  </div>
-                )}
+                {singleDayIdx === undefined && trip.days.length >= 14 && idx % 7 === 0 && (() => {
+                  // 주 단위 접기/펼치기 — 지난 주를 한 번에 접어 한 달 일정을 짧게
+                  const weekIds = trip.days.slice(idx, idx + 7).map((x) => x.id);
+                  const weekCollapsed = weekIds.every((id) => collapsed[id]);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setAllCollapsed(weekIds, !weekCollapsed)}
+                      aria-expanded={!weekCollapsed}
+                      aria-label={`WEEK ${idx / 7 + 1} ${weekCollapsed ? "펼치기" : "접기"}`}
+                      className="pressable w-full flex items-center gap-2 mb-2 min-h-8 text-micro font-mono tracking-wider text-[var(--color-text-3)] hover:text-[var(--color-text-2)]"
+                    >
+                      <ChevronDown
+                        aria-hidden
+                        className={cn("w-3.5 h-3.5 shrink-0 transition-transform", weekCollapsed && "-rotate-90")}
+                      />
+                      <span className="font-semibold">WEEK {idx / 7 + 1}</span>
+                      <span>
+                        {formatDayMarker(d.date)} – {formatDayMarker(trip.days[Math.min(idx + 6, trip.days.length - 1)].date)}
+                      </span>
+                      <span aria-hidden className="flex-1 h-px bg-[var(--color-line)]" />
+                    </button>
+                  );
+                })()}
                 <DayBox
                   day={d}
                   dayNumber={idx + 1}

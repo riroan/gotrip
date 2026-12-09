@@ -41,12 +41,13 @@ export function useDayCollapse(tripId: number, defaults: Record<number, boolean>
     },
     [collapsed, setRaw],
   );
-  // 긴 여행용 — 모든 Day 접기/펼치기
+  // 긴 여행용 — 여러 Day 한 번에 접기/펼치기 (전체·주 단위)
   const setAllCollapsed = useCallback(
     (dayIds: number[], value: boolean) => {
-      setRaw(JSON.stringify(Object.fromEntries(dayIds.map((id) => [id, value]))));
+      // 다른 Day 의 상태는 유지 (주 단위 접기에서도 쓰므로 덮어쓰지 않고 합침)
+      setRaw(JSON.stringify({ ...collapsed, ...Object.fromEntries(dayIds.map((id) => [id, value])) }));
     },
-    [setRaw],
+    [collapsed, setRaw],
   );
   return { collapsed, toggleCollapse, setAllCollapsed };
 }
