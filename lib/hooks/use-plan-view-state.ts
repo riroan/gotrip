@@ -18,9 +18,11 @@ export function usePlanHint() {
   return { hintOpen, dismissHint };
 }
 
-export function useDayCollapse(tripId: number) {
+// defaults: 사용자가 아직 손대지 않은 Day 의 기본 접힘 (예: 긴 여행에서 지난 날은 접힌 채로).
+// 사용자가 펼치거나 접은 Day 는 저장값이 우선.
+export function useDayCollapse(tripId: number, defaults: Record<number, boolean> = {}) {
   const [raw, setRaw] = useLocalStorageString(COLLAPSE_KEY(tripId));
-  const collapsed = useMemo<Record<number, boolean>>(() => {
+  const stored = useMemo<Record<number, boolean>>(() => {
     if (!raw || raw === SSR_SENTINEL) return {};
     try {
       return JSON.parse(raw) as Record<number, boolean>;
@@ -28,6 +30,11 @@ export function useDayCollapse(tripId: number) {
       return {};
     }
   }, [raw]);
+  const defaultsKey = JSON.stringify(defaults);
+  const collapsed = useMemo<Record<number, boolean>>(
+    () => ({ ...(JSON.parse(defaultsKey) as Record<number, boolean>), ...stored }),
+    [defaultsKey, stored],
+  );
   const toggleCollapse = useCallback(
     (dayId: number) => {
       setRaw(JSON.stringify({ ...collapsed, [dayId]: !collapsed[dayId] }));

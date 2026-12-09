@@ -93,7 +93,13 @@ export function PlanView({
   >({ open: false });
 
   const { hintOpen, dismissHint } = usePlanHint();
-  const { collapsed, toggleCollapse, setAllCollapsed } = useDayCollapse(trip.id);
+  // 긴 여행(7일+) 중이면 지난 날은 기본으로 접어 둠 — 한 달 살기 중반에 지난 2주를 매번 스크롤하지 않게.
+  // 한 번 펼치거나 접으면 그 선택이 저장돼 우선.
+  const collapseDefaults = useMemo(() => {
+    if (singleDayIdx !== undefined || trip.days.length < 7 || todayIdx <= 0) return {};
+    return Object.fromEntries(trip.days.slice(0, todayIdx).map((d) => [d.id, true]));
+  }, [singleDayIdx, trip.days, todayIdx]);
+  const { collapsed, toggleCollapse, setAllCollapsed } = useDayCollapse(trip.id, collapseDefaults);
   const allCollapsed = trip.days.length > 0 && trip.days.every((d) => collapsed[d.id]);
 
   // 선택된 항목이 바뀌면 해당 요소로 스크롤
