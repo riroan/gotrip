@@ -1,5 +1,6 @@
 "use client";
 
+import { LocalGuideCard } from "./local-guide";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
@@ -130,7 +131,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
             <h1 className="text-title font-bold tracking-tight truncate">
               {effective.title}
             </h1>
-            <p className="text-micro text-[var(--color-text-3)] font-mono mt-0.5">
+            <p className="text-micro text-[var(--color-text-3)] font-mono mt-0.5 truncate">
               {formatDayMarker(effective.startDate)} – {formatDayMarker(effective.endDate)} ·{" "}
               {timezoneCity(effective.timezone)}
             </p>
@@ -159,6 +160,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
           */}
 
           {/* 공유 — 글(카톡 등) / 읽기 전용 링크 / 링크 끄기 */}
+          <LocalGuideCard timezone={effective.timezone} variant="icon" className={iconButtonClass("md")} />
           <TripShareMenu trip={effective} />
 
           <Link href={`/trips/${effective.id}/edit`} aria-label="편집" className={iconButtonClass("md")}>

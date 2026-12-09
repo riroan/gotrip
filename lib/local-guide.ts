@@ -11,6 +11,8 @@ export type LocalGuide = {
   country: string;
   /** speechSynthesis 언어 태그 */
   lang: string;
+  /** 현지 통화 (환율 계산기) */
+  currency: string;
   groups: PhraseGroup[];
   info: InfoItem[];
 };
@@ -25,6 +27,7 @@ export const CONSULAR_CALL_CENTER: InfoItem = {
 const JAPAN: LocalGuide = {
   country: "일본",
   lang: "ja-JP",
+  currency: "JPY",
   groups: [
     {
       title: "기본",
@@ -149,6 +152,7 @@ const JAPAN: LocalGuide = {
 const TAIWAN: LocalGuide = {
   country: "대만",
   lang: "zh-TW",
+  currency: "TWD",
   groups: [
     {
       title: "기본",
@@ -212,6 +216,7 @@ const TAIWAN: LocalGuide = {
 const THAILAND: LocalGuide = {
   country: "태국",
   lang: "th-TH",
+  currency: "THB",
   groups: [
     {
       title: "기본",
@@ -270,6 +275,7 @@ const THAILAND: LocalGuide = {
 const VIETNAM: LocalGuide = {
   country: "베트남",
   lang: "vi-VN",
+  currency: "VND",
   groups: [
     {
       title: "기본",

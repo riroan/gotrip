@@ -4,6 +4,7 @@
 // Today 탭(여행 중·여행 전)에서 카드로 열림. 콘텐츠는 lib/local-guide.
 import { useState } from "react";
 import {
+  ArrowLeftRight,
   BookOpen,
   ChevronRight,
   Hand,
@@ -17,7 +18,9 @@ import {
   Volume2,
   type LucideIcon,
 } from "lucide-react";
-import { DraggableSheet } from "@/components/ui";
+import { chipClass, DraggableSheet } from "@/components/ui";
+import { useKrwRates } from "@/lib/hooks/use-fx";
+import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { localGuideFor, type GuideIcon, type LocalGuide, type Phrase } from "@/lib/local-guide";
@@ -33,29 +36,49 @@ const ICONS: Record<GuideIcon, LucideIcon> = {
   info: Info,
 };
 
-export function LocalGuideCard({ timezone, className }: { timezone: string; className?: string }) {
+export function LocalGuideCard({
+  timezone,
+  className,
+  variant = "card",
+}: {
+  timezone: string;
+  className?: string;
+  /** card: Today 탭 카드 / icon: 여행 헤더 아이콘 버튼 */
+  variant?: "card" | "icon";
+}) {
   const guide = localGuideFor(timezone);
   const [open, setOpen] = useState(false);
   if (!guide) return null;
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={cn(
-          "pressable w-full flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] text-left",
-          className,
-        )}
-      >
-        <BookOpen aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-cyan)]" />
-        <span className="flex-1 min-w-0">
-          <span className="block text-body-s">{guide.country} 회화 · 생활 정보</span>
-          <span className="block text-micro text-[var(--color-text-3)] truncate">
-            식당·쇼핑·택시 한마디, 긴급 전화, 현지 생활 팁
+      {variant === "icon" ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={`${guide.country} 회화·생활 정보`}
+          className={className}
+        >
+          <BookOpen aria-hidden className="w-5 h-5" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={cn(
+            "pressable w-full flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] text-left",
+            className,
+          )}
+        >
+          <BookOpen aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-cyan)]" />
+          <span className="flex-1 min-w-0">
+            <span className="block text-body-s">{guide.country} 회화 · 생활 정보</span>
+            <span className="block text-micro text-[var(--color-text-3)] truncate">
+              식당·쇼핑·택시 한마디, 환율 계산, 긴급 전화
+            </span>
           </span>
-        </span>
-        <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
-      </button>
+          <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
+        </button>
+      )}
       <LocalGuideSheet guide={guide} open={open} onOpenChange={setOpen} />
     </>
   );
@@ -70,7 +93,7 @@ function LocalGuideSheet({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
-  const [view, setView] = useState<"talk" | "info">("talk");
+  const [view, setView] = useState<"talk" | "fx" | "info">("talk");
   const [shown, setShown] = useState<Phrase | null>(null);
   const hydrated = useHydrated();
   const canSpeak = hydrated && typeof window !== "undefined" && "speechSynthesis" in window;
@@ -90,10 +113,11 @@ function LocalGuideSheet({
       title={`${guide.country} 가이드`}
       srDescription="상황별 현지 회화와 생활 정보"
     >
-      <div role="tablist" aria-label="가이드" className="grid grid-cols-2 gap-1 p-1 mb-4 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
+      <div role="tablist" aria-label="가이드" className="grid grid-cols-3 gap-1 p-1 mb-4 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
         {(
           [
             ["talk", "회화"],
+            ["fx", "환율"],
             ["info", "생활 정보"],
           ] as const
         ).map(([v, label]) => (
@@ -113,7 +137,9 @@ function LocalGuideSheet({
         ))}
       </div>
 
-      {view === "talk" ? (
+      {view === "fx" ? (
+        <FxCalculator currency={guide.currency} />
+      ) : view === "talk" ? (
         <div className="flex flex-col gap-5 pb-4">
           <p className="text-caption text-[var(--color-text-3)]">
             문장을 누르면 화면 가득 크게 — 직원에게 보여줘.
@@ -194,5 +220,75 @@ function LocalGuideSheet({
         address={shown?.reading ?? null}
       />
     </DraggableSheet>
+  );
+}
+
+// 환율 계산기 — 가게 앞에서 "이거 원화로 얼마지". 최근 환율(/api/fx, 오프라인이면 마지막 값).
+const QUICK: Record<string, number[]> = {
+  JPY: [100, 500, 1000, 3000, 5000, 10000],
+  TWD: [50, 100, 300, 500, 1000],
+  THB: [50, 100, 300, 500, 1000],
+  VND: [20000, 50000, 100000, 200000, 500000],
+};
+
+function FxCalculator({ currency }: { currency: string }) {
+  const rates = useKrwRates([currency]);
+  const rate = rates?.[currency];
+  const [amount, setAmount] = useState("");
+  const [toKrw, setToKrw] = useState(true);
+  const n = Number(amount.replace(/,/g, ""));
+  const result = rate && n > 0 ? (toKrw ? n * rate : n / rate) : null;
+  const from = toKrw ? currency : "KRW";
+  const to = toKrw ? "KRW" : currency;
+  return (
+    <div className="flex flex-col gap-3 pb-4">
+      <div className="flex items-center gap-2">
+        <input
+          value={amount}
+          onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))}
+          inputMode="numeric"
+          enterKeyHint="done"
+          placeholder={`금액 (${from})`}
+          aria-label={`금액 (${from})`}
+          className="flex-1 min-w-0 h-12 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-title font-bold tabular-nums outline-none focus:border-[var(--color-cyan)]"
+        />
+        <button
+          type="button"
+          onClick={() => {
+            setToKrw((v) => !v);
+            setAmount("");
+          }}
+          aria-label={`방향 바꾸기 (지금 ${from} → ${to})`}
+          className="pressable shrink-0 inline-flex items-center gap-1 h-12 px-3 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption font-semibold"
+        >
+          {from}
+          <ArrowLeftRight aria-hidden className="w-4 h-4 text-[var(--color-cyan)]" />
+          {to}
+        </button>
+      </div>
+      <div
+        aria-live="polite"
+        className="min-h-14 px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]"
+      >
+        {rate == null ? (
+          <span className="text-caption text-[var(--color-text-3)]">{rates ? "환율을 못 불러왔어" : "환율 불러오는 중…"}</span>
+        ) : result != null ? (
+          <span className="text-display font-bold tabular-nums">{formatMoney(result, to)}</span>
+        ) : (
+          <span className="text-caption text-[var(--color-text-3)]">
+            1 {currency} ≈ {formatMoney(rate, "KRW")} · 최근 환율 기준
+          </span>
+        )}
+      </div>
+      {toKrw && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="자주 보는 금액">
+          {(QUICK[currency] ?? []).map((v) => (
+            <button key={v} type="button" onClick={() => setAmount(String(v))} className={chipClass(String(v) === amount)}>
+              {formatMoney(v, currency)}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
