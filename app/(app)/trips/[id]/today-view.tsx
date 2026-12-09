@@ -108,6 +108,9 @@ export function TodayView({
         />
       );
     }
+    if (title === "여행 끝났어") {
+      return <PostTrip trip={trip} onGoPlan={onGoPlan} onGoExpense={onGoExpense} />;
+    }
     return (
       <EmptyState
         title={title}
@@ -585,6 +588,61 @@ function PreTrip({
           )}
         </button>
       )}
+    </div>
+  );
+}
+
+// 여행이 끝난 뒤: 다녀온 곳·쓴 돈·별점 높은 곳 요약 (회고)
+function PostTrip({
+  trip,
+  onGoPlan,
+  onGoExpense,
+}: {
+  trip: TripDetail;
+  onGoPlan?: () => void;
+  onGoExpense?: () => void;
+}) {
+  const items = trip.days.flatMap((d) => d.items);
+  const visited = items.filter((it) => it.visitedAt);
+  const placeById = new Map(trip.places.map((p) => [p.id, p]));
+  const top = items
+    .filter((it) => (it.rating ?? 0) >= 4)
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+    .slice(0, 3);
+  const totals = totalsByCurrency(trip.expenses);
+  const card =
+    "pressable w-full text-left rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 flex flex-col gap-1";
+  return (
+    <div className="px-5 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-3">
+      <h2 className="text-2xl font-bold">여행 끝! 수고했어</h2>
+      <p className="text-[var(--color-text-3)] text-sm -mt-1 mb-2">{trip.days.length}일 동안의 기록</p>
+
+      <button type="button" onClick={onGoPlan} className={card}>
+        <span className="text-xs font-semibold text-[var(--color-text-3)]">다녀온 곳</span>
+        <span className="font-semibold">
+          {visited.length > 0 ? `${visited.length}곳 / 계획 ${items.length}곳` : `계획한 곳 ${items.length}곳`}
+        </span>
+        {top.length > 0 && (
+          <span className="text-sm text-[var(--color-text-2)] truncate">
+            {top
+              .map((it) => {
+                const p = placeById.get(it.placeId);
+                return p ? `${placeLabel(p)} ★${it.rating}` : null;
+              })
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        )}
+      </button>
+
+      <button type="button" onClick={onGoExpense} className={card}>
+        <span className="text-xs font-semibold text-[var(--color-text-3)]">쓴 돈</span>
+        {totals.length === 0 ? (
+          <span>기록 없음</span>
+        ) : (
+          <span className="font-semibold tabular-nums">{totals.map(([c, v]) => formatMoney(v, c)).join(" · ")}</span>
+        )}
+      </button>
     </div>
   );
 }
