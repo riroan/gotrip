@@ -64,6 +64,8 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
   const [currency, setCurrency] = useState(localCur);
   const [category, setCategory] = useState<string | null>("food");
   const [memo, setMemo] = useState("");
+  // 분류 필터 — 한 달 치 기록에서 '식비만', '생활만' 골라 보기
+  const [catFilter, setCatFilter] = useState<string | null>(null);
   // 기록 날짜: 여행 중이면 오늘, 아니면 첫날
   const [dayIdx, setDayIdx] = useState(Math.max(0, todayIdx));
 
@@ -118,14 +120,15 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
     const m = new Map<string, Expense[]>();
     // 같은 날짜 안에선 최근 기록 먼저 — 아직 저장 전(음수 임시 id)인 방금 기록이 맨 위
     const recency = (id: number) => (id < 0 ? Number.MAX_SAFE_INTEGER + id : id);
-    for (const e of [...trip.expenses].sort(
+    const src = catFilter ? trip.expenses.filter((e) => (e.category ?? "etc") === catFilter) : trip.expenses;
+    for (const e of [...src].sort(
       (a, b) => b.spentOn.localeCompare(a.spentOn) || recency(b.id) - recency(a.id),
     )) {
       const k = e.spentOn.slice(0, 10);
       m.set(k, [...(m.get(k) ?? []), e]);
     }
     return [...m.entries()];
-  }, [trip.expenses]);
+  }, [trip.expenses, catFilter]);
   const amountNum = Number(amount.replace(/,/g, ""));
   const inputKrw =
     currency !== "KRW" && amountNum > 0 && rates?.[currency] ? Math.round(amountNum * rates[currency]) : null;
@@ -256,13 +259,26 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
                 <span key={b.value} style={{ width: `${b.pct}%`, background: b.color }} />
               ))}
             </div>
-            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-micro text-[var(--color-text-3)]">
-              {breakdown.map((b) => (
-                <span key={b.value} className="inline-flex items-center gap-1">
-                  <span aria-hidden className="w-2 h-2 rounded-full" style={{ background: b.color }} />
-                  {b.label} {Math.round(b.pct)}%
-                </span>
-              ))}
+            {/* 범례 = 분류 필터 (누르면 아래 목록이 그 분류만) */}
+            <div className="mt-2 -mx-1 flex flex-wrap gap-1 text-micro text-[var(--color-text-3)]" role="group" aria-label="분류로 걸러 보기">
+              {breakdown.map((b) => {
+                const on = catFilter === b.value;
+                return (
+                  <button
+                    key={b.value}
+                    type="button"
+                    onClick={() => setCatFilter(on ? null : b.value)}
+                    aria-pressed={on}
+                    className={cn(
+                      "pressable inline-flex items-center gap-1 h-8 px-2 rounded-full border",
+                      on ? "border-[var(--color-cyan)] text-[var(--color-text)]" : "border-transparent",
+                    )}
+                  >
+                    <span aria-hidden className="w-2 h-2 rounded-full" style={{ background: b.color }} />
+                    {b.label} {Math.round(b.pct)}%
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -337,13 +353,13 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
             maxLength={200}
             placeholder="메모 (선택)"
             aria-label="메모"
-            className="flex-1 min-w-0 h-9 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-body-s outline-none focus:border-[var(--color-cyan)]"
+            className="flex-1 min-w-0 h-11 md:h-9 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-body-s outline-none focus:border-[var(--color-cyan)]"
           />
           <select
             value={dayIdx}
             onChange={(e) => setDayIdx(Number(e.target.value))}
             aria-label="날짜"
-            className="shrink-0 h-9 px-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-caption"
+            className="shrink-0 h-11 md:h-9 px-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-caption"
           >
             {trip.days.map((d, i) => (
               <option key={d.id} value={i}>
@@ -353,6 +369,20 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
           </select>
         </div>
       </form>
+
+      {catFilter && (
+        <div className="flex items-center justify-between text-caption text-[var(--color-text-3)]">
+          <span>
+            {catOf(catFilter)?.emoji} {catOf(catFilter)?.label}만 보는 중 ·{" "}
+            <span className="tabular-nums text-[var(--color-text)]">
+              {totalsByCurrency(byDate.flatMap(([, l]) => l)).map(([c, s]) => formatMoney(s, c)).join(" · ")}
+            </span>
+          </span>
+          <button type="button" onClick={() => setCatFilter(null)} className="pressable tap-target px-2 h-8 text-[var(--color-cyan)]">
+            전체 보기
+          </button>
+        </div>
+      )}
 
       {/* 날짜별 목록 (최근 날짜 먼저) */}
       {byDate.map(([date, list]) => (
