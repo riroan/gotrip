@@ -4,6 +4,7 @@ import { tripStatus, todayDayIndex, parseTripTab } from "@/lib/trip-helpers";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { bookingIsoToInput, formatBookingTime, wallClockToIso } from "@/lib/booking-time";
+import { prepTimeline } from "@/lib/pretrip-timeline";
 import { holidayOn } from "@/lib/holidays";
 import { localGuideFor } from "@/lib/local-guide";
 import { rateLimitHit, rateLimitReset, rateLimitStatus } from "@/lib/rate-limit";
@@ -650,5 +651,17 @@ describe("holidayOn", () => {
     expect(holidayOn("Asia/Tokyo", "2027-05-01")?.name).toContain("골든위크");
     expect(holidayOn("Asia/Tokyo", "2027-06-15")).toBe(null);
     expect(holidayOn("Europe/Paris", "2027-01-01")).toBe(null);
+  });
+});
+
+describe("prepTimeline", () => {
+  it("orders steps by lead time and marks done/now/later", () => {
+    const t = prepTimeline("Asia/Tokyo", 30, 10, [{ text: "여행자 보험", done: true }]);
+    expect(t[0].step.before >= t[t.length - 1].step.before).toBe(true);
+    expect(t.find((x) => x.step.text.includes("보험"))?.status).toBe("done");
+    expect(t.find((x) => x.step.text.includes("Visit Japan"))?.status).toBe("now");
+    expect(t.find((x) => x.step.text.includes("짐 싸기"))?.status).toBe("later");
+    expect(t.some((x) => x.step.text.includes("장기 숙소"))).toBe(true);
+    expect(prepTimeline("Europe/Paris", 3, 10, []).some((x) => x.step.text.includes("장기 숙소"))).toBe(false);
   });
 });

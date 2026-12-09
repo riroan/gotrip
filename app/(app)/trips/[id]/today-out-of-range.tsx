@@ -1,6 +1,8 @@
 "use client";
 
 // Today 탭: 오늘이 여행 기간 밖일 때 — 출발 전(할 일 카드)·여행 후(회고)·그 외 안내.
+import { cn } from "@/lib/utils";
+import { prepTimeline } from "@/lib/pretrip-timeline";
 import { LocalGuideCard } from "./local-guide";
 import { Check } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
@@ -50,6 +52,7 @@ export function OutOfRangeView({
     return (
       <PreTrip
         trip={trip}
+        daysUntil={range.days}
         title={`여행 시작까지 ${range.days}일`}
         onGoPlan={onGoPlan}
         onGoChecklist={onGoChecklist}
@@ -70,12 +73,14 @@ export function OutOfRangeView({
 function PreTrip({
   trip,
   title,
+  daysUntil,
   onGoPlan,
   onGoChecklist,
   onGoBooking,
 }: {
   trip: TripDetail;
   title: string;
+  daysUntil: number;
   onGoPlan?: () => void;
   onGoChecklist?: () => void;
   onGoBooking?: () => void;
@@ -152,8 +157,61 @@ function PreTrip({
           )}
         </button>
       )}
+      {hydrated && <PrepTimeline trip={trip} daysUntil={daysUntil} />}
       <LocalGuideCard timezone={trip.timezone} />
     </div>
+  );
+}
+
+// 출발 전 준비 타임라인 — 지금 할 차례(D-n 이 지난 것)를 강조, 체크리스트에서 끝낸 건 완료
+function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number }) {
+  const steps = prepTimeline(
+    trip.timezone,
+    trip.days.length,
+    daysUntil,
+    trip.checklists,
+    trip.bookings.some((b) => b.kind === "flight" || b.kind === "stay"),
+  );
+  const nowCount = steps.filter((s) => s.status === "now").length;
+  return (
+    <section aria-label="출발 준비 타임라인" className="rounded-[var(--radius-md)] border border-[var(--color-line)] px-3 py-2.5">
+      <h3 className="flex items-baseline justify-between text-caption font-semibold text-[var(--color-text-3)] mb-1.5">
+        <span>준비 타임라인</span>
+        {nowCount > 0 && <span className="text-[var(--color-cyan)]">지금 할 것 {nowCount}</span>}
+      </h3>
+      <ol className="flex flex-col">
+        {steps.map(({ step, status }) => (
+          <li key={step.text} className="flex items-start gap-2.5 py-1">
+            <span className="shrink-0 w-10 pt-0.5 text-micro font-mono tabular-nums text-[var(--color-text-4)]">
+              D-{step.before}
+            </span>
+            {status === "done" ? (
+              <Check aria-hidden className="shrink-0 mt-0.5 w-4 h-4 text-[var(--color-ok)]" />
+            ) : (
+              <span
+                aria-hidden
+                className={cn(
+                  "shrink-0 mt-1.5 w-2 h-2 rounded-full",
+                  status === "now" ? "bg-[var(--color-cyan)]" : "bg-[var(--color-line-2)]",
+                )}
+              />
+            )}
+            <span
+              className={cn(
+                "flex-1 min-w-0 text-body-s",
+                status === "done" && "line-through text-[var(--color-text-4)]",
+                status === "now" && "text-[var(--color-text)] font-semibold",
+                status === "later" && "text-[var(--color-text-3)]",
+              )}
+            >
+              {step.text}
+              <span className="sr-only">{status === "done" ? " (완료)" : status === "now" ? " (지금 할 차례)" : ""}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-1 text-micro text-[var(--color-text-4)]">체크리스트에서 같은 항목을 체크하면 완료로 바뀌어.</p>
+    </section>
   );
 }
 
