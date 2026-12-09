@@ -3,7 +3,14 @@
 // - 그 외는 세션 쿠키 또는 Authorization: Bearer 검증. 둘 다 없거나 무효면
 //   웹 페이지(GET) 는 /login 으로, API/그 외는 401 JSON 으로 응답.
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE_NAME, verifySession } from "@/lib/session";
+import {
+  SESSION_COOKIE_NAME,
+  SESSION_COOKIE_OPTIONS,
+  SESSION_MAX_AGE_SEC,
+  SESSION_RENEW_AFTER_SEC,
+  signSession,
+  verifySession,
+} from "@/lib/session";
 
 function extractBearer(authHeader: string | null): string | undefined {
   if (!authHeader) return undefined;
@@ -71,7 +78,21 @@ export async function proxy(req: NextRequest) {
   const requestHeaders = new Headers(req.headers);
   requestHeaders.delete("x-user-id");
   requestHeaders.delete("x-user-email");
-  return NextResponse.next({ request: { headers: requestHeaders } });
+  const res = NextResponse.next({ request: { headers: requestHeaders } });
+
+  // 쓰고 있는 웹 세션은 7일마다 새 토큰으로 (30일 고정 만료 → 쓰는 동안은 안 끊김).
+  // 버전(ver)은 그대로 실어서, 이미 끊긴(무효화된) 세션이 이걸로 되살아나지 않음.
+  const fromCookie = !!req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  if (fromCookie && session.iat && Date.now() / 1000 - session.iat > SESSION_RENEW_AFTER_SEC) {
+    const fresh = await signSession({ sub: session.sub, email: session.email, ver: session.ver });
+    res.cookies.set({
+      name: SESSION_COOKIE_NAME,
+      value: fresh,
+      maxAge: SESSION_MAX_AGE_SEC,
+      ...SESSION_COOKIE_OPTIONS,
+    });
+  }
+  return res;
 }
 
 // Next/정적/이미지 경로는 매치에서 제외 → 그 외 모든 경로에 적용

@@ -540,3 +540,12 @@ describe("booking text parse", () => {
     expect(r.start).toBe("2026-12-21T14:15");
   });
 });
+
+describe("session iat", () => {
+  it("exposes issued-at for sliding renewal", async () => {
+    process.env.AUTH_SECRET ??= "test-secret-test-secret-123456";
+    const t = await signSession({ sub: "1", email: "a@b.c" });
+    const iat = (await verifySession(t))?.iat ?? 0;
+    expect(Math.abs(iat - Date.now() / 1000) < 5).toBe(true);
+  });
+});
