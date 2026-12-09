@@ -15,7 +15,7 @@ import {
   tripKey,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
-import type { TripLayout, DayItemLayout } from "@/lib/schemas/layout";
+import { toLayout } from "@/lib/trip-layout";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { searchBias } from "@/lib/search-bias";
@@ -81,26 +81,10 @@ export function PlaceDialog({
   async function appendPlaceToTargetDay(newPlaceId: number) {
     const trip = qc.getQueryData<TripDetail>(tripKey(tripId));
     if (!trip || dayId == null) return;
-    const layout: TripLayout = {
-      days: trip.days.map((d) => {
-        const items = d.items.map<DayItemLayout>((it) => ({
-          id: it.id > 0 ? it.id : undefined,
-          placeId: it.placeId,
-          startTime: it.startTime,
-          durationMin: it.durationMin,
-          memo: it.memo,
-        }));
-        if (d.id === dayId) {
-          items.push({
-            placeId: newPlaceId,
-            startTime: null,
-            durationMin: null,
-            memo: null,
-          });
-        }
-        return { dayId: d.id, items };
-      }),
-    };
+    const layout = toLayout(trip);
+    layout.days
+      .find((d) => d.dayId === dayId)
+      ?.items.push({ placeId: newPlaceId, startTime: null, durationMin: null, memo: null });
     await layoutMut.mutateAsync(layout);
   }
 

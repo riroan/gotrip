@@ -25,15 +25,14 @@ import {
   tripKey,
   useLayoutMutation,
   useDeletePlaceWithUndo,
-  useRemoveDayItem,
-  useUpdateDayItem,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
 import {
   usePlanHint,
   useDayCollapse,
 } from "@/lib/hooks/use-plan-view-state";
-import type { TripLayout, DayItemLayout } from "@/lib/schemas/layout";
+import { toLayout } from "@/lib/trip-layout";
+import { usePlanActions } from "./plan-view-actions";
 import { PlaceDialog } from "./place-dialog";
 import { DayItemDialog } from "./day-item-dialog";
 import {
@@ -46,10 +45,6 @@ import {
 } from "./plan-view-helpers";
 import { DayBox } from "./plan-view-day-box";
 import { UnassignedPlaces } from "./unassigned-places";
-import { useToast } from "@/lib/toast";
-import { optimizeRoute, routeLengthKm } from "@/lib/route-order";
-import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
-import { sortByTime, suggestStartTime } from "@/lib/time-order";
 import { haptic } from "@/lib/haptic";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
@@ -86,7 +81,6 @@ export function PlanView({
   const qc = useQueryClient();
   const layoutMut = useLayoutMutation(trip.id);
   const deletePlaceWithUndo = useDeletePlaceWithUndo(trip.id);
-  const updateDayItemMut = useUpdateDayItem(trip.id);
 
   const [dragging, setDragging] = useState<DragSource | null>(null);
   const [createDialog, setCreateDialog] = useState<
@@ -291,218 +285,17 @@ export function PlanView({
     [],
   );
 
-  // 여행 기록 v2 — recordMode (Today 탭) 일 때만 호출됨.
-  // visited 토글: 현재 visitedAt 값 보고 null ↔ now ISO 문자열 swap.
-  const onToggleVisited = useCallback(
-    (itemId: number) => {
-      const item = trip.days
-        .flatMap((d) => d.items)
-        .find((it) => it.id === itemId);
-      if (!item) return;
-      haptic();
-      updateDayItemMut.mutate({
-        id: itemId,
-        visitedAt: item.visitedAt == null ? new Date().toISOString() : null,
-      });
-    },
-    [trip, updateDayItemMut],
-  );
-  // 편집 시트의 "다른 날로 옮기기" — 해당 Day 끝으로 이동 (드래그가 힘든 긴 목록용).
-  const { show } = useToast();
-
-  // 지정한 Day 들의 항목 배열을 스냅샷 시점으로 되돌림 (되돌리기용) — 현재 캐시의 최신 항목 값 유지.
-  const restoreDays = useCallback(
-    (snapshot: TripDetail["days"]) => {
-      const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-      const next = structuredClone(cur) as TripDetail;
-      const latest = new Map(next.days.flatMap((d) => d.items).map((it) => [it.id, it]));
-      for (const snap of snapshot) {
-        const d = next.days.find((x) => x.id === snap.id);
-        if (!d) continue;
-        d.items = snap.items.map((it, i) => ({ ...(latest.get(it.id) ?? it), order: i }));
-      }
-      qc.setQueryData(tripKey(trip.id), next);
-      layoutMut.mutate(toLayout(next));
-    },
-    [trip, qc, layoutMut],
-  );
-
-  // 편집 시트의 "다른 날로 옮기기" — 해당 Day 끝으로 이동 (드래그가 힘든 긴 목록용) + 되돌리기.
-  const moveItemToDay = useCallback(
-    (itemId: number, dayId: number) => {
-      const next = structuredClone(trip) as TripDetail;
-      const from = next.days.find((d) => d.items.some((it) => it.id === itemId));
-      const to = next.days.find((d) => d.id === dayId);
-      if (!from || !to || from.id === to.id) return;
-      const snapshot = trip.days.filter((d) => d.id === from.id || d.id === to.id);
-      const item = from.items.find((it) => it.id === itemId)!;
-      from.items = from.items.filter((it) => it.id !== itemId);
-      from.items.forEach((it, i) => (it.order = i));
-      to.items.push({ ...item, order: to.items.length });
-      qc.setQueryData(tripKey(trip.id), next);
-      layoutMut.mutate(toLayout(next));
-      const toIdx = next.days.findIndex((d) => d.id === dayId);
-      show({
-        variant: "success",
-        title: `Day ${toIdx + 1} 로 옮겼어`,
-        action: { label: "되돌리기", onClick: () => restoreDays(snapshot) },
-      });
-    },
-    [trip, qc, layoutMut, show, restoreDays],
-  );
-
-  // "일정에서 빼기" — 바로 숨기고 되돌리기 토스트, 닫힐 때 서버 삭제 (다른 삭제와 같은 패턴).
-  const removeDayItemMut = useRemoveDayItem(trip.id);
-  const removeMutate = removeDayItemMut.mutate;
-  const removeFromDay = useCallback(
-    (itemId: number) => {
-      const day = trip.days.find((d) => d.items.some((it) => it.id === itemId));
-      if (!day) return;
-      const snapshot = [day];
-      const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-      qc.setQueryData<TripDetail>(tripKey(trip.id), {
-        ...cur,
-        days: cur.days.map((d) => ({ ...d, items: d.items.filter((it) => it.id !== itemId) })),
-      });
-      let undone = false;
-      show({
-        variant: "info",
-        title: "일정에서 뺐어 (날짜 미정으로)",
-        duration: 5000,
-        action: {
-          label: "되돌리기",
-          onClick: () => {
-            undone = true;
-            const c = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-            qc.setQueryData<TripDetail>(tripKey(trip.id), {
-              ...c,
-              days: c.days.map((d) => (d.id === day.id ? { ...d, items: snapshot[0].items } : d)),
-            });
-          },
-        },
-        onClose: () => {
-          if (!undone) removeMutate(itemId);
-        },
-      });
-    },
-    [trip, qc, show, removeMutate],
-  );
-
-  // Day 의 항목 순서를 통째로 교체 (현재 캐시 기준, 그 사이 바뀐 항목은 유지) + 서버 반영.
-  const reorderDay = useCallback(
-    (dayId: number, items: TripDetail["days"][number]["items"]) => {
-      const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-      const next = structuredClone(cur) as TripDetail;
-      const d = next.days.find((x) => x.id === dayId);
-      if (!d) return;
-      const byId = new Map(d.items.map((it) => [it.id, it]));
-      d.items = items
-        .map((it) => byId.get(it.id))
-        .filter((it): it is NonNullable<typeof it> => !!it)
-        .map((it, i) => ({ ...it, order: i }));
-      qc.setQueryData(tripKey(trip.id), next);
-      layoutMut.mutate(toLayout(next));
-    },
-    [trip, qc, layoutMut],
-  );
-
-  // 하루 동선 정리 (Wanderlog "Optimize route") — 첫 장소 고정, 가까운 순 + 2-opt.
-  // 시간이 정해진 일정이 있으면 순서가 시간과 어긋날 수 있어 토스트로 알리고, 되돌리기 제공.
-  const optimizeDay = useCallback(
-    (dayId: number) => {
-      const day = trip.days.find((d) => d.id === dayId);
-      if (!day) return;
-      const pos = (it: TripDetail["days"][number]["items"][number]) => {
-        const p = placeById.get(it.placeId);
-        return { lat: p?.lat ?? null, lng: p?.lng ?? null };
-      };
-      const beforeKm = routeLengthKm(day.items, pos);
-      const ordered = optimizeRoute(day.items, pos);
-      const afterKm = routeLengthKm(ordered, pos);
-      if (beforeKm - afterKm < Math.max(0.05, beforeKm * 0.03)) {
-        show({ variant: "info", title: "이미 효율적인 순서야", description: `총 ${formatKm(beforeKm)}` });
-        return;
-      }
-      const apply = (items: typeof day.items) => reorderDay(dayId, items);
-      const original = day.items;
-      apply(ordered);
-      const timed = day.items.some((it) => it.startTime);
-      show({
-        variant: "success",
-        title: `동선 정리 · ${formatKm(beforeKm)} → ${formatKm(afterKm)}`,
-        description: timed ? "시간이 정해진 일정은 순서와 맞는지 확인해줘" : undefined,
-        duration: 6000,
-        action: { label: "되돌리기", onClick: () => apply(original) },
-      });
-    },
-    [trip, placeById, reorderDay, show],
-  );
-
-  // 시간 순서가 뒤바뀐 Day → 시간 있는 항목만 시각순으로 (시간 없는 항목은 제자리) + 되돌리기.
-  const sortDayByTime = useCallback(
-    (dayId: number) => {
-      const day = trip.days.find((d) => d.id === dayId);
-      if (!day) return;
-      const original = day.items;
-      reorderDay(dayId, sortByTime(day.items));
-      show({
-        variant: "success",
-        title: "시간순으로 정렬했어",
-        action: { label: "되돌리기", onClick: () => reorderDay(dayId, original) },
-      });
-    },
-    [trip, reorderDay, show],
-  );
-
-  // 편집 시트의 시작 시각 제안: 같은 Day 직전 일정 끝 + 이동(도보) 시간.
-  const suggestedStartFor = (itemId: number): string | null => {
-    for (const d of trip.days) {
-      const i = d.items.findIndex((it) => it.id === itemId);
-      if (i <= 0) continue;
-      const prev = d.items[i - 1];
-      const a = placeById.get(prev.placeId);
-      const b = placeById.get(d.items[i].placeId);
-      const km = a && b ? haversineKm(a, b) : null;
-      return suggestStartTime(prev, km != null ? walkMinutes(km) : null);
-    }
-    return null;
-  };
-
-  // 어느 Day 에도 배치되지 않은 장소들.
-  const unassignedPlaces = useMemo(() => {
-    const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
-    return trip.places.filter((p) => !assigned.has(p.id));
-  }, [trip]);
-  // 배치 안 된 장소를 해당 Day 끝으로 — 장소 추가 흐름과 같은 layout 패치(새 DayItem 생성).
-  const assignToDay = useCallback(
-    (placeId: number, dayId: number) => {
-      const next = structuredClone(trip) as TripDetail;
-      const day = next.days.find((d) => d.id === dayId);
-      if (!day) return;
-      day.items.push({
-        id: -Date.now(), // 서버 응답 후 invalidate 로 실제 id 로 교체
-        placeId,
-        order: day.items.length,
-        startTime: null,
-        durationMin: null,
-        memo: null,
-        visitedAt: null,
-        rating: null,
-      });
-      qc.setQueryData(tripKey(trip.id), next);
-      layoutMut.mutate(toLayout(next));
-    },
-    [trip, qc, layoutMut],
-  );
-
-  // 별점 set — visited 가 아니면 자동 visited 처리도 같이 (UI 상 별점 자체가 visited 일 때만 노출됨)
-  const onSetRating = useCallback(
-    (itemId: number, rating: number | null) => {
-      haptic();
-      updateDayItemMut.mutate({ id: itemId, rating });
-    },
-    [updateDayItemMut],
-  );
+  const {
+    onToggleVisited,
+    onSetRating,
+    moveItemToDay,
+    removeFromDay,
+    optimizeDay,
+    sortDayByTime,
+    suggestedStartFor,
+    unassignedPlaces,
+    assignToDay,
+  } = usePlanActions(trip, placeById, layoutMut);
 
   return (
     <>
@@ -675,20 +468,4 @@ export function PlanView({
       />
     </>
   );
-}
-
-// 캐시의 trip 상태 → layout API 페이로드 (음수 id = 아직 서버에 없는 낙관적 항목 → 생성).
-function toLayout(trip: TripDetail): TripLayout {
-  return {
-    days: trip.days.map((d) => ({
-      dayId: d.id,
-      items: d.items.map<DayItemLayout>((it) => ({
-        id: it.id > 0 ? it.id : undefined,
-        placeId: it.placeId,
-        startTime: it.startTime,
-        durationMin: it.durationMin,
-        memo: it.memo,
-      })),
-    })),
-  };
 }
