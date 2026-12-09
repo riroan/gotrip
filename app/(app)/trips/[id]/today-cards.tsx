@@ -1,6 +1,7 @@
 "use client";
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
+import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, House, Link2, Star, TrainFront, Wallet } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
@@ -12,7 +13,7 @@ import { safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { haptic } from "@/lib/haptic";
 import { formatMoney, totalsByCurrency } from "@/lib/money";
-import { bookingEventsOn } from "@/lib/booking-time";
+import { bookingEventsOn, bookingIsoToInput } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
@@ -439,12 +440,33 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
 }
 
 // 숙소로 돌아가기 — 한곳에 오래 머무는 여행(한 달 살기)에선 하루 끝마다 쓰는 동선.
-// 종류가 '숙소'인 장소가 하나면 그걸, 여럿이면 오늘 Day 에 들어 있는 숙소를 우선.
+// 종류가 '숙소'인 장소(오늘 Day 에 든 것 우선), 없으면 지금 묵는 숙소 예약의 주소.
+// 숙소 예약이 오늘을 걸치면 체크아웃 날짜·남은 박 수도.
 export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  const today = trip.days[todayIdx]?.date.slice(0, 10);
+  const stayBooking = today
+    ? trip.bookings.find((b) => {
+        if (b.kind !== "stay" || !b.endAt) return false;
+        const s = bookingIsoToInput(b.startAt, b.localTime).slice(0, 10);
+        const e = bookingIsoToInput(b.endAt, b.localTime).slice(0, 10);
+        return s <= today && today < e;
+      })
+    : undefined;
   const stays = trip.places.filter((p) => p.category === "stay" && canNavigate(p));
-  if (stays.length === 0) return null;
   const todayIds = new Set((trip.days[todayIdx]?.items ?? []).map((it) => it.placeId));
-  const stay = stays.find((p) => todayIds.has(p.id)) ?? stays[0];
+  const stayPlace = stays.find((p) => todayIds.has(p.id)) ?? stays[0];
+  const stay =
+    stayPlace ??
+    (stayBooking?.location
+      ? { name: stayBooking.title, alias: null, address: stayBooking.location, lat: null, lng: null, googlePlaceId: null }
+      : null);
+  if (!stay) return null;
+  let checkout: { date: string; nights: number } | null = null;
+  if (stayBooking?.endAt && today) {
+    const end = bookingIsoToInput(stayBooking.endAt, stayBooking.localTime).slice(0, 10);
+    const nights = Math.round((Date.parse(end + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
+    checkout = { date: formatDayMarker(end + "T00:00:00Z"), nights };
+  }
   const pill =
     "pressable shrink-0 inline-flex items-center justify-center h-11 px-3 rounded-[var(--radius-md)] text-caption font-semibold";
   return (
@@ -453,21 +475,36 @@ export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: numbe
       className="mb-4 flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--color-line)]"
     >
       <House aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-violet)]" />
-      <span className="flex-1 min-w-0 truncate text-body-s">{placeLabel(stay)}</span>
-      <a
-        href={googleDirectionsUrl(stay, "transit")}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${placeLabel(stay)}로 돌아가는 길 (대중교통)`}
-        className={`${pill} bg-[var(--color-cyan)] text-[var(--color-app)]`}
-      >
-        <TrainFront aria-hidden className="w-4 h-4 mr-1" />돌아가기
-      </a>
+      <span className="flex-1 min-w-0">
+        <span className="block truncate text-body-s">{placeLabel(stay)}</span>
+        {checkout && (
+          <span className="block truncate text-micro text-[var(--color-text-3)] tabular-nums">
+            체크아웃 {checkout.date} · {checkout.nights === 1 ? "오늘 밤이 마지막" : `${checkout.nights}박 남음`}
+          </span>
+        )}
+      </span>
+      {canNavigate(stay) && (
+        <a
+          href={googleDirectionsUrl(stay, "transit")}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${placeLabel(stay)}로 돌아가는 길 (대중교통)`}
+          className={`${pill} bg-[var(--color-cyan)] text-[var(--color-app)]`}
+        >
+          <TrainFront aria-hidden className="w-4 h-4 mr-1" />
+          돌아가기
+        </a>
+      )}
       {stay.address && (
         <ShowAddressButton
           name={stay.name}
           address={stay.address}
-          label={<><CarTaxiFront aria-hidden className="w-4 h-4 mr-1" />주소</>}
+          label={
+            <>
+              <CarTaxiFront aria-hidden className="w-4 h-4 mr-1" />
+              주소
+            </>
+          }
           className={`${pill} bg-[var(--color-elevated)] border border-[var(--color-line)]`}
         />
       )}
