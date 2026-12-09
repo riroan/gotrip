@@ -360,8 +360,10 @@ export function TodaySpend({
           <span className="text-[var(--color-text-3)]">오늘 쓴 돈 기록하기</span>
         )}
         {wallet != null && (
-          <span className={cn("block text-micro tabular-nums", wallet < 0 ? "text-[var(--color-danger)]" : "text-[var(--color-text-3)]")}>
+          <span className={cn("block text-micro tabular-nums", wallet < 0 ? "text-[var(--color-danger)]" : cur === "JPY" && wallet < 5000 ? "text-[var(--color-amber)]" : "text-[var(--color-text-3)]")}>
             지갑 현금 {formatMoney(Math.round(wallet), cur)}
+            {/* 일본은 현금만 받는 가게가 아직 많음 — 바닥나기 전에. 편의점 ATM 은 해외 카드 대부분 됨 */}
+            {cur === "JPY" && wallet >= 0 && wallet < 5000 && " · 얼마 안 남았어, 편의점 ATM 들르기"}
           </span>
         )}
       </span>
