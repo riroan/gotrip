@@ -32,10 +32,11 @@ type Props = {
 export function TripTabBar({ value, onChange, options = TRIP_TAB_OPTIONS }: Props) {
   return (
     <>
-      {/* 데스크탑: top underline tabs (sticky in parent) */}
+      {/* 데스크탑: top underline tabs — 글로벌 헤더 바로 아래에 고정 (예전 top-0 은 헤더 뒤로 숨었음).
+          높이 44px 고정 = globals.css --tabbar-h */}
       <div
         role="tablist"
-        className="hidden md:sticky md:top-0 md:z-10 md:flex md:items-stretch md:border-b md:border-[var(--color-line)] md:bg-[var(--color-app)]/95 md:backdrop-blur"
+        className="hidden md:sticky md:top-[var(--header-h)] md:h-[44px] md:z-10 md:flex md:items-stretch md:border-b md:border-[var(--color-line)] md:bg-[var(--color-app)]/95 md:backdrop-blur"
       >
         {options.map((o) => {
           const active = o.value === value;

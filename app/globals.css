@@ -137,16 +137,27 @@ button,
     --map-strip-h: min(440px, 45dvh);
   }
 }
-/* Plan 탭 지도: 평소엔 위 지도 띠와 같고, 1024px+ 는 지도·일정 2단이라 헤더(56px) 아래 화면 높이 전체.
-   Day 로 스크롤할 때 상단 여백도 같이 (지도 띠가 위에 있으면 그만큼, 2단이면 헤더만). */
+/* 고정(sticky) 높이들 — 글로벌 헤더(layout.tsx: 위 패딩 max(env, 0.75rem) + 버튼 32px + 아래 0.75rem),
+   데스크탑 여행 탭 바(768px+ 에서만 보이고 헤더 아래 고정). */
+:root {
+  --header-h: calc(max(env(safe-area-inset-top), 0.75rem) + 32px + 0.75rem);
+  --tabbar-h: 0px;
+}
+@media (min-width: 768px) {
+  :root {
+    --tabbar-h: 44px;
+  }
+}
+/* Plan 탭 지도: 평소엔 위 지도 띠와 같고, 1024px+ 는 지도·일정 2단이라 헤더·탭 바 아래 화면 높이 전체.
+   Day 로 스크롤할 때 상단 여백도 같이 (지도 띠가 위에 있으면 그만큼, 2단이면 헤더·탭 바만). */
 :root {
   --plan-map-h: var(--map-strip-h);
-  --day-scroll-margin: calc(var(--map-strip-h) + 80px);
+  --day-scroll-margin: calc(var(--header-h) + var(--tabbar-h) + var(--map-strip-h) + 40px);
 }
 @media (min-width: 1024px) {
   :root {
-    --plan-map-h: calc(100dvh - 56px);
-    --day-scroll-margin: 80px;
+    --plan-map-h: calc(100dvh - var(--header-h) - var(--tabbar-h));
+    --day-scroll-margin: calc(var(--header-h) + var(--tabbar-h) + 24px);
   }
 }
 

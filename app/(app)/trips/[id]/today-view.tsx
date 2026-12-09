@@ -68,7 +68,7 @@ export function TodayView({
           (위 패딩 max(env, 0.75rem) + 버튼 32px + 아래 패딩 0.75rem). 예전 md:top-11(44px) 은
           태블릿·데스크탑에서 지도 위 13px 가 헤더 뒤에 가려졌음. */}
       <div
-        className="sticky top-[calc(max(env(safe-area-inset-top),0.75rem)+32px+0.75rem)] lg:border-r lg:border-[var(--color-line)] z-[9] bg-[var(--color-app)]"
+        className="sticky top-[calc(var(--header-h)+var(--tabbar-h))] lg:border-r lg:border-[var(--color-line)] z-[9] bg-[var(--color-app)]"
         // Dynamic Island 가 라이브 액티비티로 길어질 때 env top 점프 완화.
         style={{ transition: "top var(--duration-standard) var(--ease-out)" }}
       >
