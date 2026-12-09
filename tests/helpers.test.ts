@@ -505,3 +505,38 @@ describe("expense csv", () => {
     expect(expensesToCsv([], () => "")).toContain("날짜,분류,메모,금액,통화");
   });
 });
+
+import { parseBookingText } from "@/lib/booking-parse";
+
+describe("booking text parse", () => {
+  it("reads a Korean airline itinerary", () => {
+    const r = parseBookingText(
+      "[대한항공] 예약이 확정되었습니다\n예약번호: ABC123\nKE 703 인천(ICN) → 나리타(NRT)\nICN → NRT\n2026년 12월 20일 10:30 출발 / 13:05 도착\n터미널 2",
+      2026,
+    );
+    expect(r.kind).toBe("flight");
+    expect(r.title).toBe("ICN → NRT");
+    expect(r.code).toBe("KE703");
+    expect(r.start).toBe("2026-12-20T10:30");
+    expect(r.end).toBe("2026-12-20T13:05");
+    expect(r.notes).toBe("예약번호 ABC123");
+    expect(r.location).toBe("터미널 2");
+  });
+  it("reads an English hotel confirmation without times", () => {
+    const r = parseBookingText(
+      "Booking confirmation\nHotel Gracery Shinjuku\nCheck-in: 20 Dec 2026\nCheck-out: 23 Dec 2026\nConfirmation number: 4821-9930\nAddress: 1-19-1 Kabukicho, Shinjuku",
+      2026,
+    );
+    expect(r.kind).toBe("stay");
+    expect(r.title).toBe("Hotel Gracery Shinjuku");
+    expect(r.start).toBe("2026-12-20T15:00");
+    expect(r.end).toBe("2026-12-23T11:00");
+    expect(r.code).toBe("4821-9930");
+    expect(r.location).toBe("1-19-1 Kabukicho, Shinjuku");
+  });
+  it("handles 오후 times and month-day without year", () => {
+    const r = parseBookingText("신칸센 노조미 12월 21일 오후 2:15 도쿄 출발", 2026);
+    expect(r.kind).toBe("transport");
+    expect(r.start).toBe("2026-12-21T14:15");
+  });
+});
