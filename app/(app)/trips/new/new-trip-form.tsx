@@ -3,35 +3,24 @@
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createTripAction, type TripCreateState } from "../actions";
-import { Button, Input, Label, DateRangePreview } from "@/components/ui";
+import { Button, Input, Label, DateRangePreview, chipClass } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { isValidTimeZone } from "@/lib/timezone";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
+import { CoverColorPicker, TimezoneField } from "../trip-form-fields";
 
 const initial: TripCreateState = { error: null };
 
-const TZ_PRESETS = [
-  "Asia/Seoul",
-  "Asia/Tokyo",
-  "Asia/Shanghai",
-  "Asia/Taipei",
-  "Asia/Bangkok",
-  "Asia/Singapore",
-  "Asia/Ho_Chi_Minh",
-  "Europe/London",
-  "Europe/Paris",
-  "Europe/Berlin",
-  "Europe/Rome",
-  "America/Los_Angeles",
-  "America/New_York",
-  "America/Vancouver",
-  "Australia/Sydney",
-  "Pacific/Auckland",
-  "UTC",
-];
 
-const COLOR_PRESETS = TRIP_COLOR_PRESETS;
+
+
+// "YYYY-MM-DD" + n일
+function addDaysIso(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 
 const STEPS = ["제목", "기간", "색"] as const;
 
@@ -43,7 +32,7 @@ export function NewTripForm() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [timezone, setTimezone] = useState("Asia/Seoul");
-  const [coverColor, setCoverColor] = useState(COLOR_PRESETS[0]);
+  const [coverColor, setCoverColor] = useState(TRIP_COLOR_PRESETS[0]);
 
   const datesValid = !!startDate && !!endDate && startDate <= endDate;
   const canProceed =
@@ -82,10 +71,10 @@ export function NewTripForm() {
           ))}
         </div>
         <div className="flex items-baseline justify-between">
-          <span className="font-mono text-[var(--text-micro)] tracking-wider uppercase font-bold text-[var(--color-text-3)]">
+          <span className="font-mono text-micro tracking-wider uppercase font-bold text-[var(--color-text-3)]">
             STEP {step + 1} / {STEPS.length}
           </span>
-          <span className="font-mono text-[var(--text-micro)] tracking-wider uppercase text-[var(--color-text-4)]">
+          <span className="font-mono text-micro tracking-wider uppercase text-[var(--color-text-4)]">
             {STEPS[step]}
           </span>
         </div>
@@ -101,10 +90,10 @@ export function NewTripForm() {
         aria-hidden={step !== 0}
       >
         <div>
-          <h2 className="text-[var(--text-display)] font-bold tracking-tight leading-tight">
+          <h2 className="text-display font-bold tracking-tight leading-tight">
             어디로 가?
           </h2>
-          <p className="text-[var(--text-body-s)] text-[var(--color-text-3)] mt-2">
+          <p className="text-body-s text-[var(--color-text-3)] mt-2">
             여행 이름은 나중에 바꿀 수 있어.
           </p>
         </div>
@@ -127,10 +116,10 @@ export function NewTripForm() {
         aria-hidden={step !== 1}
       >
         <div>
-          <h2 className="text-[var(--text-display)] font-bold tracking-tight leading-tight">
+          <h2 className="text-display font-bold tracking-tight leading-tight">
             언제?
           </h2>
-          <p className="text-[var(--text-body-s)] text-[var(--color-text-3)] mt-2">
+          <p className="text-body-s text-[var(--color-text-3)] mt-2">
             시작일과 종료일을 골라.
           </p>
         </div>
@@ -163,29 +152,29 @@ export function NewTripForm() {
             />
           </div>
         </div>
+        {/* 시작일만 고르면 자주 쓰는 기간으로 종료일 한 번에 */}
+        {startDate && (
+          <div className="flex flex-wrap gap-1.5" aria-label="기간 빠른 선택">
+            {[1, 2, 3, 4, 6].map((nights) => {
+              const end = addDaysIso(startDate, nights);
+              const active = endDate === end;
+              return (
+                <button
+                  key={nights}
+                  type="button"
+                  onClick={() => setEndDate(end)}
+                  aria-pressed={active}
+                  className={chipClass(active)}
+                >
+                  {nights}박 {nights + 1}일
+                </button>
+              );
+            })}
+          </div>
+        )}
         <DateRangePreview startDate={startDate} endDate={endDate} />
         <div className="mt-2">
-          <Label htmlFor="timezone">현지 시간대</Label>
-          <Input
-            id="timezone"
-            list="tz-presets"
-            value={timezone}
-            onChange={(e) => setTimezone(e.target.value)}
-          />
-          <datalist id="tz-presets">
-            {TZ_PRESETS.map((tz) => (
-              <option key={tz} value={tz} />
-            ))}
-          </datalist>
-          {isValidTimeZone(timezone) ? (
-            <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
-              여행지 기준 — Day별 시간 표시에 사용
-            </p>
-          ) : (
-            <p className="text-[var(--text-micro)] text-[var(--color-danger)] mt-1.5">
-              알 수 없는 시간대야 — 목록에서 골라줘 (예: Asia/Tokyo)
-            </p>
-          )}
+          <TimezoneField value={timezone} onChange={setTimezone} />
         </div>
       </section>
 
@@ -195,14 +184,14 @@ export function NewTripForm() {
         aria-hidden={step !== 2}
       >
         <div>
-          <h2 className="text-[var(--text-display)] font-bold tracking-tight leading-tight">
+          <h2 className="text-display font-bold tracking-tight leading-tight">
             색을 골라.
           </h2>
-          <p className="text-[var(--text-body-s)] text-[var(--color-text-3)] mt-2">
+          <p className="text-body-s text-[var(--color-text-3)] mt-2">
             여행 카드 좌측 인디케이터에 쓰여.
           </p>
         </div>
-        <CoverColorPicker value={coverColor} onChange={setCoverColor} />
+        <CoverColorPicker name="coverColorRadio" value={coverColor} onChange={setCoverColor} />
         <SummaryCard
           title={title}
           startDate={startDate}
@@ -214,7 +203,7 @@ export function NewTripForm() {
       {state.error && (
         <p
           role="alert"
-          className="text-[var(--text-body-s)] text-[var(--color-danger)]"
+          className="text-body-s text-[var(--color-danger)]"
         >
           {state.error}
         </p>
@@ -255,40 +244,6 @@ export function NewTripForm() {
   );
 }
 
-function CoverColorPicker({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (c: string) => void;
-}) {
-  return (
-    <div className="flex gap-2 items-center flex-wrap">
-      {COLOR_PRESETS.map((c) => (
-        <label
-          key={c}
-          className={cn(
-            "pressable cursor-pointer block w-10 h-10 rounded-[var(--radius-md)]",
-            "ring-offset-2 ring-offset-[var(--color-app)]",
-            "has-[input:checked]:ring-2 has-[input:checked]:ring-[var(--color-cyan)]",
-          )}
-          style={{ background: c }}
-          title={c}
-        >
-          <input
-            type="radio"
-            name="coverColorRadio"
-            value={c}
-            checked={value === c}
-            onChange={() => onChange(c)}
-            className="sr-only"
-          />
-        </label>
-      ))}
-    </div>
-  );
-}
-
 // `iso` 가 빈 문자열일 수 있어 (입력 전) 별도 분기. T00:00:00Z 부착으로
 // "YYYY-MM-DD" date-only 도 UTC 자정으로 강제 → formatDayMarker 와 동일 의미.
 function fmtDate(iso: string) {
@@ -318,10 +273,10 @@ function SummaryCard({
         style={{ background: color }}
       />
       <div className="flex-1 min-w-0">
-        <div className="text-[var(--text-title)] font-bold tracking-tight truncate">
+        <div className="text-title font-bold tracking-tight truncate">
           {title.trim() || "(이름 없음)"}
         </div>
-        <div className="mt-1.5 text-[var(--text-caption)] text-[var(--color-text-3)] font-mono">
+        <div className="mt-1.5 text-caption text-[var(--color-text-3)] font-mono">
           {fmtDate(startDate)} → {fmtDate(endDate)}
         </div>
       </div>

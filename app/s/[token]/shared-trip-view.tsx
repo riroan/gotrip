@@ -1,0 +1,125 @@
+// 읽기 전용 공유 일정 화면 (데이터는 page.tsx 가 토큰으로 조회해 넘김)
+import { formatDayMarker, timezoneCity } from "@/lib/trip-helpers";
+import { formatBookingTime } from "@/lib/booking-time";
+import { placeLabel, placeSubLabel } from "@/lib/place-label";
+import { addMinutes } from "@/lib/time-order";
+import { BrandMark } from "@/components/ui";
+
+const KIND_ICON: Record<string, string> = { flight: "✈︎", stay: "⌂", transport: "⇄" };
+
+type SharedPlace = { name: string; alias: string | null; address: string | null; lat: number | null; lng: number | null; googlePlaceId: string | null };
+export type SharedTrip = {
+  title: string;
+  startDate: Date;
+  endDate: Date;
+  timezone: string;
+  coverColor: string | null;
+  days: { id: number; date: Date; items: { id: number; startTime: string | null; durationMin: number | null; place: SharedPlace }[] }[];
+  bookings: { id: number; kind: string; title: string; startAt: Date; endAt: Date | null; localTime: boolean }[];
+};
+
+function mapsUrl(p: SharedPlace) {
+  const q = encodeURIComponent(p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : [p.name, p.address].filter(Boolean).join(" "));
+  const id = p.googlePlaceId ? `&query_place_id=${encodeURIComponent(p.googlePlaceId)}` : "";
+  return `https://www.google.com/maps/search/?api=1&query=${q}${id}`;
+}
+
+export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; todayIdx?: number }) {
+  return (
+    <main className="min-h-dvh px-5 pt-[max(env(safe-area-inset-top),1.5rem)] pb-16 max-w-md mx-auto w-full">
+      <BrandMark className="text-title mb-6" />
+      <div className="flex gap-3 mb-6">
+        <span aria-hidden className="w-1 rounded-full" style={{ background: trip.coverColor ?? "var(--color-cyan)" }} />
+        <div>
+          <h1 className="text-display font-bold tracking-tight">{trip.title}</h1>
+          <p className="text-caption text-[var(--color-text-3)] font-mono mt-1">
+            {formatDayMarker(trip.startDate)} – {formatDayMarker(trip.endDate)} · {timezoneCity(trip.timezone)}
+          </p>
+        </div>
+      </div>
+
+      {todayIdx >= 0 && (
+        <a
+          href="#today"
+          className="pressable mb-4 flex items-center justify-center h-10 rounded-[var(--radius-md)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption font-semibold"
+        >
+          오늘(DAY {todayIdx + 1}) 일정 보기 ↓
+        </a>
+      )}
+
+      {trip.bookings.length > 0 && (
+        <section aria-label="항공·숙소" className="mb-6 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
+          <h2 className="text-caption font-semibold text-[var(--color-text-3)] mb-2">항공·숙소</h2>
+          <ul className="flex flex-col gap-1.5">
+            {trip.bookings.map((b) => (
+              <li key={b.id} className="flex items-baseline gap-2 text-body-s">
+                <span aria-hidden className="text-[var(--color-text-3)]">{KIND_ICON[b.kind] ?? "•"}</span>
+                <span className="font-mono tabular-nums text-caption text-[var(--color-text-2)] shrink-0">
+                  {formatBookingTime(b.startAt.toISOString(), b.localTime)}
+                  {b.endAt && <> → {formatBookingTime(b.endAt.toISOString(), b.localTime)}</>}
+                </span>
+                <span className="truncate">{b.title}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <ol className="flex flex-col gap-3">
+        {trip.days.map((d, i) => (
+          <li
+            key={d.id}
+            id={i === todayIdx ? "today" : undefined}
+            className={
+              "scroll-mt-4 rounded-[var(--radius-xl)] border bg-[var(--color-surface)] p-3.5 " +
+              (i === todayIdx ? "border-[var(--color-cyan)]" : "border-[var(--color-line)]")
+            }
+          >
+            <h2 className="flex items-baseline gap-2.5 mb-2">
+              <span className="font-mono text-caption font-bold tracking-[0.14em] text-[var(--color-cyan)]">
+                DAY {String(i + 1).padStart(2, "0")}
+              </span>
+              <span className="text-body-s text-[var(--color-text-2)]">{formatDayMarker(d.date)}</span>
+              {i === todayIdx && (
+                <span className="font-mono text-micro font-bold px-1.5 py-0.5 rounded bg-[var(--color-cyan)] text-[var(--color-app)]">
+                  TODAY
+                </span>
+              )}
+            </h2>
+            {d.items.length === 0 ? (
+              <p className="text-caption text-[var(--color-text-4)]">아직 일정 없음</p>
+            ) : (
+              <ol className="flex flex-col gap-1">
+                {d.items.map((it, j) => (
+                  <li key={it.id} className="flex items-start gap-3 py-1.5">
+                    <span className="w-5 shrink-0 font-mono text-caption text-[var(--color-text-3)] text-right">{j + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <a
+                        href={mapsUrl(it.place)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block truncate text-body font-medium underline-offset-4 hover:underline"
+                      >
+                        {placeLabel(it.place)}
+                      </a>
+                      {placeSubLabel(it.place) && (
+                        <span className="block truncate text-micro text-[var(--color-text-3)]">{placeSubLabel(it.place)}</span>
+                      )}
+                    </div>
+                    {it.startTime && (
+                      <span className="shrink-0 font-mono tabular-nums text-caption text-[var(--color-text-2)]">
+                        {it.startTime}
+                        {it.durationMin ? `–${addMinutes(it.startTime, it.durationMin) ?? ""}` : ""}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-8 text-center text-micro text-[var(--color-text-4)]">gotrip 으로 만든 일정 · 읽기 전용</p>
+    </main>
+  );
+}

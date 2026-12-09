@@ -1,5 +1,5 @@
-export { Button } from "./button";
-export { IconButton } from "./icon-button";
+export { Button, buttonClass } from "./button";
+export { IconButton, iconButtonClass } from "./icon-button";
 export { Card } from "./card";
 export { Input, Textarea, Label } from "./input";
 export { Tabs } from "./tabs";
@@ -11,3 +11,4 @@ export { DateRangePreview } from "./date-range-preview";
 export { Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator } from "./menu";
 export { SwipeRow } from "./swipe-row";
 export { DraggableSheet } from "./draggable-sheet";
+export { chipClass } from "./chip";

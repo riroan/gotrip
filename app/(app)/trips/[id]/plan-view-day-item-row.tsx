@@ -9,7 +9,7 @@
 import { memo } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { SwipeRow } from "@/components/ui";
-import { cn } from "@/lib/utils";
+import { cn, safeHttpUrl } from "@/lib/utils";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import {
   catColor,
@@ -131,16 +131,10 @@ function DayItemRowImpl({
           // 드래그 listeners 는 좌측 grip 에만, touch-action: none 도 grip 에만 →
           // 모바일에서 행 위로 페이지 스크롤이 자연스럽게 동작.
           // hover 강조는 CSS 만으로 처리 (selectedPlaceId 변경 X, 자동 scroll 부작용 없음).
-          role="button"
-          tabIndex={0}
+          // 행 전체 탭 = 편집 (터치용). 키보드·스크린리더는 안쪽 시간 칩 버튼("… 편집")으로 —
+          // 행에 role=button 을 주면 안에 든 버튼들과 "버튼 안의 버튼" 이 되어 접근성 오류.
           onClick={() => onEdit(item.id, place.id)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              onEdit(item.id, place.id);
-            }
-          }}
-          aria-label={`${label} 편집`}
+          data-row-label={label}
           className={cn(
             // 우측 rounded 제거 — SwipeRow 마스크가 시각적 둥근 우측 처리. bite 로 뒷 빨간 패널 노출 방지.
             "group flex items-center gap-2 pl-1 pr-1 py-2 rounded-l-[var(--radius-md)] cursor-pointer",
@@ -153,7 +147,7 @@ function DayItemRowImpl({
               "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]",
             // Today 탭 시각 상태: past 는 흐림, now 는 cyan border (위에서 처리됨).
             // 행 자체 opacity 는 뒤의 SwipeRow 빨간 삭제 패널을 비치게 함 → 내용만 흐림.
-            timeState === "past" && "[&>*]:opacity-50",
+            timeState === "past" && "[&>*]:opacity-85",
           )}
         >
           {/* 좌측 grip 핸들 — 드래그 전용. click bubble 막아 본체 dialog 가 열리지 않게.
@@ -171,7 +165,7 @@ function DayItemRowImpl({
             <GripIcon className="w-3.5 h-3.5" />
           </button>
           <span
-            className="font-mono font-bold text-[var(--text-body-s)] tabular-nums select-none w-5 text-center shrink-0 self-start mt-0.5"
+            className="font-mono font-bold text-body-s tabular-nums select-none w-5 text-center shrink-0 self-start mt-0.5"
             style={{ color: accent }}
           >
             {index + 1}
@@ -185,25 +179,25 @@ function DayItemRowImpl({
           <div className="flex-1 min-w-0">
             <div
               className={cn(
-                "text-[var(--text-body-s)] font-medium truncate leading-tight",
+                "text-body-s font-medium truncate leading-tight",
                 timeState === "past" && "line-through",
               )}
             >
               {label}
             </div>
             {subLabel && (
-              <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5 leading-tight">
+              <div className="text-micro text-[var(--color-text-3)] truncate mt-0.5 leading-tight">
                 {subLabel}
               </div>
             )}
             {/* 메모 첫 줄 미리보기 — 편집 시트의 "메모"(place.notes). 예전엔 목록에서 안 보여서
                 숙소 주소·예약 정보 같은 걸 적어도 매번 시트를 열어야 했음. */}
             {memoPreview && (
-              <div className="text-[var(--text-micro)] text-[var(--color-amber)] truncate mt-0.5 leading-tight">
+              <div className="text-micro text-[var(--color-amber)] truncate mt-0.5 leading-tight">
                 {memoPreview}
               </div>
             )}
-            <div className="text-[var(--text-micro)] leading-tight mt-1 flex items-center gap-1.5 min-w-0">
+            <div className="text-micro leading-tight mt-1 flex items-center gap-1.5 min-w-0">
               {/* 시간 칩 — 본체 click 과 동일하게 통합 편집 dialog 진입. 별도 stopPropagation 불필요.
                   data-no-swipe 만 두면 SwipeRow 의 가로 swipe 와 분리. */}
               <button
@@ -276,9 +270,9 @@ function DayItemRowImpl({
           </div>
 
           {/* 저장한 링크(블로그·메뉴·예약) 열기 */}
-          {place.link && (
+          {safeHttpUrl(place.link) && (
             <a
-              href={place.link}
+              href={safeHttpUrl(place.link)!}
               target="_blank"
               rel="noopener noreferrer"
               data-no-swipe
@@ -347,13 +341,17 @@ function LegConnector({ km }: { km: number }) {
   const walk = walkMinutes(km);
   return (
     <div
-      className="flex items-center gap-1.5 pl-[38px] -mt-0.5 mb-1 text-[var(--text-micro)] text-[var(--color-text-4)] font-mono tabular-nums select-none"
-      aria-label={`이전 장소에서 직선 ${formatKm(km)}${walk != null ? `, 도보 약 ${walk}분` : ""}`}
+      className="flex items-center gap-1.5 pl-[38px] -mt-0.5 mb-1 text-micro text-[var(--color-text-4)] font-mono tabular-nums select-none"
     >
       <span aria-hidden className="w-px h-3 bg-[var(--color-line-2)]" />
+      {/* 화면엔 짧게, 스크린리더엔 "이전 장소에서 직선 …" 으로 (div 에 aria-label 은 무효) */}
       <span aria-hidden>
         {formatKm(km)}
         {walk != null && <> · 도보 약 {walk}분</>}
+      </span>
+      <span className="sr-only">
+        이전 장소에서 직선 {formatKm(km)}
+        {walk != null && `, 도보 약 ${walk}분`}
       </span>
     </div>
   );
@@ -499,7 +497,7 @@ export function DragPreview({
   if (!place) return null;
   return (
     <div
-      className="rounded-[var(--radius-md)] bg-[var(--color-elevated)] border border-[var(--color-cyan)] px-3 py-2 text-[var(--text-body-s)] font-medium"
+      className="rounded-[var(--radius-md)] bg-[var(--color-elevated)] border border-[var(--color-cyan)] px-3 py-2 text-body-s font-medium"
       style={{ boxShadow: "var(--shadow-float)" }}
     >
       {placeLabel(place)}

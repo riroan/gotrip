@@ -10,29 +10,10 @@ import {
 } from "../../actions";
 import { dayCountInclusive } from "@/lib/schemas/trip";
 import { Button, Input, Label, DateRangePreview, useConfirm } from "@/components/ui";
+import { CoverColorPicker, TimezoneField } from "../../trip-form-fields";
 import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
 
-const TZ_PRESETS = [
-  "Asia/Seoul",
-  "Asia/Tokyo",
-  "Asia/Shanghai",
-  "Asia/Taipei",
-  "Asia/Bangkok",
-  "Asia/Singapore",
-  "Asia/Ho_Chi_Minh",
-  "Europe/London",
-  "Europe/Paris",
-  "Europe/Berlin",
-  "Europe/Rome",
-  "America/Los_Angeles",
-  "America/New_York",
-  "America/Vancouver",
-  "Australia/Sydney",
-  "Pacific/Auckland",
-  "UTC",
-];
 
-const COLOR_PRESETS = TRIP_COLOR_PRESETS;
 
 const initial: TripUpdateState = { error: null };
 
@@ -55,6 +36,10 @@ export function EditTripForm({ trip }: Props) {
   const [state, formAction, pending] = useActionState(updateTripAction, initial);
   const [startDate, setStartDate] = useState(trip.startDate);
   const [endDate, setEndDate] = useState(trip.endDate);
+  const [timezone, setTimezone] = useState(trip.timezone);
+  // 제어 입력 — 저장 오류가 나도 고친 제목·색이 원래 값으로 돌아가지 않게 (React 19 폼 리셋)
+  const [title, setTitle] = useState(trip.title);
+  const [coverColor, setCoverColor] = useState(trip.coverColor ?? TRIP_COLOR_PRESETS[0]);
   const [deleting, setDeleting] = useState(false);
 
   const nextDayCount =
@@ -80,8 +65,8 @@ export function EditTripForm({ trip }: Props) {
       title: `"${trip.title}" 여행을 삭제할까?`,
       description:
         trip.assignedDayItemCount > 0
-          ? `Day·DayItem·Place 전부 사라져. 배치된 장소 ${trip.assignedDayItemCount}개 포함. 되돌릴 수 없음.`
-          : "Day·Place 전부 사라져. 되돌릴 수 없음.",
+          ? `일정 ${trip.assignedDayItemCount}개를 포함해 장소·예약·준비물·경비가 모두 사라져. 되돌릴 수 없어.`
+          : "일정·장소·예약·준비물·경비가 모두 사라져. 되돌릴 수 없어.",
       confirmLabel: "삭제",
       tone: "danger",
     });
@@ -105,7 +90,8 @@ export function EditTripForm({ trip }: Props) {
           name="title"
           required
           maxLength={100}
-          defaultValue={trip.title}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
         />
       </section>
 
@@ -163,7 +149,7 @@ export function EditTripForm({ trip }: Props) {
               strokeLinejoin="round"
             />
           </svg>
-          <div className="flex-1 text-[var(--text-body-s)]">
+          <div className="flex-1 text-body-s">
             <div
               className="font-semibold mb-1"
               style={{ color: "var(--color-warn)" }}
@@ -180,28 +166,16 @@ export function EditTripForm({ trip }: Props) {
       )}
 
       <section>
-        <Label htmlFor="timezone">현지 시간대</Label>
-        <Input
-          id="timezone"
-          name="timezone"
-          list="tz-presets-edit"
-          required
-          defaultValue={trip.timezone}
-        />
-        <datalist id="tz-presets-edit">
-          {TZ_PRESETS.map((tz) => (
-            <option key={tz} value={tz} />
-          ))}
-        </datalist>
+        <TimezoneField name="timezone" value={timezone} onChange={setTimezone} />
       </section>
 
       <section>
         <Label>커버 컬러</Label>
-        <CoverColorPicker defaultValue={trip.coverColor ?? COLOR_PRESETS[0]} />
+        <CoverColorPicker name="coverColor" value={coverColor} onChange={setCoverColor} />
       </section>
 
       {state.error && (
-        <p className="text-[var(--text-body-s)] text-[var(--color-danger)]">
+        <p className="text-body-s text-[var(--color-danger)]">
           {state.error}
         </p>
       )}
@@ -254,31 +228,5 @@ export function EditTripForm({ trip }: Props) {
         </Button>
       </div>
     </form>
-  );
-}
-
-function CoverColorPicker({ defaultValue }: { defaultValue: string }) {
-  const inPresets = COLOR_PRESETS.includes(defaultValue);
-  return (
-    <div className="flex gap-2 items-center flex-wrap">
-      {COLOR_PRESETS.map((c, i) => (
-        <label
-          key={c}
-          className="pressable cursor-pointer block w-9 h-9 rounded-[var(--radius-md)]
-                     ring-offset-2 ring-offset-[var(--color-app)]
-                     has-[input:checked]:ring-2 has-[input:checked]:ring-[var(--color-cyan)]"
-          style={{ background: c }}
-          title={c}
-        >
-          <input
-            type="radio"
-            name="coverColor"
-            value={c}
-            defaultChecked={inPresets ? c === defaultValue : i === 0}
-            className="sr-only"
-          />
-        </label>
-      ))}
-    </div>
   );
 }

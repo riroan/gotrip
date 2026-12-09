@@ -2,26 +2,20 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
+import { requireUserIdOrLogin } from "@/lib/auth-server";
+import { TRIP_DETAIL_INCLUDE } from "@/lib/serialize-trip";
+import { createTripWithDays, TOO_MANY_DAYS } from "@/lib/trip-create";
 import { prisma } from "@/lib/db";
 import {
   tripCreateSchema,
   tripUpdateSchema,
   parseDateUtc,
   dayCountInclusive,
+  addDaysUtc,
+  MAX_TRIP_DAYS,
 } from "@/lib/schemas/trip";
 
-async function requireUserId(): Promise<number> {
-  const h = await headers();
-  const raw = h.get("x-user-id");
-  const id = raw ? Number.parseInt(raw, 10) : NaN;
-  if (!Number.isFinite(id)) {
-    // proxy.ts가 x-user-id 주입하므로 여기 도달 시점에서는 인증된 상태.
-    // 안전망으로 /login 리다이렉트.
-    redirect("/login");
-  }
-  return id;
-}
+const requireUserId = requireUserIdOrLogin;
 
 export type TripCreateState = { error: string | null };
 
@@ -43,33 +37,9 @@ export async function createTripAction(
     const first = parsed.error.issues[0];
     return { error: first?.message ?? "입력을 확인해줘" };
   }
-  const input = parsed.data;
-  const days = dayCountInclusive(input.startDate, input.endDate);
-  if (days > 365) {
-    return { error: "최대 365일까지만 계획 가능해" };
-  }
-
-  // Trip 생성 + Day 0..N-1 자동 생성을 한 트랜잭션으로.
-  const trip = await prisma.$transaction(async (tx) => {
-    const t = await tx.trip.create({
-      data: {
-        userId,
-        title: input.title,
-        startDate: parseDateUtc(input.startDate),
-        endDate: parseDateUtc(input.endDate),
-        timezone: input.timezone,
-        notes: input.notes ?? null,
-        coverColor: input.coverColor ?? null,
-      },
-    });
-    const dayRows = Array.from({ length: days }, (_, i) => {
-      const d = parseDateUtc(input.startDate);
-      d.setUTCDate(d.getUTCDate() + i);
-      return { tripId: t.id, order: i, date: d };
-    });
-    await tx.day.createMany({ data: dayRows });
-    return t;
-  });
+  const result = await createTripWithDays(userId, parsed.data);
+  if (!result.ok) return { error: result.error };
+  const { trip } = result;
 
   revalidatePath("/");
   // ?created=1 — 상세 페이지 진입 시 성공 토스트 트리거 (Flash 메시지 대용)
@@ -88,7 +58,8 @@ export async function listTripsForUser() {
       endDate: true,
       coverColor: true,
       timezone: true,
-      _count: { select: { places: true } },
+      // checklists: 아직 체크 안 한 준비물 수 (다가오는 여행 카드에 "준비물 N개 남음")
+      _count: { select: { places: true, checklists: { where: { done: false } } } },
     },
   });
 }
@@ -130,18 +101,7 @@ export async function getTodaySummary(tripId: number, timezone: string) {
 
 export async function getTripById(id: number) {
   const userId = await requireUserId();
-  return prisma.trip.findFirst({
-    where: { id, userId },
-    include: {
-      days: {
-        orderBy: { order: "asc" },
-        include: { items: { include: { place: true }, orderBy: { order: "asc" } } },
-      },
-      places: { orderBy: { createdAt: "desc" } },
-      checklists: { orderBy: [{ order: "asc" }, { id: "asc" }] },
-      bookings: { orderBy: { startAt: "asc" } },
-    },
-  });
+  return prisma.trip.findFirst({ where: { id, userId }, include: TRIP_DETAIL_INCLUDE });
 }
 
 export async function deleteTripAction(id: number) {
@@ -266,7 +226,7 @@ export async function updateTripAction(
   if (newStart > newEnd) return { error: "종료일이 시작일보다 빠를 수 없어" };
 
   const newDayCount = dayCountInclusive(newStart, newEnd);
-  if (newDayCount > 365) return { error: "최대 365일까지만 계획 가능해" };
+  if (newDayCount > MAX_TRIP_DAYS) return { error: TOO_MANY_DAYS };
   const oldDayCount = current.days.length;
 
   await prisma.$transaction(async (tx) => {
@@ -285,11 +245,11 @@ export async function updateTripAction(
     // 2) Day 동기화
     if (newDayCount > oldDayCount) {
       // 늘어남: 뒤쪽에 새 Day append
-      const extra = Array.from({ length: newDayCount - oldDayCount }, (_, i) => {
-        const d = parseDateUtc(newStart);
-        d.setUTCDate(d.getUTCDate() + oldDayCount + i);
-        return { tripId: current.id, order: oldDayCount + i, date: d };
-      });
+      const extra = Array.from({ length: newDayCount - oldDayCount }, (_, i) => ({
+        tripId: current.id,
+        order: oldDayCount + i,
+        date: addDaysUtc(newStart, oldDayCount + i),
+      }));
       await tx.day.createMany({ data: extra });
     } else if (newDayCount < oldDayCount) {
       // 줄어듦: order >= newDayCount 인 Day 삭제.

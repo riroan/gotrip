@@ -16,6 +16,7 @@ export function expect<T>(actual: T) {
     toBe: (expected: T) => assert.equal(actual, expected),
     toEqual: (expected: unknown) => assert.deepEqual(actual, expected),
     toBeNull: () => assert.equal(actual, null),
+    toContain: (part: string) => assert.ok(String(actual).includes(part), `${actual} ∋ ${part}`),
     toHaveLength: (n: number) => assert.equal((actual as { length: number }).length, n),
     toBeGreaterThan: (n: number) => assert.ok((actual as number) > n, `${actual} > ${n}`),
     toBeLessThan: (n: number) => assert.ok((actual as number) < n, `${actual} < ${n}`),

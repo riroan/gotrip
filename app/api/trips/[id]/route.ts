@@ -1,117 +1,38 @@
+import { z } from "zod";
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
-import { requireUserId } from "@/lib/auth-server";
-import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { revalidatePath } from "next/cache";
-
-type Ctx = { params: Promise<{ id: string }> };
+import { prisma } from "@/lib/db";
+import { withUser, idParam, parseBody, notFound, type IdCtx } from "@/lib/api";
+import { serializeTrip, TRIP_DETAIL_INCLUDE } from "@/lib/serialize-trip";
 
 // GET /api/trips/[id] — client refetch 용 JSON.
 // 서버 컴포넌트가 초기 로드하고, 드래그·편집 후 invalidate 로 재조회.
-export async function GET(_req: Request, { params }: Ctx) {
-  let userId: number;
-  try {
-    userId = await requireUserId();
-  } catch {
-    return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
-  }
+export const GET = withUser<IdCtx>(async (_req, userId, ctx) => {
+  const id = await idParam(ctx);
+  const trip = await prisma.trip.findFirst({ where: { id, userId }, include: TRIP_DETAIL_INCLUDE });
+  if (!trip) throw notFound();
+  return NextResponse.json(serializeTrip(trip));
+});
 
-  const { id: raw } = await params;
-  const id = Number.parseInt(raw, 10);
-  if (!Number.isFinite(id)) {
-    return NextResponse.json({ error: "invalid_id" }, { status: 400 });
-  }
+// PATCH /api/trips/[id] { notes } — 여행 메모만 (제목·기간 등은 편집 화면의 서버 액션).
+const notesSchema = z.object({ notes: z.string().max(5000).nullable() });
 
-  const trip = await prisma.trip.findFirst({
+export const PATCH = withUser<IdCtx>(async (req, userId, ctx) => {
+  const id = await idParam(ctx);
+  const { notes } = await parseBody(req, notesSchema);
+  const res = await prisma.trip.updateMany({
     where: { id, userId },
-    include: {
-      days: {
-        orderBy: { order: "asc" },
-        include: { items: { orderBy: { order: "asc" } } },
-      },
-      places: { orderBy: { createdAt: "desc" } },
-      checklists: { orderBy: [{ order: "asc" }, { id: "asc" }] },
-      bookings: { orderBy: { startAt: "asc" } },
-    },
+    data: { notes: notes?.trim() || null },
   });
-  if (!trip) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (res.count === 0) throw notFound();
+  return NextResponse.json({ ok: true });
+});
 
-  const serialized: TripDetail = {
-    id: trip.id,
-    title: trip.title,
-    startDate: trip.startDate.toISOString(),
-    endDate: trip.endDate.toISOString(),
-    timezone: trip.timezone,
-    coverColor: trip.coverColor,
-    notes: trip.notes,
-    days: trip.days.map((d) => ({
-      id: d.id,
-      date: d.date.toISOString(),
-      order: d.order,
-      notes: d.notes,
-      items: d.items.map((it) => ({
-        id: it.id,
-        placeId: it.placeId,
-        order: it.order,
-        startTime: it.startTime,
-        durationMin: it.durationMin,
-        memo: it.memo,
-        visitedAt: it.visitedAt ? it.visitedAt.toISOString() : null,
-        rating: it.rating,
-      })),
-    })),
-    places: trip.places.map((p) => ({
-      id: p.id,
-      name: p.name,
-      alias: p.alias,
-      address: p.address,
-      lat: p.lat,
-      lng: p.lng,
-      category: p.category,
-      link: p.link,
-      notes: p.notes,
-      googlePlaceId: p.googlePlaceId,
-    })),
-    checklists: trip.checklists.map((c) => ({
-      id: c.id,
-      text: c.text,
-      category: c.category,
-      done: c.done,
-      order: c.order,
-    })),
-    bookings: trip.bookings.map((b) => ({
-      id: b.id,
-      kind: b.kind,
-      title: b.title,
-      startAt: b.startAt.toISOString(),
-      endAt: b.endAt ? b.endAt.toISOString() : null,
-      localTime: b.localTime,
-      location: b.location,
-      code: b.code,
-      notes: b.notes,
-    })),
-  };
-
-  return NextResponse.json(serialized);
-}
-
-// DELETE /api/trips/[id] — 트립 삭제. Day / DayItem / Place 모두 cascade 삭제.
-export async function DELETE(_req: Request, { params }: Ctx) {
-  let userId: number;
-  try {
-    userId = await requireUserId();
-  } catch {
-    return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
-  }
-  const { id: raw } = await params;
-  const id = Number.parseInt(raw, 10);
-  if (!Number.isFinite(id)) {
-    return NextResponse.json({ error: "invalid_id" }, { status: 400 });
-  }
+// DELETE /api/trips/[id] — 트립 삭제. Day / DayItem / Place 등 cascade 삭제.
+export const DELETE = withUser<IdCtx>(async (_req, userId, ctx) => {
+  const id = await idParam(ctx);
   const result = await prisma.trip.deleteMany({ where: { id, userId } });
-  if (result.count === 0) {
-    return NextResponse.json({ error: "not_found" }, { status: 404 });
-  }
+  if (result.count === 0) throw notFound();
   revalidatePath("/");
   return new Response(null, { status: 204 });
-}
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { loginAction } from "./actions";
 import { Button, Input, Label } from "@/components/ui";
 
@@ -11,6 +11,10 @@ export function LoginForm({
   nextPath?: string;
   initialError?: string;
 }) {
+  const [showPw, setShowPw] = useState(false);
+  // 제어 입력 — React 19 는 액션이 끝나면 비제어 폼을 비워서, 비밀번호가 틀려도 이메일까지 지워졌음.
+  // 이메일은 남기고 비밀번호만 비움 (일반적인 로그인 화면 동작).
+  const [email, setEmail] = useState("");
   const [state, formAction, pending] = useActionState(loginAction, {
     error: initialError ?? null,
   });
@@ -26,6 +30,8 @@ export function LoginForm({
           name="email"
           type="email"
           required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           // "username" — iCloud 키체인이 이 필드를 계정 식별자로 보고 저장된 비밀번호와
           // 짝지어 자동 완성 제안. iOS PWA 는 Safari 와 쿠키를 공유하지 않아 홈 화면 앱에서
           // 로그인을 따로 하게 되므로 키체인 자동 완성이 특히 중요.
@@ -39,18 +45,31 @@ export function LoginForm({
 
       <div>
         <Label htmlFor="password">Password</Label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          required
-          autoComplete="current-password"
-          placeholder="••••••••"
-        />
+        <div className="relative">
+          <Input
+            id="password"
+            name="password"
+            type={showPw ? "text" : "password"}
+            required
+            autoComplete="current-password"
+            placeholder="••••••••"
+            className="pr-12"
+          />
+          {/* 비밀번호 보기 — 아이폰 키보드에서 오타 확인 */}
+          <button
+            type="button"
+            onClick={() => setShowPw((v) => !v)}
+            aria-label={showPw ? "비밀번호 숨기기" : "비밀번호 보기"}
+            aria-pressed={showPw}
+            className="pressable tap-target absolute right-1 top-1/2 -translate-y-1/2 px-2 h-8 rounded-[var(--radius-sm)] text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+          >
+            {showPw ? "숨기기" : "보기"}
+          </button>
+        </div>
       </div>
 
       {(state.error || initialError) && (
-        <p className="text-[var(--text-body-s)] text-[var(--color-danger)]">
+        <p className="text-body-s text-[var(--color-danger)]">
           {state.error ?? initialError}
         </p>
       )}

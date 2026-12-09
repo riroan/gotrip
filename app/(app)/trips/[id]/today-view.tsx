@@ -5,19 +5,13 @@
 // - PlanView(singleDayIdx={todayIdx}, now=...) 로 오늘 Day 1개만 렌더 + 시간 상태
 // - todayIdx<0 → EmptyState (여행 전/후)
 // 설계: ~/.gstack/projects/gotrip/riroan-main-design-20260426-202305.md
-import { useEffect, useState } from "react";
+import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { PlanView } from "./plan-view";
+import { OutOfRangeView } from "./today-out-of-range";
+import { CarryOver, DayDone, LocationNotice, NextUp, TodayBookings, TodaySpend, TomorrowPreview } from "./today-cards";
 import { LazyMapView } from "./map-view-lazy";
-import { Button, EmptyState } from "@/components/ui";
-import { useGeolocation, type GeolocationStatus } from "@/lib/hooks/use-geolocation";
-import type { TripDetail } from "@/lib/hooks/use-trip-data";
-import { bookingEventsOn } from "@/lib/booking-time";
-import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
-import { CopyCode, LocationLink } from "./copy-code";
-import { computeItemTimeState } from "./plan-view-helpers";
-import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
-import { placeLabel } from "@/lib/place-label";
-import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
+import { useGeolocation } from "@/lib/hooks/use-geolocation";
+import { type TripDetail } from "@/lib/hooks/use-trip-data";
 
 type Props = {
   trip: TripDetail;
@@ -27,35 +21,10 @@ type Props = {
   onFocusMap: (placeId: number) => void;
   onExpandFullMap: () => void;
   onGoPlan?: () => void;
+  onGoExpense?: () => void;
+  onGoChecklist?: () => void;
+  onGoBooking?: () => void;
 };
-
-// 오늘이 trip 기간 밖일 때 표시할 메시지.
-function describeOutOfRange(trip: TripDetail): { title: string; description: string } {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const start = new Date(trip.startDate);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(trip.endDate);
-  end.setHours(0, 0, 0, 0);
-  if (today < start) {
-    const days = Math.round((start.getTime() - today.getTime()) / 86_400_000);
-    return {
-      title: `여행 시작까지 ${days}일`,
-      description: "출발일이 되면 자동으로 오늘 일정이 펼쳐져.",
-    };
-  }
-  if (today > end) {
-    return {
-      title: "여행 끝났어",
-      description: "Plan 탭에서 다녀온 일정 다시 볼 수 있어.",
-    };
-  }
-  // 일치 안 하는 케이스 (timezone 경계 등) — 일반 안내
-  return {
-    title: "오늘은 일정 없어",
-    description: "Plan 탭에서 전체 일정 확인.",
-  };
-}
 
 export function TodayView({
   trip,
@@ -65,13 +34,14 @@ export function TodayView({
   onFocusMap,
   onExpandFullMap,
   onGoPlan,
+  onGoExpense,
+  onGoChecklist,
+  onGoBooking,
 }: Props) {
   // 매분 now 갱신 — past/now/upcoming 경계가 시간 흐름에 따라 바뀌도록.
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(id);
-  }, []);
+  // 현재 시각 — 분 단위 갱신. 서버 렌더에선 null: 서버(UTC)와 폰(현지)의 "지금"·시간대가 달라
+  // 지금/다음·지난 일정 표시가 hydration 불일치를 일으켰음 → 시간 의존 UI 는 클라이언트에서만.
+  const now = useNowMinute();
 
   const geo = useGeolocation(true);
   const userLocation =
@@ -80,27 +50,30 @@ export function TodayView({
       : null;
 
   if (todayIdx < 0) {
-    const { title, description } = describeOutOfRange(trip);
     return (
-      <EmptyState
-        title={title}
-        description={description}
-        action={onGoPlan && <Button onClick={onGoPlan}>Plan 보기</Button>}
+      <OutOfRangeView
+        trip={trip}
+        onGoPlan={onGoPlan}
+        onGoChecklist={onGoChecklist}
+        onGoBooking={onGoBooking}
+        onGoExpense={onGoExpense}
       />
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col">
-      {/* 상단 sticky 미니지도. 데스크탑은 trip top tab(44) 바로 아래, 모바일은 글로벌 헤더 바로 아래.
-          헤더 실 높이 = max(56px, env+44px) — env=0(데탑) 56, iPhone(env~59) 103. 이전 env+56 은
-          노치 환경에서 12px sliver gap 이 보였음. md:top-11 override 는 그대로 동작 (CSS source order). */}
+    // 넓은 화면(1024px+)은 Plan 탭처럼 지도(왼쪽 고정) + 오늘 카드·일정(오른쪽) 2단
+    <div className="flex-1 flex flex-col lg:grid lg:grid-cols-2 lg:items-start">
+      {/* 상단 sticky 미니지도 — 글로벌 헤더 바로 아래. top 은 헤더 실 높이와 같은 식
+          (위 패딩 max(env, 0.75rem) + 버튼 32px + 아래 패딩 0.75rem). 예전 md:top-11(44px) 은
+          태블릿·데스크탑에서 지도 위 13px 가 헤더 뒤에 가려졌음. */}
       <div
-        className="sticky top-[max(56px,calc(env(safe-area-inset-top)+2.75rem))] md:top-11 z-[9] bg-[var(--color-app)]"
+        className="sticky top-[calc(var(--header-h)+var(--tabbar-h))] lg:border-r lg:border-[var(--color-line)] z-[9] bg-[var(--color-app)]"
         // Dynamic Island 가 라이브 액티비티로 길어질 때 env top 점프 완화.
         style={{ transition: "top var(--duration-standard) var(--ease-out)" }}
       >
-        <div className="overflow-hidden" style={{ height: 220 }}>
+        {/* 폰 28%(최대 220px) / 데스크탑 45%(최대 440px) — globals.css --map-strip-h */}
+        <div className="overflow-hidden lg:!h-[var(--plan-map-h)]" style={{ height: "var(--map-strip-h)" }}>
           <LazyMapView
             trip={trip}
             selectedPlaceId={selectedPlaceId}
@@ -119,11 +92,13 @@ export function TodayView({
       </div>
 
       {/* 오늘 Day 의 일정 — PlanView 재사용 (singleDayIdx 로 1개만, now 로 시각 상태) */}
-      <div className="px-5 pt-5 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28">
+      <div className="px-5 pt-5 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 md:max-w-3xl md:mx-auto md:w-full">
         <LocationNotice status={geo.status} onRetry={geo.refresh} />
-        <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />
+        {now && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />}
         <DayDone trip={trip} todayIdx={todayIdx} />
+        {now && <CarryOver trip={trip} todayIdx={todayIdx} now={now} />}
         <TodayBookings trip={trip} todayIdx={todayIdx} />
+        <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} />
         <PlanView
           trip={trip}
           todayIdx={todayIdx}
@@ -136,265 +111,5 @@ export function TodayView({
         <TomorrowPreview trip={trip} todayIdx={todayIdx} onGoPlan={onGoPlan} />
       </div>
     </div>
-  );
-}
-
-// 오늘의 예약 이벤트 (TripIt 처럼 "오늘" 화면에 항공·숙소를 함께). Booking 탭에 따로 가지
-// 않아도 출발·체크인 시각과 예약번호(탭하면 복사)가 바로 보이게.
-function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
-  const date = trip.days[todayIdx]?.date.slice(0, 10);
-  if (!date) return null;
-  const events = bookingEventsOn(trip.bookings, date);
-  if (events.length === 0) return null;
-  return (
-    <ul className="mb-4 grid gap-2" aria-label="오늘의 예약">
-      {events.map(({ booking, label, time }) => {
-        const Icon =
-          booking.kind === "flight" ? PlaneIcon : booking.kind === "stay" ? HotelIcon : TrainIcon;
-        const color =
-          booking.kind === "flight"
-            ? "var(--color-cyan)"
-            : booking.kind === "stay"
-              ? "var(--color-violet)"
-              : "var(--color-amber)";
-        return (
-          <li
-            key={`${booking.id}-${label}`}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]"
-          >
-            <span
-              aria-hidden
-              className="shrink-0 w-8 h-8 rounded-[var(--radius-sm)] inline-flex items-center justify-center"
-              style={{ background: `color-mix(in oklab, ${color} 18%, transparent)`, color }}
-            >
-              <Icon className="w-4 h-4" />
-            </span>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-baseline gap-2">
-                <span className="font-mono font-semibold tabular-nums text-[var(--text-body-s)]">
-                  {time}
-                </span>
-                <span className="text-[var(--text-micro)] font-semibold" style={{ color }}>
-                  {label}
-                </span>
-                <span className="truncate text-[var(--text-body-s)]">{booking.title}</span>
-              </div>
-              {(booking.code || booking.location) && (
-                <div className="flex items-center gap-2 mt-0.5 min-w-0 text-[var(--text-micro)] text-[var(--color-text-3)]">
-                  {booking.code && <CopyCode code={booking.code} />}
-                  {booking.location && <LocationLink location={booking.location} kind={booking.kind} />}
-                </div>
-              )}
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-// 위치 권한 거부 복구 안내 (TODOS P3 eng-review T1). iOS Safari 는 한 번 거부하면 다시 묻지
-// 않고 설정 앱 경로도 찾기 어려움 → 경로를 텍스트로 안내 (설정 앱 딥링크는 웹에서 불가).
-// 신호 문제(unavailable)는 재시도 버튼만.
-function LocationNotice({
-  status,
-  onRetry,
-}: {
-  status: GeolocationStatus;
-  onRetry: () => void;
-}) {
-  if (status !== "denied" && status !== "unavailable") return null;
-  const denied = status === "denied";
-  return (
-    <div
-      role="status"
-      className="mb-4 flex items-start gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-amber)_40%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-amber)_8%,var(--color-surface))]"
-    >
-      <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 mt-0.5 shrink-0 text-[var(--color-amber)]" aria-hidden>
-        <path d="M12 21c-4 0-7-4-7-8a7 7 0 0 1 14 0c0 4-3 8-7 8Z" stroke="currentColor" strokeWidth="1.75" />
-        <circle cx="12" cy="11" r="2.5" stroke="currentColor" strokeWidth="1.75" />
-      </svg>
-      <div className="flex-1 min-w-0 text-[var(--text-caption)] leading-relaxed">
-        {denied ? (
-          <>
-            <p className="font-semibold text-[var(--color-text)]">위치 권한이 꺼져 있어 지도에 내 위치가 안 보여</p>
-            <p className="text-[var(--color-text-3)] mt-0.5">
-              설정 앱 → 개인정보 보호 및 보안 → 위치 서비스 → Safari 웹 사이트 → &lsquo;앱을 사용하는 동안&rsquo;
-              으로 바꾼 뒤 다시 시도해줘.
-            </p>
-          </>
-        ) : (
-          <p className="text-[var(--color-text-2)]">현재 위치를 잡지 못했어 (실내·지하에서 자주 발생)</p>
-        )}
-      </div>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="pressable tap-target shrink-0 text-[var(--text-caption)] font-semibold text-[var(--color-amber)] px-1.5 h-7 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
-      >
-        다시 시도
-      </button>
-    </div>
-  );
-}
-
-// 다음 일정 카드 (Citymapper·Google 지도 내비 카드처럼) — 오늘 일정 중 아직 안 끝났고
-// 다녀왔어 표시도 안 한 첫 항목. 현재 위치를 알면 거리·도보 시간, 그리고 큰 길찾기 버튼.
-function NextUp({
-  trip,
-  todayIdx,
-  now,
-  userLocation,
-}: {
-  trip: TripDetail;
-  todayIdx: number;
-  now: Date;
-  userLocation: { lat: number; lng: number } | null;
-}) {
-  const day = trip.days[todayIdx];
-  if (!day) return null;
-  let found: { item: (typeof day.items)[number]; state: "now" | "upcoming" } | null = null;
-  for (const item of day.items) {
-    if (item.visitedAt) continue;
-    const state = computeItemTimeState(item.startTime, item.durationMin, day.date, now);
-    if (state !== "past") {
-      found = { item, state };
-      break;
-    }
-  }
-  if (!found) return null;
-  const place = trip.places.find((p) => p.id === found.item.placeId);
-  if (!place) return null;
-  const km = userLocation ? haversineKm(userLocation, place) : null;
-  const walk = km != null ? walkMinutes(km) : null;
-  const linkClass =
-    "pressable flex-1 h-10 inline-flex items-center justify-center rounded-[var(--radius-md)] text-[var(--text-caption)] font-semibold";
-  return (
-    <section
-      aria-label="다음 일정"
-      className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_6%,var(--color-surface))] p-3.5"
-    >
-      <div className="flex items-baseline gap-2 text-[var(--text-micro)] font-mono font-bold tracking-wider text-[var(--color-cyan)]">
-        {found.state === "now" ? "지금" : "다음"}
-        {found.item.startTime && <span className="tabular-nums">{found.item.startTime}</span>}
-      </div>
-      <div className="mt-1 text-[var(--text-title)] font-bold truncate">{placeLabel(place)}</div>
-      {km != null && (
-        <div className="mt-0.5 text-[var(--text-caption)] text-[var(--color-text-3)] font-mono tabular-nums">
-          여기서 {formatKm(km)}
-          {walk != null && <> · 도보 약 {walk}분</>}
-        </div>
-      )}
-      {canNavigate(place) && (
-        <div className="mt-3 flex gap-2">
-          <a
-            href={googleDirectionsUrl(place)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${linkClass} bg-[var(--color-cyan)] text-[var(--color-app)]`}
-          >
-            Google 지도 길찾기
-          </a>
-          <a
-            href={appleDirectionsUrl(place)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${linkClass} bg-[var(--color-elevated)] border border-[var(--color-line)]`}
-          >
-            Apple 지도
-          </a>
-        </div>
-      )}
-    </section>
-  );
-}
-
-// 오늘 일정을 다 다녀왔으면 마무리 카드 — 몇 곳·평균 별점·이동 거리 (Polarsteps 식 하루 요약).
-function DayDone({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
-  const day = trip.days[todayIdx];
-  if (!day || day.items.length === 0 || day.items.some((it) => !it.visitedAt)) return null;
-  const rated = day.items.filter((it) => it.rating != null);
-  const avg = rated.length ? rated.reduce((s, it) => s + it.rating!, 0) / rated.length : null;
-  const placeById = new Map(trip.places.map((p) => [p.id, p]));
-  let km = 0;
-  for (let i = 1; i < day.items.length; i++) {
-    const a = placeById.get(day.items[i - 1].placeId);
-    const b = placeById.get(day.items[i].placeId);
-    km += (a && b && haversineKm(a, b)) || 0;
-  }
-  const best = rated.length
-    ? rated.reduce((m, it) => (it.rating! > m.rating! ? it : m), rated[0])
-    : null;
-  const bestPlace = best ? placeById.get(best.placeId) : null;
-  return (
-    <section
-      aria-label="오늘 일정 완료"
-      className="mb-4 rounded-[var(--radius-lg)] border border-[color-mix(in_oklab,var(--color-ok)_45%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-ok)_8%,var(--color-surface))] p-3.5"
-    >
-      <div className="text-[var(--text-title)] font-bold">오늘 일정 끝! 🎉</div>
-      <div className="mt-1 text-[var(--text-caption)] text-[var(--color-text-2)] font-mono tabular-nums">
-        {day.items.length}곳
-        {avg != null && <> · 평균 ★{avg.toFixed(1)}</>}
-        {km >= 0.05 && <> · {formatKm(km)}</>}
-      </div>
-      {bestPlace && best!.rating! >= 4 && (
-        <div className="mt-1 text-[var(--text-caption)] text-[var(--color-text-3)] truncate">
-          오늘의 최고: {placeLabel(bestPlace)} ★{best!.rating}
-        </div>
-      )}
-    </section>
-  );
-}
-
-// 내일 미리보기 — 저녁에 탭 전환 없이 내일 첫 일정·장소 수 확인.
-function TomorrowPreview({
-  trip,
-  todayIdx,
-  onGoPlan,
-}: {
-  trip: TripDetail;
-  todayIdx: number;
-  onGoPlan?: () => void;
-}) {
-  const day = trip.days[todayIdx + 1];
-  if (!day || day.items.length === 0) return null;
-  const placeById = new Map(trip.places.map((p) => [p.id, p]));
-  const shown = day.items.slice(0, 3);
-  return (
-    <section aria-label="내일 일정" className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5">
-      <div className="flex items-baseline justify-between mb-2">
-        <h2 className="text-[var(--text-caption)] font-semibold text-[var(--color-text-3)]">
-          내일 · {day.items.length}곳
-        </h2>
-        {onGoPlan && (
-          <button
-            type="button"
-            onClick={onGoPlan}
-            className="pressable tap-target text-[var(--text-micro)] text-[var(--color-cyan)] px-1"
-          >
-            Plan 에서 보기
-          </button>
-        )}
-      </div>
-      <ol className="space-y-1">
-        {shown.map((it) => {
-          const p = placeById.get(it.placeId);
-          if (!p) return null;
-          return (
-            <li key={it.id} className="flex items-baseline gap-2 text-[var(--text-body-s)] min-w-0">
-              <span className="w-11 shrink-0 font-mono tabular-nums text-[var(--color-text-3)]">
-                {it.startTime ?? "·"}
-              </span>
-              <span className="truncate">{placeLabel(p)}</span>
-            </li>
-          );
-        })}
-      </ol>
-      {day.items.length > shown.length && (
-        <div className="mt-1 text-[var(--text-micro)] text-[var(--color-text-4)]">
-          외 {day.items.length - shown.length}곳
-        </div>
-      )}
-    </section>
   );
 }

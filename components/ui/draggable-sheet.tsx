@@ -49,7 +49,7 @@ export function DraggableSheet({
             </Dialog.Overlay>
             <Dialog.Content asChild onOpenAutoFocus={(e) => e.preventDefault()}>
               <motion.div
-                className="fixed z-50 left-0 right-0 flex flex-col rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)]"
+                className="fixed z-50 left-0 right-0 md:mx-auto md:max-w-xl md:border-x flex flex-col rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)]"
                 style={{
                   maxHeight:
                     visibleHeight != null
@@ -94,11 +94,11 @@ export function DraggableSheet({
                     setTimeout(() => el.scrollIntoView({ block: "nearest", behavior: "smooth" }), 300);
                   }}
                 >
-                  <Dialog.Title className="text-[var(--text-title)] font-bold">
+                  <Dialog.Title className="text-title font-bold">
                     {title}
                   </Dialog.Title>
                   {description !== undefined ? (
-                    <Dialog.Description className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1">
+                    <Dialog.Description className="text-micro text-[var(--color-text-3)] mt-1">
                       {description}
                     </Dialog.Description>
                   ) : srDescription ? (

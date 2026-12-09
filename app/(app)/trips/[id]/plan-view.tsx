@@ -25,15 +25,14 @@ import {
   tripKey,
   useLayoutMutation,
   useDeletePlaceWithUndo,
-  useRemoveDayItem,
-  useUpdateDayItem,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
 import {
   usePlanHint,
   useDayCollapse,
 } from "@/lib/hooks/use-plan-view-state";
-import type { TripLayout, DayItemLayout } from "@/lib/schemas/layout";
+import { toLayout } from "@/lib/trip-layout";
+import { usePlanActions } from "./plan-view-actions";
 import { PlaceDialog } from "./place-dialog";
 import { DayItemDialog } from "./day-item-dialog";
 import {
@@ -46,11 +45,9 @@ import {
 } from "./plan-view-helpers";
 import { DayBox } from "./plan-view-day-box";
 import { UnassignedPlaces } from "./unassigned-places";
-import { useToast } from "@/lib/toast";
-import { optimizeRoute, routeLengthKm } from "@/lib/route-order";
-import { formatKm } from "@/lib/geo";
-import { sortByTime } from "@/lib/time-order";
+import { PlaceSearch } from "./place-search";
 import { haptic } from "@/lib/haptic";
+import { useTripWeather } from "@/lib/hooks/use-weather";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
 type Props = {
@@ -85,7 +82,6 @@ export function PlanView({
   const qc = useQueryClient();
   const layoutMut = useLayoutMutation(trip.id);
   const deletePlaceWithUndo = useDeletePlaceWithUndo(trip.id);
-  const updateDayItemMut = useUpdateDayItem(trip.id);
 
   const [dragging, setDragging] = useState<DragSource | null>(null);
   const [createDialog, setCreateDialog] = useState<
@@ -102,6 +98,27 @@ export function PlanView({
 
   // 선택된 항목이 바뀌면 해당 요소로 스크롤
   const rowRefs = useRef<Map<number, HTMLLIElement | null>>(new Map());
+
+  // 장소 찾기에서 고른 장소로 — 접힌 Day 면 펼친 뒤 스크롤 + 잠깐 테두리 강조.
+  // 날짜 미정 장소는 그 목록으로.
+  const goToPlace = useCallback(
+    (placeId: number) => {
+      const day = trip.days.find((d) => d.items.some((it) => it.placeId === placeId));
+      if (day && collapsed[day.id]) toggleCollapse(day.id);
+      setTimeout(() => {
+        const el = day ? rowRefs.current.get(placeId) : document.querySelector('[aria-label="날짜 미정 장소"]');
+        if (!el) return;
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+        // 둥근 카드(행 안의 role=button)에 테두리 — 바깥 li 는 모서리가 각져서
+        (el.querySelector<HTMLElement>("[role=button]") ?? el).animate(
+          [{ boxShadow: "0 0 0 3px var(--color-cyan)" }, { boxShadow: "0 0 0 3px transparent" }],
+          { duration: 1800, easing: "ease-out" },
+        );
+      }, 60);
+    },
+    [trip.days, collapsed, toggleCollapse],
+  );
   useEffect(() => {
     if (selectedPlaceId == null) return;
     const el = rowRefs.current.get(selectedPlaceId);
@@ -130,10 +147,12 @@ export function PlanView({
     let ticking = false;
     function detect() {
       ticking = false;
-      // 스티키 영역(탭 44 + 지도 220 + 토글 22 = 286) 아래의 가시 영역과
-      // 가장 많이 겹치는 Day 를 활성으로. "트리거 라인 통과" 방식보다 직관적 —
-      // 사용자가 보고 있는 Day 가 곧 활성 Day.
-      const stickyBottom = 286;
+      // 스티키 영역(헤더·탭·지도 띠) 아래의 가시 영역과 가장 많이 겹치는 Day 를 활성으로.
+      // "트리거 라인 통과" 방식보다 직관적 — 사용자가 보고 있는 Day 가 곧 활성 Day.
+      // 지도 높이가 화면 폭에 따라 달라서 실제 지도 띠 아래 끝을 잼 (없으면 예전 값 286).
+      // 2단(지도가 옆)이면 지도 띠는 위를 가리지 않으므로 헤더 아래(대략 지도 띠 top)부터.
+      const strip = document.querySelector("[data-map-strip]")?.getBoundingClientRect();
+      const stickyBottom = !strip ? 286 : strip.width < window.innerWidth * 0.8 ? strip.top : strip.bottom;
       const vh = window.innerHeight;
       let bestIdx = 0;
       let bestOverlap = -Infinity;
@@ -197,6 +216,8 @@ export function PlanView({
     for (const p of trip.places) m.set(p.id, p);
     return m;
   }, [trip.places]);
+  // Day 헤더 날씨 (예보 범위 안의 날짜만 채워짐)
+  const weather = useTripWeather(trip);
 
   const parseOver = useMemo(() => makeParseOver(itemIndex), [itemIndex]);
 
@@ -288,146 +309,17 @@ export function PlanView({
     [],
   );
 
-  // 여행 기록 v2 — recordMode (Today 탭) 일 때만 호출됨.
-  // visited 토글: 현재 visitedAt 값 보고 null ↔ now ISO 문자열 swap.
-  const onToggleVisited = useCallback(
-    (itemId: number) => {
-      const item = trip.days
-        .flatMap((d) => d.items)
-        .find((it) => it.id === itemId);
-      if (!item) return;
-      haptic();
-      updateDayItemMut.mutate({
-        id: itemId,
-        visitedAt: item.visitedAt == null ? new Date().toISOString() : null,
-      });
-    },
-    [trip, updateDayItemMut],
-  );
-  // 편집 시트의 "다른 날로 옮기기" — 해당 Day 끝으로 이동 (드래그가 힘든 긴 목록용).
-  const moveItemToDay = useCallback(
-    (itemId: number, dayId: number) => {
-      const next = structuredClone(trip) as TripDetail;
-      const from = next.days.find((d) => d.items.some((it) => it.id === itemId));
-      const to = next.days.find((d) => d.id === dayId);
-      if (!from || !to || from.id === to.id) return;
-      const item = from.items.find((it) => it.id === itemId)!;
-      from.items = from.items.filter((it) => it.id !== itemId);
-      from.items.forEach((it, i) => (it.order = i));
-      to.items.push({ ...item, order: to.items.length });
-      qc.setQueryData(tripKey(trip.id), next);
-      layoutMut.mutate(toLayout(next));
-    },
-    [trip, qc, layoutMut],
-  );
-  const removeDayItemMut = useRemoveDayItem(trip.id);
-  const removeFromDay = useCallback(
-    (itemId: number) => removeDayItemMut.mutate(itemId),
-    [removeDayItemMut],
-  );
-
-  // Day 의 항목 순서를 통째로 교체 (현재 캐시 기준, 그 사이 바뀐 항목은 유지) + 서버 반영.
-  const reorderDay = useCallback(
-    (dayId: number, items: TripDetail["days"][number]["items"]) => {
-      const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-      const next = structuredClone(cur) as TripDetail;
-      const d = next.days.find((x) => x.id === dayId);
-      if (!d) return;
-      const byId = new Map(d.items.map((it) => [it.id, it]));
-      d.items = items
-        .map((it) => byId.get(it.id))
-        .filter((it): it is NonNullable<typeof it> => !!it)
-        .map((it, i) => ({ ...it, order: i }));
-      qc.setQueryData(tripKey(trip.id), next);
-      layoutMut.mutate(toLayout(next));
-    },
-    [trip, qc, layoutMut],
-  );
-
-  // 하루 동선 정리 (Wanderlog "Optimize route") — 첫 장소 고정, 가까운 순 + 2-opt.
-  // 시간이 정해진 일정이 있으면 순서가 시간과 어긋날 수 있어 토스트로 알리고, 되돌리기 제공.
-  const { show } = useToast();
-  const optimizeDay = useCallback(
-    (dayId: number) => {
-      const day = trip.days.find((d) => d.id === dayId);
-      if (!day) return;
-      const pos = (it: TripDetail["days"][number]["items"][number]) => {
-        const p = placeById.get(it.placeId);
-        return { lat: p?.lat ?? null, lng: p?.lng ?? null };
-      };
-      const beforeKm = routeLengthKm(day.items, pos);
-      const ordered = optimizeRoute(day.items, pos);
-      const afterKm = routeLengthKm(ordered, pos);
-      if (beforeKm - afterKm < Math.max(0.05, beforeKm * 0.03)) {
-        show({ variant: "info", title: "이미 효율적인 순서야", description: `총 ${formatKm(beforeKm)}` });
-        return;
-      }
-      const apply = (items: typeof day.items) => reorderDay(dayId, items);
-      const original = day.items;
-      apply(ordered);
-      const timed = day.items.some((it) => it.startTime);
-      show({
-        variant: "success",
-        title: `동선 정리 · ${formatKm(beforeKm)} → ${formatKm(afterKm)}`,
-        description: timed ? "시간이 정해진 일정은 순서와 맞는지 확인해줘" : undefined,
-        duration: 6000,
-        action: { label: "되돌리기", onClick: () => apply(original) },
-      });
-    },
-    [trip, placeById, reorderDay, show],
-  );
-
-  // 시간 순서가 뒤바뀐 Day → 시간 있는 항목만 시각순으로 (시간 없는 항목은 제자리) + 되돌리기.
-  const sortDayByTime = useCallback(
-    (dayId: number) => {
-      const day = trip.days.find((d) => d.id === dayId);
-      if (!day) return;
-      const original = day.items;
-      reorderDay(dayId, sortByTime(day.items));
-      show({
-        variant: "success",
-        title: "시간순으로 정렬했어",
-        action: { label: "되돌리기", onClick: () => reorderDay(dayId, original) },
-      });
-    },
-    [trip, reorderDay, show],
-  );
-
-  // 어느 Day 에도 배치되지 않은 장소들.
-  const unassignedPlaces = useMemo(() => {
-    const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
-    return trip.places.filter((p) => !assigned.has(p.id));
-  }, [trip]);
-  // 배치 안 된 장소를 해당 Day 끝으로 — 장소 추가 흐름과 같은 layout 패치(새 DayItem 생성).
-  const assignToDay = useCallback(
-    (placeId: number, dayId: number) => {
-      const next = structuredClone(trip) as TripDetail;
-      const day = next.days.find((d) => d.id === dayId);
-      if (!day) return;
-      day.items.push({
-        id: -Date.now(), // 서버 응답 후 invalidate 로 실제 id 로 교체
-        placeId,
-        order: day.items.length,
-        startTime: null,
-        durationMin: null,
-        memo: null,
-        visitedAt: null,
-        rating: null,
-      });
-      qc.setQueryData(tripKey(trip.id), next);
-      layoutMut.mutate(toLayout(next));
-    },
-    [trip, qc, layoutMut],
-  );
-
-  // 별점 set — visited 가 아니면 자동 visited 처리도 같이 (UI 상 별점 자체가 visited 일 때만 노출됨)
-  const onSetRating = useCallback(
-    (itemId: number, rating: number | null) => {
-      haptic();
-      updateDayItemMut.mutate({ id: itemId, rating });
-    },
-    [updateDayItemMut],
-  );
+  const {
+    onToggleVisited,
+    onSetRating,
+    moveItemToDay,
+    removeFromDay,
+    optimizeDay,
+    sortDayByTime,
+    suggestedStartFor,
+    unassignedPlaces,
+    assignToDay,
+  } = usePlanActions(trip, placeById, layoutMut);
 
   return (
     <>
@@ -453,7 +345,7 @@ export function PlanView({
               className="mb-5 rounded-[var(--radius-lg)] bg-[color-mix(in_oklab,var(--color-cyan)_8%,var(--color-surface))] border border-[color-mix(in_oklab,var(--color-cyan)_30%,var(--color-line))] px-4 py-3 flex items-start gap-3"
             >
               <GripIcon className="w-5 h-5 text-[var(--color-cyan)] shrink-0 mt-0.5" />
-              <div className="flex-1 text-[var(--text-body-s)] leading-snug">
+              <div className="flex-1 text-body-s leading-snug">
                 <b className="text-[var(--color-text)]">왼쪽 손잡이로 드래그</b>.{" "}
                 <span className="text-[var(--color-text-2)]">
                   Day 내에서 순서 바꾸기, Day 간 이동 가능.
@@ -488,16 +380,19 @@ export function PlanView({
           />
         )}
 
-        {/* 긴 여행(4일 이상)에서 Day 전체 접기/펼치기 */}
-        {singleDayIdx === undefined && trip.days.length >= 4 && (
-          <div className="flex justify-end -mt-1 mb-2">
+        {/* 장소 찾기(장소 6곳 이상) · 긴 여행(4일 이상)에서 Day 전체 접기/펼치기 */}
+        {singleDayIdx === undefined && (trip.places.length >= 6 || trip.days.length >= 4) && (
+          <div className="flex items-center justify-end gap-3 -mt-1 mb-2">
+            {trip.places.length >= 6 && <PlaceSearch trip={trip} onPick={goToPlace} />}
+            {trip.days.length >= 4 && (
             <button
               type="button"
               onClick={() => setAllCollapsed(trip.days.map((d) => d.id), !allCollapsed)}
-              className="pressable tap-target text-[var(--text-micro)] text-[var(--color-text-3)] hover:text-[var(--color-text)] px-1"
+              className="pressable tap-target text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)] px-1"
             >
               {allCollapsed ? "모두 펼치기" : "모두 접기"}
             </button>
+            )}
           </div>
         )}
 
@@ -509,8 +404,8 @@ export function PlanView({
             return (
               <div
                 key={d.id}
-                // scrollIntoView 시 스티키 헤더·탭·지도(약 290px) 아래에 오도록
-                style={{ scrollMarginTop: 300 }}
+                // scrollIntoView 시 스티키 헤더·탭·지도 아래에 오도록 (지도 높이는 화면 폭에 따라 다름)
+                style={{ scrollMarginTop: "var(--day-scroll-margin)" }}
                 ref={(el) => {
                   if (el) dayRefs.current.set(d.id, el);
                   else dayRefs.current.delete(d.id);
@@ -525,6 +420,7 @@ export function PlanView({
                   onToggleCollapse={toggleCollapse}
                   placeById={placeById}
                   now={now ?? null}
+                  weather={weather[d.date.slice(0, 10)]}
                   selectedPlaceId={selectedPlaceId}
                   onRegisterRowRef={onRegisterRowRef}
                   onFocusMap={onFocusMap}
@@ -551,7 +447,7 @@ export function PlanView({
           <button
             type="button"
             onClick={() => setCreateDialog({ open: true, dayId: null })}
-            className="pressable mt-3 w-full py-3 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-line)] text-[var(--text-caption)] text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:border-[var(--color-line-2)] transition-colors"
+            className="pressable mt-3 w-full py-3 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-line)] text-caption text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:border-[var(--color-line-2)] transition-colors"
           >
             + 날짜 미정으로 장소 모아두기
           </button>
@@ -593,25 +489,10 @@ export function PlanView({
             : null
         }
         days={trip.days}
+        suggestedStart={itemDialog.open ? suggestedStartFor(itemDialog.itemId) : null}
         onMoveToDay={moveItemToDay}
         onRemoveFromDay={removeFromDay}
       />
     </>
   );
-}
-
-// 캐시의 trip 상태 → layout API 페이로드 (음수 id = 아직 서버에 없는 낙관적 항목 → 생성).
-function toLayout(trip: TripDetail): TripLayout {
-  return {
-    days: trip.days.map((d) => ({
-      dayId: d.id,
-      items: d.items.map<DayItemLayout>((it) => ({
-        id: it.id > 0 ? it.id : undefined,
-        placeId: it.placeId,
-        startTime: it.startTime,
-        durationMin: it.durationMin,
-        memo: it.memo,
-      })),
-    })),
-  };
 }

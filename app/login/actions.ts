@@ -1,6 +1,5 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -8,32 +7,16 @@ import {
   signSession,
   verifyPassword,
   getDummyPasswordHash,
-  SESSION_COOKIE_NAME,
-  SESSION_MAX_AGE_SEC,
 } from "@/lib/auth";
 import { rateLimitHit, rateLimitReset, rateLimitStatus } from "@/lib/rate-limit";
+import { setSessionCookie } from "@/lib/session-cookie";
+import { clientIp, LOGIN_FAIL_LIMIT, LOGIN_WINDOW_MS, loginRateKey } from "@/lib/client-ip";
 
 export type LoginState = { error: string | null };
 
-// 무차별 대입 방어: IP 당 10분에 실패 10회까지.
-// 계정(이메일) 단위로는 걸지 않음 — 공격자가 주인 계정을 일부러 잠가버리는 걸 막기 위해.
-const LOGIN_FAIL_LIMIT = 10;
-const LOGIN_WINDOW_MS = 10 * 60 * 1000;
-
-// 클라이언트 IP. Ingress(Traefik)가 x-real-ip 를 세팅하고 x-forwarded-for 끝에 실제 접속 IP 를
-// 붙임 → 클라이언트가 위조할 수 있는 왼쪽 값 대신 가장 오른쪽 값을 사용.
-async function clientIp(): Promise<string> {
-  const h = await headers();
-  const real = h.get("x-real-ip")?.trim();
-  if (real) return real;
-  const xff = h.get("x-forwarded-for");
-  const last = xff?.split(",").map((s) => s.trim()).filter(Boolean).pop();
-  return last || "unknown";
-}
-
 const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(1),
+  password: z.string().min(1).max(200),
   next: z.string().optional(),
 });
 
@@ -52,7 +35,7 @@ export async function loginAction(
 
   const { email, password, next } = parsed.data;
 
-  const rlKey = `login:${await clientIp()}`;
+  const rlKey = loginRateKey(await clientIp());
   const rl = rateLimitStatus(rlKey, LOGIN_FAIL_LIMIT);
   if (rl.limited) {
     const minutes = Math.max(1, Math.ceil(rl.retryAfterMs / 60_000));
@@ -69,17 +52,9 @@ export async function loginAction(
   }
   rateLimitReset(rlKey);
 
-  const token = await signSession({ sub: String(user.id), email: user.email });
-  const cookieStore = await cookies();
-  cookieStore.set({
-    name: SESSION_COOKIE_NAME,
-    value: token,
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: SESSION_MAX_AGE_SEC,
-  });
+  const token = await signSession({ sub: String(user.id), email: user.email, ver: user.sessionVersion });
+  await setSessionCookie(token);
+
 
   // next 경로 open-redirect 방지: 내부 경로 (/ 로 시작, //로 시작 안 함)만 허용
   const target = isSafeInternalPath(next) ? next! : "/";

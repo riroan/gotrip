@@ -1,0 +1,405 @@
+"use client";
+
+// 경비 탭 — 현장에서 바로 기록 (Trabee Pocket 류). 통화별 합계, 날짜별 목록, 밀어서 삭제(되돌리기).
+// 오프라인에서도 기록 → 대기열 → 연결되면 전송.
+import { useMemo, useState } from "react";
+import {
+  useCreateExpense,
+  useUpdateExpense,
+  useDeleteExpenseWithUndo,
+  type TripDetail,
+} from "@/lib/hooks/use-trip-data";
+import { SwipeRow, chipClass } from "@/components/ui";
+import { cn } from "@/lib/utils";
+import { defaultCurrency, expenseSummaryText, expensesToCsv, formatMoney, totalsByCurrency } from "@/lib/money";
+import { totalInKrw } from "@/lib/fx";
+import { useKrwRates } from "@/lib/hooks/use-fx";
+import { useShareText } from "@/lib/hooks/use-share-text";
+import { formatDayMarker, todayDayIndex } from "@/lib/trip-helpers";
+import { haptic } from "@/lib/haptic";
+import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
+import type { ExpenseCreateInput } from "@/lib/schemas/expense";
+
+type Expense = TripDetail["expenses"][number];
+
+const CATEGORIES: ReadonlyArray<{ value: string; label: string; emoji: string }> = [
+  { value: "food", label: "식비", emoji: "🍜" },
+  { value: "transport", label: "교통", emoji: "🚃" },
+  { value: "shopping", label: "쇼핑", emoji: "🛍️" },
+  { value: "sight", label: "관광", emoji: "🎟️" },
+  { value: "stay", label: "숙소", emoji: "🏨" },
+  { value: "etc", label: "기타", emoji: "•" },
+];
+const catOf = (v: string | null) => CATEGORIES.find((c) => c.value === v);
+// CATEGORIES 와 같은 순서
+const CAT_COLORS = [
+  "var(--color-food)",
+  "var(--color-cyan)",
+  "var(--color-amber)",
+  "var(--color-sight)",
+  "var(--color-violet)",
+  "var(--color-text-4)",
+];
+
+export function ExpenseTab({ trip }: { trip: TripDetail }) {
+  const createMut = useCreateExpense(trip.id);
+  const deleteWithUndo = useDeleteExpenseWithUndo(trip.id);
+  const updateMut = useUpdateExpense(trip.id);
+  // 수정 중인 경비 id (목록에서 탭하면 위 입력폼이 수정 모드로)
+  const [editingId, setEditingId] = useState<number | null>(null);
+
+  const localCur = defaultCurrency(trip.timezone);
+  // 통화 선택지: 현지 통화 + 원화 + 이 여행에서 쓴 다른 통화
+  const currencies = useMemo(() => {
+    const set = new Set([localCur, "KRW", ...trip.expenses.map((e) => e.currency)]);
+    return [...set];
+  }, [localCur, trip.expenses]);
+
+  const todayIdx = todayDayIndex(trip.days, trip.timezone);
+  const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState(localCur);
+  const [category, setCategory] = useState<string | null>("food");
+  const [memo, setMemo] = useState("");
+  // 기록 날짜: 여행 중이면 오늘, 아니면 첫날
+  const [dayIdx, setDayIdx] = useState(Math.max(0, todayIdx));
+
+  const totals = totalsByCurrency(trip.expenses);
+  // 외화가 섞여 있으면 "≈ ₩" 대략 환산 (모든 통화 환율을 알 때만)
+  // 입력 중인 통화도 포함 → 금액 칸 아래 실시간 "≈ ₩"
+  const rates = useKrwRates([...totals.map(([c]) => c), currency]);
+  const [peopleRaw, setPeopleRaw] = useLocalStorageString(`gotrip:split:${trip.id}`);
+  const people = Math.max(1, Number.parseInt(peopleRaw ?? "1", 10) || 1);
+  const setPeople = (n: number) => setPeopleRaw(String(n));
+  const shareText = useShareText();
+  async function exportCsv() {
+    const csv = expensesToCsv(trip.expenses, (c) => catOf(c)?.label ?? "기타", (cur) => rates?.[cur]);
+    const file = new File([csv], `${trip.title} 경비.csv`, { type: "text/csv" });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: `${trip.title} 경비` });
+      } catch {
+        /* 공유 시트 닫음 */
+      }
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function shareSummary() {
+    void shareText({
+      title: `${trip.title} 경비`,
+      text: expenseSummaryText(trip.title, trip.expenses, people, (d) => formatDayMarker(`${d}T00:00:00Z`)),
+      copied: "정산 내용을 복사했어",
+    });
+  }
+  // 가장 많이 쓴 통화 기준 분류별 비율 (통화를 섞지 않으려고 주 통화만)
+  const breakdown = useMemo(() => {
+    const main = totals[0]?.[0];
+    if (!main) return [];
+    const list = trip.expenses.filter((e) => e.currency === main);
+    const sum = list.reduce((a, e) => a + e.amount, 0);
+    if (sum <= 0) return [];
+    return CATEGORIES.map((c, i) => {
+      const v = list.filter((e) => (e.category ?? "etc") === c.value).reduce((a, e) => a + e.amount, 0);
+      return { ...c, pct: (v / sum) * 100, color: CAT_COLORS[i] };
+    }).filter((b) => b.pct > 0).sort((a, b) => b.pct - a.pct);
+  }, [totals, trip.expenses]);
+  const byDate = useMemo(() => {
+    const m = new Map<string, Expense[]>();
+    // 같은 날짜 안에선 최근 기록 먼저 — 아직 저장 전(음수 임시 id)인 방금 기록이 맨 위
+    const recency = (id: number) => (id < 0 ? Number.MAX_SAFE_INTEGER + id : id);
+    for (const e of [...trip.expenses].sort(
+      (a, b) => b.spentOn.localeCompare(a.spentOn) || recency(b.id) - recency(a.id),
+    )) {
+      const k = e.spentOn.slice(0, 10);
+      m.set(k, [...(m.get(k) ?? []), e]);
+    }
+    return [...m.entries()];
+  }, [trip.expenses]);
+  const amountNum = Number(amount.replace(/,/g, ""));
+  const inputKrw =
+    currency !== "KRW" && amountNum > 0 && rates?.[currency] ? Math.round(amountNum * rates[currency]) : null;
+  const krw = rates && totals.some(([c]) => c !== "KRW") ? totalInKrw(totals, rates) : null;
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const n = Number(amount.replace(/,/g, ""));
+    if (!Number.isFinite(n) || n <= 0) return;
+    const day = trip.days[dayIdx] ?? trip.days[0];
+    haptic();
+    const payload = {
+      amount: n,
+      currency,
+      category: category as ExpenseCreateInput["category"],
+      memo: memo.trim() || null,
+      spentOn: (day?.date ?? trip.startDate).slice(0, 10),
+    };
+    if (editingId != null) {
+      if (editingId > 0) updateMut.mutate({ id: editingId, ...payload });
+      setEditingId(null);
+    } else {
+      createMut.mutate(payload);
+    }
+    setAmount("");
+    setMemo("");
+  }
+
+  function startEdit(e: Expense) {
+    setEditingId(e.id);
+    setAmount(String(e.amount));
+    setCurrency(e.currency);
+    setCategory(e.category);
+    setMemo(e.memo ?? "");
+    const idx = trip.days.findIndex((d) => d.date.slice(0, 10) === e.spentOn.slice(0, 10));
+    if (idx >= 0) setDayIdx(idx);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function cancelEdit() {
+    setEditingId(null);
+    setAmount("");
+    setMemo("");
+  }
+
+  const chip = chipClass;
+
+
+  return (
+    <div className="flex-1 flex flex-col px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 gap-4 md:max-w-3xl md:mx-auto md:w-full">
+      {/* 합계 — 통화별 */}
+      <section aria-label="경비 합계" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
+        <div className="flex items-baseline justify-between">
+          <div className="text-micro font-semibold text-[var(--color-text-3)]">총 지출</div>
+          {totals.length > 0 && (
+            <div className="flex items-baseline gap-3">
+              {/* 표 계산앱(Numbers·엑셀)으로 — iPhone 은 공유 시트(파일에 저장·카톡), 그 외는 다운로드 */}
+              <button
+                type="button"
+                onClick={exportCsv}
+                className="pressable tap-target text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+              >
+                CSV
+              </button>
+              <button
+                type="button"
+                onClick={shareSummary}
+                className="pressable tap-target text-micro text-[var(--color-cyan)]"
+              >
+                정산 공유
+              </button>
+            </div>
+          )}
+        </div>
+        {totals.length === 0 ? (
+          <div className="mt-1 text-body-s text-[var(--color-text-3)]">아직 기록이 없어</div>
+        ) : (
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            {totals.map(([cur, sum]) => (
+              <span key={cur} className="text-heading font-bold tabular-nums">
+                {formatMoney(sum, cur)}
+              </span>
+            ))}
+          </div>
+        )}
+        {krw != null && (
+          <div className="mt-0.5 text-caption text-[var(--color-text-3)] tabular-nums">
+            ≈ {formatMoney(krw, "KRW")}
+            {people > 1 && <> · 1인당 ≈ {formatMoney(Math.round(krw / people), "KRW")}</>}
+            <span className="text-[var(--color-text-4)]"> · 최근 환율 기준</span>
+          </div>
+        )}
+        {totals.length > 0 && (
+          <div className="mt-2 flex items-center gap-2 text-caption text-[var(--color-text-3)]">
+            {/* 나눠 내기 — 인원 수는 기기에 여행별로 저장 */}
+            <span>나눠 내기</span>
+            <button
+              type="button"
+              onClick={() => setPeople(Math.max(1, people - 1))}
+              aria-label="인원 줄이기"
+              className="pressable tap-target w-7 h-7 rounded-full border border-[var(--color-line-2)]"
+            >
+              −
+            </button>
+            <span className="tabular-nums text-[var(--color-text)] min-w-[2.5rem] text-center">{people}명</span>
+            <button
+              type="button"
+              onClick={() => setPeople(Math.min(20, people + 1))}
+              aria-label="인원 늘리기"
+              className="pressable tap-target w-7 h-7 rounded-full border border-[var(--color-line-2)]"
+            >
+              +
+            </button>
+            {people > 1 && (
+              <span className="tabular-nums text-[var(--color-text)]">
+                1인당 {totals.map(([c, s]) => formatMoney(s / people, c)).join(" · ")}
+              </span>
+            )}
+          </div>
+        )}
+        {breakdown.length > 1 && (
+          <div className="mt-3">
+            {/* 주 통화 기준 분류별 비율 */}
+            <div className="flex h-2 rounded-full overflow-hidden" aria-hidden>
+              {breakdown.map((b) => (
+                <span key={b.value} style={{ width: `${b.pct}%`, background: b.color }} />
+              ))}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-micro text-[var(--color-text-3)]">
+              {breakdown.map((b) => (
+                <span key={b.value} className="inline-flex items-center gap-1">
+                  <span aria-hidden className="w-2 h-2 rounded-full" style={{ background: b.color }} />
+                  {b.label} {Math.round(b.pct)}%
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* 빠른 기록 */}
+      <form onSubmit={submit} aria-label="경비 기록" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5 flex flex-col gap-2.5">
+        <div className="flex gap-2">
+          <div className="relative flex-1 min-w-0 flex">
+          <input
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))}
+            inputMode="decimal"
+            enterKeyHint="done"
+            placeholder="금액"
+            aria-label="금액"
+            className={cn(
+              "flex-1 min-w-0 h-11 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-title font-bold tabular-nums outline-none focus:border-[var(--color-cyan)]",
+              inputKrw != null && "pr-28",
+            )}
+          />
+          {inputKrw != null && (
+            <span
+              aria-live="polite"
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-caption text-[var(--color-text-3)] tabular-nums"
+            >
+              ≈ {formatMoney(inputKrw, "KRW")}
+            </span>
+          )}
+          </div>
+          <button
+            type="submit"
+            disabled={!amount}
+            className="pressable shrink-0 h-11 px-4 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] font-semibold disabled:opacity-40"
+          >
+            {editingId != null ? "수정 저장" : "기록"}
+          </button>
+          {editingId != null && (
+            <button
+              type="button"
+              onClick={cancelEdit}
+              className="pressable shrink-0 h-11 px-3 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption"
+            >
+              취소
+            </button>
+          )}
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]" aria-label="통화">
+          {currencies.map((c) => (
+            <button key={c} type="button" onClick={() => setCurrency(c)} aria-pressed={currency === c} className={chip(currency === c)}>
+              {c}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]" aria-label="분류">
+          {CATEGORIES.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              onClick={() => setCategory(c.value)}
+              aria-pressed={category === c.value}
+              className={chip(category === c.value)}
+            >
+              {c.emoji} {c.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <input
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+            maxLength={200}
+            placeholder="메모 (선택)"
+            aria-label="메모"
+            className="flex-1 min-w-0 h-9 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-body-s outline-none focus:border-[var(--color-cyan)]"
+          />
+          <select
+            value={dayIdx}
+            onChange={(e) => setDayIdx(Number(e.target.value))}
+            aria-label="날짜"
+            className="shrink-0 h-9 px-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-caption"
+          >
+            {trip.days.map((d, i) => (
+              <option key={d.id} value={i}>
+                D{i + 1} · {formatDayMarker(d.date)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </form>
+
+      {/* 날짜별 목록 (최근 날짜 먼저) */}
+      {byDate.map(([date, list]) => (
+        <section key={date} aria-label={`${formatDayMarker(`${date}T00:00:00Z`)} 경비`}>
+          <div className="flex items-baseline justify-between mb-1.5">
+            <h3 className="text-caption font-semibold text-[var(--color-text-3)] font-mono">
+              {formatDayMarker(`${date}T00:00:00Z`)}
+            </h3>
+            <span className="text-micro text-[var(--color-text-3)] tabular-nums">
+              {totalsByCurrency(list).map(([c, s]) => formatMoney(s, c)).join(" · ")}
+            </span>
+          </div>
+          <ul className="space-y-1.5">
+            {list.map((e) => {
+              const c = catOf(e.category);
+              const label = `${e.memo ?? c?.label ?? "경비"} ${formatMoney(e.amount, e.currency)}`;
+              return (
+                <li key={e.id}>
+                  <SwipeRow
+                    className="rounded-[var(--radius-md)]"
+                    overlap={12}
+                    actions={
+                      <button
+                        type="button"
+                        onClick={() => deleteWithUndo(e.id, label)}
+                        aria-label={`${label} 삭제`}
+                        className="pressable w-full h-full flex items-center justify-center bg-[var(--color-danger)] text-[var(--color-app)] text-caption font-semibold"
+                      >
+                        삭제
+                      </button>
+                    }
+                  >
+                    <button
+                      type="button"
+                      onClick={() => startEdit(e)}
+                      aria-label={`${label} 수정`}
+                      className={cn(
+                        "pressable w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-l-[var(--radius-md)] bg-[var(--color-surface)] border",
+                        editingId === e.id ? "border-[var(--color-cyan)]" : "border-[var(--color-line)]",
+                      )}
+                    >
+                      <span aria-hidden className="w-6 text-center">{c?.emoji ?? "•"}</span>
+                      <span className="flex-1 min-w-0 truncate text-body-s">
+                        {e.memo ?? c?.label ?? "경비"}
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums">{formatMoney(e.amount, e.currency)}</span>
+                    </button>
+                  </SwipeRow>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

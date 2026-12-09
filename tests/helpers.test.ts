@@ -207,7 +207,7 @@ describe("tripToText", () => {
   it("formats days with times and labels, skipping empty days", () => {
     const trip = {
       id: 1, title: "도쿄", startDate: "2026-12-06T00:00:00.000Z", endDate: "2026-12-07T00:00:00.000Z",
-      timezone: "Asia/Tokyo", coverColor: null, notes: null, checklists: [], bookings: [],
+      timezone: "Asia/Tokyo", coverColor: null, shareToken: null, notes: null, checklists: [], bookings: [], expenses: [],
       places: [
         { id: 1, name: "addr", alias: "숙소", address: "addr", lat: null, lng: null, category: null, link: null, notes: null, googlePlaceId: null },
         { id: 2, name: "Ichiran", alias: null, address: null, lat: null, lng: null, category: null, link: null, notes: null, googlePlaceId: null },
@@ -281,5 +281,271 @@ describe("booking countdown", () => {
     expect(formatCountdown(45)).toBe("45분");
     expect(formatCountdown(90)).toBe("1시간 30분");
     expect(formatCountdown(2 * 1440 + 180)).toBe("2일 3시간");
+  });
+});
+
+import { suggestStartTime } from "@/lib/time-order";
+
+describe("suggestStartTime", () => {
+  it("adds duration and travel, rounds up to 5 minutes", () => {
+    expect(suggestStartTime({ startTime: "09:00", durationMin: 90 }, 13)).toBe("10:45");
+    expect(suggestStartTime({ startTime: "09:00", durationMin: null }, null)).toBe("10:20");
+    expect(suggestStartTime({ startTime: null, durationMin: 30 }, 5)).toBeNull();
+    expect(suggestStartTime(undefined, 5)).toBeNull();
+  });
+});
+
+import { daySpan } from "@/lib/time-order";
+
+describe("daySpan", () => {
+  it("spans first start to last end", () => {
+    expect(daySpan([{ startTime: "09:00", durationMin: 60 }, { startTime: null, durationMin: null }, { startTime: "17:30", durationMin: 60 }])).toBe("09:00–18:30");
+    expect(daySpan([{ startTime: "10:00", durationMin: null }])).toBe("10:00");
+    expect(daySpan([{ startTime: null, durationMin: 30 }])).toBeNull();
+  });
+});
+
+import { parseMapsUrl, isAllowedMapsUrl, looksLikeMapsUrl } from "@/lib/maps-url";
+
+describe("maps url parsing", () => {
+  it("reads place name and precise coordinates", () => {
+    const u =
+      "https://www.google.com/maps/place/Ichiran+Shinjuku/@35.69,139.70,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x1!8m2!3d35.6929!4d139.7016!16s";
+    expect(parseMapsUrl(u)).toEqual({ name: "Ichiran Shinjuku", lat: 35.6929, lng: 139.7016 });
+  });
+  it("handles encoded Korean names, center-only coords, q params and consent wrapper", () => {
+    expect(parseMapsUrl("https://www.google.com/maps/place/%EC%9D%B4%EC%B9%98%EB%9E%80/@35.1,139.2,15z")).toEqual({
+      name: "이치란",
+      lat: 35.1,
+      lng: 139.2,
+    });
+    expect(parseMapsUrl("https://maps.google.com/maps?q=35.5,139.5")).toEqual({ name: null, lat: 35.5, lng: 139.5 });
+    expect(parseMapsUrl("https://www.google.com/maps/search/?api=1&query=Tokyo+Tower")!.name).toBe("Tokyo Tower");
+    const wrapped = "https://consent.google.com/m?continue=" + encodeURIComponent("https://www.google.com/maps/place/Senso-ji/@35.7148,139.7967,17z");
+    expect(parseMapsUrl(wrapped)!.name).toBe("Senso-ji");
+    expect(parseMapsUrl("https://example.com/maps/place/x")).toBeNull();
+  });
+  it("only allows google maps hosts over https", () => {
+    expect(isAllowedMapsUrl("https://maps.app.goo.gl/abc")).toBe(true);
+    expect(isAllowedMapsUrl("http://maps.app.goo.gl/abc")).toBe(false);
+    expect(isAllowedMapsUrl("https://169.254.169.254/latest")).toBe(false);
+    expect(isAllowedMapsUrl("https://evil.com/maps.app.goo.gl")).toBe(false);
+    expect(looksLikeMapsUrl("이거 봐 https://maps.app.goo.gl/AbC12")).toBe(true);
+    expect(looksLikeMapsUrl("이치란")).toBe(false);
+  });
+});
+
+import { defaultCurrency, formatMoney, totalsByCurrency } from "@/lib/money";
+
+describe("money", () => {
+  it("guesses currency from timezone", () => {
+    expect(defaultCurrency("Asia/Tokyo")).toBe("JPY");
+    expect(defaultCurrency("Europe/Rome")).toBe("EUR");
+    expect(defaultCurrency("America/Chicago")).toBe("USD");
+    expect(defaultCurrency("Africa/Cairo")).toBe("KRW");
+  });
+  it("sums per currency without mixing", () => {
+    expect(
+      totalsByCurrency([
+        { amount: 1200, currency: "JPY" },
+        { amount: 10000, currency: "KRW" },
+        { amount: 800, currency: "JPY" },
+      ]),
+    ).toEqual([["KRW", 10000], ["JPY", 2000]]);
+  });
+  it("formats", () => {
+    expect(formatMoney(1200, "JPY")).toContain("1,200");
+    expect(formatMoney(12.5, "USD")).toContain("12.5");
+  });
+});
+
+import { expenseSummaryText } from "@/lib/money";
+
+describe("expenseSummaryText", () => {
+  it("includes totals, per-person and per-day lines", () => {
+    const t = expenseSummaryText(
+      "도쿄",
+      [
+        { amount: 1200, currency: "JPY", spentOn: "2026-12-09T00:00:00.000Z" },
+        { amount: 3000, currency: "JPY", spentOn: "2026-12-10T00:00:00.000Z" },
+      ],
+      2,
+      (d) => d.slice(5),
+    );
+    expect(t.split("\n")[0]).toBe("도쿄 경비");
+    expect(t).toContain("4,200");
+    expect(t).toContain("2명 → 1인당");
+    expect(t).toContain("12-10");
+  });
+});
+
+import { parseDaily, weatherInfo, roundCoord } from "@/lib/weather";
+
+describe("weather", () => {
+  it("maps codes and parses daily forecast", () => {
+    expect(weatherInfo(0).label).toBe("맑음");
+    expect(weatherInfo(63).emoji).toBe("🌧️");
+    expect(roundCoord(35.6929)).toBe(35.7);
+    expect(
+      parseDaily({
+        time: ["2026-12-09", "2026-12-10"],
+        weather_code: [0, 61],
+        temperature_2m_max: [12.4, 9.6],
+        temperature_2m_min: [3.5, 5.1],
+      }),
+    ).toEqual({
+      "2026-12-09": { emoji: "☀️", label: "맑음", max: 12, min: 4 },
+      "2026-12-10": { emoji: "🌧️", label: "비", max: 10, min: 5 },
+    });
+  });
+});
+
+import { bookingsToIcs, foldLine, escapeIcs } from "@/lib/ics";
+
+describe("ics", () => {
+  it("builds floating-time events with alarms", () => {
+    const ics = bookingsToIcs("도쿄", [
+      { id: 1, kind: "flight", title: "KE703", startAt: "2026-12-09T10:00:00.000Z", endAt: "2026-12-09T12:30:00.000Z", localTime: true, location: "ICN → NRT", code: "AB12", notes: null },
+      { id: 2, kind: "stay", title: "신주쿠 호텔", startAt: "2026-12-09T15:00:00.000Z", endAt: null, localTime: false, location: null, code: null, notes: null },
+    ], new Date("2026-12-01T00:00:00Z"));
+    expect(ics).toContain("DTSTART:20261209T100000\r\n");
+    expect(ics).toContain("DTEND:20261209T123000\r\n");
+    expect(ics).toContain("DTSTART:20261209T150000Z\r\n");
+    expect(ics).toContain("DTEND:20261209T160000Z\r\n");
+    expect(ics).toContain("TRIGGER:-PT2H");
+    expect(ics).toContain("DESCRIPTION:예약번호: AB12");
+    expect(ics.split("BEGIN:VALARM").length).toBe(2);
+    expect(escapeIcs("a,b;c\nd")).toBe("a\\,b\;c\\nd");
+    const folded = foldLine("SUMMARY:" + "가".repeat(40));
+    expect(folded.split("\r\n ").every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
+    expect(folded.replace(/\r\n /g, "")).toBe("SUMMARY:" + "가".repeat(40));
+  });
+});
+
+import { totalInKrw, invertRates } from "@/lib/fx";
+
+describe("fx", () => {
+  it("converts totals to KRW only when every currency is known", () => {
+    const rates = invertRates({ JPY: 0.1, USD: 0.00075 });
+    expect(Math.round(rates.JPY)).toBe(10);
+    expect(totalInKrw([["JPY", 5200], ["KRW", 3000]], rates)).toBe(55000);
+    expect(totalInKrw([["JPY", 100], ["VND", 1000]], rates)).toBe(null);
+  });
+});
+
+import { placeCreateSchema } from "@/lib/schemas/place";
+import { safeHttpUrl } from "@/lib/utils";
+
+describe("link safety", () => {
+  it("only accepts http(s) links", () => {
+    const ok = (link: string) => placeCreateSchema.safeParse({ tripId: 1, name: "a", link }).success;
+    expect(ok("https://tabelog.com/x")).toBe(true);
+    expect(ok("http://a.b")).toBe(true);
+    expect(ok("javascript:alert(1)")).toBe(false);
+    expect(ok("data:text/html,x")).toBe(false);
+    expect(ok("")).toBe(true);
+    expect(safeHttpUrl("javascript:alert(1)")).toBe(null);
+    expect(safeHttpUrl("https://a.com/x")).toBe("https://a.com/x");
+  });
+});
+
+import { cn } from "@/lib/utils";
+
+describe("cn", () => {
+  it("keeps custom font-size and color together", () => {
+    expect(cn("text-micro text-[var(--color-cyan)]")).toBe("text-micro text-[var(--color-cyan)]");
+    expect(cn("text-caption", "text-micro")).toBe("text-micro");
+    expect(cn("text-body-s text-sm")).toBe("text-sm");
+  });
+});
+
+import { copyValueOf, isPhone } from "@/app/(app)/trips/[id]/trip-notes";
+
+describe("trip notes copy", () => {
+  it("copies the value part of 'label: value' lines", () => {
+    expect(copyValueOf("와이파이: gotrip-5G / 1234abcd")).toBe("gotrip-5G / 1234abcd");
+    expect(copyValueOf("숙소：+81-3-0000-0000")).toBe("+81-3-0000-0000");
+    expect(copyValueOf("https://example.com/a")).toBe("https://example.com/a");
+    expect(copyValueOf("그냥 메모")).toBe("그냥 메모");
+    expect(isPhone("+81-3-0000-0000")).toBe(true);
+    expect(isPhone("gotrip-5G / 1234abcd")).toBe(false);
+    expect(isPhone("2026-12-09")).toBe(false);
+  });
+});
+
+import { signSession, verifySession } from "@/lib/session";
+
+describe("session version", () => {
+  it("carries ver through the token (old tokens read as 0)", async () => {
+    process.env.AUTH_SECRET ??= "test-secret-test-secret-123456";
+    const t = await signSession({ sub: "1", email: "a@b.c", ver: 3 });
+    expect((await verifySession(t))?.ver).toBe(3);
+    const old = await signSession({ sub: "1", email: "a@b.c" });
+    expect((await verifySession(old))?.ver).toBe(0);
+    expect(await verifySession(t.slice(0, -2) + "xx")).toBe(null);
+  });
+});
+
+import { expensesToCsv } from "@/lib/money";
+
+describe("expense csv", () => {
+  it("escapes, guards formulas and adds KRW column when rates known", () => {
+    const csv = expensesToCsv(
+      [
+        { amount: 1200, currency: "JPY", category: "food", memo: '이치란, "라멘"', spentOn: "2026-12-10T00:00:00.000Z" },
+        { amount: 3000, currency: "KRW", category: null, memo: "=HYPERLINK(1)", spentOn: "2026-12-09T00:00:00.000Z" },
+      ],
+      (c) => (c === "food" ? "식비" : "기타"),
+      (cur) => (cur === "JPY" ? 9.3 : undefined),
+    );
+    const lines = csv.replace("﻿", "").trim().split("\r\n");
+    expect(lines[0]).toBe("날짜,분류,메모,금액,통화,원화 환산");
+    expect(lines[1]).toBe("2026-12-09,기타,'=HYPERLINK(1),3000,KRW,3000");
+    expect(lines[2]).toBe('2026-12-10,식비,"이치란, ""라멘""",1200,JPY,11160');
+    expect(expensesToCsv([], () => "")).toContain("날짜,분류,메모,금액,통화");
+  });
+});
+
+import { parseBookingText } from "@/lib/booking-parse";
+
+describe("booking text parse", () => {
+  it("reads a Korean airline itinerary", () => {
+    const r = parseBookingText(
+      "[대한항공] 예약이 확정되었습니다\n예약번호: ABC123\nKE 703 인천(ICN) → 나리타(NRT)\nICN → NRT\n2026년 12월 20일 10:30 출발 / 13:05 도착\n터미널 2",
+      2026,
+    );
+    expect(r.kind).toBe("flight");
+    expect(r.title).toBe("ICN → NRT");
+    expect(r.code).toBe("KE703");
+    expect(r.start).toBe("2026-12-20T10:30");
+    expect(r.end).toBe("2026-12-20T13:05");
+    expect(r.notes).toBe("예약번호 ABC123");
+    expect(r.location).toBe("터미널 2");
+  });
+  it("reads an English hotel confirmation without times", () => {
+    const r = parseBookingText(
+      "Booking confirmation\nHotel Gracery Shinjuku\nCheck-in: 20 Dec 2026\nCheck-out: 23 Dec 2026\nConfirmation number: 4821-9930\nAddress: 1-19-1 Kabukicho, Shinjuku",
+      2026,
+    );
+    expect(r.kind).toBe("stay");
+    expect(r.title).toBe("Hotel Gracery Shinjuku");
+    expect(r.start).toBe("2026-12-20T15:00");
+    expect(r.end).toBe("2026-12-23T11:00");
+    expect(r.code).toBe("4821-9930");
+    expect(r.location).toBe("1-19-1 Kabukicho, Shinjuku");
+  });
+  it("handles 오후 times and month-day without year", () => {
+    const r = parseBookingText("신칸센 노조미 12월 21일 오후 2:15 도쿄 출발", 2026);
+    expect(r.kind).toBe("transport");
+    expect(r.start).toBe("2026-12-21T14:15");
+  });
+});
+
+describe("session iat", () => {
+  it("exposes issued-at for sliding renewal", async () => {
+    process.env.AUTH_SECRET ??= "test-secret-test-secret-123456";
+    const t = await signSession({ sub: "1", email: "a@b.c" });
+    const iat = (await verifySession(t))?.iat ?? 0;
+    expect(Math.abs(iat - Date.now() / 1000) < 5).toBe(true);
   });
 });

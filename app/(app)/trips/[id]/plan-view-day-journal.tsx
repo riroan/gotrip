@@ -111,13 +111,13 @@ export function DayJournal({ tripId, dayId, notes }: Props) {
           aria-label={hasContent ? "오늘 일기 펼치기" : "오늘 일기 추가"}
           aria-expanded={false}
         >
-          <span aria-hidden className="text-[var(--text-caption)]">📔</span>
+          <span aria-hidden className="text-caption">📔</span>
           {hasContent ? (
-            <span className="flex-1 min-w-0 truncate text-[var(--text-body-s)]">
+            <span className="flex-1 min-w-0 truncate text-body-s">
               {preview}
             </span>
           ) : (
-            <span className="flex-1 text-[var(--text-caption)] tracking-wider uppercase font-mono">
+            <span className="flex-1 text-caption tracking-wider uppercase font-mono">
               오늘 일기
             </span>
           )}
@@ -126,13 +126,13 @@ export function DayJournal({ tripId, dayId, notes }: Props) {
       ) : (
         <div className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] p-2">
           <div className="flex items-center justify-between gap-2 mb-1">
-            <span className="text-[var(--text-caption)] tracking-wider uppercase font-mono text-[var(--color-text-3)] flex items-center gap-1.5">
+            <span className="text-caption tracking-wider uppercase font-mono text-[var(--color-text-3)] flex items-center gap-1.5">
               <span aria-hidden>📔</span> 오늘 일기
             </span>
             <span className="flex items-center gap-2">
               {savedRecently && (
                 <span
-                  className="text-[var(--text-micro)] font-mono text-[var(--color-ok)] inline-flex items-center gap-0.5"
+                  className="text-micro font-mono text-[var(--color-ok)] inline-flex items-center gap-0.5"
                   aria-live="polite"
                 >
                   <span aria-hidden>✓</span> 저장됨
@@ -146,7 +146,7 @@ export function DayJournal({ tripId, dayId, notes }: Props) {
                   setOpen(false);
                 }}
                 aria-label="일기 접기"
-                className="tap-target text-[var(--color-text-4)] hover:text-[var(--color-text-2)] text-[var(--text-caption)] px-1"
+                className="tap-target text-[var(--color-text-4)] hover:text-[var(--color-text-2)] text-caption px-1"
               >
                 ▴
               </button>
@@ -160,7 +160,7 @@ export function DayJournal({ tripId, dayId, notes }: Props) {
             placeholder="오늘 본 것·먹은 것·기억나는 거…"
             rows={3}
             className={cn(
-              "w-full bg-transparent text-[var(--text-body-s)] text-[var(--color-text)] resize-none outline-none",
+              "w-full bg-transparent text-body-s text-[var(--color-text)] resize-none outline-none",
               "placeholder:text-[var(--color-text-4)] leading-relaxed",
             )}
             // iOS 자동 zoom 방지는 globals.css 의 모바일 input 16px 강제로 처리됨.

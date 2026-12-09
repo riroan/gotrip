@@ -20,6 +20,7 @@ export const TRIP_TAB_OPTIONS: ReadonlyArray<TripTabOption> = [
   { value: "today", label: "Today", icon: <TodayIcon /> },
   { value: "booking", label: "Booking", icon: <BookingIcon /> },
   { value: "checklist", label: "Checklist", icon: <ChecklistIcon /> },
+  { value: "expense", label: "Expense", icon: <ExpenseIcon /> },
 ];
 
 type Props = {
@@ -31,10 +32,11 @@ type Props = {
 export function TripTabBar({ value, onChange, options = TRIP_TAB_OPTIONS }: Props) {
   return (
     <>
-      {/* 데스크탑: top underline tabs (sticky in parent) */}
+      {/* 데스크탑: top underline tabs — 글로벌 헤더 바로 아래에 고정 (예전 top-0 은 헤더 뒤로 숨었음).
+          높이 44px 고정 = globals.css --tabbar-h */}
       <div
         role="tablist"
-        className="hidden md:sticky md:top-0 md:z-10 md:flex md:items-stretch md:border-b md:border-[var(--color-line)] md:bg-[var(--color-app)]/95 md:backdrop-blur"
+        className="hidden md:sticky md:top-[var(--header-h)] md:h-[44px] md:z-10 md:flex md:items-stretch md:border-b md:border-[var(--color-line)] md:bg-[var(--color-app)]/95 md:backdrop-blur"
       >
         {options.map((o) => {
           const active = o.value === value;
@@ -45,7 +47,7 @@ export function TripTabBar({ value, onChange, options = TRIP_TAB_OPTIONS }: Prop
               aria-selected={active}
               onClick={() => onChange(o.value)}
               className={cn(
-                "pressable tap-target flex-1 min-w-0 h-11 text-[var(--text-caption)] font-semibold transition-colors relative",
+                "pressable tap-target flex-1 min-w-0 h-11 text-caption font-semibold transition-colors relative",
                 active
                   ? "text-[var(--color-text)]"
                   : "text-[var(--color-text-3)] hover:text-[var(--color-text-2)]",
@@ -145,6 +147,15 @@ function BookingIcon() {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </svg>
+  );
+}
+
+function ExpenseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="w-full h-full" aria-hidden>
+      <rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" strokeWidth="1.75" />
+      <path d="M3 10h18M16 15h2" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
     </svg>
   );
 }

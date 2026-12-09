@@ -3,12 +3,31 @@
 // - 그 외는 세션 쿠키 또는 Authorization: Bearer 검증. 둘 다 없거나 무효면
 //   웹 페이지(GET) 는 /login 으로, API/그 외는 401 JSON 으로 응답.
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE_NAME, verifySession } from "@/lib/session";
+import {
+  SESSION_COOKIE_NAME,
+  SESSION_COOKIE_OPTIONS,
+  SESSION_MAX_AGE_SEC,
+  SESSION_RENEW_AFTER_SEC,
+  signSession,
+  verifySession,
+} from "@/lib/session";
 
 function extractBearer(authHeader: string | null): string | undefined {
   if (!authHeader) return undefined;
   const m = /^Bearer\s+(.+)$/i.exec(authHeader);
   return m?.[1];
+}
+
+// 요청의 Origin 이 이 서버(Host / 리버스 프록시의 X-Forwarded-Host)와 같은지
+function isSameOrigin(origin: string, req: NextRequest): boolean {
+  let host: string;
+  try {
+    host = new URL(origin).host;
+  } catch {
+    return false; // "null" 등
+  }
+  const allowed = [req.headers.get("host"), req.headers.get("x-forwarded-host")?.split(",")[0]?.trim()];
+  return allowed.some((h) => h && h === host);
 }
 
 export async function proxy(req: NextRequest) {
@@ -17,6 +36,15 @@ export async function proxy(req: NextRequest) {
   // 인증 페이지와 로그아웃 API는 세션 검증 건너뛰기
   if (pathname === "/login" || pathname === "/api/auth/logout") {
     return NextResponse.next();
+  }
+
+  // CSRF 2중 방어 — 쿠키는 SameSite=Lax 라 다른 사이트의 POST 에 안 실리지만, 혹시 몰라
+  // 다른 출처(Origin)에서 온 API 쓰기 요청은 거절. 네이티브(Bearer)는 Origin 을 안 보내서 영향 없음.
+  if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    const origin = req.headers.get("origin");
+    if (origin && !isSameOrigin(origin, req)) {
+      return NextResponse.json({ error: "bad_origin" }, { status: 403 });
+    }
   }
 
   // 쿠키 (웹) > Authorization Bearer (네이티브 / 외부 클라이언트) 순서로 토큰 추출.
@@ -45,10 +73,25 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // 세션 정보 요청 헤더에 주입 (서버 컴포넌트에서 읽을 수 있게)
-  const res = NextResponse.next();
-  res.headers.set("x-user-id", session.sub);
-  res.headers.set("x-user-email", session.email);
+  // 사용자 식별은 각 서버 코드가 토큰을 직접 검증 (lib/auth-server.ts) — 헤더 주입에 의존하지 않음.
+  // 클라이언트가 보낸 x-user-* 헤더는 혹시 모를 옛 코드가 믿지 않도록 지워서 넘김.
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.delete("x-user-id");
+  requestHeaders.delete("x-user-email");
+  const res = NextResponse.next({ request: { headers: requestHeaders } });
+
+  // 쓰고 있는 웹 세션은 7일마다 새 토큰으로 (30일 고정 만료 → 쓰는 동안은 안 끊김).
+  // 버전(ver)은 그대로 실어서, 이미 끊긴(무효화된) 세션이 이걸로 되살아나지 않음.
+  const fromCookie = !!req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  if (fromCookie && session.iat && Date.now() / 1000 - session.iat > SESSION_RENEW_AFTER_SEC) {
+    const fresh = await signSession({ sub: session.sub, email: session.email, ver: session.ver });
+    res.cookies.set({
+      name: SESSION_COOKIE_NAME,
+      value: fresh,
+      maxAge: SESSION_MAX_AGE_SEC,
+      ...SESSION_COOKIE_OPTIONS,
+    });
+  }
   return res;
 }
 
@@ -65,8 +108,10 @@ export const config = {
      *   할 수 있어야 함 — 세션 없이 /login 으로 리다이렉트되면 앱 이름·standalone·아이콘을 못 읽음
      * - sw.js: service worker 스크립트는 리다이렉트 응답이면 등록/업데이트 실패
      * - api/health: k8s 프로브 (세션 없음)
+     * - api/version: 새 배포 감지용 빌드 ID (민감 정보 없음)
      * - splash: iOS 실행 스플래시 이미지 (홈 화면 추가 시 로그인 전에도 받아야 함)
+     * - s/: 읽기 전용 공유 페이지 (/s/<token>, 페이지가 토큰을 직접 확인)
      */
-    "/((?!_next/static|_next/image|favicon.ico|manifest.json|manifest.webmanifest|icon|apple-icon|splash/|sw\\.js|api/auth|api/health).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.json|manifest.webmanifest|icon|apple-icon|splash/|sw\\.js|api/auth|api/health|api/version|s/).*)",
   ],
 };

@@ -16,7 +16,7 @@ type TripCardProps = {
     endDate: Date;
     coverColor: string | null;
     timezone: string;
-    _count: { places: number };
+    _count: { places: number; checklists?: number };
   };
   status?: TripStatus;
   // 여행 중일 때 오늘 일정 요약 (홈에서 앱을 열자마자 다음 행선지 확인)
@@ -45,7 +45,7 @@ export function TripCard({ trip, status, today }: TripCardProps) {
   async function onDelete() {
     const ok = await confirm({
       title: "이 여행을 삭제할까?",
-      description: "Day · DayItem · Place 전부 사라져. 되돌릴 수 없음.",
+      description: "일정·장소·예약·준비물·경비가 모두 사라져. 되돌릴 수 없어.",
       confirmLabel: "삭제",
       tone: "danger",
     });
@@ -115,16 +115,26 @@ export function TripCard({ trip, status, today }: TripCardProps) {
             style={{ background: bar }}
           />
           <div className="flex-1 min-w-0">
-            {status && status.kind !== "past" && <StatusBadge status={status} />}
+            {status && status.kind !== "past" && (
+              <div className="flex items-baseline gap-2">
+                <StatusBadge status={status} />
+                {/* 다가오는 여행: 남은 준비물 */}
+                {status.kind === "upcoming" && (trip._count.checklists ?? 0) > 0 && (
+                  <span className="mb-1.5 text-micro text-[var(--color-amber)]">
+                    준비물 {trip._count.checklists}개 남음
+                  </span>
+                )}
+              </div>
+            )}
             <div className="flex items-baseline justify-between gap-3">
-              <h3 className="text-[var(--text-title)] font-bold truncate tracking-tight">
+              <h3 className="text-title font-bold truncate tracking-tight">
                 {trip.title}
               </h3>
-              <span className="text-[var(--text-micro)] font-mono tracking-wider text-[var(--color-text-3)] uppercase shrink-0">
+              <span className="text-micro font-mono tracking-wider text-[var(--color-text-3)] uppercase shrink-0">
                 {nights}박 {days}일
               </span>
             </div>
-            <div className="mt-1.5 flex items-center gap-2 text-[var(--text-caption)] text-[var(--color-text-3)]">
+            <div className="mt-1.5 flex items-center gap-2 text-caption text-[var(--color-text-3)]">
               <span className="font-mono">
                 {formatDayMarker(trip.startDate)} – {formatDayMarker(trip.endDate)}
               </span>
@@ -136,7 +146,7 @@ export function TripCard({ trip, status, today }: TripCardProps) {
               </span>
             </div>
             {today && today.total > 0 && (
-              <div className="mt-2.5 pt-2.5 border-t border-[var(--color-line)] text-[var(--text-caption)]">
+              <div className="mt-2.5 pt-2.5 border-t border-[var(--color-line)] text-caption">
                 {today.next ? (
                   <div className="flex items-baseline gap-1.5 min-w-0">
                     <span className="shrink-0 font-bold text-[var(--color-cyan)]">다음</span>
@@ -164,7 +174,7 @@ export function TripCard({ trip, status, today }: TripCardProps) {
 function StatusBadge({ status }: { status: TripStatus }) {
   if (status.kind === "ongoing") {
     return (
-      <span className="inline-flex items-center gap-1.5 mb-2 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-cyan)] text-[var(--color-app)] text-[var(--text-micro)] font-mono font-bold tracking-wider">
+      <span className="inline-flex items-center gap-1.5 mb-2 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-cyan)] text-[var(--color-app)] text-micro font-mono font-bold tracking-wider">
         <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-[var(--color-app)] animate-pulse" />
         여행 중 · DAY {status.dayNumber}/{status.totalDays}
       </span>
@@ -172,7 +182,7 @@ function StatusBadge({ status }: { status: TripStatus }) {
   }
   if (status.kind === "upcoming") {
     return (
-      <span className="inline-flex mb-1.5 text-[var(--text-micro)] font-mono font-bold tracking-wider text-[var(--color-cyan)]">
+      <span className="inline-flex mb-1.5 text-micro font-mono font-bold tracking-wider text-[var(--color-cyan)]">
         {status.daysUntil === 1 ? "내일 출발" : `D-${status.daysUntil}`}
       </span>
     );

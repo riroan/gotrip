@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getTripById } from "../../actions";
 import { EditTripForm } from "./edit-trip-form";
-import { IconButton } from "@/components/ui";
+import { iconButtonClass } from "@/components/ui";
 
 export const metadata = { title: "여행 편집 · gotrip" };
 
@@ -30,20 +30,18 @@ export default async function EditTripPage({
   return (
     <div className="flex-1 px-5 pt-4 pb-28 max-w-md mx-auto w-full">
       <div className="flex items-center gap-3 mb-8">
-        <Link href={`/trips/${trip.id}`} className="-ml-2">
-          <IconButton label="뒤로" size="md">
-            <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
-              <path
-                d="M15 18l-6-6 6-6"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </IconButton>
+        <Link href={`/trips/${trip.id}`} aria-label="뒤로" className={iconButtonClass("md", "-ml-2")}>
+          <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
+            <path
+              d="M15 18l-6-6 6-6"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </Link>
-        <h1 className="text-[var(--text-heading)] font-bold tracking-tight">
+        <h1 className="text-heading font-bold tracking-tight">
           여행 편집
         </h1>
       </div>
@@ -51,7 +49,7 @@ export default async function EditTripPage({
       {duplicated && (
         <p
           role="status"
-          className="mb-6 rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-cyan)_38%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-cyan)_8%,var(--color-surface))] px-4 py-3 text-[var(--text-body-s)] leading-relaxed"
+          className="mb-6 rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-cyan)_38%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-cyan)_8%,var(--color-surface))] px-4 py-3 text-body-s leading-relaxed"
         >
           <b>복제됐어.</b> 제목과 날짜를 새 여행에 맞게 바꿔줘. 일정은 Day 순서대로 따라가.
         </p>

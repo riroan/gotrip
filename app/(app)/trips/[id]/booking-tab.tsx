@@ -1,18 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { type TripDetail } from "@/lib/hooks/use-trip-data";
-import { Button, EmptyState } from "@/components/ui";
+import { type TripDetail, useDeleteBookingWithUndo } from "@/lib/hooks/use-trip-data";
+import { Button, EmptyState, SwipeRow } from "@/components/ui";
 import { BookingDialog } from "./booking-dialog";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import {
   formatBookingTime,
+  bookingIsoToInput,
   isBookingPast,
   minutesUntilStart,
   formatCountdown,
 } from "@/lib/booking-time";
-import { useSyncExternalStore } from "react";
+import { Fragment } from "react";
+import { useNowMinute } from "@/lib/hooks/use-now-minute";
+import { formatDayMarker } from "@/lib/trip-helpers";
+import { cn } from "@/lib/utils";
+import { addMinutes } from "@/lib/time-order";
 import { CopyCode, LocationLink } from "./copy-code";
+import { ShowAddressButton } from "./show-address";
 
 type Booking = TripDetail["bookings"][number];
 
@@ -43,6 +49,12 @@ export function BookingTab({
   timezone: string;
 }) {
   const [mode, setMode] = useState<Mode | null>(null);
+  const deleteWithUndo = useDeleteBookingWithUndo(tripId);
+  // 날짜 헤더가 섞이지 않도록 티켓 현지 시각 기준으로 정렬 (서버도 정렬해 주지만 예전 방식 데이터와
+  // 섞일 수 있어 한 번 더)
+  const sorted = [...bookings].sort((a, b) =>
+    bookingIsoToInput(a.startAt, a.localTime).localeCompare(bookingIsoToInput(b.startAt, b.localTime)),
+  );
 
   if (bookings.length === 0) {
     return (
@@ -68,29 +80,73 @@ export function BookingTab({
 
   return (
     <div className="flex-1 flex flex-col">
-      <div className="px-5 pt-3 pb-3 border-b border-[var(--color-line)] flex items-center justify-between gap-3">
-        <span className="text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text-3)]">
+      <div className="px-5 pt-3 pb-3 border-b border-[var(--color-line)] flex items-center justify-between gap-3 md:max-w-3xl md:mx-auto md:w-full">
+        <span className="text-micro font-mono tracking-wider uppercase text-[var(--color-text-3)]">
           {bookings.length} {bookings.length === 1 ? "ITEM" : "ITEMS"}
         </span>
-        <button
-          type="button"
-          onClick={() => setMode({ kind: "create" })}
-          className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_18%,transparent)] text-[var(--text-micro)] font-mono tracking-wider uppercase"
-        >
-          <PlusIcon className="w-3 h-3" /> 추가
-        </button>
+        <div className="flex items-center gap-2">
+          {/* iPhone: 열면 캘린더 "모든 이벤트 추가" — 비행기 2시간 전 알림 포함 */}
+          <a
+            href={`/api/trips/${tripId}/calendar`}
+            className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-line-2)] text-[var(--color-text-2)] text-micro font-mono tracking-wider"
+          >
+            <span aria-hidden>📅</span> 캘린더에 넣기
+          </a>
+          <button
+            type="button"
+            onClick={() => setMode({ kind: "create" })}
+            className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_18%,transparent)] text-micro font-mono tracking-wider uppercase"
+          >
+            <PlusIcon className="w-3 h-3" /> 추가
+          </button>
+        </div>
       </div>
 
-      <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2.5">
+      <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2.5 md:max-w-3xl md:mx-auto md:w-full">
         <NextBookingCountdown bookings={bookings} timezone={timezone} />
-        {bookings.map((b) => (
-          <BookingRow
-            key={b.id}
-            booking={b}
-            past={isBookingPast(b, timezone)}
-            onClick={() => setMode({ kind: "edit", item: b })}
-          />
-        ))}
+        {sorted.map((b, i) => {
+          // 날짜가 바뀌는 곳마다 "12.7 월" 헤더 (시작 시각 기준, 티켓 현지 날짜)
+          const date = bookingIsoToInput(b.startAt, b.localTime).slice(0, 10);
+          const prevDate =
+            i > 0 ? bookingIsoToInput(sorted[i - 1].startAt, sorted[i - 1].localTime).slice(0, 10) : null;
+          return (
+            <Fragment key={b.id}>
+              {date !== prevDate && (
+                <h3 className={cn("text-caption font-semibold text-[var(--color-text-3)] font-mono", i > 0 && "mt-3")}>
+                  {formatDayMarker(`${date}T00:00:00Z`)}
+                </h3>
+              )}
+              <SwipeRow
+                className="rounded-[var(--radius-lg)]"
+                overlap={16}
+                actions={
+                  <button
+                    type="button"
+                    onClick={() => deleteWithUndo(b.id, b.title)}
+                    aria-label={`${b.title} 삭제`}
+                    className="pressable w-full h-full flex items-center justify-center bg-[var(--color-danger)] text-[var(--color-app)]"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
+                      <path
+                        d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                }
+              >
+                <BookingRow
+                  booking={b}
+                  past={isBookingPast(b, timezone)}
+                  onClick={() => setMode({ kind: "edit", item: b })}
+                />
+              </SwipeRow>
+            </Fragment>
+          );
+        })}
       </div>
 
       <BookingDialog
@@ -116,23 +172,20 @@ function BookingRow({
   const { Icon, color, label } = kindMeta(booking.kind);
   // 티켓에 적힌 현지 시각 그대로 (lib/booking-time.ts).
   const startStr = formatBookingTime(booking.startAt, booking.localTime);
+  // 항공: 공항 도착 권장 시각 (국제선 기준 출발 2시간 전)
+  const airportBy =
+    booking.kind === "flight" && !past
+      ? addMinutes(bookingIsoToInput(booking.startAt, booking.localTime).slice(11, 16), -120)
+      : null;
   const endStr = booking.endAt ? formatBookingTime(booking.endAt, booking.localTime) : null;
 
   return (
-    // 카드 안에 복사 버튼(button)을 두기 위해 카드 자체는 div role=button (button 중첩 불가).
+    // 카드 전체 탭 = 편집 (터치용). 키보드·스크린리더는 제목 버튼으로 — 카드에 role=button 을 주면
+    // 안의 복사·지도·주소 버튼과 "버튼 안의 버튼" 이 되어 접근성 오류.
     <div
-      role="button"
-      tabIndex={0}
       onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onClick();
-        }
-      }}
-      aria-label={`${booking.title} 편집`}
       data-past={past || undefined}
-      className="data-[past]:[&>*]:opacity-50 pressable cursor-pointer text-left w-full p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
+      className="data-[past]:[&>*]:opacity-90 pressable cursor-pointer text-left w-full p-4 rounded-l-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
     >
       <span
         aria-hidden
@@ -145,18 +198,26 @@ function BookingRow({
         {/* 1줄: title (flex-1 truncate) + 종류 라벨 (우측 끝). 모바일에서 시간 row 와
             한 줄에 같이 두면 좁은 폭에 라벨이 한 글자씩 wrap 되던 문제 분리 해결. */}
         <div className="flex items-baseline gap-2">
-          <span className="flex-1 min-w-0 truncate text-[var(--text-body)] text-[var(--color-text)] font-semibold">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClick();
+            }}
+            aria-label={`${booking.title} 편집`}
+            className="flex-1 min-w-0 truncate text-left text-body text-[var(--color-text)] font-semibold"
+          >
             {booking.title}
-          </span>
+          </button>
           <span
-            className="shrink-0 text-[var(--text-micro)] uppercase tracking-wider whitespace-nowrap"
+            className="shrink-0 text-micro uppercase tracking-wider whitespace-nowrap"
             style={{ color }}
           >
             {label}
           </span>
         </div>
         {/* 2줄: 시간. 단일 시작이면 한 chunk, 시작→종료면 wrap 허용해 좁은 폭에서도 깔끔. */}
-        <div className="font-mono text-[var(--text-caption)] tracking-wider flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+        <div className="font-mono text-caption tracking-wider flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
           <span className="text-[var(--color-text)] font-semibold whitespace-nowrap">
             {startStr}
           </span>
@@ -169,8 +230,14 @@ function BookingRow({
             </>
           )}
         </div>
+        {airportBy && (
+          <div className="text-micro text-[var(--color-text-3)]">
+            공항 도착 권장 <span className="font-mono tabular-nums text-[var(--color-text-2)]">{airportBy}</span>
+            <span className="text-[var(--color-text-4)]"> · 국제선 2시간 전</span>
+          </div>
+        )}
         {(booking.code || booking.location) && (
-          <div className="flex items-center gap-2 min-w-0 text-[var(--text-micro)] text-[var(--color-text-3)]">
+          <div className="flex items-center gap-2 min-w-0 text-micro text-[var(--color-text-3)]">
             {booking.code && (
               <CopyCode code={booking.code} />
             )}
@@ -181,6 +248,15 @@ function BookingRow({
               <LocationLink location={booking.location} kind={booking.kind} />
             )}
           </div>
+        )}
+        {/* 숙소: 택시 기사에게 보여줄 주소 화면 */}
+        {booking.kind === "stay" && booking.location && (
+          <ShowAddressButton
+            name={booking.title}
+            address={booking.location}
+            label="🚕 주소 크게"
+            className="pressable self-start mt-1 px-2 py-1 rounded-[var(--radius-sm)] border border-[var(--color-line)] text-micro text-[var(--color-text-2)]"
+          />
         )}
       </div>
     </div>
@@ -202,18 +278,9 @@ function PlusIcon({ className }: { className?: string }) {
 
 
 // 다음 예약까지 남은 시간 (TripIt 카운트다운). 1분마다 갱신, 서버 렌더에선 숨김.
-function subscribeMinute(cb: () => void) {
-  const id = setInterval(cb, 30_000);
-  return () => clearInterval(id);
-}
 function NextBookingCountdown({ bookings, timezone }: { bookings: Booking[]; timezone: string }) {
-  const minute = useSyncExternalStore(
-    subscribeMinute,
-    () => Math.floor(Date.now() / 60_000),
-    () => null,
-  );
-  if (minute == null) return null;
-  const now = new Date(minute * 60_000);
+  const now = useNowMinute();
+  if (!now) return null;
   let best: { b: Booking; min: number } | null = null;
   for (const b of bookings) {
     const min = minutesUntilStart(b, timezone, now);
@@ -234,7 +301,7 @@ function NextBookingCountdown({ bookings, timezone }: { bookings: Booking[]; tim
       <span className="shrink-0" style={{ color }}>
         <Icon className="w-5 h-5" />
       </span>
-      <div className="flex-1 min-w-0 text-[var(--text-body-s)]">
+      <div className="flex-1 min-w-0 text-body-s">
         <span className="font-semibold truncate">{best.b.title}</span>{" "}
         <span className="text-[var(--color-text-2)]">{verb}까지</span>
       </div>

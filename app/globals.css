@@ -20,7 +20,7 @@
   --color-text: #f4f6fa;            /* primary — 제목·강조 */
   --color-text-2: #c7ccd9;          /* secondary — 본문 */
   --color-text-3: #8a93a8;          /* tertiary — 메타·플레이스홀더 */
-  --color-text-4: #525c73;          /* subtle — 비활성·구분선 같은 값 */
+  --color-text-4: #828ca6;          /* subtle — 보조 메타. 모든 표면에서 대비 4.5:1 이상 (WCAG AA, 예전 #525c73 은 2.6:1) */
 
   /* ─── border ──────────────────────────────────────── */
   --color-line: #1f2a41;            /* 기본 구분선 */
@@ -110,7 +110,14 @@ body {
 :focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--color-app), 0 0 0 4px var(--color-cyan);
-  border-radius: inherit;
+  /* border-radius 는 건드리지 않음 — 여기서 inherit 하면 (레이어 밖 규칙이라) Tailwind rounded-* 를
+     이겨서 포커스될 때마다 모서리가 각지던 문제 */
+}
+
+/* 글 입력칸은 테두리 색이 이미 바뀌므로 이중 링 대신 은은한 한 겹만 (Input 컴포넌트와 같은 모양) */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
+textarea:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-cyan) 22%, transparent);
 }
 
 /* 텍스트 선택 안 되는 드래그·칩 등 */
@@ -121,17 +128,36 @@ button,
   -webkit-user-select: none;
 }
 
-/* iOS 입력 포커스 자동 확대 방지.
-   iOS Safari 는 font-size < 16px 인 입력에 포커스하면 화면을 확대하고, 사용자가 손으로
-   다시 줄여야 함 (PWA standalone 도 동일). Input(15px)·Textarea(13px) 디자인 토큰은 그대로
-   두고 터치 기기에서만 16px 로 올림. maximum-scale=1 로 확대 자체를 막는 방식은 핀치 줌
-   접근성을 해쳐서 쓰지 않음.
-   @layer 밖(unlayered) 선언이라 Tailwind utilities 의 text-[...] 보다 우선. */
-@media (pointer: coarse) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
-  textarea,
-  select {
-    font-size: 16px;
+/* 상단 sticky 지도 띠 높이 — 폰은 화면의 28%(최대 220px), 데스크탑은 넓은 화면을 살려 45%(최대 440px) */
+:root {
+  --map-strip-h: min(220px, 28dvh);
+}
+@media (min-width: 768px) {
+  :root {
+    --map-strip-h: min(440px, 45dvh);
+  }
+}
+/* 고정(sticky) 높이들 — 글로벌 헤더(layout.tsx: 위 패딩 max(env, 0.75rem) + 버튼 32px + 아래 0.75rem),
+   데스크탑 여행 탭 바(768px+ 에서만 보이고 헤더 아래 고정). */
+:root {
+  --header-h: calc(max(env(safe-area-inset-top), 0.75rem) + 32px + 0.75rem);
+  --tabbar-h: 0px;
+}
+@media (min-width: 768px) {
+  :root {
+    --tabbar-h: 44px;
+  }
+}
+/* Plan 탭 지도: 평소엔 위 지도 띠와 같고, 1024px+ 는 지도·일정 2단이라 헤더·탭 바 아래 화면 높이 전체.
+   Day 로 스크롤할 때 상단 여백도 같이 (지도 띠가 위에 있으면 그만큼, 2단이면 헤더·탭 바만). */
+:root {
+  --plan-map-h: var(--map-strip-h);
+  --day-scroll-margin: calc(var(--header-h) + var(--tabbar-h) + var(--map-strip-h) + 40px);
+}
+@media (min-width: 1024px) {
+  :root {
+    --plan-map-h: calc(100dvh - var(--header-h) - var(--tabbar-h));
+    --day-scroll-margin: calc(var(--header-h) + var(--tabbar-h) + 24px);
   }
 }
 
@@ -282,7 +308,10 @@ button,
      32px 시각 → 44x44 hit area 로 Apple HIG / Material 권장 최소 충족.
      너무 크게 잡으면 인접 버튼(Tabs, 카테고리 칩) click 을 가로채니 6px 으로 한정. */
   @media (pointer: coarse) {
-    .tap-target {
+    /* ::after 히트 영역의 기준점. 이미 absolute/fixed 로 배치된 요소는 그대로 둠 — 예전엔
+       position:relative 가 absolute 를 덮어써서 터치 기기에서 입력창 안 버튼·지도 확장 버튼이
+       제자리를 벗어났음 (absolute 요소도 ::after 의 기준이 되므로 히트 영역은 그대로 동작). */
+    .tap-target:not(.absolute):not(.fixed) {
       position: relative;
     }
     .tap-target::after {
@@ -296,8 +325,8 @@ button,
 
 /* ─── 모바일 입력 자동 줌 방지 ───────────────────────
    iOS Safari 는 폰트 16px 미만 input/textarea/select 포커스 시 자동 줌.
-   토큰(15px / 13px)은 디자인 유지를 위해 그대로 두고, 모바일에서만 16px 강제. */
-@media (max-width: 640px) {
+   토큰(15px / 13px)은 디자인 유지를 위해 그대로 두고, 모바일·터치 기기(아이패드 포함)에서만 16px 강제. */
+@media (max-width: 640px), (pointer: coarse) {
   input,
   textarea,
   select {

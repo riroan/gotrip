@@ -38,7 +38,7 @@ export function Tabs<T extends string>({
             className={cn(
               // 시각은 32/28px(세그먼트 컨트롤 톤) 유지하되 tap-target 으로 모바일에서 hit area 만 44px 보장.
               "pressable tap-target rounded-[var(--radius-pill)] font-semibold transition-[background-color,color]",
-              size === "md" ? "h-8 px-4 text-[var(--text-caption)]" : "h-7 px-3 text-[var(--text-micro)]",
+              size === "md" ? "h-8 px-4 text-caption" : "h-7 px-3 text-micro",
               active
                 ? "bg-[var(--color-text)] text-[var(--color-app)]"
                 : "bg-transparent text-[var(--color-text-3)] hover:text-[var(--color-text)]",

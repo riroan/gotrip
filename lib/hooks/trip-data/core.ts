@@ -1,0 +1,295 @@
+// Trip 상세 데이터 형태 + 서버 호출 + 오프라인 내구성 mutation 레지스트리 (hook 아님).
+// 서버가 getTripById 로 준 것을 그대로 캐시. dnd-kit 작업 중에는 TanStack Query 캐시가 진실 원천.
+import { onlineManager, type QueryClient } from "@tanstack/react-query";
+import type { TripLayout } from "@/lib/schemas/layout";
+import type { PlaceCreateInput, PlaceUpdateInput } from "@/lib/schemas/place";
+import type { ExpenseCreateInput, ExpenseUpdateInput } from "@/lib/schemas/expense";
+
+export type TripDetail = {
+  id: number;
+  title: string;
+  startDate: string;
+  endDate: string;
+  timezone: string;
+  coverColor: string | null;
+  // 읽기 전용 공유 링크 토큰 (null = 공유 꺼짐). 주인에게만 내려감.
+  shareToken: string | null;
+  notes: string | null;
+  days: Array<{
+    id: number;
+    date: string;
+    order: number;
+    notes: string | null;
+    items: Array<{
+      id: number;
+      placeId: number;
+      order: number;
+      startTime: string | null;
+      durationMin: number | null;
+      memo: string | null;
+      // 여행 기록 v2 — null 이면 미방문 / 미평가
+      visitedAt: string | null;
+      rating: number | null;
+    }>;
+  }>;
+  places: Array<{
+    id: number;
+    name: string;
+    alias: string | null;
+    address: string | null;
+    lat: number | null;
+    lng: number | null;
+    category: string | null;
+    link: string | null;
+    notes: string | null;
+    googlePlaceId: string | null;
+  }>;
+  checklists: Array<{
+    id: number;
+    text: string;
+    category: string | null;
+    done: boolean;
+    order: number;
+  }>;
+  bookings: Array<{
+    id: number;
+    kind: string;
+    title: string;
+    startAt: string;
+    endAt: string | null;
+    // true = 벽시계 시각 (lib/booking-time.ts 참고)
+    localTime: boolean;
+    location: string | null;
+    code: string | null;
+    notes: string | null;
+  }>;
+  // 여행 경비 — 통화별 합산만 (환산 없음)
+  expenses: Array<{
+    id: number;
+    amount: number;
+    currency: string;
+    category: string | null;
+    memo: string | null;
+    spentOn: string; // ISO, UTC 자정 (여행지 날짜)
+  }>;
+};
+
+export type ChecklistInput = {
+  text: string;
+  category?: string | null;
+};
+
+export type BookingKind = "flight" | "stay" | "transport";
+
+export type BookingInput = {
+  kind: BookingKind;
+  title: string;
+  startAt: string; // ISO
+  endAt?: string | null;
+  location?: string | null;
+  code?: string | null;
+  notes?: string | null;
+};
+
+export const tripKey = (id: number) => ["trip", id] as const;
+
+// ---- 내부 헬퍼 ----
+
+// 표준 JSON API 호출. 에러 응답에서 `.error` 필드를 메시지로 추출,
+// 빈 응답(예: 일부 DELETE) 은 undefined 반환.
+export async function apiJson<T>(
+  url: string,
+  options: { method?: string; body?: unknown } = {},
+): Promise<T> {
+  const { method = "GET", body } = options;
+  const init: RequestInit = { method };
+  if (body !== undefined) {
+    init.headers = { "content-type": "application/json" };
+    init.body = JSON.stringify(body);
+  }
+  const res = await fetch(url, init);
+  // 세션이 끝났으면(다른 기기 로그아웃·비밀번호 변경·만료) 오류 토스트 대신 로그인 화면으로
+  if (res.status === 401 && typeof window !== "undefined") {
+    // 전체 새로고침이 의도 — 끊긴 세션의 메모리 캐시·대기열을 비우고 로그인 화면으로
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign(`/login?error=session&next=${encodeURIComponent(location.pathname)}`);
+    throw new Error("unauthenticated");
+  }
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as
+      | { error?: string }
+      | null;
+    throw new Error(err?.error ?? `${method} ${url} failed`);
+  }
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+// 낙관적 추가용 임시 식별자. 음수 단조감소 — 양수 서버 id 와 절대 충돌하지 않음.
+// 서버 응답 도착 후 invalidate 로 실제 id 로 교체된다.
+let _nextOptimisticId = -1;
+export function makeOptimisticId(): number {
+  return _nextOptimisticId--;
+}
+
+// ---- 오프라인 내구성 mutation 레지스트리 ----
+//
+// 여행 중 신호가 없을 때 "다녀왔어 ✓" / 체크리스트 토글 등이 사라지지 않게:
+// - networkMode 'online'(기본) 이라 오프라인이면 mutation 은 실패 대신 pause.
+// - pause 된 mutation 은 query-client 의 persister 가 IndexedDB 에 함께 저장.
+// - 앱이 iOS 에 의해 종료됐다가 다시 열려도, 복원 후 mutationKey 로 아래 함수를
+//   찾아 재전송 (closure 는 직렬화 안 되므로 변수만으로 요청을 재구성할 수 있어야 함).
+// - 같은 trip 의 mutation 은 scope 로 직렬 실행 → 순서 보존.
+const MUT = "trip-mut" as const;
+
+export const tripMutationFns = {
+  createPlace: (tripId: number, input: Omit<PlaceCreateInput, "tripId">) =>
+    apiJson<TripDetail["places"][number]>(`/api/places`, {
+      method: "POST",
+      body: { ...input, tripId },
+    }),
+  updatePlace: (_tripId: number, { id, ...input }: { id: number } & PlaceUpdateInput) =>
+    apiJson<TripDetail["places"][number]>(`/api/places/${id}`, {
+      method: "PATCH",
+      body: input,
+    }),
+  deletePlace: async (_tripId: number, id: number) => {
+    await apiJson<void>(`/api/places/${id}`, { method: "DELETE" });
+    return id;
+  },
+  updateDayItem: (
+    _tripId: number,
+    {
+      id,
+      ...patch
+    }: {
+      id: number;
+      startTime?: string | null;
+      durationMin?: number | null;
+      memo?: string | null;
+      visitedAt?: string | null;
+      rating?: number | null;
+    },
+  ) =>
+    apiJson<unknown>(`/api/day-items/${id}`, { method: "PATCH", body: patch }),
+  deleteDayItem: async (_tripId: number, id: number) => {
+    await apiJson<unknown>(`/api/day-items/${id}`, { method: "DELETE" });
+    return id;
+  },
+  updateDayNotes: (
+    _tripId: number,
+    { id, notes }: { id: number; notes: string | null },
+  ) => apiJson<unknown>(`/api/days/${id}`, { method: "PATCH", body: { notes } }),
+  layout: async (tripId: number, layout: TripLayout) => {
+    await apiJson<unknown>(`/api/trips/${tripId}/layout`, {
+      method: "PATCH",
+      body: layout,
+    });
+    return layout;
+  },
+  createChecklist: (tripId: number, input: ChecklistInput) =>
+    apiJson<TripDetail["checklists"][number]>(`/api/checklist`, {
+      method: "POST",
+      body: { ...input, tripId },
+    }),
+  updateChecklist: (
+    _tripId: number,
+    {
+      id,
+      ...patch
+    }: { id: number; text?: string; category?: string | null; done?: boolean },
+  ) =>
+    apiJson<TripDetail["checklists"][number]>(`/api/checklist/${id}`, {
+      method: "PATCH",
+      body: patch,
+    }),
+  deleteChecklist: async (_tripId: number, id: number) => {
+    await apiJson<void>(`/api/checklist/${id}`, { method: "DELETE" });
+    return id;
+  },
+  createBooking: (tripId: number, input: BookingInput) =>
+    apiJson<TripDetail["bookings"][number]>(`/api/booking`, {
+      method: "POST",
+      body: { ...input, tripId },
+    }),
+  updateBooking: (
+    _tripId: number,
+    { id, ...patch }: { id: number } & Partial<BookingInput>,
+  ) =>
+    apiJson<TripDetail["bookings"][number]>(`/api/booking/${id}`, {
+      method: "PATCH",
+      body: patch,
+    }),
+  updateTripNotes: (tripId: number, notes: string | null) =>
+    apiJson<unknown>(`/api/trips/${tripId}`, { method: "PATCH", body: { notes } }),
+  createExpense: (tripId: number, input: Omit<ExpenseCreateInput, "tripId">) =>
+    apiJson<TripDetail["expenses"][number]>(`/api/expenses`, {
+      method: "POST",
+      body: { ...input, tripId },
+    }),
+  updateExpense: (_tripId: number, { id, ...patch }: { id: number } & ExpenseUpdateInput) =>
+    apiJson<unknown>(`/api/expenses/${id}`, { method: "PATCH", body: patch }),
+  deleteExpense: async (_tripId: number, id: number) => {
+    await apiJson<void>(`/api/expenses/${id}`, { method: "DELETE" });
+    return id;
+  },
+  deleteBooking: async (_tripId: number, id: number) => {
+    await apiJson<void>(`/api/booking/${id}`, { method: "DELETE" });
+    return id;
+  },
+};
+
+type MutFns = typeof tripMutationFns;
+export type MutName = keyof MutFns;
+export type MutVars<K extends MutName> = Parameters<MutFns[K]>[1];
+export type MutData<K extends MutName> = Awaited<ReturnType<MutFns[K]>>;
+
+// 각 hook 공통: key(재개용 식별) + fn + scope(직렬화).
+export function mutOpts<K extends MutName>(name: K, tripId: number) {
+  const fn = tripMutationFns[name] as (
+    tripId: number,
+    vars: Parameters<MutFns[K]>[1],
+  ) => Promise<MutData<K>>;
+  return {
+    mutationKey: [MUT, name, tripId] as const,
+    mutationFn: (vars: Parameters<MutFns[K]>[1]) => fn(tripId, vars),
+    scope: { id: `trip-${tripId}` },
+  };
+}
+
+// QueryClient 생성 직후 1회. 앱 재시작 후 복원된 paused mutation 은 hook 의 closure 가
+// 없으므로 이 defaults 의 mutationFn / onSettled 로 실행된다.
+export function registerTripMutationDefaults(client: QueryClient) {
+  for (const name of Object.keys(tripMutationFns) as MutName[]) {
+    client.setMutationDefaults([MUT, name], {
+      mutationFn: (vars: unknown, ctx) => {
+        const tripId = Number(ctx.mutationKey?.[2]);
+        return (
+          tripMutationFns[name] as (t: number, v: unknown) => Promise<unknown>
+        )(tripId, vars);
+      },
+      onSettled: (_d, _e, _v, _r, ctx) => {
+        const tripId = Number(ctx.mutationKey?.[2]);
+        if (Number.isFinite(tripId)) {
+          client.invalidateQueries({ queryKey: tripKey(tripId) });
+        }
+      },
+    });
+  }
+}
+
+// 다이얼로그 저장 헬퍼. 오프라인이면 mutation 이 pause 되어 promise 가 온라인 복귀까지
+// resolve 되지 않음 → await 하면 시트가 "저장 중" 으로 멈춤. 낙관적 업데이트는 이미
+// 반영됐으니 오프라인이면 기다리지 않고 바로 반환(= 시트 닫기).
+export async function settleUnlessOffline<T>(p: Promise<T>): Promise<void> {
+  if (!onlineManager.isOnline()) {
+    p.catch(() => undefined);
+    return;
+  }
+  await p;
+}
+
+// 버튼 disable 용 — paused(오프라인 대기) 는 "진행 중" 으로 보지 않음.
+export function isBusy(m: { isPending: boolean; isPaused: boolean }) {
+  return m.isPending && !m.isPaused;
+}

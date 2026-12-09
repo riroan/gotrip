@@ -21,6 +21,8 @@ model User {
   id        Int      @id @default(autoincrement())
   email     String   @unique
   password  String // bcrypt hash (cost 12)
+  // 세션 토큰(JWT)의 ver 와 비교 — 비밀번호 변경·"모든 기기에서 로그아웃" 때 +1 해서 기존 토큰 무효화
+  sessionVersion Int @default(0)
   trips     Trip[]
   createdAt DateTime @default(now())
 }
@@ -35,14 +37,33 @@ model Trip {
   timezone   String          @default("Asia/Seoul")
   coverColor String?
   notes      String?         @db.Text
+  // 읽기 전용 공유 링크(/s/<token>) — 추측 불가능한 랜덤 값, null 이면 공유 꺼짐
+  shareToken String?         @unique @db.VarChar(64)
   days       Day[]
   places     Place[]
   checklists ChecklistItem[]
   bookings   Booking[]
+  expenses   Expense[]
   createdAt  DateTime        @default(now())
   updatedAt  DateTime        @updatedAt
 
   @@index([userId])
+}
+
+// 여행 경비 — 현장에서 바로 기록 (Trabee Pocket 류). 금액은 통화별로 합산만 하고 환산은 안 함.
+// spentOn: 여행지 기준 날짜 (Day.date 와 같은 UTC 자정 규약).
+model Expense {
+  id        Int      @id @default(autoincrement())
+  tripId    Int
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  amount    Float
+  currency  String   @db.VarChar(3) // ISO 4217 (KRW, JPY, USD …)
+  category  String?  @db.VarChar(20) // food | transport | shopping | stay | sight | etc
+  memo      String?  @db.VarChar(200)
+  spentOn   DateTime @db.Date
+  createdAt DateTime @default(now())
+
+  @@index([tripId])
 }
 
 // 항공편 / 숙소 / 교통편 — 시간이 있는 trip-scoped 카드.

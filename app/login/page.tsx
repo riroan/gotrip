@@ -8,6 +8,12 @@ export const metadata = {
 
 type SearchParams = Promise<{ next?: string; error?: string }>;
 
+// ?error= 는 정해진 코드만 — URL 의 글자를 그대로 띄우면 "계정 잠김, OO 로 연락" 같은
+// 피싱 문구를 앱 화면에 심는 링크를 만들 수 있음.
+const ERROR_MESSAGES: Record<string, string> = {
+  session: "로그인이 끝났어 (비밀번호 변경이나 다른 기기 로그아웃). 다시 로그인해줘.",
+};
+
 export default async function LoginPage({
   searchParams,
 }: {
@@ -26,23 +32,23 @@ export default async function LoginPage({
       </div>
 
       <div className="flex-1 flex flex-col justify-center max-w-sm w-full mx-auto">
-        <BrandMark className="text-[var(--text-heading)] mb-8" />
+        <BrandMark className="text-heading mb-8" />
 
-        <h1 className="text-[var(--text-display)] font-bold tracking-tight leading-tight">
+        <h1 className="text-display font-bold tracking-tight leading-tight">
           여행을
           <br />
           여기에 모아.
         </h1>
-        <p className="text-[var(--text-body-s)] text-[var(--color-text-3)] mt-3 mb-10">
+        <p className="text-body-s text-[var(--color-text-3)] mt-3 mb-10">
           계획 단계에 집중한 혼자 쓰는 플래너. 로그인해서 시작.
         </p>
 
         <Suspense>
-          <LoginForm nextPath={next} initialError={error} />
+          <LoginForm nextPath={next} initialError={error ? ERROR_MESSAGES[error] : undefined} />
         </Suspense>
       </div>
 
-      <p className="text-center font-mono text-[var(--text-micro)] tracking-wider uppercase text-[var(--color-text-4)] pb-safe">
+      <p className="text-center font-mono text-micro tracking-wider uppercase text-[var(--color-text-4)] pb-safe">
         v1.0 · 1인 전용
       </p>
     </main>

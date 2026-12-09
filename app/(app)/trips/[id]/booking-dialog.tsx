@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { parseBookingText, type ParsedBooking } from "@/lib/booking-parse";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   useCreateBooking,
   useUpdateBooking,
@@ -9,6 +11,7 @@ import {
   type TripDetail,
   settleUnlessOffline,
   isBusy,
+  tripKey,
 } from "@/lib/hooks/use-trip-data";
 import {
   Button,
@@ -36,11 +39,23 @@ const KIND_OPTIONS: ReadonlyArray<{
   { key: "transport", label: "교통", Icon: TrainIcon },
 ];
 
-// 기본 시작 = 오늘 12:00 (벽시계).
-function defaultStartLocal(): string {
+// 기본 시작 = 여행 기간 중이면 오늘, 아니면 여행 첫날 — 12:00 (벽시계).
+// 몇 달 뒤 여행의 예약을 넣을 때마다 날짜를 바꿔야 하던 불편.
+function defaultStartLocal(trip?: { startDate: string; endDate: string; timezone: string }): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T12:00`;
+  let today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  if (trip) {
+    try {
+      today = new Intl.DateTimeFormat("en-CA", { timeZone: trip.timezone }).format(d);
+    } catch {
+      /* 기기 날짜 사용 */
+    }
+    const start = trip.startDate.slice(0, 10);
+    const end = trip.endDate.slice(0, 10);
+    if (today < start || today > end) return `${start}T12:00`;
+  }
+  return `${today}T12:00`;
 }
 
 export function BookingDialog({
@@ -61,8 +76,11 @@ export function BookingDialog({
   const updateMut = useUpdateBooking(tripId);
   const deleteMut = useDeleteBooking(tripId);
   const confirm = useConfirm();
+  const qc = useQueryClient();
 
   const [kind, setKind] = useState<BookingKind>("flight");
+  // 종류별 시간 칸 이름 — 숙소는 체크인/체크아웃, 항공·교통은 출발/도착
+  const timeLabels: [string, string] = kind === "stay" ? ["체크인", "체크아웃"] : ["출발", "도착"];
   const [title, setTitle] = useState("");
   const [startLocal, setStartLocal] = useState(defaultStartLocal());
   const [endLocal, setEndLocal] = useState<string>("");
@@ -82,7 +100,7 @@ export function BookingDialog({
     } else if (mode.kind === "create") {
       setKind("flight");
       setTitle("");
-      setStartLocal(defaultStartLocal());
+      setStartLocal(defaultStartLocal(qc.getQueryData<TripDetail>(tripKey(tripId))));
       setEndLocal("");
       setLocation("");
       setCode("");
@@ -150,6 +168,33 @@ export function BookingDialog({
   // paused(오프라인 대기) 는 busy 아님 — 시트 재오픈 시 버튼이 잠기지 않게.
   const pending = isBusy(createMut) || isBusy(updateMut) || isBusy(deleteMut);
 
+  // 예약 메일 붙여넣기로 채운 값 적용 — 찾은 칸만 덮어씀
+  function applyParsed(p: ParsedBooking): number {
+    const setters: Array<[string | undefined, (v: string) => void]> = [
+      [p.title, setTitle],
+      [p.start, setStartLocal],
+      [p.end, setEndLocal],
+      [p.location, setLocation],
+      [p.code, setCode],
+      [p.notes, setNotes],
+    ];
+    let n = 0;
+    if (p.kind) {
+      setKind(p.kind);
+      n++;
+    }
+    for (const [v, set] of setters) {
+      if (v) {
+        set(v);
+        n++;
+      }
+    }
+    return n;
+  }
+  // 연도가 없는 날짜("12월 20일")는 여행 시작 연도로
+  const tripYear =
+    Number(qc.getQueryData<TripDetail>(tripKey(tripId))?.startDate.slice(0, 4)) || new Date().getFullYear();
+
   return (
     <DraggableSheet
       open={open}
@@ -158,6 +203,7 @@ export function BookingDialog({
       srDescription={isEdit ? "예약 정보 수정" : "새 예약 추가"}
     >
       <form onSubmit={submit} className="space-y-5 mt-4">
+        {mode.kind === "create" && <PasteFill onFill={applyParsed} year={tripYear} />}
         <div>
           <Label>종류</Label>
           <div className="flex gap-2">
@@ -169,7 +215,7 @@ export function BookingDialog({
                   type="button"
                   onClick={() => setKind(key)}
                   className={cn(
-                    "pressable tap-target flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-[var(--radius-md)] border transition-colors text-[var(--text-body-s)]",
+                    "pressable tap-target flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-[var(--radius-md)] border transition-colors text-body-s",
                     active
                       ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_18%,transparent)]"
                       : "border-[var(--color-line-2)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)]",
@@ -202,9 +248,10 @@ export function BookingDialog({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        {/* 폰에선 세로로 — 날짜+시각 입력은 반 폭이면 잘려 보임 */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="min-w-0">
-            <Label htmlFor="bk-start">시작</Label>
+            <Label htmlFor="bk-start">{timeLabels[0]}</Label>
             <Input
               id="bk-start"
               type="datetime-local"
@@ -215,7 +262,7 @@ export function BookingDialog({
           </div>
           <div className="min-w-0">
             <Label htmlFor="bk-end" optional>
-              종료
+              {timeLabels[1]}
             </Label>
             <Input
               id="bk-end"
@@ -231,12 +278,14 @@ export function BookingDialog({
           </div>
         </div>
         {endInvalid ? (
-          <p className="text-[var(--text-micro)] text-[var(--color-danger)] -mt-3">
-            종료 시간이 시작보다 빠를 수 없어
+          <p className="text-micro text-[var(--color-danger)] -mt-3">
+            {timeLabels[1]} 시간이 {timeLabels[0]}보다 빠를 수 없어
           </p>
         ) : (
-          <p className="text-[var(--text-micro)] text-[var(--color-text-4)] -mt-3">
-            티켓·바우처에 적힌 현지 시각 그대로 입력 (출발은 출발지, 도착은 도착지 시각)
+          <p className="text-micro text-[var(--color-text-4)] -mt-3">
+            {kind === "stay"
+              ? "바우처에 적힌 현지 시각 그대로 입력"
+              : "티켓에 적힌 현지 시각 그대로 입력 (출발은 출발지, 도착은 도착지 시각)"}
           </p>
         )}
 
@@ -327,5 +376,41 @@ export function BookingDialog({
         </div>
       </form>
     </DraggableSheet>
+  );
+}
+
+// 예약 확인 메일·문자를 붙여넣으면 편명·날짜·시각·예약번호를 추정해 채움 (채운 뒤 확인·수정).
+function PasteFill({ onFill, year }: { onFill: (p: ParsedBooking) => number; year: number }) {
+  const [text, setText] = useState("");
+  const [result, setResult] = useState<string | null>(null);
+  return (
+    <details className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-line-2)] px-3 py-2">
+      <summary className="cursor-pointer text-caption text-[var(--color-text-2)] list-none [&::-webkit-details-marker]:hidden">
+        📋 예약 메일 붙여넣어 채우기
+      </summary>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={4}
+        maxLength={5000}
+        placeholder="항공·숙소 예약 확인 메일이나 문자 내용을 그대로 붙여넣어"
+        aria-label="예약 메일 내용"
+        className="mt-2 w-full rounded-[var(--radius-sm)] bg-[var(--color-surface)] border border-[var(--color-line)] p-2 text-body-s outline-none focus:border-[var(--color-cyan)]"
+      />
+      <div className="mt-1.5 flex items-center gap-2">
+        <button
+          type="button"
+          disabled={!text.trim()}
+          onClick={() => {
+            const n = onFill(parseBookingText(text, year));
+            setResult(n > 0 ? `${n}칸 채웠어 — 확인하고 저장해` : "알아볼 수 있는 내용이 없어");
+          }}
+          className="pressable tap-target px-3 h-8 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption disabled:opacity-40"
+        >
+          채우기
+        </button>
+        {result && <span className="text-micro text-[var(--color-text-3)]">{result}</span>}
+      </div>
+    </details>
   );
 }

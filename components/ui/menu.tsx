@@ -48,6 +48,8 @@ type MenuItemProps = {
   // 외부 링크 항목. 실제 <a> 로 렌더 — iOS 는 사용자가 탭한 링크여야 universal link
   // (Google 지도 앱, Apple 지도 앱 등) 로 넘겨줌. window.open 은 앱 전환이 불안정.
   href?: string;
+  // true 면 고른 뒤에도 메뉴를 열어 둠 (기본은 닫힘)
+  keepOpen?: boolean;
 };
 
 export function MenuItem({
@@ -56,6 +58,7 @@ export function MenuItem({
   tone = "default",
   disabled,
   href,
+  keepOpen,
 }: MenuItemProps) {
   return (
     <DropdownMenu.Item
@@ -64,13 +67,15 @@ export function MenuItem({
       onSelect={(e) => {
         // 링크 항목은 기본 동작(이동)을 막지 않음 — 메뉴는 Radix 가 닫음.
         if (href != null) return;
-        e.preventDefault();
+        // 예전엔 항상 preventDefault 로 닫힘을 막아, 고른 뒤에도 메뉴(와 body 의 pointer-events:none)가
+        // 남는 경우가 있었음 → 기본은 닫고, 필요한 곳만 keepOpen.
+        if (keepOpen) e.preventDefault();
         onSelect?.();
       }}
       className={cn(
         // 모바일에서는 시각 40px → hit area 44px 로 확장(tap-target). 데스크탑은 컴팩트 유지.
         "pressable tap-target flex items-center gap-2.5 px-3 h-10 rounded-[var(--radius-sm)]",
-        "text-[var(--text-body-s)] outline-none select-none cursor-pointer",
+        "text-body-s outline-none select-none cursor-pointer",
         "data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed",
         tone === "danger"
           ? "text-[var(--color-danger)] data-[highlighted]:bg-[color-mix(in_oklab,var(--color-danger)_14%,transparent)]"

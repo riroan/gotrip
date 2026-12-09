@@ -1,0 +1,72 @@
+// Route Handler 공통 뼈대 — 인증·ID 파싱·본문 검증·에러 응답을 한곳에.
+// 응답 형태는 기존과 같음: 401 {error:"unauthenticated"} · 400 {error:"invalid_id"} ·
+// 400 {error:"invalid", issues} · 404 {error:"not_found"}.
+import { NextResponse } from "next/server";
+import type { z } from "zod";
+import { requireUserId } from "@/lib/auth-server";
+import { prisma } from "@/lib/db";
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    readonly extra?: Record<string, unknown>,
+  ) {
+    super(code);
+  }
+}
+
+export const notFound = () => new ApiError(404, "not_found");
+
+export function errorResponse(status: number, code: string, extra?: Record<string, unknown>) {
+  return NextResponse.json({ error: code, ...extra }, { status });
+}
+
+// 핸들러를 감싸 로그인 사용자 id 를 넘김. 핸들러 안에서 ApiError 를 throw 하면 그대로 JSON 응답.
+export function withUser<C = unknown>(
+  handler: (req: Request, userId: number, ctx: C) => Promise<Response>,
+) {
+  return async (req: Request, ctx: C): Promise<Response> => {
+    let userId: number;
+    try {
+      userId = await requireUserId();
+    } catch {
+      return errorResponse(401, "unauthenticated");
+    }
+    try {
+      return await handler(req, userId, ctx);
+    } catch (e) {
+      if (e instanceof ApiError) return errorResponse(e.status, e.code, e.extra);
+      throw e;
+    }
+  };
+}
+
+export type IdCtx = { params: Promise<{ id: string }> };
+
+// /[id] 경로 파라미터 → 정수. 아니면 400 invalid_id.
+export async function idParam(ctx: IdCtx): Promise<number> {
+  const id = Number.parseInt((await ctx.params).id, 10);
+  if (!Number.isFinite(id)) throw new ApiError(400, "invalid_id");
+  return id;
+}
+
+// JSON 본문을 스키마로 검증. 실패하면 400 invalid + issues.
+export async function parseBody<S extends z.ZodType>(req: Request, schema: S): Promise<z.infer<S>> {
+  const parsed = schema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    throw new ApiError(400, "invalid", { issues: parsed.error.issues.map((i) => i.message) });
+  }
+  return parsed.data;
+}
+
+// PATCH 용: 값이 왔을 때만 변환 (undefined 는 Prisma 에서 "안 바꿈"). 예: map(input.alias, (a) => a || null)
+export function map<T, R>(v: T | undefined, f: (v: T) => R): R | undefined {
+  return v === undefined ? undefined : f(v);
+}
+
+// 이 사용자의 여행인지 확인 (없거나 남의 것이면 404). code 는 기존 응답 호환용.
+export async function assertTripOwned(tripId: number, userId: number, code = "not_found") {
+  const trip = await prisma.trip.findFirst({ where: { id: tripId, userId }, select: { id: true } });
+  if (!trip) throw new ApiError(404, code);
+}

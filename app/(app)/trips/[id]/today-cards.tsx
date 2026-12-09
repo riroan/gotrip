@@ -1,0 +1,434 @@
+"use client";
+
+// Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
+import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
+import { useQueryClient } from "@tanstack/react-query";
+import { tripKey, useLayoutMutation, useUpdateDayItem, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { useToast } from "@/lib/toast";
+import { toLayout } from "@/lib/trip-layout";
+import { safeHttpUrl } from "@/lib/utils";
+import { useTripWeather } from "@/lib/hooks/use-weather";
+import { haptic } from "@/lib/haptic";
+import { formatMoney, totalsByCurrency } from "@/lib/money";
+import { bookingEventsOn } from "@/lib/booking-time";
+import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
+import { CopyCode, LocationLink } from "./copy-code";
+import { ShowAddressButton } from "./show-address";
+import { computeItemTimeState } from "./plan-view-helpers";
+import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
+import { placeLabel } from "@/lib/place-label";
+import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
+
+// 오늘의 예약 이벤트 (TripIt 처럼 "오늘" 화면에 항공·숙소를 함께). Booking 탭에 따로 가지
+// 않아도 출발·체크인 시각과 예약번호(탭하면 복사)가 바로 보이게.
+export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  const date = trip.days[todayIdx]?.date.slice(0, 10);
+  if (!date) return null;
+  const events = bookingEventsOn(trip.bookings, date);
+  if (events.length === 0) return null;
+  return (
+    <ul className="mb-4 grid gap-2" aria-label="오늘의 예약">
+      {events.map(({ booking, label, time }) => {
+        const Icon =
+          booking.kind === "flight" ? PlaneIcon : booking.kind === "stay" ? HotelIcon : TrainIcon;
+        const color =
+          booking.kind === "flight"
+            ? "var(--color-cyan)"
+            : booking.kind === "stay"
+              ? "var(--color-violet)"
+              : "var(--color-amber)";
+        return (
+          <li
+            key={`${booking.id}-${label}`}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]"
+          >
+            <span
+              aria-hidden
+              className="shrink-0 w-8 h-8 rounded-[var(--radius-sm)] inline-flex items-center justify-center"
+              style={{ background: `color-mix(in oklab, ${color} 18%, transparent)`, color }}
+            >
+              <Icon className="w-4 h-4" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono font-semibold tabular-nums text-body-s">
+                  {time}
+                </span>
+                <span className="text-micro font-semibold" style={{ color }}>
+                  {label}
+                </span>
+                <span className="truncate text-body-s">{booking.title}</span>
+              </div>
+              {(booking.code || booking.location) && (
+                <div className="flex items-center gap-2 mt-0.5 min-w-0 text-micro text-[var(--color-text-3)]">
+                  {booking.code && <CopyCode code={booking.code} />}
+                  {booking.location && <LocationLink location={booking.location} kind={booking.kind} />}
+                </div>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// 위치 권한 거부 복구 안내 (TODOS P3 eng-review T1). iOS Safari 는 한 번 거부하면 다시 묻지
+// 않고 설정 앱 경로도 찾기 어려움 → 경로를 텍스트로 안내 (설정 앱 딥링크는 웹에서 불가).
+// 신호 문제(unavailable)는 재시도 버튼만.
+export function LocationNotice({
+  status,
+  onRetry,
+}: {
+  status: GeolocationStatus;
+  onRetry: () => void;
+}) {
+  if (status !== "denied" && status !== "unavailable") return null;
+  const denied = status === "denied";
+  return (
+    <div
+      role="status"
+      className="mb-4 flex items-start gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-amber)_40%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-amber)_8%,var(--color-surface))]"
+    >
+      <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 mt-0.5 shrink-0 text-[var(--color-amber)]" aria-hidden>
+        <path d="M12 21c-4 0-7-4-7-8a7 7 0 0 1 14 0c0 4-3 8-7 8Z" stroke="currentColor" strokeWidth="1.75" />
+        <circle cx="12" cy="11" r="2.5" stroke="currentColor" strokeWidth="1.75" />
+      </svg>
+      <div className="flex-1 min-w-0 text-caption leading-relaxed">
+        {denied ? (
+          <>
+            <p className="font-semibold text-[var(--color-text)]">위치 권한이 꺼져 있어</p>
+            {/* 설정 경로는 접어 둠 — 작은 화면에서 일정보다 안내가 더 크게 보이지 않게 */}
+            <details className="mt-0.5 text-[var(--color-text-3)]">
+              <summary className="cursor-pointer text-[var(--color-amber)]">켜는 방법</summary>
+              <p className="mt-1">
+                설정 앱 → 개인정보 보호 및 보안 → 위치 서비스 → Safari 웹 사이트 → &lsquo;앱을 사용하는
+                동안&rsquo; 으로 바꾼 뒤 다시 시도해줘.
+              </p>
+            </details>
+          </>
+        ) : (
+          <p className="text-[var(--color-text-2)]">현재 위치를 잡지 못했어 (실내·지하에서 자주 발생)</p>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="pressable tap-target shrink-0 text-caption font-semibold text-[var(--color-amber)] px-1.5 h-7 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
+      >
+        다시 시도
+      </button>
+    </div>
+  );
+}
+
+// 다음 일정 카드 (Citymapper·Google 지도 내비 카드처럼) — 오늘 일정 중 아직 안 끝났고
+// 다녀왔어 표시도 안 한 첫 항목. 현재 위치를 알면 거리·도보 시간, 그리고 큰 길찾기 버튼.
+export function NextUp({
+  trip,
+  todayIdx,
+  now,
+  userLocation,
+}: {
+  trip: TripDetail;
+  todayIdx: number;
+  now: Date;
+  userLocation: { lat: number; lng: number } | null;
+}) {
+  const updateItem = useUpdateDayItem(trip.id);
+  const day = trip.days[todayIdx];
+  if (!day) return null;
+  let found: { item: (typeof day.items)[number]; state: "now" | "upcoming" } | null = null;
+  for (const item of day.items) {
+    if (item.visitedAt) continue;
+    const state = computeItemTimeState(item.startTime, item.durationMin, day.date, now);
+    if (state !== "past") {
+      found = { item, state };
+      break;
+    }
+  }
+  if (!found) return null;
+  const foundItem = found.item;
+  const place = trip.places.find((p) => p.id === foundItem.placeId);
+  if (!place) return null;
+  const km = userLocation ? haversineKm(userLocation, place) : null;
+  const walk = km != null ? walkMinutes(km) : null;
+  const linkClass =
+    "pressable flex-1 h-10 inline-flex items-center justify-center rounded-[var(--radius-md)] text-caption font-semibold";
+  return (
+    <section
+      aria-label="다음 일정"
+      className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_6%,var(--color-surface))] p-3.5"
+    >
+      <div className="flex items-baseline gap-2 text-micro font-mono font-bold tracking-wider text-[var(--color-cyan)]">
+        {found.state === "now" ? "지금" : "다음"}
+        {found.item.startTime && <span className="tabular-nums">{found.item.startTime}</span>}
+      </div>
+      <div className="mt-1 text-title font-bold truncate">{placeLabel(place)}</div>
+      {km != null && (
+        <div className="mt-0.5 text-caption text-[var(--color-text-3)] font-mono tabular-nums">
+          여기서 {formatKm(km)}
+          {walk != null && <> · 도보 약 {walk}분</>}
+        </div>
+      )}
+      {/* 도착하면 여기서 바로 "다녀왔어" → 카드가 다음 일정으로 넘어감 */}
+      <button
+        type="button"
+        onClick={() => {
+          haptic();
+          updateItem.mutate({ id: foundItem.id, visitedAt: new Date().toISOString() });
+        }}
+        className="pressable mt-3 w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption font-semibold"
+      >
+        ✓ 다녀왔어 — 다음으로
+      </button>
+      {canNavigate(place) && (
+        <div className="mt-2 flex gap-2">
+          <a
+            href={googleDirectionsUrl(place)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${linkClass} bg-[var(--color-cyan)] text-[var(--color-app)]`}
+          >
+            Google 지도 길찾기
+          </a>
+          <a
+            href={appleDirectionsUrl(place)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${linkClass} bg-[var(--color-elevated)] border border-[var(--color-line)]`}
+          >
+            Apple 지도
+          </a>
+        </div>
+      )}
+      {/* 저장해 둔 링크(메뉴·예약·블로그) — 현장에서 바로 */}
+      {safeHttpUrl(place.link) && (
+        <a
+          href={safeHttpUrl(place.link)!}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="pressable mt-2 w-full h-10 inline-flex items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-line)] text-caption font-semibold text-[var(--color-text-2)]"
+        >
+          🔗 저장한 링크 열기
+        </a>
+      )}
+      {/* 택시·길 물어볼 때 — 현지어 이름·주소를 화면 가득 */}
+      <ShowAddressButton
+        name={place.name}
+        address={place.address}
+        className="pressable mt-2 w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-line)] text-caption font-semibold text-[var(--color-text-2)]"
+      />
+    </section>
+  );
+}
+
+// 오늘 일정을 다 다녀왔으면 마무리 카드 — 몇 곳·평균 별점·이동 거리 (Polarsteps 식 하루 요약).
+export function DayDone({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  const day = trip.days[todayIdx];
+  if (!day || day.items.length === 0 || day.items.some((it) => !it.visitedAt)) return null;
+  const rated = day.items.filter((it) => it.rating != null);
+  const avg = rated.length ? rated.reduce((s, it) => s + it.rating!, 0) / rated.length : null;
+  const placeById = new Map(trip.places.map((p) => [p.id, p]));
+  let km = 0;
+  for (let i = 1; i < day.items.length; i++) {
+    const a = placeById.get(day.items[i - 1].placeId);
+    const b = placeById.get(day.items[i].placeId);
+    km += (a && b && haversineKm(a, b)) || 0;
+  }
+  const best = rated.length
+    ? rated.reduce((m, it) => (it.rating! > m.rating! ? it : m), rated[0])
+    : null;
+  const bestPlace = best ? placeById.get(best.placeId) : null;
+  return (
+    <section
+      aria-label="오늘 일정 완료"
+      className="mb-4 rounded-[var(--radius-lg)] border border-[color-mix(in_oklab,var(--color-ok)_45%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-ok)_8%,var(--color-surface))] p-3.5"
+    >
+      <div className="text-title font-bold">오늘 일정 끝! 🎉</div>
+      <div className="mt-1 text-caption text-[var(--color-text-2)] font-mono tabular-nums">
+        {day.items.length}곳
+        {avg != null && <> · 평균 ★{avg.toFixed(1)}</>}
+        {km >= 0.05 && <> · {formatKm(km)}</>}
+      </div>
+      {bestPlace && best!.rating! >= 4 && (
+        <div className="mt-1 text-caption text-[var(--color-text-3)] truncate">
+          오늘의 최고: {placeLabel(bestPlace)} ★{best!.rating}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// 내일 미리보기 — 저녁에 탭 전환 없이 내일 첫 일정·장소 수 확인.
+export function TomorrowPreview({
+  trip,
+  todayIdx,
+  onGoPlan,
+}: {
+  trip: TripDetail;
+  todayIdx: number;
+  onGoPlan?: () => void;
+}) {
+  const day = trip.days[todayIdx + 1];
+  // PlanView 와 같은 queryKey → 요청 중복 없음
+  const weather = useTripWeather(trip)[day?.date.slice(0, 10) ?? ""];
+  if (!day || day.items.length === 0) return null;
+  const wet = weather && /비|눈|뇌우|이슬비/.test(weather.label);
+  const placeById = new Map(trip.places.map((p) => [p.id, p]));
+  const shown = day.items.slice(0, 3);
+  return (
+    <section aria-label="내일 일정" className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5">
+      <div className="flex items-baseline justify-between mb-2">
+        <h2 className="text-caption font-semibold text-[var(--color-text-3)]">
+          내일 · {day.items.length}곳
+          {weather && (
+            <span className="ml-1.5 font-normal tabular-nums" aria-label={`${weather.label} 최고 ${weather.max}도 최저 ${weather.min}도`}>
+              <span aria-hidden>{weather.emoji}</span> {weather.max}°/{weather.min}°
+            </span>
+          )}
+          {wet && <span className="ml-1.5 font-normal text-[var(--color-cyan)]">· 우산 챙겨</span>}
+        </h2>
+        {onGoPlan && (
+          <button
+            type="button"
+            onClick={onGoPlan}
+            className="pressable tap-target text-micro text-[var(--color-cyan)] px-1"
+          >
+            Plan 에서 보기
+          </button>
+        )}
+      </div>
+      <ol className="space-y-1">
+        {shown.map((it) => {
+          const p = placeById.get(it.placeId);
+          if (!p) return null;
+          return (
+            <li key={it.id} className="flex items-baseline gap-2 text-body-s min-w-0">
+              <span className="w-11 shrink-0 font-mono tabular-nums text-[var(--color-text-3)]">
+                {it.startTime ?? "·"}
+              </span>
+              <span className="truncate">{placeLabel(p)}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {day.items.length > shown.length && (
+        <div className="mt-1 text-micro text-[var(--color-text-4)]">
+          외 {day.items.length - shown.length}곳
+        </div>
+      )}
+    </section>
+  );
+}
+
+// 오늘 지출 한 줄 — 통화별 합계 + 경비 탭으로 (기록도 거기서). 여행 중 "얼마 썼지?" 를 바로.
+export function TodaySpend({
+  trip,
+  todayIdx,
+  onGoExpense,
+}: {
+  trip: TripDetail;
+  todayIdx: number;
+  onGoExpense?: () => void;
+}) {
+  const date = trip.days[todayIdx]?.date.slice(0, 10);
+  if (!date || !onGoExpense) return null;
+  const today = trip.expenses.filter((e) => e.spentOn.slice(0, 10) === date);
+  const totals = totalsByCurrency(today);
+  return (
+    <button
+      type="button"
+      onClick={onGoExpense}
+      className="pressable mb-4 w-full flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] text-left"
+    >
+      <span aria-hidden>💳</span>
+      <span className="flex-1 min-w-0 text-body-s">
+        {totals.length ? (
+          <>
+            오늘 지출{" "}
+            <b className="tabular-nums">{totals.map(([c, s]) => formatMoney(s, c)).join(" · ")}</b>
+          </>
+        ) : (
+          <span className="text-[var(--color-text-3)]">오늘 쓴 돈 기록하기</span>
+        )}
+      </span>
+      <span className="shrink-0 text-micro text-[var(--color-cyan)]">기록 →</span>
+    </button>
+  );
+}
+
+// 저녁인데 못 간 곳이 남았으면 "내일로 옮기기" — 여행 중 계획이 밀리는 건 흔함.
+// 다녀왔어 표시가 없는 항목을 내일 맨 앞으로 (시간·메모는 유지), 되돌리기 제공.
+export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx: number; now: Date }) {
+  const qc = useQueryClient();
+  const layoutMut = useLayoutMutation(trip.id);
+  const { show } = useToast();
+  const today = trip.days[todayIdx];
+  const tomorrow = trip.days[todayIdx + 1];
+  const placeById = new Map(trip.places.map((p) => [p.id, p]));
+  // 숙소는 "못 간 곳" 이 아니라 돌아가 자는 곳 → 제외
+  const left =
+    today?.items.filter((it) => !it.visitedAt && placeById.get(it.placeId)?.category !== "stay") ?? [];
+  if (!today || !tomorrow || left.length === 0 || now.getHours() < 17) return null;
+
+  function apply(next: TripDetail) {
+    qc.setQueryData(tripKey(trip.id), next);
+    layoutMut.mutate(toLayout(next));
+  }
+  function carry() {
+    const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+    const ids = new Set(left.map((it) => it.id));
+    const moving = prev.days[todayIdx].items.filter((it) => ids.has(it.id));
+    apply({
+      ...prev,
+      days: prev.days.map((d, i) =>
+        i === todayIdx
+          ? { ...d, items: d.items.filter((it) => !ids.has(it.id)).map((it, j) => ({ ...it, order: j })) }
+          : i === todayIdx + 1
+            ? { ...d, items: [...moving, ...d.items].map((it, j) => ({ ...it, order: j })) }
+            : d,
+      ),
+    });
+    haptic();
+    show({
+      variant: "success",
+      title: `${moving.length}곳을 내일로 옮겼어`,
+      action: {
+        label: "되돌리기",
+        onClick: () => {
+          const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+          apply({
+            ...cur,
+            days: cur.days.map((d, i) =>
+              i === todayIdx || i === todayIdx + 1 ? { ...d, items: prev.days[i].items } : d,
+            ),
+          });
+        },
+      },
+    });
+  }
+
+  return (
+    <section
+      aria-label="못 간 곳 내일로"
+      className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5"
+    >
+      <div className="text-caption font-semibold text-[var(--color-text-2)]">오늘 못 간 곳 {left.length}곳</div>
+      <div className="mt-0.5 text-micro text-[var(--color-text-3)] truncate">
+        {left
+          .map((it) => placeById.get(it.placeId))
+          .filter((p) => !!p)
+          .map((p) => placeLabel(p!))
+          .join(" · ")}
+      </div>
+      <button
+        type="button"
+        onClick={carry}
+        className="pressable mt-2.5 w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption font-semibold"
+      >
+        내일 맨 앞으로 옮기기
+      </button>
+    </section>
+  );
+}

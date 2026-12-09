@@ -15,10 +15,11 @@ import {
   tripKey,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
-import type { TripLayout, DayItemLayout } from "@/lib/schemas/layout";
+import { toLayout } from "@/lib/trip-layout";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { searchBias } from "@/lib/search-bias";
+import { looksLikeMapsUrl } from "@/lib/maps-url";
 import type { PlaceCreateInput } from "@/lib/schemas/place";
 
 type RecentPlace = {
@@ -80,26 +81,10 @@ export function PlaceDialog({
   async function appendPlaceToTargetDay(newPlaceId: number) {
     const trip = qc.getQueryData<TripDetail>(tripKey(tripId));
     if (!trip || dayId == null) return;
-    const layout: TripLayout = {
-      days: trip.days.map((d) => {
-        const items = d.items.map<DayItemLayout>((it) => ({
-          id: it.id > 0 ? it.id : undefined,
-          placeId: it.placeId,
-          startTime: it.startTime,
-          durationMin: it.durationMin,
-          memo: it.memo,
-        }));
-        if (d.id === dayId) {
-          items.push({
-            placeId: newPlaceId,
-            startTime: null,
-            durationMin: null,
-            memo: null,
-          });
-        }
-        return { dayId: d.id, items };
-      }),
-    };
+    const layout = toLayout(trip);
+    layout.days
+      .find((d) => d.dayId === dayId)
+      ?.items.push({ placeId: newPlaceId, startTime: null, durationMin: null, memo: null });
     await layoutMut.mutateAsync(layout);
   }
 
@@ -225,6 +210,54 @@ export function PlaceDialog({
     }
   }
 
+  // ---- 구글 지도 링크 붙여넣기로 추가 (Places API 비용 0) ----
+  const isMapsLink = looksLikeMapsUrl(query);
+  async function addFromMapsLink() {
+    if (addingId) return;
+    setAddingId("maps-link");
+    try {
+      const res = await fetch("/api/places/from-url", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: query }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { name: string | null; lat: number | null; lng: number | null; url: string; error?: string }
+        | null;
+      if (!res.ok || !data || data.error) {
+        show(
+          res.status === 429
+            ? { variant: "error", title: "링크를 너무 많이 불러왔어", description: "몇 분 뒤에 다시 해줘" }
+            : { variant: "error", title: "링크에서 장소를 못 찾았어", description: "장소 페이지의 공유 링크인지 확인해줘" },
+        );
+        return;
+      }
+      const name = data.name ?? "지도에서 가져온 장소";
+      const created = await createMut.mutateAsync({
+        name,
+        address: null,
+        lat: data.lat,
+        lng: data.lng,
+        category: null,
+        link: data.url,
+        notes: null,
+        googlePlaceId: null,
+      });
+      await appendPlaceToTargetDay(created.id);
+      show({
+        variant: "success",
+        title: dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`,
+        description: name,
+      });
+      setQuery("");
+      clear();
+    } catch {
+      show({ variant: "error", title: "링크에서 추가 실패", description: "연결 상태를 확인해줘" });
+    } finally {
+      setAddingId(null);
+    }
+  }
+
   // 시트가 열리는 순간 검색어 초기화 (렌더 중 조정 패턴 — effect 안 setState 회피).
   const [prevOpen, setPrevOpen] = useState(false);
   if (open !== prevOpen) {
@@ -261,9 +294,9 @@ export function PlaceDialog({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
-              ready ? "장소·주소 검색…" : (error ?? "Places 로딩 중…")
+              ready ? "장소·주소 검색 또는 구글 지도 링크 붙여넣기" : (error ?? "Places 로딩 중…")
             }
-            disabled={!ready}
+            // Places 가 안 떠도(키·쿼터 문제) 구글 지도 링크 붙여넣기는 가능하게 입력은 열어 둠
             autoComplete="off"
             enterKeyHint="search"
             className="pr-10"
@@ -286,18 +319,28 @@ export function PlaceDialog({
           )}
         </div>
         {error && (
-          <p className="text-[var(--text-micro)] text-[var(--color-danger)] mt-1.5">
+          <p className="text-micro text-[var(--color-danger)] mt-1.5">
             {error}
           </p>
         )}
         {loading && query && predictions.length === 0 && (
-          <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
+          <p className="text-micro text-[var(--color-text-3)] mt-1.5">
             검색 중…
           </p>
         )}
+        {isMapsLink && (
+          <button
+            type="button"
+            onClick={addFromMapsLink}
+            disabled={addingId !== null}
+            className="pressable mt-2 w-full h-11 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] text-body-s font-semibold disabled:opacity-60"
+          >
+            {addingId === "maps-link" ? "링크 읽는 중…" : "🔗 구글 지도 링크에서 장소 추가"}
+          </button>
+        )}
         {!query.trim() && recentSuggestions.length > 0 && (
           <div className="mt-3">
-            <div className="text-[var(--text-micro)] font-semibold text-[var(--color-text-3)] mb-1.5">
+            <div className="text-micro font-semibold text-[var(--color-text-3)] mb-1.5">
               지난 여행에서 담은 곳
             </div>
             <ul className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)] overflow-hidden">
@@ -313,10 +356,10 @@ export function PlaceDialog({
                       className="pressable w-full text-left px-3 py-2.5 min-h-[52px] flex items-center gap-3 hover:bg-[var(--color-elevated)] disabled:opacity-60"
                     >
                       <div className="flex-1 min-w-0">
-                        <div className="font-medium text-[var(--text-body-s)] truncate">
+                        <div className="font-medium text-body-s truncate">
                           {r.alias?.trim() || r.name}
                         </div>
-                        <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate">
+                        <div className="text-micro text-[var(--color-text-3)] truncate">
                           {r.tripTitle}
                           {r.address ? ` · ${r.address}` : ""}
                         </div>
@@ -352,16 +395,16 @@ export function PlaceDialog({
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-baseline gap-2 min-w-0">
-                        <span className="font-medium text-[var(--text-body-s)] leading-tight truncate">
+                        <span className="font-medium text-body-s leading-tight truncate">
                           {p.mainText}
                         </span>
                         {existingWhere.has(p.placeId) && (
-                          <span className="shrink-0 text-[var(--text-micro)] font-semibold text-[var(--color-amber)]">
+                          <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">
                             {existingWhere.get(p.placeId)}
                           </span>
                         )}
                       </div>
-                      <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5">
+                      <div className="text-micro text-[var(--color-text-3)] truncate mt-0.5">
                         {p.secondaryText}
                       </div>
                     </div>
@@ -412,7 +455,7 @@ export function PlaceDialog({
           </ul>
         )}
         {ready && !query && predictions.length === 0 && (
-          <p className="text-[var(--text-micro)] text-[var(--color-text-4)] mt-2 leading-relaxed">
+          <p className="text-micro text-[var(--color-text-4)] mt-2 leading-relaxed">
             예: 이노다 커피, Kyoto Tower, 강남역
           </p>
         )}

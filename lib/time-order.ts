@@ -29,3 +29,33 @@ export function addMinutes(hhmm: string, minutes: number): string | null {
   const t = total < 0 ? total + 24 * 60 : total;
   return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 }
+
+// 다음 일정 시작 시각 제안: 직전 일정 시작 + 소요(없으면 60분) + 이동(도보 가능하면 도보, 아니면
+// 대략 20분) → 5분 단위 올림. 직전 일정에 시간이 없으면 제안 없음.
+export function suggestStartTime(
+  prev: { startTime: string | null; durationMin: number | null } | undefined,
+  travelMin: number | null,
+): string | null {
+  if (!prev?.startTime) return null;
+  const raw = (prev.durationMin ?? 60) + (travelMin ?? 20);
+  const end = addMinutes(prev.startTime, raw);
+  if (!end) return null;
+  const [h, m] = end.split(":").map(Number);
+  const rounded = Math.ceil((h * 60 + m) / 5) * 5;
+  return addMinutes("00:00", rounded);
+}
+
+// 하루 일정의 시간 범위 "09:00–18:30" — 첫 시각 ~ 마지막 시각(+소요). 시간 있는 항목이 없으면 null.
+export function daySpan(items: { startTime: string | null; durationMin: number | null }[]): string | null {
+  const timed = items.filter((it) => it.startTime);
+  if (timed.length === 0) return null;
+  const first = timed.reduce((m, it) => (it.startTime! < m ? it.startTime! : m), timed[0].startTime!);
+  let lastEnd = first;
+  for (const it of timed) {
+    const end = addMinutes(it.startTime!, it.durationMin ?? 0) ?? it.startTime!;
+    // 자정을 넘긴 종료는 비교가 어긋나므로 시작 기준으로만
+    const cand = end < it.startTime! ? it.startTime! : end;
+    if (cand > lastEnd) lastEnd = cand;
+  }
+  return first === lastEnd ? first : `${first}–${lastEnd}`;
+}

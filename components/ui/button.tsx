@@ -15,9 +15,9 @@ const base =
 
 const sizes: Record<Size, string> = {
   // sm 은 시각 32px 이라 모바일 권장 44px 미달 — tap-target 으로 hit area 만 확장.
-  sm: "tap-target h-8 px-3 text-[var(--text-caption)]",
-  md: "h-10 px-4 text-[var(--text-body)]",
-  lg: "h-12 px-5 text-[var(--text-body)]",
+  sm: "tap-target h-8 px-3 text-caption",
+  md: "h-10 px-4 text-body",
+  lg: "h-12 px-5 text-body",
 };
 
 const variants: Record<Variant, string> = {
@@ -30,6 +30,15 @@ const variants: Record<Variant, string> = {
   danger:
     "bg-transparent text-[var(--color-danger)] hover:bg-[color-mix(in_oklab,var(--color-danger)_14%,transparent)]",
 };
+
+// 링크(<Link>)를 버튼 모양으로 — <a> 안에 <button> 을 넣으면 잘못된 HTML 이고 스크린리더·탭 이동이 두 번.
+export function buttonClass(
+  opts: { variant?: Variant; size?: Size; full?: boolean } = {},
+  className?: string,
+) {
+  const { variant = "primary", size = "md", full } = opts;
+  return cn(base, sizes[size], variants[variant], full && "w-full", className);
+}
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   function Button(

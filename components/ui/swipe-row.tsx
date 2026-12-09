@@ -148,7 +148,10 @@ export function SwipeRow({
         className="absolute inset-y-0 right-0 flex items-stretch overflow-hidden
                    [border-top-right-radius:inherit] [border-bottom-right-radius:inherit]"
         style={{ width: actionWidth }}
+        // 닫혀 있을 땐 숨긴 삭제 버튼이 탭(키보드) 포커스도 받지 않게 — aria-hidden 만으로는 포커스됨.
+        // 키보드 사용자는 편집 시트의 삭제를 씀.
         aria-hidden={!open}
+        inert={!open}
       >
         {actions}
       </div>
