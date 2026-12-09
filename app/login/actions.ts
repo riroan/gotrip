@@ -18,7 +18,7 @@ export type LoginState = { error: string | null };
 
 const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(1),
+  password: z.string().min(1).max(200),
   next: z.string().optional(),
 });
 

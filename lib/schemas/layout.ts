@@ -14,11 +14,11 @@ export const dayItemLayoutSchema = z.object({
 
 export const dayLayoutSchema = z.object({
   dayId: z.number().int().positive(),
-  items: z.array(dayItemLayoutSchema),
+  items: z.array(dayItemLayoutSchema).max(500),
 });
 
 export const tripLayoutSchema = z.object({
-  days: z.array(dayLayoutSchema),
+  days: z.array(dayLayoutSchema).max(366),
 });
 
 export type DayItemLayout = z.infer<typeof dayItemLayoutSchema>;
