@@ -219,7 +219,8 @@ export function BookingDialog({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        {/* 폰에선 세로로 — 날짜+시각 입력은 반 폭이면 잘려 보임 */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="min-w-0">
             <Label htmlFor="bk-start">{timeLabels[0]}</Label>
             <Input
