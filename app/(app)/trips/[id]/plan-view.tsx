@@ -407,6 +407,8 @@ export function PlanView({
                 key={d.id}
                 // scrollIntoView 시 스티키 헤더·탭·지도 아래에 오도록 (지도 높이는 화면 폭에 따라 다름)
                 style={{ scrollMarginTop: "var(--day-scroll-margin)" }}
+                // 지도의 Day 칩을 누르면 trip-detail 이 이 표시로 찾아 스크롤
+                data-day-idx={idx}
                 ref={(el) => {
                   if (el) dayRefs.current.set(d.id, el);
                   else dayRefs.current.delete(d.id);

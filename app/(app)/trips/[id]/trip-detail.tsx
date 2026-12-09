@@ -55,6 +55,17 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
   const [planMapCollapsed, setPlanMapCollapsed] = useState(false);
   // Plan 스크롤 → strip 지도 동기화용 활성 Day.
   const [activeDayIdx, setActiveDayIdx] = useState<number | "all">(0);
+  // 지도의 Day 칩 → 목록도 그 Day 로 스크롤 ("전체" 는 스크롤 안 함)
+  const spyPausedUntil = useRef(0);
+  const selectDayFromMap = useCallback((idx: number | "all") => {
+    setActiveDayIdx(idx);
+    if (idx === "all") return;
+    const el = document.querySelector<HTMLElement>(`[data-day-idx="${idx}"]`);
+    if (!el) return;
+    spyPausedUntil.current = Date.now() + 900;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  }, []);
   // 전체 지도 Dialog (Map 탭 대체). Plan/Today 의 expand 버튼,
   // DayItemRow "지도에서 보기" 메뉴가 모두 이 Dialog 를 띄움.
   const [mapDialogOpen, setMapDialogOpen] = useState(false);
@@ -243,7 +254,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
                   compact
                   onExpandFull={() => setMapDialogOpen(true)}
                   dayIdx={activeDayIdx}
-                  onDayIdxChange={setActiveDayIdx}
+                  onDayIdxChange={selectDayFromMap}
                 />
               </div>
               {/* 접기/펼치기 토글 — 화살표만, 배경 없음. 행 전체가 터치 영역.
@@ -283,7 +294,11 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
                   setSelectedPlaceId(placeId);
                   setMapDialogOpen(true);
                 }}
-                onActiveDayChange={(idx) => setActiveDayIdx(idx)}
+                onActiveDayChange={(idx) => {
+                  // 지도 칩으로 스크롤하는 동안엔 중간 Day 로 칩이 깜빡이지 않게 무시
+                  if (Date.now() < spyPausedUntil.current) return;
+                  setActiveDayIdx(idx);
+                }}
               />
             </div>
           </div>
