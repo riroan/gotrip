@@ -9,7 +9,7 @@ import {
   useDeleteExpenseWithUndo,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
-import { SwipeRow } from "@/components/ui";
+import { SwipeRow, chipClass } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { defaultCurrency, expenseSummaryText, formatMoney, totalsByCurrency } from "@/lib/money";
 import { totalInKrw } from "@/lib/fx";
@@ -146,13 +146,8 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
     setMemo("");
   }
 
-  const chip = (active: boolean) =>
-    cn(
-      "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-caption border whitespace-nowrap",
-      active
-        ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_14%,transparent)]"
-        : "border-[var(--color-line-2)] text-[var(--color-text-3)]",
-    );
+  const chip = chipClass;
+
 
   return (
     <div className="flex-1 flex flex-col px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 gap-4">

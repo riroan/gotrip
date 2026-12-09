@@ -2,7 +2,7 @@
 
 // 새 여행·여행 편집 폼이 같이 쓰는 입력: 현지 시간대, 커버 색.
 import { useId } from "react";
-import { Input, Label } from "@/components/ui";
+import { Input, Label, chipClass } from "@/components/ui";
 import { isValidTimeZone, TZ_CITY_CHIPS } from "@/lib/timezone";
 import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
 import { cn } from "@/lib/utils";
@@ -49,12 +49,7 @@ export function TimezoneField({
             type="button"
             onClick={() => onChange(tz)}
             aria-pressed={value === tz}
-            className={cn(
-              "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-caption border",
-              value === tz
-                ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_14%,transparent)]"
-                : "border-[var(--color-line-2)] text-[var(--color-text-3)]",
-            )}
+            className={chipClass(value === tz)}
           >
             {label}
           </button>

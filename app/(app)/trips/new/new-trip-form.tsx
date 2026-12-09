@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createTripAction, type TripCreateState } from "../actions";
-import { Button, Input, Label, DateRangePreview } from "@/components/ui";
+import { Button, Input, Label, DateRangePreview, chipClass } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { isValidTimeZone } from "@/lib/timezone";
 import { formatDayMarker } from "@/lib/trip-helpers";
@@ -164,12 +164,7 @@ export function NewTripForm() {
                   type="button"
                   onClick={() => setEndDate(end)}
                   aria-pressed={active}
-                  className={cn(
-                    "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-caption border",
-                    active
-                      ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_14%,transparent)]"
-                      : "border-[var(--color-line-2)] text-[var(--color-text-3)]",
-                  )}
+                  className={chipClass(active)}
                 >
                   {nights}박 {nights + 1}일
                 </button>

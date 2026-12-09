@@ -11,3 +11,4 @@ export { DateRangePreview } from "./date-range-preview";
 export { Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator } from "./menu";
 export { SwipeRow } from "./swipe-row";
 export { DraggableSheet } from "./draggable-sheet";
+export { chipClass } from "./chip";
