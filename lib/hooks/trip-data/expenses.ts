@@ -20,6 +20,7 @@ export function useCreateExpense(tripId: number) {
           currency: input.currency,
           category: input.category ?? null,
           memo: input.memo ?? null,
+          cash: input.cash ?? false,
           spentOn: `${input.spentOn}T00:00:00.000Z`,
         },
       ],
@@ -40,6 +41,7 @@ export function useUpdateExpense(tripId: number) {
               ...(patch.currency !== undefined ? { currency: patch.currency } : {}),
               ...(patch.category !== undefined ? { category: patch.category ?? null } : {}),
               ...(patch.memo !== undefined ? { memo: patch.memo ?? null } : {}),
+              ...(patch.cash !== undefined ? { cash: patch.cash } : {}),
               ...(patch.spentOn !== undefined ? { spentOn: `${patch.spentOn}T00:00:00.000Z` } : {}),
             }
           : e,

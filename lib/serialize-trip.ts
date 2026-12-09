@@ -100,6 +100,7 @@ export function serializeTrip(trip: TripWithRelations): TripDetail {
       currency: e.currency,
       category: e.category,
       memo: e.memo,
+      cash: e.cash,
       spentOn: e.spentOn.toISOString(),
     })),
   };

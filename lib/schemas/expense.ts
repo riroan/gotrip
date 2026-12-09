@@ -8,6 +8,7 @@ export const expenseCreateSchema = z.object({
   currency: z.string().trim().regex(/^[A-Z]{3}$/, "통화 코드는 3글자 (예: JPY)"),
   category: expenseCategory.optional().nullable(),
   memo: z.string().trim().max(200).optional().nullable(),
+  cash: z.boolean().optional(),
   spentOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 

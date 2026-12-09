@@ -14,6 +14,7 @@ export const POST = withUser(async (req, userId) => {
       currency: input.currency,
       category: input.category ?? null,
       memo: input.memo || null,
+      cash: input.cash ?? false,
       spentOn: new Date(`${input.spentOn}T00:00:00Z`),
     },
   });

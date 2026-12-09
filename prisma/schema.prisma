@@ -66,6 +66,7 @@ model Expense {
   currency  String   @db.VarChar(3) // ISO 4217 (KRW, JPY, USD …)
   category  String?  @db.VarChar(20) // food | transport | shopping | stay | sight | etc
   memo      String?  @db.VarChar(200)
+  cash      Boolean  @default(false) // 현금 결제 — 일본처럼 현금 쓰는 곳에서 지갑 관리용
   spentOn   DateTime @db.Date
   createdAt DateTime @default(now())
 

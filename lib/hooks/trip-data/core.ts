@@ -73,6 +73,7 @@ export type TripDetail = {
     currency: string;
     category: string | null;
     memo: string | null;
+    cash?: boolean; // 현금 결제 (옛 캐시·공유 데이터엔 없을 수 있음)
     spentOn: string; // ISO, UTC 자정 (여행지 날짜)
   }>;
 };

@@ -2,7 +2,7 @@
 
 // 경비 탭 — 현장에서 바로 기록 (Trabee Pocket 류). 통화별 합계, 날짜별 목록, 밀어서 삭제(되돌리기).
 // 오프라인에서도 기록 → 대기열 → 연결되면 전송.
-import { BedDouble, Ellipsis, Minus, Plus, ShoppingBag, ShoppingBasket, Ticket, TrainFront, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { Banknote, BedDouble, Ellipsis, Minus, Plus, ShoppingBag, ShoppingBasket, Ticket, TrainFront, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   useCreateExpense,
@@ -80,6 +80,8 @@ export function ExpenseTab({
   const [currency, setCurrency] = useState(localCur);
   const [category, setCategory] = useState<string | null>(prefill?.category ?? "food");
   const [memo, setMemo] = useState(prefill?.memo ?? "");
+  // 현금 결제 — 직전 기록을 따라감 (현금 위주로 쓰는 사람은 매번 안 눌러도 되게)
+  const [cash, setCash] = useState(!!trip.expenses[trip.expenses.length - 1]?.cash);
   // 분류 필터 — 한 달 치 기록에서 '식비만', '생활만' 골라 보기
   const [catFilter, setCatFilter] = useState<string | null>(null);
   // 한 달 치 날짜 목록은 길어서 최근 며칠만 먼저 (분류 필터 중엔 전부)
@@ -88,6 +90,7 @@ export function ExpenseTab({
   const [dayIdx, setDayIdx] = useState(Math.max(0, todayIdx));
 
   const totals = totalsByCurrency(trip.expenses);
+  const cashTotals = useMemo(() => totalsByCurrency(trip.expenses.filter((e) => e.cash)), [trip.expenses]);
   // 외화가 섞여 있으면 "≈ ₩" 대략 환산 (모든 통화 환율을 알 때만)
   // 입력 중인 통화도 포함 → 금액 칸 아래 실시간 "≈ ₩"
   const rates = useKrwRates([...totals.map(([c]) => c), currency]);
@@ -189,6 +192,7 @@ export function ExpenseTab({
       currency,
       category: category as ExpenseCreateInput["category"],
       memo: memo.trim() || null,
+      cash,
       spentOn: (day?.date ?? trip.startDate).slice(0, 10),
     };
     if (editingId != null) {
@@ -207,6 +211,7 @@ export function ExpenseTab({
     setCurrency(e.currency);
     setCategory(e.category);
     setMemo(e.memo ?? "");
+    setCash(!!e.cash);
     const idx = trip.days.findIndex((d) => d.date.slice(0, 10) === e.spentOn.slice(0, 10));
     if (idx >= 0) setDayIdx(idx);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -258,6 +263,12 @@ export function ExpenseTab({
                 {formatMoney(sum, cur)}
               </span>
             ))}
+          </div>
+        )}
+        {cashTotals.length > 0 && (
+          <div className="mt-1 flex items-center gap-1 text-caption text-[var(--color-text-3)] tabular-nums">
+            <Banknote aria-hidden className="w-3.5 h-3.5" />
+            그중 현금 {cashTotals.map(([c, v]) => formatMoney(v, c)).join(" · ")}
           </div>
         )}
         {krw != null && (
@@ -405,12 +416,24 @@ export function ExpenseTab({
             </button>
           )}
         </div>
-        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]" aria-label="통화">
-          {currencies.map((c) => (
-            <button key={c} type="button" onClick={() => setCurrency(c)} aria-pressed={currency === c} className={chip(currency === c)}>
-              {c}
-            </button>
-          ))}
+        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
+          <div className="flex gap-1.5" role="group" aria-label="통화">
+            {currencies.map((c) => (
+              <button key={c} type="button" onClick={() => setCurrency(c)} aria-pressed={currency === c} className={chip(currency === c)}>
+                {c}
+              </button>
+            ))}
+          </div>
+          <span aria-hidden className="shrink-0 w-px my-1.5 bg-[var(--color-line)]" />
+          <button
+            type="button"
+            onClick={() => setCash((v) => !v)}
+            aria-pressed={cash}
+            className={cn(chip(cash), "shrink-0 inline-flex items-center gap-1")}
+          >
+            <Banknote aria-hidden className="w-3.5 h-3.5" />
+            현금
+          </button>
         </div>
         <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]" aria-label="분류">
           {CATEGORIES.map((c) => (
@@ -532,6 +555,7 @@ export function ExpenseTab({
                       <span className="flex-1 min-w-0 truncate text-body-s">
                         {e.memo ?? c?.label ?? "경비"}
                       </span>
+                      {e.cash && <Banknote aria-label="현금" className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-3)]" />}
                       <span className="shrink-0 font-semibold tabular-nums">{formatMoney(e.amount, e.currency)}</span>
                     </button>
                   </SwipeRow>

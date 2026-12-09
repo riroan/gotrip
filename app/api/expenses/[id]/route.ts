@@ -21,6 +21,7 @@ export const PATCH = withUser<IdCtx>(async (req, userId, ctx) => {
       currency: d.currency,
       category: d.category,
       memo: map(d.memo, (m) => m || null),
+      cash: d.cash,
       spentOn: map(d.spentOn, (s) => new Date(`${s}T00:00:00Z`)),
     },
   });
