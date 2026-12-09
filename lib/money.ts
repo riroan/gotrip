@@ -73,7 +73,7 @@ export function expenseSummaryText(
 // 경비 CSV — 날짜·분류·메모·금액·통화 (+ 원화 환산 열은 환율을 알 때만). 엑셀이 한글을 깨뜨리지 않게 BOM.
 // 수식 주입 방지: =,+,-,@ 로 시작하는 메모는 앞에 ' 를 붙임.
 export function expensesToCsv(
-  expenses: { amount: number; currency: string; category: string | null; memo: string | null; spentOn: string }[],
+  expenses: { amount: number; currency: string; category: string | null; memo: string | null; cash?: boolean; spentOn: string }[],
   categoryLabel: (c: string | null) => string,
   krwRate?: (currency: string) => number | undefined,
 ): string {
@@ -83,7 +83,9 @@ export function expensesToCsv(
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const withKrw = !!krwRate && expenses.every((e) => e.currency === "KRW" || krwRate(e.currency) != null);
-  const header = ["날짜", "분류", "메모", "금액", "통화", ...(withKrw ? ["원화 환산"] : [])];
+  // 현금으로 기록한 게 하나라도 있으면 '결제' 열 (현금/카드)
+  const withPay = expenses.some((e) => e.cash);
+  const header = ["날짜", "분류", "메모", "금액", "통화", ...(withKrw ? ["원화 환산"] : []), ...(withPay ? ["결제"] : [])];
   const rows = [...expenses]
     .sort((a, b) => a.spentOn.localeCompare(b.spentOn))
     .map((e) => [
@@ -93,6 +95,7 @@ export function expensesToCsv(
       e.amount,
       e.currency,
       ...(withKrw ? [Math.round(e.amount * (e.currency === "KRW" ? 1 : krwRate!(e.currency)!))] : []),
+      ...(withPay ? [e.cash ? "현금" : "카드"] : []),
     ]);
   return "﻿" + [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
 }

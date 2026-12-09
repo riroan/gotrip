@@ -508,6 +508,19 @@ describe("expense csv", () => {
     expect(lines[2]).toBe('2026-12-10,식비,"이치란, ""라멘""",1200,JPY,11160');
     expect(expensesToCsv([], () => "")).toContain("날짜,분류,메모,금액,통화");
   });
+  it("adds a payment column only when some expense is cash", () => {
+    const csv = expensesToCsv(
+      [
+        { amount: 500, currency: "JPY", category: null, memo: null, cash: true, spentOn: "2026-12-10T00:00:00.000Z" },
+        { amount: 900, currency: "JPY", category: null, memo: null, spentOn: "2026-12-11T00:00:00.000Z" },
+      ],
+      () => "기타",
+    );
+    const lines = csv.replace("\uFEFF", "").trim().split("\r\n");
+    expect(lines[0]).toBe("날짜,분류,메모,금액,통화,결제");
+    expect(lines[1]).toBe("2026-12-10,기타,,500,JPY,현금");
+    expect(lines[2]).toBe("2026-12-11,기타,,900,JPY,카드");
+  });
 });
 
 import { parseBookingText } from "@/lib/booking-parse";
