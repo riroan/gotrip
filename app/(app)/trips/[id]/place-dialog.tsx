@@ -38,6 +38,7 @@ type RecentPlace = {
   tripTitle: string;
 };
 import { useToast } from "@/lib/toast";
+import { placeLabel } from "@/lib/place-label";
 import { chipClass, Input, DraggableSheet } from "@/components/ui";
 
 // iOS Safari 는 사용자 탭 이벤트 안에서 focus() 해야만 키보드를 띄움. 시트 검색 input 은
@@ -258,6 +259,33 @@ export function PlaceDialog({
       });
     } catch {
       /* useCreatePlace onError 가 토스트 처리 */
+    } finally {
+      setAddingId(null);
+    }
+  }
+
+  // ---- 이 여행에서 다시 가기 (검색어가 비었을 때) ----
+  // 한 달 살기면 같은 슈퍼·카페·온천에 여러 번 감. 다시 검색해 새로 만들면 메모(휴무 요일 등)가 안 따라오고
+  // Places 요금도 듦 → 이미 있는 장소를 이 Day 에 그대로 한 번 더. 자주 간 곳 먼저, 이 Day 에 이미 있으면 제외.
+  const againSuggestions = (() => {
+    const t = cachedTrip;
+    if (!t || dayId == null) return [];
+    const inDay = new Set(t.days.find((d) => d.id === dayId)?.items.map((it) => it.placeId));
+    const count = new Map<number, number>();
+    for (const d of t.days) for (const it of d.items) count.set(it.placeId, (count.get(it.placeId) ?? 0) + 1);
+    return t.places
+      .filter((p) => !inDay.has(p.id) && count.has(p.id))
+      .sort((a, b) => count.get(b.id)! - count.get(a.id)!)
+      .slice(0, 8);
+  })();
+  async function addAgain(placeId: number, label: string) {
+    if (addingId) return;
+    setAddingId(`again-${placeId}`);
+    try {
+      await appendPlaceToTargetDay(placeId);
+      show({ variant: "success", title: `${targetDayLabel} 에 추가됨`, description: label });
+    } catch {
+      /* layout mutation onError 가 토스트 처리 */
     } finally {
       setAddingId(null);
     }
@@ -581,6 +609,25 @@ export function PlaceDialog({
               );
             })}
           </ul>
+        )}
+
+        {!query.trim() && againSuggestions.length > 0 && (
+          <div className="mt-2">
+            <div className="text-micro font-semibold text-[var(--color-text-2)] mb-1.5">이 여행에서 다시 가기</div>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="이 여행 장소 다시 넣기">
+              {againSuggestions.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => addAgain(p.id, placeLabel(p))}
+                  disabled={addingId !== null}
+                  className={cn(chipClass(false), "max-w-[12rem] truncate disabled:opacity-60")}
+                >
+                  + {placeLabel(p)}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
 
         {/* 검색어가 비어 있을 때: 종류 칩 — 누르면 검색어로 들어가고 아래 '파는 곳 찾기'가 뜸 */}
