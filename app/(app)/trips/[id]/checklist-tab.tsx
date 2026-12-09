@@ -9,6 +9,7 @@ import { EmptyState, SwipeRow } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { ChecklistDialog } from "./checklist-dialog";
 import { haptic } from "@/lib/haptic";
+import { suggestedChecklist } from "@/lib/checklist-suggest";
 import { useShareText } from "@/lib/hooks/use-share-text";
 
 type ChecklistItem = TripDetail["checklists"][number];
@@ -18,10 +19,15 @@ type Mode = { kind: "create" } | { kind: "edit"; item: ChecklistItem };
 export function ChecklistTab({
   tripId,
   items,
+  timezone = "Asia/Seoul",
+  days = 1,
 }: {
   tripId: number;
   items: ChecklistItem[];
+  timezone?: string;
+  days?: number;
 }) {
+  const suggestions = suggestedChecklist(timezone, days);
   const [mode, setMode] = useState<Mode | null>(null);
   const updateMut = useUpdateChecklist(tripId);
   const importMut = useImportChecklist(tripId);
@@ -54,7 +60,7 @@ export function ChecklistTab({
               {/* 빈 상태에서도 목록과 같은 빠른 추가 — 첫 항목부터 Enter 로 연달아 */}
               <div className="w-full">
                 <QuickAdd tripId={tripId} onAdded={() => setKeepTyping(true)} />
-                <CommonItems tripId={tripId} items={items} />
+                <CommonItems tripId={tripId} items={items} suggestions={suggestions} />
               </div>
               <button
                 type="button"
@@ -125,7 +131,7 @@ export function ChecklistTab({
       <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2 md:max-w-3xl md:mx-auto md:w-full">
         {/* 빈 화면에서 첫 항목을 추가하면 목록 화면으로 바뀌며 입력칸이 새로 생김 → 포커스 이어받기 */}
         <QuickAdd tripId={tripId} autoFocus={keepTyping} />
-        <CommonItems tripId={tripId} items={items} />
+        <CommonItems tripId={tripId} items={items} suggestions={suggestions} />
         {openItems.map((item) => (
           <ChecklistRow
             key={item.id}
@@ -182,13 +188,12 @@ export function ChecklistTab({
 }
 
 // 자주 챙기는 준비물 — 탭 한 번으로 추가, 이미 있는 건 숨김 (다 있으면 줄 자체가 사라짐).
-const COMMON_ITEMS = ["여권", "충전기·보조배터리", "eSIM·유심", "환전·카드", "멀티 어댑터", "상비약", "여행자 보험"];
-
-function CommonItems({ tripId, items }: { tripId: number; items: ChecklistItem[] }) {
+// 여행지·기간에 맞춘 추천 (lib/checklist-suggest.ts) — 일본이면 Visit Japan Web·엔화, 2주 이상이면 장기 체류 항목
+function CommonItems({ tripId, items, suggestions }: { tripId: number; items: ChecklistItem[]; suggestions: string[] }) {
   const createMut = useCreateChecklist(tripId);
   // "충전기" 가 이미 있으면 "충전기·보조배터리" 도 숨김 — 칩의 키워드 중 하나라도 들어간 항목이 있으면 있는 것으로
   const texts = items.map((c) => c.text.toLowerCase());
-  const left = COMMON_ITEMS.filter(
+  const left = suggestions.filter(
     (t) => !t.split("·").some((kw) => texts.some((x) => x.includes(kw.toLowerCase()))),
   );
   if (left.length === 0) return null;

@@ -309,7 +309,12 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
           <BookingTab tripId={effective.id} bookings={effective.bookings} timezone={effective.timezone} />
         )}
         {tab === "checklist" && (
-          <ChecklistTab tripId={effective.id} items={effective.checklists} />
+          <ChecklistTab
+            tripId={effective.id}
+            items={effective.checklists}
+            timezone={effective.timezone}
+            days={effective.days.length}
+          />
         )}
         {tab === "expense" && <ExpenseTab trip={effective} />}
       </div>

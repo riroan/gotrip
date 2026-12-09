@@ -605,3 +605,16 @@ describe("budget projection warm-up", () => {
     expect(budgetStatus({ amount: 1, currency: "JPY" }, [], { ...t, today: "2027-04-03" }).projected).toBe(0);
   });
 });
+
+import { suggestedChecklist } from "@/lib/checklist-suggest";
+
+describe("checklist suggestions", () => {
+  it("adds Japan and long-stay items", () => {
+    const short = suggestedChecklist("Asia/Tokyo", 4);
+    expect(short).toContain("Visit Japan Web 등록");
+    expect(short.includes("세탁 세제·세탁망")).toBe(false);
+    const month = suggestedChecklist("Asia/Tokyo", 30);
+    expect(month).toContain("세탁 세제·세탁망");
+    expect(suggestedChecklist("Europe/Paris", 3).includes("엔화 현금")).toBe(false);
+  });
+});
