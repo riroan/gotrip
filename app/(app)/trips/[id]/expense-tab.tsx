@@ -34,6 +34,7 @@ const CATEGORIES: ReadonlyArray<{ value: string; label: string; Icon: LucideIcon
   { value: "living", label: "생활", Icon: ShoppingBasket },
   { value: "etc", label: "기타", Icon: Ellipsis },
 ];
+const RECENT_DATES = 7;
 // 소수점 없는 통화 — 금액 칸을 숫자 키패드로
 const NO_DECIMAL = new Set(["JPY", "KRW", "TWD", "VND"]);
 // 막대 아래 좁은 칸용 짧은 숫자 (12,300 → 1.2만)
@@ -81,6 +82,8 @@ export function ExpenseTab({
   const [memo, setMemo] = useState(prefill?.memo ?? "");
   // 분류 필터 — 한 달 치 기록에서 '식비만', '생활만' 골라 보기
   const [catFilter, setCatFilter] = useState<string | null>(null);
+  // 한 달 치 날짜 목록은 길어서 최근 며칠만 먼저 (분류 필터 중엔 전부)
+  const [showAllDates, setShowAllDates] = useState(false);
   // 기록 날짜: 여행 중이면 오늘, 아니면 첫날
   const [dayIdx, setDayIdx] = useState(Math.max(0, todayIdx));
 
@@ -484,7 +487,7 @@ export function ExpenseTab({
       )}
 
       {/* 날짜별 목록 (최근 날짜 먼저) */}
-      {byDate.map(([date, list]) => (
+      {(showAllDates || catFilter ? byDate : byDate.slice(0, RECENT_DATES)).map(([date, list]) => (
         <section key={date} aria-label={`${formatDayMarker(`${date}T00:00:00Z`)} 경비`}>
           <div className="flex items-baseline justify-between mb-1.5">
             <h3 className="text-caption font-semibold text-[var(--color-text-3)] font-mono">
@@ -538,6 +541,15 @@ export function ExpenseTab({
           </ul>
         </section>
       ))}
+      {!showAllDates && !catFilter && byDate.length > RECENT_DATES && (
+        <button
+          type="button"
+          onClick={() => setShowAllDates(true)}
+          className="pressable h-11 rounded-[var(--radius-md)] border border-dashed border-[var(--color-line-2)] text-caption text-[var(--color-text-2)]"
+        >
+          이전 {byDate.length - RECENT_DATES}일 더 보기
+        </button>
+      )}
     </div>
   );
 }
