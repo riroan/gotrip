@@ -647,7 +647,7 @@ export function WeekRecap({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
 }
 
 // 매주 할 일 — 여행 메모의 "매주 — 빨래: 수·일" 에서 오늘 요일 것. 한 달 살기의 생활 리듬(빨래·장보기·충전).
-export function TodayRoutines({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+export function TodayRoutines({ trip, todayIdx, onGoChecklist }: { trip: TripDetail; todayIdx: number; onGoChecklist?: () => void }) {
   const day = trip.days[todayIdx];
   const weather = useTripWeather(trip)[day?.date.slice(0, 10) ?? ""];
   if (!day) return null;
@@ -655,6 +655,10 @@ export function TodayRoutines({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
   if (todo.length === 0) return null;
   // 빨래하는 날인데 비 — 밖에 널지 말고 코인 건조기·실내 건조
   const wetLaundry = weather && /비|눈|뇌우|이슬비/.test(weather.label) && todo.some((t) => /빨래|세탁|洗濯/.test(t));
+  // 장보기 날이면 체크리스트 '살 것' 으로 바로
+  const buy = todo.some((t) => /장보기|마트|買い物/.test(t))
+    ? trip.checklists.filter((c) => c.category === "buy" && !c.done).length
+    : 0;
   return (
     <div
       role="status"
@@ -667,6 +671,12 @@ export function TodayRoutines({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
           <span className="block text-micro text-[var(--color-amber)]">비 소식 — 빨래는 실내 건조·코인 건조기로</span>
         )}
       </span>
+      {buy > 0 && onGoChecklist && (
+        <button type="button" onClick={onGoChecklist} className="pressable tap-target shrink-0 inline-flex items-center text-micro text-[var(--color-cyan)]">
+          살 것 {buy}
+          <ChevronRight aria-hidden className="w-3.5 h-3.5" />
+        </button>
+      )}
     </div>
   );
 }

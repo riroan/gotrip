@@ -103,7 +103,7 @@ export function TodayView({
         <TodayBookings trip={trip} todayIdx={todayIdx} />
         <NearbySaved trip={trip} todayIdx={todayIdx} userLocation={userLocation} />
         {now && <GarbageDay trip={trip} todayIdx={todayIdx} now={now} />}
-        <TodayRoutines trip={trip} todayIdx={todayIdx} />
+        <TodayRoutines trip={trip} todayIdx={todayIdx} onGoChecklist={onGoChecklist} />
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} />
         <TaxRefundReminder trip={trip} todayIdx={todayIdx} />
         <HomeBase trip={trip} todayIdx={todayIdx} />
