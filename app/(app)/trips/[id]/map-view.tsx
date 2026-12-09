@@ -3,6 +3,7 @@
 // Map 뷰. @vis.gl/react-google-maps + @googlemaps/js-api-loader.
 // Day 선택별 동선 폴리라인 + 번호 핀 + Plan↔Map 양방향 동기화.
 // Map 이라는 이름은 globalThis.Map 과 충돌하므로 GMap 으로 alias
+import { House } from "lucide-react";
 import {
   Map as GMap,
   AdvancedMarker,
@@ -305,6 +306,8 @@ function DayPins({
       lng: number;
       color: string;
       name: string;
+      /** 숙소 — 번호 대신 집 아이콘 핀 (지도에서 '우리 집' 찾기) */
+      stay: boolean;
     }> = [];
     for (const dIdx of visibleDayIdxs) {
       const d = trip.days[dIdx];
@@ -322,6 +325,7 @@ function DayPins({
           lng: place.lng,
           color: accent,
           name: placeLabel(place),
+          stay: place.category === "stay",
         });
       });
     }
@@ -339,6 +343,7 @@ function DayPins({
           lng: place.lng,
           color: "#8a93a8",
           name: `${placeLabel(place)} (날짜 미정)`,
+          stay: place.category === "stay",
         });
       }
     }
@@ -410,13 +415,28 @@ function DayPins({
             title={p.name}
             onClick={() => onSelectPlace(p.placeId)}
           >
-            <Pin
-              background={p.color}
-              borderColor={active ? "#ffffff" : p.color}
-              glyphColor="#0a111e"
-              glyph={p.dayIdx < 0 ? "?" : String(p.order + 1)}
-              scale={active ? 1.3 : 1}
-            />
+            {p.stay ? (
+              <span
+                className="flex items-center justify-center rounded-full border-2 shadow-[var(--shadow-2)] transition-transform"
+                style={{
+                  width: 30,
+                  height: 30,
+                  background: "#a78bfa",
+                  borderColor: active ? "#ffffff" : "#0a111e",
+                  transform: active ? "scale(1.25)" : undefined,
+                }}
+              >
+                <House aria-hidden className="w-4 h-4" color="#0a111e" strokeWidth={2.5} />
+              </span>
+            ) : (
+              <Pin
+                background={p.color}
+                borderColor={active ? "#ffffff" : p.color}
+                glyphColor="#0a111e"
+                glyph={p.dayIdx < 0 ? "?" : String(p.order + 1)}
+                scale={active ? 1.3 : 1}
+              />
+            )}
           </AdvancedMarker>
         );
       })}
