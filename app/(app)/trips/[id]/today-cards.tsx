@@ -499,10 +499,11 @@ export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: numbe
     const nights = Math.round((Date.parse(end + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
     checkout = { date: formatDayMarker(end + "T00:00:00Z"), nights };
   }
-  const checkoutNote = /체크아웃\s*(?:방법)?\s*[:：]\s*(\S.*)/.exec(trip.notes ?? "")?.[1].trim();
+  const checkoutNote = /체크아웃[ \t]*(?:방법)?[ \t]*[:：][ \t]*(\S.*)/.exec(trip.notes ?? "")?.[1].trim();
   // 체크인 날: 메모의 '현관·도어락: 1234#' — 처음 도착해서 가장 먼저 찾는 것
   const checkinToday = !!stayBooking && stayRange(stayBooking).s === today;
-  const doorNote = /(?:현관|도어락|비밀번호|키\s*박스)[^:：\n]*[:：]\s*(\S.*)/.exec(trip.notes ?? "")?.[1].trim();
+  const doorNote = /(?:현관|도어락|비밀번호|키\s*박스)[^:：\n]*[:：][ \t]*(\S.*)/.exec(trip.notes ?? "")?.[1].trim();
+  const wifiNote = /(?:와이파이|wi-?fi)[^:：\n]*[:：][ \t]*(\S.*)/i.exec(trip.notes ?? "")?.[1].trim();
   const pill =
     "pressable shrink-0 inline-flex items-center justify-center h-11 px-3 rounded-[var(--radius-md)] text-caption font-semibold";
   return (
@@ -526,6 +527,9 @@ export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: numbe
         )}
         {checkinToday && doorNote && (
           <span className="block text-micro text-[var(--color-amber)]">현관 {doorNote}</span>
+        )}
+        {checkinToday && wifiNote && (
+          <span className="block text-micro text-[var(--color-text-3)]">와이파이 {wifiNote}</span>
         )}
       </span>
       {canNavigate(stay) && (

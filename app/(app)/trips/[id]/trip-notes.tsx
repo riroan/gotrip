@@ -171,7 +171,7 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
             <ul className="pl-1 pb-1 space-y-0.5 leading-relaxed">
               <li><b className="text-[var(--color-text-2)]">쓰레기 — 타는 쓰레기: 월·목</b> → 전날 저녁·당일 아침</li>
               <li><b className="text-[var(--color-text-2)]">매주 — 빨래: 수·일</b> → 그 요일 '오늘 할 일'</li>
-              <li><b className="text-[var(--color-text-2)]">현관·도어락: 1234#</b> → 체크인 날 숙소 카드</li>
+              <li><b className="text-[var(--color-text-2)]">현관·도어락: 1234#</b> → 체크인 날 숙소 카드 (와이파이: 줄도 같이)</li>
               <li><b className="text-[var(--color-text-2)]">체크아웃 방법: 열쇠는 우편함</b> → 체크아웃 전날·당일</li>
             </ul>
           </details>
