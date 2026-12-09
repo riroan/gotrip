@@ -14,6 +14,9 @@ export type TripDetail = {
   coverColor: string | null;
   // 읽기 전용 공유 링크 토큰 (null = 공유 꺼짐). 주인에게만 내려감.
   shareToken: string | null;
+  // 여행 예산 (선택)
+  budgetAmount: number | null;
+  budgetCurrency: string | null;
   notes: string | null;
   days: Array<{
     id: number;
@@ -219,6 +222,11 @@ export const tripMutationFns = {
     apiJson<TripDetail["bookings"][number]>(`/api/booking/${id}`, {
       method: "PATCH",
       body: patch,
+    }),
+  updateTripBudget: (tripId: number, budget: { amount: number; currency: string } | null) =>
+    apiJson<unknown>(`/api/trips/${tripId}`, {
+      method: "PATCH",
+      body: { budgetAmount: budget?.amount ?? null, budgetCurrency: budget?.currency ?? null },
     }),
   updateTripNotes: (tripId: number, notes: string | null) =>
     apiJson<unknown>(`/api/trips/${tripId}`, { method: "PATCH", body: { notes } }),

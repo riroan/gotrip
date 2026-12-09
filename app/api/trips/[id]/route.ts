@@ -2,7 +2,7 @@ import { z } from "zod";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { withUser, idParam, parseBody, notFound, type IdCtx } from "@/lib/api";
+import { withUser, idParam, parseBody, notFound, map, type IdCtx } from "@/lib/api";
 import { serializeTrip, TRIP_DETAIL_INCLUDE } from "@/lib/serialize-trip";
 
 // GET /api/trips/[id] — client refetch 용 JSON.
@@ -14,15 +14,24 @@ export const GET = withUser<IdCtx>(async (_req, userId, ctx) => {
   return NextResponse.json(serializeTrip(trip));
 });
 
-// PATCH /api/trips/[id] { notes } — 여행 메모만 (제목·기간 등은 편집 화면의 서버 액션).
-const notesSchema = z.object({ notes: z.string().max(5000).nullable() });
+// PATCH /api/trips/[id] { notes } / { budgetAmount, budgetCurrency } — 여행 메모·예산
+// (제목·기간 등은 편집 화면의 서버 액션). 보낸 필드만 바꿈.
+const patchSchema = z.object({
+  notes: z.string().max(5000).nullable().optional(),
+  budgetAmount: z.number().positive().max(1e12).nullable().optional(),
+  budgetCurrency: z.string().regex(/^[A-Z]{3}$/).nullable().optional(),
+});
 
 export const PATCH = withUser<IdCtx>(async (req, userId, ctx) => {
   const id = await idParam(ctx);
-  const { notes } = await parseBody(req, notesSchema);
+  const body = await parseBody(req, patchSchema);
   const res = await prisma.trip.updateMany({
     where: { id, userId },
-    data: { notes: notes?.trim() || null },
+    data: {
+      notes: map(body.notes, (n) => n?.trim() || null),
+      budgetAmount: body.budgetAmount,
+      budgetCurrency: body.budgetCurrency,
+    },
   });
   if (res.count === 0) throw notFound();
   return NextResponse.json({ ok: true });

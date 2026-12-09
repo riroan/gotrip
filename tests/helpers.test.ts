@@ -207,7 +207,7 @@ describe("tripToText", () => {
   it("formats days with times and labels, skipping empty days", () => {
     const trip = {
       id: 1, title: "도쿄", startDate: "2026-12-06T00:00:00.000Z", endDate: "2026-12-07T00:00:00.000Z",
-      timezone: "Asia/Tokyo", coverColor: null, shareToken: null, notes: null, checklists: [], bookings: [], expenses: [],
+      timezone: "Asia/Tokyo", coverColor: null, shareToken: null, budgetAmount: null, budgetCurrency: null, notes: null, checklists: [], bookings: [], expenses: [],
       places: [
         { id: 1, name: "addr", alias: "숙소", address: "addr", lat: null, lng: null, category: null, link: null, notes: null, googlePlaceId: null },
         { id: 2, name: "Ichiran", alias: null, address: null, lat: null, lng: null, category: null, link: null, notes: null, googlePlaceId: null },
@@ -567,5 +567,41 @@ describe("totp", () => {
     expect(verifyTotp(b32, "287082", 59_000 + 120_000)).toBe(false);
     expect(verifyTotp(b32, "abc", 59_000)).toBe(false);
     expect(newTotpSecret().length).toBe(32);
+  });
+});
+
+import { budgetStatus } from "@/lib/money";
+
+describe("budget status", () => {
+  const trip = { start: "2027-04-01", end: "2027-04-30", today: "2027-04-10" };
+  it("computes pace and per-day allowance for a month-long stay", () => {
+    const s = budgetStatus({ amount: 300000, currency: "JPY" }, [{ amount: 120000, currency: "JPY" }], trip);
+    expect(Math.round(s.pct)).toBe(40);
+    expect(s.daysLeft).toBe(21); // 10일 포함 남은 날
+    expect(Math.round(s.perDayLeft!)).toBe(Math.round(180000 / 21));
+    expect(Math.round(s.projected!)).toBe(360000); // 10일에 12만 → 30일 36만
+  });
+  it("converts other currencies via KRW rates and reports unknown ones", () => {
+    const s = budgetStatus(
+      { amount: 3000000, currency: "KRW" },
+      [{ amount: 10000, currency: "JPY" }, { amount: 50000, currency: "KRW" }, { amount: 5, currency: "XYZ" }],
+      trip,
+      { JPY: 9.3 },
+    );
+    expect(Math.round(s.spent)).toBe(143000);
+    expect(s.unconverted).toEqual(["XYZ"]);
+  });
+  it("before the trip: no projection, all days left", () => {
+    const s = budgetStatus({ amount: 100, currency: "JPY" }, [], { ...trip, today: "2027-03-01" });
+    expect(s.projected).toBe(null);
+    expect(s.daysLeft).toBe(30);
+  });
+});
+
+describe("budget projection warm-up", () => {
+  it("hides the projection for the first two days", () => {
+    const t = { start: "2027-04-01", end: "2027-04-30" };
+    expect(budgetStatus({ amount: 1, currency: "JPY" }, [], { ...t, today: "2027-04-02" }).projected).toBe(null);
+    expect(budgetStatus({ amount: 1, currency: "JPY" }, [], { ...t, today: "2027-04-03" }).projected).toBe(0);
   });
 });

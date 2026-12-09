@@ -43,6 +43,18 @@ export function useUpdateDayNotes(tripId: number) {
   });
 }
 
+// 여행 예산 — 낙관적, 오프라인 대기열.
+export function useUpdateTripBudget(tripId: number) {
+  return useTripMutation("updateTripBudget", tripId, {
+    errorTitle: "예산 저장 실패",
+    optimistic: (trip, budget) => ({
+      ...trip,
+      budgetAmount: budget?.amount ?? null,
+      budgetCurrency: budget?.currency ?? null,
+    }),
+  });
+}
+
 // 여행 메모 — 낙관적, 오프라인 대기열.
 export function useUpdateTripNotes(tripId: number) {
   return useTripMutation("updateTripNotes", tripId, {

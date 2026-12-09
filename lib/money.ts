@@ -96,3 +96,48 @@ export function expensesToCsv(
     ]);
   return "﻿" + [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
 }
+
+export type BudgetStatus = {
+  spent: number; // 예산 통화로 환산한 지금까지 지출
+  remaining: number;
+  pct: number; // 0~ (100 넘으면 초과)
+  daysLeft: number; // 오늘 포함 남은 날
+  perDayLeft: number | null; // 남은 날 하루 평균 쓸 수 있는 금액 (남은 날 없으면 null)
+  projected: number | null; // 지금 페이스면 여행 끝날 때 총액 (여행 전·첫날 이전이면 null)
+  unconverted: string[]; // 환율을 몰라 합산에서 뺀 통화
+};
+
+// 예산 대비 현황. 다른 통화 지출은 원화 환율(통화 1단위당 원화)로 예산 통화로 바꿔 더함.
+// 날짜는 여행지 기준 "YYYY-MM-DD" (today 가 여행 기간 밖이면 남은 날을 그에 맞게 자름).
+export function budgetStatus(
+  budget: { amount: number; currency: string },
+  expenses: { amount: number; currency: string }[],
+  trip: { start: string; end: string; today: string },
+  krwRates: Record<string, number> = {},
+): BudgetStatus {
+  const toKrw = (cur: string) => (cur === "KRW" ? 1 : krwRates[cur]);
+  const target = toKrw(budget.currency);
+  let spent = 0;
+  const unconverted = new Set<string>();
+  for (const e of expenses) {
+    if (e.currency === budget.currency) spent += e.amount;
+    else if (target && toKrw(e.currency)) spent += (e.amount * toKrw(e.currency)!) / target;
+    else unconverted.add(e.currency);
+  }
+  const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
+  const total = day(trip.end) - day(trip.start) + 1;
+  const elapsed = Math.min(total, Math.max(0, day(trip.today) - day(trip.start) + 1)); // 오늘까지 지난 날
+  const daysLeft = Math.max(0, total - Math.max(0, day(trip.today) - day(trip.start)));
+  const remaining = budget.amount - spent;
+  return {
+    spent,
+    remaining,
+    pct: budget.amount > 0 ? (spent / budget.amount) * 100 : 0,
+    daysLeft: Math.min(daysLeft, total),
+    perDayLeft: daysLeft > 0 ? remaining / Math.min(daysLeft, total) : null,
+    // 첫 1~2일은 도착·초기 장보기로 튀어서 예측이 과장됨 → 3일째부터 (짧은 여행은 마지막 날)
+    projected:
+      elapsed >= total ? spent : elapsed >= Math.min(3, total) ? (spent / elapsed) * total : null,
+    unconverted: [...unconverted],
+  };
+}
