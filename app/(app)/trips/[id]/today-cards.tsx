@@ -661,3 +661,118 @@ export function TodayRoutines({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
     </div>
   );
 }
+
+// 근처에 저장해 둔 곳 — 한 달 살기는 '언젠가 가 볼 곳' 을 날짜 없이 잔뜩 모아 두고 동네를 걷다 들름.
+// 날짜 미정 장소 중 지금 위치에서 1.5km 안, 가까운 순 3곳. 탭하면 오늘 일정 끝에 넣음 (되돌리기 가능).
+const NEARBY_KM = 1.5;
+export function NearbySaved({
+  trip,
+  todayIdx,
+  userLocation,
+}: {
+  trip: TripDetail;
+  todayIdx: number;
+  userLocation: { lat: number; lng: number } | null;
+}) {
+  const qc = useQueryClient();
+  const layoutMut = useLayoutMutation(trip.id);
+  const { show } = useToast();
+  const day = trip.days[todayIdx];
+  if (!day || !userLocation) return null;
+  const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
+  const date = day.date.slice(0, 10);
+  const near = trip.places
+    .filter((p) => !assigned.has(p.id) && p.category !== "stay")
+    .map((p) => ({ p, km: haversineKm(userLocation, p) }))
+    .filter((x): x is { p: (typeof trip.places)[number]; km: number } => x.km != null && x.km <= NEARBY_KM)
+    .sort((a, b) => a.km - b.km)
+    .slice(0, 3);
+  if (near.length === 0) return null;
+
+  // 서버의 layout 은 항목을 지우지 않음 → 되돌리기는 저장을 보류했다가 토스트가 닫힐 때 저장
+  // (Plan 의 removeFromDay 와 같은 방식).
+  function addToday(placeId: number, name: string) {
+    const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+    const tempId = -placeId; // 임시 id — 이 장소는 넣는 순간 목록에서 빠지므로 한 번뿐
+    const withItem = (cur: TripDetail): TripDetail => ({
+      ...cur,
+      days: cur.days.map((d, i) =>
+        i === todayIdx
+          ? {
+              ...d,
+              items: [
+                ...d.items,
+                { id: tempId, placeId, order: d.items.length, startTime: null, durationMin: null, memo: null, visitedAt: null, rating: null },
+              ],
+            }
+          : d,
+      ),
+    });
+    qc.setQueryData(tripKey(trip.id), withItem(prev));
+    haptic();
+    let undone = false;
+    show({
+      variant: "success",
+      title: `${name} — 오늘 일정에 넣었어`,
+      duration: 5000,
+      action: {
+        label: "되돌리기",
+        onClick: () => {
+          undone = true;
+          const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+          qc.setQueryData(tripKey(trip.id), {
+            ...cur,
+            days: cur.days.map((d, i) => (i === todayIdx ? { ...d, items: d.items.filter((it) => it.id !== tempId) } : d)),
+          });
+        },
+      },
+      onClose: () => {
+        if (undone) return;
+        const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+        layoutMut.mutate(toLayout(cur));
+      },
+    });
+  }
+
+  return (
+    <section aria-label="근처에 저장해 둔 곳" className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
+      <div className="text-caption font-semibold text-[var(--color-text-2)]">근처에 저장해 둔 곳</div>
+      <ul className="mt-1.5 flex flex-col">
+        {near.map(({ p, km }) => {
+          const walk = walkMinutes(km);
+          const label = placeLabel(p);
+          return (
+            <li key={p.id} className="flex items-center gap-2 py-1.5 border-t border-[var(--color-line)] first:border-t-0">
+              <div className="flex-1 min-w-0">
+                <div className="text-body-s font-semibold truncate">{label}</div>
+                <div className="text-micro text-[var(--color-text-3)] font-mono tabular-nums">
+                  {formatKm(km)}
+                  {walk != null && <> · 도보 {walk}분</>}
+                  {closedOn(p.notes, date) && <span className="ml-1.5 font-sans font-semibold text-[var(--color-danger)]">오늘 휴무</span>}
+                </div>
+              </div>
+              {canNavigate(p) && (
+                <a
+                  href={googleDirectionsUrl(p, walk != null ? "walking" : "transit")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${label} 길찾기`}
+                  className="pressable tap-target shrink-0 px-2 text-caption font-semibold text-[var(--color-cyan)]"
+                >
+                  길찾기
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => addToday(p.id, label)}
+                className="pressable tap-target shrink-0 px-2 text-caption font-semibold text-[var(--color-text-2)]"
+              >
+                + 오늘
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
