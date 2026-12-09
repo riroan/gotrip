@@ -12,6 +12,8 @@ export type TripDetail = {
   endDate: string;
   timezone: string;
   coverColor: string | null;
+  // 읽기 전용 공유 링크 토큰 (null = 공유 꺼짐). 주인에게만 내려감.
+  shareToken: string | null;
   notes: string | null;
   days: Array<{
     id: number;

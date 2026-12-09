@@ -54,6 +54,7 @@ export function serializeTrip(trip: TripWithRelations): TripDetail {
     endDate: trip.endDate.toISOString(),
     timezone: trip.timezone,
     coverColor: trip.coverColor,
+    shareToken: trip.shareToken,
     notes: trip.notes,
     days: trip.days.map((d) => ({
       id: d.id,

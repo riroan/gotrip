@@ -37,6 +37,8 @@ model Trip {
   timezone   String          @default("Asia/Seoul")
   coverColor String?
   notes      String?         @db.Text
+  // 읽기 전용 공유 링크(/s/<token>) — 추측 불가능한 랜덤 값, null 이면 공유 꺼짐
+  shareToken String?         @unique @db.VarChar(64)
   days       Day[]
   places     Place[]
   checklists ChecklistItem[]

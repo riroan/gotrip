@@ -15,10 +15,9 @@ import { MapFullscreenDialog } from "./map-fullscreen";
 import { LazyMapView } from "./map-view-lazy";
 import { LocalClock } from "./local-clock";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
-import { tripToText } from "@/lib/trip-share";
-import { IconButton, iconButtonClass } from "@/components/ui";
+import { TripShareMenu } from "./trip-share-menu";
+import { iconButtonClass } from "@/components/ui";
 import { useToast } from "@/lib/toast";
-import { useShareText } from "@/lib/hooks/use-share-text";
 import { cn } from "@/lib/utils";
 import { formatDayMarker, todayDayIndex, timezoneCity } from "@/lib/trip-helpers";
 
@@ -60,7 +59,6 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
   // DayItemRow "지도에서 보기" 메뉴가 모두 이 Dialog 를 띄움.
   const [mapDialogOpen, setMapDialogOpen] = useState(false);
   const { show } = useToast();
-  const shareText = useShareText();
   // 예전 방식(localTime=false) 예약은 기기 시간대로 표시돼 서버(UTC)가 시각을 알 수 없음 →
   // hydration 불일치 방지로 클라이언트가 붙은 뒤에만 포함 (한 프레임 뒤 나타남).
   const hydrated = useHydrated();
@@ -142,29 +140,8 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
           </a>
           */}
 
-          {/* 일정 텍스트 공유 — iOS 공유 시트(카카오톡 등). 미지원 브라우저는 클립보드 복사. */}
-          <IconButton
-            label="일정 공유"
-            size="md"
-            onClick={() =>
-              shareText({
-                title: effective.title,
-                text: tripToText(effective),
-                copied: "일정을 복사했어",
-                copiedDescription: "메신저에 붙여넣기",
-              })
-            }
-          >
-            <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
-              <path
-                d="M12 3v12M8 7l4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </IconButton>
+          {/* 공유 — 글(카톡 등) / 읽기 전용 링크 / 링크 끄기 */}
+          <TripShareMenu trip={effective} />
 
           <Link href={`/trips/${effective.id}/edit`} aria-label="편집" className={iconButtonClass("md")}>
             <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>

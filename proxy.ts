@@ -68,7 +68,8 @@ export const config = {
      * - api/health: k8s 프로브 (세션 없음)
      * - api/version: 새 배포 감지용 빌드 ID (민감 정보 없음)
      * - splash: iOS 실행 스플래시 이미지 (홈 화면 추가 시 로그인 전에도 받아야 함)
+     * - s/: 읽기 전용 공유 페이지 (/s/<token>, 페이지가 토큰을 직접 확인)
      */
-    "/((?!_next/static|_next/image|favicon.ico|manifest.json|manifest.webmanifest|icon|apple-icon|splash/|sw\\.js|api/auth|api/health|api/version).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.json|manifest.webmanifest|icon|apple-icon|splash/|sw\\.js|api/auth|api/health|api/version|s/).*)",
   ],
 };

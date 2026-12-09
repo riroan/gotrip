@@ -207,7 +207,7 @@ describe("tripToText", () => {
   it("formats days with times and labels, skipping empty days", () => {
     const trip = {
       id: 1, title: "도쿄", startDate: "2026-12-06T00:00:00.000Z", endDate: "2026-12-07T00:00:00.000Z",
-      timezone: "Asia/Tokyo", coverColor: null, notes: null, checklists: [], bookings: [], expenses: [],
+      timezone: "Asia/Tokyo", coverColor: null, shareToken: null, notes: null, checklists: [], bookings: [], expenses: [],
       places: [
         { id: 1, name: "addr", alias: "숙소", address: "addr", lat: null, lng: null, category: null, link: null, notes: null, googlePlaceId: null },
         { id: 2, name: "Ichiran", alias: null, address: null, lat: null, lng: null, category: null, link: null, notes: null, googlePlaceId: null },
