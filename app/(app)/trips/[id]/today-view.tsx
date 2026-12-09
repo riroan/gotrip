@@ -9,7 +9,7 @@ import { LocalGuideCard } from "./local-guide";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { PlanView } from "./plan-view";
 import { OutOfRangeView } from "./today-out-of-range";
-import { CarryOver, DayDone, HomeBase, LocationNotice, NextUp, TodayBookings, TodaySpend, TomorrowPreview } from "./today-cards";
+import { CarryOver, DayDone, GarbageDay, HomeBase, LocationNotice, NextUp, TodayBookings, TodaySpend, TomorrowPreview } from "./today-cards";
 import { LazyMapView } from "./map-view-lazy";
 import { useGeolocation } from "@/lib/hooks/use-geolocation";
 import { type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -100,6 +100,7 @@ export function TodayView({
         <DayDone trip={trip} todayIdx={todayIdx} />
         {now && <CarryOver trip={trip} todayIdx={todayIdx} now={now} />}
         <TodayBookings trip={trip} todayIdx={todayIdx} />
+        {now && <GarbageDay trip={trip} todayIdx={todayIdx} now={now} />}
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} />
         <HomeBase trip={trip} todayIdx={todayIdx} />
         <PlanView

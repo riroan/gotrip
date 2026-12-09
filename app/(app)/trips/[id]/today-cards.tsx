@@ -2,7 +2,8 @@
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
 import { formatDayMarker } from "@/lib/trip-helpers";
-import { CarTaxiFront, Check, ChevronRight, House, Link2, Star, TrainFront, Wallet } from "lucide-react";
+import { CarTaxiFront, Check, ChevronRight, House, Link2, Star, TrainFront, Trash2, Wallet } from "lucide-react";
+import { garbageOn, parseGarbage } from "@/lib/garbage";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -509,5 +510,29 @@ export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: numbe
         />
       )}
     </section>
+  );
+}
+
+// 쓰레기 내놓는 날 — 여행 메모의 "쓰레기 — 종류: 요일" 줄에서. 일본은 수거일 아침(보통 8시)까지
+// 내놓아야 하니 오전엔 오늘 것, 저녁(17시~)엔 내일 아침 것을 미리 알려 줌. 그 외 시간엔 숨김.
+export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx: number; now: Date }) {
+  const h = now.getHours();
+  const tomorrow = h >= 17;
+  if (!tomorrow && h >= 12) return null;
+  const day = trip.days[todayIdx + (tomorrow ? 1 : 0)];
+  if (!day) return null;
+  const kinds = garbageOn(parseGarbage(trip.notes), day.date.slice(0, 10));
+  if (kinds.length === 0) return null;
+  return (
+    <div
+      role="status"
+      className="mb-4 flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)]"
+    >
+      <Trash2 aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-ok)]" />
+      <span className="flex-1 min-w-0 text-body-s">
+        {tomorrow ? "내일 아침" : "오늘 아침"} <b>{kinds.join(" · ")}</b> 내놓는 날
+        <span className="block text-micro text-[var(--color-text-3)]">보통 8시까지 · 정해진 봉투·장소에</span>
+      </span>
+    </div>
   );
 }

@@ -677,3 +677,28 @@ describe("guessTimeZone", () => {
     expect(guessTimeZone("주말 나들이")).toBe(null);
   });
 });
+
+import { garbageOn, parseGarbage } from "@/lib/garbage";
+
+describe("garbage schedule from notes", () => {
+  const notes = [
+    "와이파이: abc",
+    "쓰레기 — 타는 쓰레기: 월·목",
+    "쓰레기 — 안 타는 쓰레기: ",
+    "쓰레기 — 캔·병·페트: 수요일",
+    "ゴミ — 資源: 金",
+  ].join("\n");
+  const rules = parseGarbage(notes);
+  it("reads weekday rules and skips empty ones", () => {
+    expect(rules).toEqual([
+      { kind: "타는 쓰레기", days: [1, 4] },
+      { kind: "캔·병·페트", days: [3] },
+      { kind: "資源", days: [5] },
+    ]);
+  });
+  it("finds kinds for a date", () => {
+    expect(garbageOn(rules, "2027-01-04")).toEqual(["타는 쓰레기"]); // 월
+    expect(garbageOn(rules, "2027-01-06")).toEqual(["캔·병·페트"]); // 수
+    expect(garbageOn(rules, "2027-01-05")).toEqual([]); // 화
+  });
+});
