@@ -753,3 +753,33 @@ describe("cashSpent", () => {
     expect(cashSpent(ex, "JPY")).toBe(1500);
   });
 });
+
+import { weekRecap } from "@/lib/week-recap";
+
+describe("weekRecap", () => {
+  const day = (i: number, items: { placeId: number; visitedAt: string | null; rating: number | null }[] = []) => ({
+    date: `2027-01-${String(i + 1).padStart(2, "0")}T00:00:00.000Z`,
+    items,
+  });
+  const days = Array.from({ length: 14 }, (_, i) =>
+    i === 2
+      ? day(i, [
+          { placeId: 1, visitedAt: "x", rating: 4 },
+          { placeId: 2, visitedAt: "x", rating: 5 },
+          { placeId: 3, visitedAt: null, rating: null },
+        ])
+      : day(i),
+  );
+  const expenses = [
+    { amount: 1000, currency: "JPY", spentOn: "2027-01-03T00:00:00.000Z" },
+    { amount: 500, currency: "JPY", spentOn: "2027-01-09T00:00:00.000Z" }, // week 2
+  ];
+  const trip = { days, expenses } as unknown as Parameters<typeof weekRecap>[0];
+  it("summarizes the 7-day block ending today", () => {
+    expect(weekRecap(trip, 6)).toEqual({ week: 1, visited: 2, totals: [["JPY", 1000]], best: { placeId: 2, rating: 5 } });
+  });
+  it("only on the last day of a week, only for 2+ week trips", () => {
+    expect(weekRecap(trip, 5)).toBeNull();
+    expect(weekRecap({ ...trip, days: trip.days.slice(0, 7) }, 6)).toBeNull();
+  });
+});

@@ -4,6 +4,7 @@
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, House, Link2, Receipt, Star, TrainFront, Trash2, Wallet } from "lucide-react";
 import { garbageOn, parseGarbage } from "@/lib/weekday-notes";
+import { weekRecap } from "@/lib/week-recap";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -567,5 +568,33 @@ export function TaxRefundReminder({ trip, todayIdx }: { trip: TripDetail; todayI
         </span>
       </span>
     </div>
+  );
+}
+
+// 주간 회고 — 2주+ 여행에서 WEEK 블록 마지막 날 저녁(17시~). 한 달이 흐려지지 않게 주마다 한 장.
+export function WeekRecap({ trip, todayIdx, now }: { trip: TripDetail; todayIdx: number; now: Date }) {
+  const r = now.getHours() >= 17 ? weekRecap(trip, todayIdx) : null;
+  if (!r) return null;
+  const bestPlace = r.best ? trip.places.find((p) => p.id === r.best!.placeId) : null;
+  const left = trip.days.length - todayIdx - 1;
+  return (
+    <section
+      aria-label={`WEEK ${r.week} 회고`}
+      className="mb-4 rounded-[var(--radius-lg)] border border-[color-mix(in_oklab,var(--color-violet)_45%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-violet)_8%,var(--color-surface))] p-3.5"
+    >
+      <div className="text-title font-bold">WEEK {r.week} 끝!</div>
+      <div className="mt-1 text-caption text-[var(--color-text-2)] tabular-nums">
+        {r.visited}곳 다녀옴
+        {r.totals.length > 0 && <> · {r.totals.map(([c, v]) => formatMoney(v, c)).join(" · ")} 씀</>}
+      </div>
+      {bestPlace && r.best!.rating >= 4 && (
+        <div className="mt-1 text-caption text-[var(--color-text-3)] truncate">
+          이번 주 최고: {placeLabel(bestPlace)}{" "}
+          <Star aria-hidden className="inline w-3 h-3 fill-current align-[-0.1em] text-[var(--color-amber)]" />
+          {r.best!.rating}
+        </div>
+      )}
+      {left > 0 && <div className="mt-1 text-micro text-[var(--color-text-3)]">남은 {left}일</div>}
+    </section>
   );
 }
