@@ -9,7 +9,7 @@
 import { memo } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { SwipeRow } from "@/components/ui";
-import { cn } from "@/lib/utils";
+import { cn, safeHttpUrl } from "@/lib/utils";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import {
   catColor,
@@ -276,9 +276,9 @@ function DayItemRowImpl({
           </div>
 
           {/* 저장한 링크(블로그·메뉴·예약) 열기 */}
-          {place.link && (
+          {safeHttpUrl(place.link) && (
             <a
-              href={place.link}
+              href={safeHttpUrl(place.link)!}
               target="_blank"
               rel="noopener noreferrer"
               data-no-swipe

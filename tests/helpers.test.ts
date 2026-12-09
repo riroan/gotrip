@@ -432,3 +432,19 @@ describe("fx", () => {
     expect(totalInKrw([["JPY", 100], ["VND", 1000]], rates)).toBe(null);
   });
 });
+
+import { placeCreateSchema } from "@/lib/schemas/place";
+import { safeHttpUrl } from "@/lib/utils";
+
+describe("link safety", () => {
+  it("only accepts http(s) links", () => {
+    const ok = (link: string) => placeCreateSchema.safeParse({ tripId: 1, name: "a", link }).success;
+    expect(ok("https://tabelog.com/x")).toBe(true);
+    expect(ok("http://a.b")).toBe(true);
+    expect(ok("javascript:alert(1)")).toBe(false);
+    expect(ok("data:text/html,x")).toBe(false);
+    expect(ok("")).toBe(true);
+    expect(safeHttpUrl("javascript:alert(1)")).toBe(null);
+    expect(safeHttpUrl("https://a.com/x")).toBe("https://a.com/x");
+  });
+});
