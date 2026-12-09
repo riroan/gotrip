@@ -20,7 +20,8 @@ import { useUpdateDayItem, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useDayWeather } from "@/lib/hooks/use-weather";
 import { haptic } from "@/lib/haptic";
 import { formatMoney, totalsByCurrency } from "@/lib/money";
-import { bookingEventsOn } from "@/lib/booking-time";
+import { bookingEventsOn, bookingIsoToInput, formatBookingTime } from "@/lib/booking-time";
+import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
 import { computeItemTimeState } from "./plan-view-helpers";
@@ -37,6 +38,8 @@ type Props = {
   onExpandFullMap: () => void;
   onGoPlan?: () => void;
   onGoExpense?: () => void;
+  onGoChecklist?: () => void;
+  onGoBooking?: () => void;
 };
 
 // 오늘이 trip 기간 밖일 때 표시할 메시지.
@@ -76,6 +79,8 @@ export function TodayView({
   onExpandFullMap,
   onGoPlan,
   onGoExpense,
+  onGoChecklist,
+  onGoBooking,
 }: Props) {
   // 매분 now 갱신 — past/now/upcoming 경계가 시간 흐름에 따라 바뀌도록.
   // 현재 시각 — 분 단위 갱신. 서버 렌더에선 null: 서버(UTC)와 폰(현지)의 "지금"·시간대가 달라
@@ -91,6 +96,18 @@ export function TodayView({
 
   if (todayIdx < 0) {
     const { title, description } = describeOutOfRange(trip);
+    // 출발 전: "D-n" 만 보여주던 빈 화면 대신 지금 할 일(남은 준비물·첫 예약·첫날 일정)
+    if (title.startsWith("여행 시작까지")) {
+      return (
+        <PreTrip
+          trip={trip}
+          title={title}
+          onGoPlan={onGoPlan}
+          onGoChecklist={onGoChecklist}
+          onGoBooking={onGoBooking}
+        />
+      );
+    }
     return (
       <EmptyState
         title={title}
@@ -474,5 +491,100 @@ function TodaySpend({
       </span>
       <span className="shrink-0 text-[var(--text-micro)] text-[var(--color-cyan)]">기록 →</span>
     </button>
+  );
+}
+
+function PreTrip({
+  trip,
+  title,
+  onGoPlan,
+  onGoChecklist,
+  onGoBooking,
+}: {
+  trip: TripDetail;
+  title: string;
+  onGoPlan?: () => void;
+  onGoChecklist?: () => void;
+  onGoBooking?: () => void;
+}) {
+  // describeOutOfRange 가 기기 날짜로 계산 → 서버/기기 날짜가 다를 수 있어 hydration 후에만 숫자 표시
+  const hydrated = useHydrated();
+  const left = trip.checklists.filter((c) => !c.done);
+  const firstBooking = [...trip.bookings].sort((a, b) =>
+    bookingIsoToInput(a.startAt, a.localTime).localeCompare(bookingIsoToInput(b.startAt, b.localTime)),
+  )[0];
+  const day1 = trip.days[0];
+  const placeById = new Map(trip.places.map((p) => [p.id, p]));
+  const day1Weather = useDayWeather(
+    trip.places,
+    trip.days[0]?.date.slice(0, 10),
+    trip.days[trip.days.length - 1]?.date.slice(0, 10),
+  )[day1?.date.slice(0, 10) ?? ""];
+  const card =
+    "pressable w-full text-left rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 flex flex-col gap-1";
+  return (
+    <div className="px-5 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-3">
+      <h2 className="text-2xl font-bold">{hydrated ? title : "출발 준비"}</h2>
+      <p className="text-[var(--color-text-3)] text-sm -mt-1 mb-2">출발일이 되면 여기서 오늘 일정이 펼쳐져.</p>
+
+      <button type="button" onClick={onGoChecklist} className={card}>
+        <span className="text-xs font-semibold text-[var(--color-text-3)]">준비물</span>
+        {trip.checklists.length === 0 ? (
+          <span>아직 목록이 없어 — 여권부터 적어보자</span>
+        ) : left.length === 0 ? (
+          <span className="text-[var(--color-cyan)] font-semibold">다 챙겼어 ✓</span>
+        ) : (
+          <>
+            <span className="font-semibold">{left.length}개 남음</span>
+            <span className="text-sm text-[var(--color-text-2)] truncate">
+              {left.slice(0, 4).map((c) => c.text).join(" · ")}
+              {left.length > 4 && " …"}
+            </span>
+          </>
+        )}
+      </button>
+
+      <button type="button" onClick={onGoBooking} className={card}>
+        <span className="text-xs font-semibold text-[var(--color-text-3)]">첫 예약</span>
+        {firstBooking ? (
+          <span className="truncate">
+            <span className="font-mono tabular-nums font-semibold mr-2">
+              {formatBookingTime(firstBooking.startAt, firstBooking.localTime)}
+            </span>
+            {firstBooking.title}
+          </span>
+        ) : (
+          <span>항공권·숙소를 넣어두면 출발 날 바로 보여</span>
+        )}
+      </button>
+
+      {day1 && (
+        <button type="button" onClick={onGoPlan} className={card}>
+          <span className="text-xs font-semibold text-[var(--color-text-3)]">
+            첫날 일정
+            {day1Weather && (
+              <span className="ml-1.5 font-normal tabular-nums">
+                {day1Weather.emoji} {day1Weather.max}°/{day1Weather.min}°
+              </span>
+            )}
+          </span>
+          {day1.items.length === 0 ? (
+            <span>아직 비어 있어 — Plan 에서 장소를 담아봐</span>
+          ) : (
+            <span className="text-sm text-[var(--color-text-2)] truncate">
+              {day1.items
+                .slice(0, 4)
+                .map((it) => {
+                  const p = placeById.get(it.placeId);
+                  return p ? placeLabel(p) : null;
+                })
+                .filter(Boolean)
+                .join(" → ")}
+              {day1.items.length > 4 && " …"}
+            </span>
+          )}
+        </button>
+      )}
+    </div>
   );
 }

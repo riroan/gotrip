@@ -327,6 +327,8 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
             onExpandFullMap={() => setMapDialogOpen(true)}
             onGoPlan={() => setTab("plan")}
             onGoExpense={() => setTab("expense")}
+            onGoChecklist={() => setTab("checklist")}
+            onGoBooking={() => setTab("booking")}
           />
         )}
         {tab === "booking" && (
