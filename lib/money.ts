@@ -114,18 +114,25 @@ export type BudgetStatus = {
 // 날짜는 여행지 기준 "YYYY-MM-DD" (today 가 여행 기간 밖이면 남은 날을 그에 맞게 자름).
 export function budgetStatus(
   budget: { amount: number; currency: string },
-  expenses: { amount: number; currency: string }[],
+  expenses: { amount: number; currency: string; category?: string | null }[],
   trip: { start: string; end: string; today: string },
   krwRates: Record<string, number> = {},
 ): BudgetStatus {
   const toKrw = (cur: string) => (cur === "KRW" ? 1 : krwRates[cur]);
   const target = toKrw(budget.currency);
   let spent = 0;
+  let fixed = 0; // 숙소 — 한 달 치 월세를 첫날 내면 페이스가 폭주하므로 예측에선 하루치로 늘리지 않음
   const unconverted = new Set<string>();
   for (const e of expenses) {
-    if (e.currency === budget.currency) spent += e.amount;
-    else if (target && toKrw(e.currency)) spent += (e.amount * toKrw(e.currency)!) / target;
-    else unconverted.add(e.currency);
+    let v: number;
+    if (e.currency === budget.currency) v = e.amount;
+    else if (target && toKrw(e.currency)) v = (e.amount * toKrw(e.currency)!) / target;
+    else {
+      unconverted.add(e.currency);
+      continue;
+    }
+    spent += v;
+    if (e.category === "stay") fixed += v;
   }
   const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
   const total = day(trip.end) - day(trip.start) + 1;
@@ -140,7 +147,7 @@ export function budgetStatus(
     perDayLeft: daysLeft > 0 ? remaining / Math.min(daysLeft, total) : null,
     // 첫 1~2일은 도착·초기 장보기로 튀어서 예측이 과장됨 → 3일째부터 (짧은 여행은 마지막 날)
     projected:
-      elapsed >= total ? spent : elapsed >= Math.min(3, total) ? (spent / elapsed) * total : null,
+      elapsed >= total ? spent : elapsed >= Math.min(3, total) ? fixed + ((spent - fixed) / elapsed) * total : null,
     unconverted: [...unconverted],
   };
 }

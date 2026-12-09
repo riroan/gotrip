@@ -621,6 +621,11 @@ describe("budget projection warm-up", () => {
     expect(budgetStatus({ amount: 1, currency: "JPY" }, [], { ...t, today: "2027-04-02" }).projected).toBe(null);
     expect(budgetStatus({ amount: 1, currency: "JPY" }, [], { ...t, today: "2027-04-03" }).projected).toBe(0);
   });
+  it("does not stretch prepaid rent (stay) across the month", () => {
+    const t = { start: "2027-04-01", end: "2027-04-30", today: "2027-04-10" };
+    const ex = [{ amount: 150000, currency: "JPY", category: "stay" }, { amount: 30000, currency: "JPY", category: "food" }];
+    expect(Math.round(budgetStatus({ amount: 400000, currency: "JPY" }, ex, t).projected!)).toBe(240000); // 15만 + 3만×3
+  });
 });
 
 import { suggestedChecklist } from "@/lib/checklist-suggest";

@@ -155,17 +155,21 @@ export function ExpenseTab({
     if (!main || trip.days.length < 14) return null;
     const start = Date.parse(trip.startDate.slice(0, 10) + "T00:00:00Z");
     const weeks = Array.from({ length: Math.ceil(trip.days.length / 7) }, () => 0);
+    let stay = 0;
     for (const e of trip.expenses) {
       if (e.currency !== main) continue;
       const w = Math.floor((Date.parse(e.spentOn.slice(0, 10) + "T00:00:00Z") - start) / (7 * 86400000));
-      if (w >= 0 && w < weeks.length) weeks[w] += e.amount;
+      if (w >= 0 && w < weeks.length) {
+        weeks[w] += e.amount;
+        if (e.category === "stay") stay += e.amount;
+      }
     }
     const max = Math.max(...weeks, 1);
     const thisWeek = todayIdx >= 0 ? Math.floor(todayIdx / 7) : -1;
-    // 하루 평균 생활비 — 여행 중에만 (오늘까지 일수로)
+    // 하루 평균 생활비 — 여행 중에만 (오늘까지 일수로). 숙소(선불 월세)는 빼야 실제 생활 페이스
     const daysSoFar = todayIdx >= 0 ? todayIdx + 1 : 0;
-    const perDay = daysSoFar > 0 ? weeks.reduce((a, v) => a + v, 0) / daysSoFar : null;
-    return { main, weeks, max, thisWeek, perDay, daysSoFar };
+    const perDay = daysSoFar > 0 ? (weeks.reduce((a, v) => a + v, 0) - stay) / daysSoFar : null;
+    return { main, weeks, max, thisWeek, perDay, daysSoFar, stay };
   }, [totals, trip.days.length, trip.startDate, trip.expenses, todayIdx]);
   const byDate = useMemo(() => {
     const m = new Map<string, Expense[]>();
@@ -346,7 +350,7 @@ export function ExpenseTab({
             {weekly.perDay != null && (
               <div className="mt-2 text-caption text-[var(--color-text-3)] tabular-nums">
                 하루 평균 <b className="text-[var(--color-text)]">{formatMoney(Math.round(weekly.perDay), weekly.main)}</b>
-                {" "}· {weekly.daysSoFar}일 기준
+                {" "}· {weekly.daysSoFar}일 기준{weekly.stay > 0 && " · 숙소 빼고"}
               </div>
             )}
           </div>
