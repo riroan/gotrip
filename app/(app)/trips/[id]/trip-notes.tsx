@@ -29,7 +29,7 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
       <button
         type="button"
         onClick={startEdit}
-        className="pressable tap-target mt-2 text-[var(--text-micro)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)]"
+        className="pressable tap-target mt-2 text-micro text-[var(--color-text-4)] hover:text-[var(--color-text-2)]"
       >
         + 여행 메모 (와이파이·비상 연락처 등)
       </button>
@@ -46,7 +46,7 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
           className="pressable w-full flex items-center gap-2 px-3 py-2 text-left"
         >
           <span aria-hidden>📝</span>
-          <span className={cn("flex-1 min-w-0 text-[var(--text-caption)]", !open && "truncate")}>
+          <span className={cn("flex-1 min-w-0 text-caption", !open && "truncate")}>
             {open ? "여행 메모" : firstLine}
           </span>
           <svg
@@ -61,11 +61,11 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
       )}
       {open && !editing && (
         <div className="px-3 pb-2.5">
-          <p className="whitespace-pre-wrap break-words text-[var(--text-body-s)] select-text">{notes}</p>
+          <p className="whitespace-pre-wrap break-words text-body-s select-text">{notes}</p>
           <button
             type="button"
             onClick={startEdit}
-            className="pressable tap-target mt-2 text-[var(--text-micro)] text-[var(--color-cyan)]"
+            className="pressable tap-target mt-2 text-micro text-[var(--color-cyan)]"
           >
             편집
           </button>
@@ -81,20 +81,20 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
             autoFocus
             aria-label="여행 메모"
             placeholder={"와이파이: …\n숙소 연락처: …\n대사관: …"}
-            className="w-full rounded-[var(--radius-sm)] bg-[var(--color-app)] border border-[var(--color-line)] px-2.5 py-2 text-[var(--text-body-s)] outline-none focus:border-[var(--color-cyan)] resize-none"
+            className="w-full rounded-[var(--radius-sm)] bg-[var(--color-app)] border border-[var(--color-line)] px-2.5 py-2 text-body-s outline-none focus:border-[var(--color-cyan)] resize-none"
           />
           <div className="mt-1.5 flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setEditing(false)}
-              className="pressable tap-target px-2.5 h-8 text-[var(--text-caption)] text-[var(--color-text-3)]"
+              className="pressable tap-target px-2.5 h-8 text-caption text-[var(--color-text-3)]"
             >
               취소
             </button>
             <button
               type="button"
               onClick={save}
-              className="pressable tap-target px-3 h-8 rounded-[var(--radius-sm)] bg-[var(--color-cyan)] text-[var(--color-app)] text-[var(--text-caption)] font-semibold"
+              className="pressable tap-target px-3 h-8 rounded-[var(--radius-sm)] bg-[var(--color-cyan)] text-[var(--color-app)] text-caption font-semibold"
             >
               저장
             </button>

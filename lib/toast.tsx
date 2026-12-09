@@ -151,11 +151,11 @@ function ToastItem({ t, onRemove }: { t: ToastMessage; onRemove: () => void }) {
         style={{ background: dotColor, boxShadow: `0 0 0 4px ${haloColor}` }}
       />
       <div className="flex-1 min-w-0">
-        <Toast.Title className="text-[var(--text-body-s)] font-semibold leading-tight">
+        <Toast.Title className="text-body-s font-semibold leading-tight">
           {t.title}
         </Toast.Title>
         {t.description && (
-          <Toast.Description className="text-[var(--text-caption)] text-[var(--color-text-3)] mt-1 leading-relaxed">
+          <Toast.Description className="text-caption text-[var(--color-text-3)] mt-1 leading-relaxed">
             {t.description}
           </Toast.Description>
         )}
@@ -166,7 +166,7 @@ function ToastItem({ t, onRemove }: { t: ToastMessage; onRemove: () => void }) {
             type="button"
             onClick={t.action.onClick}
             className={cn(
-              "pressable shrink-0 text-[var(--text-caption)] font-semibold px-1.5 h-8 rounded-[var(--radius-sm)]",
+              "pressable shrink-0 text-caption font-semibold px-1.5 h-8 rounded-[var(--radius-sm)]",
               "hover:bg-[var(--color-elevated)]",
               t.variant === "error"
                 ? "text-[var(--color-danger)]"
@@ -180,7 +180,7 @@ function ToastItem({ t, onRemove }: { t: ToastMessage; onRemove: () => void }) {
         secondsLeft > 0 && (
           <span
             aria-hidden
-            className="shrink-0 text-[var(--text-micro)] font-mono tabular-nums tracking-wider text-[var(--color-text-4)]"
+            className="shrink-0 text-micro font-mono tabular-nums tracking-wider text-[var(--color-text-4)]"
           >
             {secondsLeft}s
           </span>

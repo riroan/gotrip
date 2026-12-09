@@ -21,7 +21,7 @@ export default function NewTripPage() {
             />
           </svg>
         </Link>
-        <h1 className="text-[var(--text-heading)] font-bold tracking-tight">
+        <h1 className="text-heading font-bold tracking-tight">
           새 여행
         </h1>
       </div>

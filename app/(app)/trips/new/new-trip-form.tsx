@@ -90,10 +90,10 @@ export function NewTripForm() {
           ))}
         </div>
         <div className="flex items-baseline justify-between">
-          <span className="font-mono text-[var(--text-micro)] tracking-wider uppercase font-bold text-[var(--color-text-3)]">
+          <span className="font-mono text-micro tracking-wider uppercase font-bold text-[var(--color-text-3)]">
             STEP {step + 1} / {STEPS.length}
           </span>
-          <span className="font-mono text-[var(--text-micro)] tracking-wider uppercase text-[var(--color-text-4)]">
+          <span className="font-mono text-micro tracking-wider uppercase text-[var(--color-text-4)]">
             {STEPS[step]}
           </span>
         </div>
@@ -109,10 +109,10 @@ export function NewTripForm() {
         aria-hidden={step !== 0}
       >
         <div>
-          <h2 className="text-[var(--text-display)] font-bold tracking-tight leading-tight">
+          <h2 className="text-display font-bold tracking-tight leading-tight">
             어디로 가?
           </h2>
-          <p className="text-[var(--text-body-s)] text-[var(--color-text-3)] mt-2">
+          <p className="text-body-s text-[var(--color-text-3)] mt-2">
             여행 이름은 나중에 바꿀 수 있어.
           </p>
         </div>
@@ -135,10 +135,10 @@ export function NewTripForm() {
         aria-hidden={step !== 1}
       >
         <div>
-          <h2 className="text-[var(--text-display)] font-bold tracking-tight leading-tight">
+          <h2 className="text-display font-bold tracking-tight leading-tight">
             언제?
           </h2>
-          <p className="text-[var(--text-body-s)] text-[var(--color-text-3)] mt-2">
+          <p className="text-body-s text-[var(--color-text-3)] mt-2">
             시작일과 종료일을 골라.
           </p>
         </div>
@@ -184,7 +184,7 @@ export function NewTripForm() {
                   onClick={() => setEndDate(end)}
                   aria-pressed={active}
                   className={cn(
-                    "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-caption)] border",
+                    "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-caption border",
                     active
                       ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_14%,transparent)]"
                       : "border-[var(--color-line-2)] text-[var(--color-text-3)]",
@@ -210,7 +210,7 @@ export function NewTripForm() {
                   onClick={() => setTimezone(tz)}
                   aria-pressed={active}
                   className={cn(
-                    "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-caption)] border",
+                    "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-caption border",
                     active
                       ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_14%,transparent)]"
                       : "border-[var(--color-line-2)] text-[var(--color-text-3)]",
@@ -233,11 +233,11 @@ export function NewTripForm() {
             ))}
           </datalist>
           {isValidTimeZone(timezone) ? (
-            <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
+            <p className="text-micro text-[var(--color-text-3)] mt-1.5">
               여행지 기준 — Day별 시간 표시에 사용
             </p>
           ) : (
-            <p className="text-[var(--text-micro)] text-[var(--color-danger)] mt-1.5">
+            <p className="text-micro text-[var(--color-danger)] mt-1.5">
               알 수 없는 시간대야 — 목록에서 골라줘 (예: Asia/Tokyo)
             </p>
           )}
@@ -250,10 +250,10 @@ export function NewTripForm() {
         aria-hidden={step !== 2}
       >
         <div>
-          <h2 className="text-[var(--text-display)] font-bold tracking-tight leading-tight">
+          <h2 className="text-display font-bold tracking-tight leading-tight">
             색을 골라.
           </h2>
-          <p className="text-[var(--text-body-s)] text-[var(--color-text-3)] mt-2">
+          <p className="text-body-s text-[var(--color-text-3)] mt-2">
             여행 카드 좌측 인디케이터에 쓰여.
           </p>
         </div>
@@ -269,7 +269,7 @@ export function NewTripForm() {
       {state.error && (
         <p
           role="alert"
-          className="text-[var(--text-body-s)] text-[var(--color-danger)]"
+          className="text-body-s text-[var(--color-danger)]"
         >
           {state.error}
         </p>
@@ -373,10 +373,10 @@ function SummaryCard({
         style={{ background: color }}
       />
       <div className="flex-1 min-w-0">
-        <div className="text-[var(--text-title)] font-bold tracking-tight truncate">
+        <div className="text-title font-bold tracking-tight truncate">
           {title.trim() || "(이름 없음)"}
         </div>
-        <div className="mt-1.5 text-[var(--text-caption)] text-[var(--color-text-3)] font-mono">
+        <div className="mt-1.5 text-caption text-[var(--color-text-3)] font-mono">
           {fmtDate(startDate)} → {fmtDate(endDate)}
         </div>
       </div>

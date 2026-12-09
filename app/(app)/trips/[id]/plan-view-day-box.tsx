@@ -134,7 +134,7 @@ function DayBoxImpl({
         >
           <span
             className={cn(
-              "font-mono text-[var(--text-caption)] tracking-[0.14em] font-bold transition-transform",
+              "font-mono text-caption tracking-[0.14em] font-bold transition-transform",
               isCollapsed ? "-rotate-90" : "rotate-0",
             )}
             style={{ color: accent }}
@@ -142,16 +142,16 @@ function DayBoxImpl({
             ▼
           </span>
           <span
-            className="font-mono text-[var(--text-caption)] tracking-[0.14em] font-bold whitespace-nowrap"
+            className="font-mono text-caption tracking-[0.14em] font-bold whitespace-nowrap"
             style={{ color: accent }}
           >
             DAY {String(dayNumber).padStart(2, "0")}
           </span>
-          <span className="text-[var(--text-body-s)] text-[var(--color-text-2)] whitespace-nowrap">
+          <span className="text-body-s text-[var(--color-text-2)] whitespace-nowrap">
             {dayMarker(day.date)}
           </span>
           {isToday && (
-            <span className="font-mono text-[var(--text-micro)] tracking-wider font-bold px-1.5 py-0.5 rounded bg-[var(--color-cyan)] text-[var(--color-app)]">
+            <span className="font-mono text-micro tracking-wider font-bold px-1.5 py-0.5 rounded bg-[var(--color-cyan)] text-[var(--color-app)]">
               TODAY
             </span>
           )}
@@ -177,7 +177,7 @@ function DayBoxImpl({
       </header>
       {/* 하루 요약 — 헤더 한 줄에 다 넣으면 좁은 폰에서 날짜와 겹쳐서 별도 줄로 */}
       {(day.items.length > 0 || weather) && (
-        <div className="px-1 -mt-1.5 pb-2 text-[var(--text-micro)] font-mono text-[var(--color-text-4)] tracking-wider tabular-nums">
+        <div className="px-1 -mt-1.5 pb-2 text-micro font-mono text-[var(--color-text-4)] tracking-wider tabular-nums">
           {weather && (
             <span title={weather.label} aria-label={`${weather.label} 최고 ${weather.max}도 최저 ${weather.min}도`}>
               <span aria-hidden>{weather.emoji}</span>{" "}
@@ -208,7 +208,7 @@ function DayBoxImpl({
               {bookingEvents.map(({ booking, label, time }) => (
                 <li
                   key={`${booking.id}-${label}`}
-                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] text-[var(--text-micro)] bg-[var(--color-elevated)] border border-[var(--color-line)]"
+                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] text-micro bg-[var(--color-elevated)] border border-[var(--color-line)]"
                 >
                   <span aria-hidden>{booking.kind === "flight" ? "✈︎" : booking.kind === "stay" ? "⌂" : "⇄"}</span>
                   <span className="font-mono tabular-nums font-semibold">{time}</span>
@@ -221,7 +221,7 @@ function DayBoxImpl({
           {timeWarnIds.size > 0 && (
             <div
               role="status"
-              className="mb-2 flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] text-[var(--text-caption)] bg-[color-mix(in_oklab,var(--color-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--color-amber)_35%,var(--color-line))]"
+              className="mb-2 flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] text-caption bg-[color-mix(in_oklab,var(--color-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--color-amber)_35%,var(--color-line))]"
             >
               <span className="flex-1 text-[var(--color-text-2)]">시간 순서가 뒤바뀐 일정이 있어</span>
               {onSortByTime && (
@@ -278,7 +278,7 @@ function DayBoxImpl({
               <MenuTrigger asChild>
                 <button
                   type="button"
-                  className="pressable w-full mt-1.5 py-2 rounded-[var(--radius-md)] text-[var(--text-caption)] text-[var(--color-cyan)] hover:bg-[var(--color-elevated)]"
+                  className="pressable w-full mt-1.5 py-2 rounded-[var(--radius-md)] text-caption text-[var(--color-cyan)] hover:bg-[var(--color-elevated)]"
                 >
                   날짜 미정에서 고르기 ({unassignedPlaces.length})
                 </button>
@@ -304,8 +304,8 @@ function DayBoxImpl({
               "hover:bg-[color-mix(in_oklab,var(--color-elevated)_60%,transparent)]",
               "transition-[border-color,background-color,color]",
               day.items.length === 0
-                ? "py-6 text-[var(--text-body-s)]"
-                : "py-2.5 mt-1.5 text-[var(--text-caption)]",
+                ? "py-6 text-body-s"
+                : "py-2.5 mt-1.5 text-caption",
             )}
             aria-label={`Day ${dayNumber} 에 장소 추가`}
           >

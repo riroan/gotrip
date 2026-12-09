@@ -160,7 +160,7 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
 
   const chip = (active: boolean) =>
     cn(
-      "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-caption)] border whitespace-nowrap",
+      "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-caption border whitespace-nowrap",
       active
         ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_14%,transparent)]"
         : "border-[var(--color-line-2)] text-[var(--color-text-3)]",
@@ -171,37 +171,37 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
       {/* 합계 — 통화별 */}
       <section aria-label="경비 합계" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
         <div className="flex items-baseline justify-between">
-          <div className="text-[var(--text-micro)] font-semibold text-[var(--color-text-3)]">총 지출</div>
+          <div className="text-micro font-semibold text-[var(--color-text-3)]">총 지출</div>
           {totals.length > 0 && (
             <button
               type="button"
               onClick={shareSummary}
-              className="pressable tap-target text-[var(--text-micro)] text-[var(--color-cyan)]"
+              className="pressable tap-target text-micro text-[var(--color-cyan)]"
             >
               정산 공유
             </button>
           )}
         </div>
         {totals.length === 0 ? (
-          <div className="mt-1 text-[var(--text-body-s)] text-[var(--color-text-3)]">아직 기록이 없어</div>
+          <div className="mt-1 text-body-s text-[var(--color-text-3)]">아직 기록이 없어</div>
         ) : (
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
             {totals.map(([cur, sum]) => (
-              <span key={cur} className="text-[var(--text-heading)] font-bold tabular-nums">
+              <span key={cur} className="text-heading font-bold tabular-nums">
                 {formatMoney(sum, cur)}
               </span>
             ))}
           </div>
         )}
         {krw != null && (
-          <div className="mt-0.5 text-[var(--text-caption)] text-[var(--color-text-3)] tabular-nums">
+          <div className="mt-0.5 text-caption text-[var(--color-text-3)] tabular-nums">
             ≈ {formatMoney(krw, "KRW")}
             {people > 1 && <> · 1인당 ≈ {formatMoney(Math.round(krw / people), "KRW")}</>}
             <span className="text-[var(--color-text-4)]"> · 최근 환율 기준</span>
           </div>
         )}
         {totals.length > 0 && (
-          <div className="mt-2 flex items-center gap-2 text-[var(--text-caption)] text-[var(--color-text-3)]">
+          <div className="mt-2 flex items-center gap-2 text-caption text-[var(--color-text-3)]">
             {/* 나눠 내기 — 인원 수는 기기에 여행별로 저장 */}
             <span>나눠 내기</span>
             <button
@@ -236,7 +236,7 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
                 <span key={b.value} style={{ width: `${b.pct}%`, background: b.color }} />
               ))}
             </div>
-            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[var(--text-micro)] text-[var(--color-text-3)]">
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-micro text-[var(--color-text-3)]">
               {breakdown.map((b) => (
                 <span key={b.value} className="inline-flex items-center gap-1">
                   <span aria-hidden className="w-2 h-2 rounded-full" style={{ background: b.color }} />
@@ -260,14 +260,14 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
             placeholder="금액"
             aria-label="금액"
             className={cn(
-              "flex-1 min-w-0 h-11 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--text-title)] font-bold tabular-nums outline-none focus:border-[var(--color-cyan)]",
+              "flex-1 min-w-0 h-11 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-title font-bold tabular-nums outline-none focus:border-[var(--color-cyan)]",
               inputKrw != null && "pr-28",
             )}
           />
           {inputKrw != null && (
             <span
               aria-live="polite"
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-caption)] text-[var(--color-text-3)] tabular-nums"
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-caption text-[var(--color-text-3)] tabular-nums"
             >
               ≈ {formatMoney(inputKrw, "KRW")}
             </span>
@@ -284,7 +284,7 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
             <button
               type="button"
               onClick={cancelEdit}
-              className="pressable shrink-0 h-11 px-3 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-[var(--text-caption)]"
+              className="pressable shrink-0 h-11 px-3 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption"
             >
               취소
             </button>
@@ -317,13 +317,13 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
             maxLength={200}
             placeholder="메모 (선택)"
             aria-label="메모"
-            className="flex-1 min-w-0 h-9 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--text-body-s)] outline-none focus:border-[var(--color-cyan)]"
+            className="flex-1 min-w-0 h-9 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-body-s outline-none focus:border-[var(--color-cyan)]"
           />
           <select
             value={dayIdx}
             onChange={(e) => setDayIdx(Number(e.target.value))}
             aria-label="날짜"
-            className="shrink-0 h-9 px-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--text-caption)]"
+            className="shrink-0 h-9 px-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-caption"
           >
             {trip.days.map((d, i) => (
               <option key={d.id} value={i}>
@@ -338,10 +338,10 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
       {byDate.map(([date, list]) => (
         <section key={date} aria-label={`${formatDayMarker(`${date}T00:00:00Z`)} 경비`}>
           <div className="flex items-baseline justify-between mb-1.5">
-            <h3 className="text-[var(--text-caption)] font-semibold text-[var(--color-text-3)] font-mono">
+            <h3 className="text-caption font-semibold text-[var(--color-text-3)] font-mono">
               {formatDayMarker(`${date}T00:00:00Z`)}
             </h3>
-            <span className="text-[var(--text-micro)] text-[var(--color-text-3)] tabular-nums">
+            <span className="text-micro text-[var(--color-text-3)] tabular-nums">
               {totalsByCurrency(list).map(([c, s]) => formatMoney(s, c)).join(" · ")}
             </span>
           </div>
@@ -359,7 +359,7 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
                         type="button"
                         onClick={() => deleteWithUndo(e.id, label)}
                         aria-label={`${label} 삭제`}
-                        className="pressable w-full h-full flex items-center justify-center bg-[var(--color-danger)] text-[var(--color-app)] text-[var(--text-caption)] font-semibold"
+                        className="pressable w-full h-full flex items-center justify-center bg-[var(--color-danger)] text-[var(--color-app)] text-caption font-semibold"
                       >
                         삭제
                       </button>
@@ -375,7 +375,7 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
                       )}
                     >
                       <span aria-hidden className="w-6 text-center">{c?.emoji ?? "•"}</span>
-                      <span className="flex-1 min-w-0 truncate text-[var(--text-body-s)]">
+                      <span className="flex-1 min-w-0 truncate text-body-s">
                         {e.memo ?? c?.label ?? "경비"}
                       </span>
                       <span className="shrink-0 font-semibold tabular-nums">{formatMoney(e.amount, e.currency)}</span>

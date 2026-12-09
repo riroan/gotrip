@@ -145,7 +145,7 @@ export function DayItemDialog({
       srDescription="별명·시간·소요시간·메모 편집."
     >
       {place && placeSubLabel(place) && (
-        <p className="text-[var(--text-micro)] text-[var(--color-text-4)] mt-1 truncate">
+        <p className="text-micro text-[var(--color-text-4)] mt-1 truncate">
           {placeSubLabel(place)}
         </p>
       )}
@@ -181,7 +181,7 @@ export function DayItemDialog({
               <button
                 type="button"
                 onClick={() => setStartTime(suggestedStart)}
-                className="pressable tap-target mt-1.5 text-[var(--text-micro)] text-[var(--color-cyan)]"
+                className="pressable tap-target mt-1.5 text-micro text-[var(--color-cyan)]"
                 title="직전 일정 끝 + 이동 시간"
               >
                 제안 {suggestedStart} 넣기
@@ -210,8 +210,8 @@ export function DayItemDialog({
                   aria-pressed={durationMin === String(m)}
                   className={
                     durationMin === String(m)
-                      ? "px-1.5 h-6 rounded-[var(--radius-xs)] text-[var(--text-micro)] font-mono bg-[var(--color-cyan)] text-[var(--color-app)]"
-                      : "pressable px-1.5 h-6 rounded-[var(--radius-xs)] text-[var(--text-micro)] font-mono border border-[var(--color-line-2)] text-[var(--color-text-3)]"
+                      ? "px-1.5 h-6 rounded-[var(--radius-xs)] text-micro font-mono bg-[var(--color-cyan)] text-[var(--color-app)]"
+                      : "pressable px-1.5 h-6 rounded-[var(--radius-xs)] text-micro font-mono border border-[var(--color-line-2)] text-[var(--color-text-3)]"
                   }
                 >
                   {m < 60 ? `${m}분` : `${m / 60}h`}
@@ -246,7 +246,7 @@ export function DayItemDialog({
                   role="radio"
                   aria-checked={active}
                   onClick={() => setCategory(active ? null : c.value)}
-                  className="pressable tap-target inline-flex items-center gap-1.5 px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-caption)] border transition-colors"
+                  className="pressable tap-target inline-flex items-center gap-1.5 px-2.5 h-8 rounded-[var(--radius-pill)] text-caption border transition-colors"
                   style={
                     active
                       ? { borderColor: catColor(c.value), background: `color-mix(in oklab, ${catColor(c.value)} 18%, transparent)`, color: "var(--color-text)" }
@@ -289,7 +289,7 @@ export function DayItemDialog({
         <section className="mt-6 pt-5 border-t border-[var(--color-line)]">
           {onMoveToDay && days.length > 1 && (
           <>
-          <h3 className="text-[var(--text-caption)] font-semibold text-[var(--color-text-3)] mb-2">
+          <h3 className="text-caption font-semibold text-[var(--color-text-3)] mb-2">
             다른 날로 옮기기
           </h3>
           <div className="flex flex-wrap gap-1.5">
@@ -307,8 +307,8 @@ export function DayItemDialog({
                   aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} 로 옮기기`}
                   className={
                     current
-                      ? "px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono font-bold bg-[var(--color-cyan)] text-[var(--color-app)]"
-                      : "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
+                      ? "px-2.5 h-8 rounded-[var(--radius-pill)] text-micro font-mono font-bold bg-[var(--color-cyan)] text-[var(--color-app)]"
+                      : "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-micro font-mono border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
                   }
                 >
                   D{i + 1} · {formatDayMarker(d.date)}
@@ -325,7 +325,7 @@ export function DayItemDialog({
                 onRemoveFromDay(item.id);
                 onOpenChange(false);
               }}
-              className="pressable tap-target mt-3 text-[var(--text-caption)] text-[var(--color-text-3)] hover:text-[var(--color-text)] underline-offset-4 hover:underline"
+              className="pressable tap-target mt-3 text-caption text-[var(--color-text-3)] hover:text-[var(--color-text)] underline-offset-4 hover:underline"
             >
               일정에서 빼기 (장소는 &ldquo;날짜 미정&rdquo;으로)
             </button>

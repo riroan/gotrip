@@ -46,7 +46,7 @@ export function TripTabBar({ value, onChange, options = TRIP_TAB_OPTIONS }: Prop
               aria-selected={active}
               onClick={() => onChange(o.value)}
               className={cn(
-                "pressable tap-target flex-1 min-w-0 h-11 text-[var(--text-caption)] font-semibold transition-colors relative",
+                "pressable tap-target flex-1 min-w-0 h-11 text-caption font-semibold transition-colors relative",
                 active
                   ? "text-[var(--color-text)]"
                   : "text-[var(--color-text-3)] hover:text-[var(--color-text-2)]",

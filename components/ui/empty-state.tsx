@@ -49,11 +49,11 @@ export function EmptyState({
           </svg>
         </span>
       </div>
-      <h2 className="text-[var(--text-heading)] font-bold mb-2 tracking-tight">
+      <h2 className="text-heading font-bold mb-2 tracking-tight">
         {title}
       </h2>
       {description && (
-        <p className="text-[var(--text-body-s)] text-[var(--color-text-3)] max-w-xs leading-relaxed mb-6">
+        <p className="text-body-s text-[var(--color-text-3)] max-w-xs leading-relaxed mb-6">
           {description}
         </p>
       )}

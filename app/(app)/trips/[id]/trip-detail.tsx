@@ -109,10 +109,10 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
           </Link>
 
           <div className="flex-1 min-w-0">
-            <h1 className="text-[var(--text-title)] font-bold tracking-tight truncate">
+            <h1 className="text-title font-bold tracking-tight truncate">
               {effective.title}
             </h1>
-            <p className="text-[var(--text-micro)] text-[var(--color-text-3)] font-mono mt-0.5">
+            <p className="text-micro text-[var(--color-text-3)] font-mono mt-0.5">
               {formatDayMarker(effective.startDate)} – {formatDayMarker(effective.endDate)} ·{" "}
               {timezoneCity(effective.timezone)}
             </p>
@@ -125,7 +125,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
             href={`/api/trips/${effective.id}/pdf`}
             download
             aria-label="PDF 내보내기"
-            className="tap-target inline-flex items-center justify-center gap-1 h-8 px-2.5 rounded-[var(--radius-pill)] border border-[var(--color-line)] text-[var(--text-micro)] font-mono font-bold tracking-wider uppercase text-[var(--color-text-2)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)] transition-colors"
+            className="tap-target inline-flex items-center justify-center gap-1 h-8 px-2.5 rounded-[var(--radius-pill)] border border-[var(--color-line)] text-micro font-mono font-bold tracking-wider uppercase text-[var(--color-text-2)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)] transition-colors"
           >
             <svg viewBox="0 0 24 24" fill="none" className="w-3.5 h-3.5" aria-hidden>
               <path
@@ -187,7 +187,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
         </div>
 
         {/* stats — 한 줄 가로 스크롤. 좁은 폭에서 칩이 잘려도 가로 스크롤로 노출. */}
-        <div className="-mx-1 px-1 flex items-center gap-2 overflow-x-auto text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text-3)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="-mx-1 px-1 flex items-center gap-2 overflow-x-auto text-micro font-mono tracking-wider uppercase text-[var(--color-text-3)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Stat>
             <b className="text-[var(--color-text)] font-semibold">{effective.days.length}</b>{" "}
             days

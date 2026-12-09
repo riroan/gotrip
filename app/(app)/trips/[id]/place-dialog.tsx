@@ -335,12 +335,12 @@ export function PlaceDialog({
           )}
         </div>
         {error && (
-          <p className="text-[var(--text-micro)] text-[var(--color-danger)] mt-1.5">
+          <p className="text-micro text-[var(--color-danger)] mt-1.5">
             {error}
           </p>
         )}
         {loading && query && predictions.length === 0 && (
-          <p className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1.5">
+          <p className="text-micro text-[var(--color-text-3)] mt-1.5">
             검색 중…
           </p>
         )}
@@ -349,14 +349,14 @@ export function PlaceDialog({
             type="button"
             onClick={addFromMapsLink}
             disabled={addingId !== null}
-            className="pressable mt-2 w-full h-11 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] text-[var(--text-body-s)] font-semibold disabled:opacity-60"
+            className="pressable mt-2 w-full h-11 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] text-body-s font-semibold disabled:opacity-60"
           >
             {addingId === "maps-link" ? "링크 읽는 중…" : "🔗 구글 지도 링크에서 장소 추가"}
           </button>
         )}
         {!query.trim() && recentSuggestions.length > 0 && (
           <div className="mt-3">
-            <div className="text-[var(--text-micro)] font-semibold text-[var(--color-text-3)] mb-1.5">
+            <div className="text-micro font-semibold text-[var(--color-text-3)] mb-1.5">
               지난 여행에서 담은 곳
             </div>
             <ul className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)] overflow-hidden">
@@ -372,10 +372,10 @@ export function PlaceDialog({
                       className="pressable w-full text-left px-3 py-2.5 min-h-[52px] flex items-center gap-3 hover:bg-[var(--color-elevated)] disabled:opacity-60"
                     >
                       <div className="flex-1 min-w-0">
-                        <div className="font-medium text-[var(--text-body-s)] truncate">
+                        <div className="font-medium text-body-s truncate">
                           {r.alias?.trim() || r.name}
                         </div>
-                        <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate">
+                        <div className="text-micro text-[var(--color-text-3)] truncate">
                           {r.tripTitle}
                           {r.address ? ` · ${r.address}` : ""}
                         </div>
@@ -411,16 +411,16 @@ export function PlaceDialog({
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-baseline gap-2 min-w-0">
-                        <span className="font-medium text-[var(--text-body-s)] leading-tight truncate">
+                        <span className="font-medium text-body-s leading-tight truncate">
                           {p.mainText}
                         </span>
                         {existingWhere.has(p.placeId) && (
-                          <span className="shrink-0 text-[var(--text-micro)] font-semibold text-[var(--color-amber)]">
+                          <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">
                             {existingWhere.get(p.placeId)}
                           </span>
                         )}
                       </div>
-                      <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5">
+                      <div className="text-micro text-[var(--color-text-3)] truncate mt-0.5">
                         {p.secondaryText}
                       </div>
                     </div>
@@ -471,7 +471,7 @@ export function PlaceDialog({
           </ul>
         )}
         {ready && !query && predictions.length === 0 && (
-          <p className="text-[var(--text-micro)] text-[var(--color-text-4)] mt-2 leading-relaxed">
+          <p className="text-micro text-[var(--color-text-4)] mt-2 leading-relaxed">
             예: 이노다 커피, Kyoto Tower, 강남역
           </p>
         )}

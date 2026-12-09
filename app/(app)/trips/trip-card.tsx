@@ -120,21 +120,21 @@ export function TripCard({ trip, status, today }: TripCardProps) {
                 <StatusBadge status={status} />
                 {/* 다가오는 여행: 남은 준비물 */}
                 {status.kind === "upcoming" && (trip._count.checklists ?? 0) > 0 && (
-                  <span className="mb-1.5 text-[var(--text-micro)] text-[var(--color-amber)]">
+                  <span className="mb-1.5 text-micro text-[var(--color-amber)]">
                     준비물 {trip._count.checklists}개 남음
                   </span>
                 )}
               </div>
             )}
             <div className="flex items-baseline justify-between gap-3">
-              <h3 className="text-[var(--text-title)] font-bold truncate tracking-tight">
+              <h3 className="text-title font-bold truncate tracking-tight">
                 {trip.title}
               </h3>
-              <span className="text-[var(--text-micro)] font-mono tracking-wider text-[var(--color-text-3)] uppercase shrink-0">
+              <span className="text-micro font-mono tracking-wider text-[var(--color-text-3)] uppercase shrink-0">
                 {nights}박 {days}일
               </span>
             </div>
-            <div className="mt-1.5 flex items-center gap-2 text-[var(--text-caption)] text-[var(--color-text-3)]">
+            <div className="mt-1.5 flex items-center gap-2 text-caption text-[var(--color-text-3)]">
               <span className="font-mono">
                 {formatDayMarker(trip.startDate)} – {formatDayMarker(trip.endDate)}
               </span>
@@ -146,7 +146,7 @@ export function TripCard({ trip, status, today }: TripCardProps) {
               </span>
             </div>
             {today && today.total > 0 && (
-              <div className="mt-2.5 pt-2.5 border-t border-[var(--color-line)] text-[var(--text-caption)]">
+              <div className="mt-2.5 pt-2.5 border-t border-[var(--color-line)] text-caption">
                 {today.next ? (
                   <div className="flex items-baseline gap-1.5 min-w-0">
                     <span className="shrink-0 font-bold text-[var(--color-cyan)]">다음</span>
@@ -174,7 +174,7 @@ export function TripCard({ trip, status, today }: TripCardProps) {
 function StatusBadge({ status }: { status: TripStatus }) {
   if (status.kind === "ongoing") {
     return (
-      <span className="inline-flex items-center gap-1.5 mb-2 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-cyan)] text-[var(--color-app)] text-[var(--text-micro)] font-mono font-bold tracking-wider">
+      <span className="inline-flex items-center gap-1.5 mb-2 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-cyan)] text-[var(--color-app)] text-micro font-mono font-bold tracking-wider">
         <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-[var(--color-app)] animate-pulse" />
         여행 중 · DAY {status.dayNumber}/{status.totalDays}
       </span>
@@ -182,7 +182,7 @@ function StatusBadge({ status }: { status: TripStatus }) {
   }
   if (status.kind === "upcoming") {
     return (
-      <span className="inline-flex mb-1.5 text-[var(--text-micro)] font-mono font-bold tracking-wider text-[var(--color-cyan)]">
+      <span className="inline-flex mb-1.5 text-micro font-mono font-bold tracking-wider text-[var(--color-cyan)]">
         {status.daysUntil === 1 ? "내일 출발" : `D-${status.daysUntil}`}
       </span>
     );

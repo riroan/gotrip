@@ -15,9 +15,9 @@ const base =
 
 const sizes: Record<Size, string> = {
   // sm 은 시각 32px 이라 모바일 권장 44px 미달 — tap-target 으로 hit area 만 확장.
-  sm: "tap-target h-8 px-3 text-[var(--text-caption)]",
-  md: "h-10 px-4 text-[var(--text-body)]",
-  lg: "h-12 px-5 text-[var(--text-body)]",
+  sm: "tap-target h-8 px-3 text-caption",
+  md: "h-10 px-4 text-body",
+  lg: "h-12 px-5 text-body",
 };
 
 const variants: Record<Variant, string> = {

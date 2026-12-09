@@ -92,11 +92,11 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                   <div className="flex gap-3 mb-4">
                     <ToneIcon tone={tone} />
                     <div className="flex-1 min-w-0">
-                      <Alert.Title className="text-[var(--text-title)] font-bold leading-snug">
+                      <Alert.Title className="text-title font-bold leading-snug">
                         {req.title}
                       </Alert.Title>
                       {req.description && (
-                        <Alert.Description className="text-[var(--text-body-s)] text-[var(--color-text-2)] leading-relaxed mt-1.5">
+                        <Alert.Description className="text-body-s text-[var(--color-text-2)] leading-relaxed mt-1.5">
                           {req.description}
                         </Alert.Description>
                       )}

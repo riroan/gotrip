@@ -204,16 +204,16 @@ function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: number 
             </span>
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline gap-2">
-                <span className="font-mono font-semibold tabular-nums text-[var(--text-body-s)]">
+                <span className="font-mono font-semibold tabular-nums text-body-s">
                   {time}
                 </span>
-                <span className="text-[var(--text-micro)] font-semibold" style={{ color }}>
+                <span className="text-micro font-semibold" style={{ color }}>
                   {label}
                 </span>
-                <span className="truncate text-[var(--text-body-s)]">{booking.title}</span>
+                <span className="truncate text-body-s">{booking.title}</span>
               </div>
               {(booking.code || booking.location) && (
-                <div className="flex items-center gap-2 mt-0.5 min-w-0 text-[var(--text-micro)] text-[var(--color-text-3)]">
+                <div className="flex items-center gap-2 mt-0.5 min-w-0 text-micro text-[var(--color-text-3)]">
                   {booking.code && <CopyCode code={booking.code} />}
                   {booking.location && <LocationLink location={booking.location} kind={booking.kind} />}
                 </div>
@@ -247,7 +247,7 @@ function LocationNotice({
         <path d="M12 21c-4 0-7-4-7-8a7 7 0 0 1 14 0c0 4-3 8-7 8Z" stroke="currentColor" strokeWidth="1.75" />
         <circle cx="12" cy="11" r="2.5" stroke="currentColor" strokeWidth="1.75" />
       </svg>
-      <div className="flex-1 min-w-0 text-[var(--text-caption)] leading-relaxed">
+      <div className="flex-1 min-w-0 text-caption leading-relaxed">
         {denied ? (
           <>
             <p className="font-semibold text-[var(--color-text)]">위치 권한이 꺼져 있어</p>
@@ -267,7 +267,7 @@ function LocationNotice({
       <button
         type="button"
         onClick={onRetry}
-        className="pressable tap-target shrink-0 text-[var(--text-caption)] font-semibold text-[var(--color-amber)] px-1.5 h-7 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
+        className="pressable tap-target shrink-0 text-caption font-semibold text-[var(--color-amber)] px-1.5 h-7 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
       >
         다시 시도
       </button>
@@ -307,19 +307,19 @@ function NextUp({
   const km = userLocation ? haversineKm(userLocation, place) : null;
   const walk = km != null ? walkMinutes(km) : null;
   const linkClass =
-    "pressable flex-1 h-10 inline-flex items-center justify-center rounded-[var(--radius-md)] text-[var(--text-caption)] font-semibold";
+    "pressable flex-1 h-10 inline-flex items-center justify-center rounded-[var(--radius-md)] text-caption font-semibold";
   return (
     <section
       aria-label="다음 일정"
       className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_6%,var(--color-surface))] p-3.5"
     >
-      <div className="flex items-baseline gap-2 text-[var(--text-micro)] font-mono font-bold tracking-wider text-[var(--color-cyan)]">
+      <div className="flex items-baseline gap-2 text-micro font-mono font-bold tracking-wider text-[var(--color-cyan)]">
         {found.state === "now" ? "지금" : "다음"}
         {found.item.startTime && <span className="tabular-nums">{found.item.startTime}</span>}
       </div>
-      <div className="mt-1 text-[var(--text-title)] font-bold truncate">{placeLabel(place)}</div>
+      <div className="mt-1 text-title font-bold truncate">{placeLabel(place)}</div>
       {km != null && (
-        <div className="mt-0.5 text-[var(--text-caption)] text-[var(--color-text-3)] font-mono tabular-nums">
+        <div className="mt-0.5 text-caption text-[var(--color-text-3)] font-mono tabular-nums">
           여기서 {formatKm(km)}
           {walk != null && <> · 도보 약 {walk}분</>}
         </div>
@@ -331,7 +331,7 @@ function NextUp({
           haptic();
           updateItem.mutate({ id: foundItem.id, visitedAt: new Date().toISOString() });
         }}
-        className="pressable mt-3 w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-[var(--text-caption)] font-semibold"
+        className="pressable mt-3 w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption font-semibold"
       >
         ✓ 다녀왔어 — 다음으로
       </button>
@@ -359,7 +359,7 @@ function NextUp({
       <ShowAddressButton
         name={place.name}
         address={place.address}
-        className="pressable mt-2 w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-line)] text-[var(--text-caption)] font-semibold text-[var(--color-text-2)]"
+        className="pressable mt-2 w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-line)] text-caption font-semibold text-[var(--color-text-2)]"
       />
     </section>
   );
@@ -387,14 +387,14 @@ function DayDone({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
       aria-label="오늘 일정 완료"
       className="mb-4 rounded-[var(--radius-lg)] border border-[color-mix(in_oklab,var(--color-ok)_45%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-ok)_8%,var(--color-surface))] p-3.5"
     >
-      <div className="text-[var(--text-title)] font-bold">오늘 일정 끝! 🎉</div>
-      <div className="mt-1 text-[var(--text-caption)] text-[var(--color-text-2)] font-mono tabular-nums">
+      <div className="text-title font-bold">오늘 일정 끝! 🎉</div>
+      <div className="mt-1 text-caption text-[var(--color-text-2)] font-mono tabular-nums">
         {day.items.length}곳
         {avg != null && <> · 평균 ★{avg.toFixed(1)}</>}
         {km >= 0.05 && <> · {formatKm(km)}</>}
       </div>
       {bestPlace && best!.rating! >= 4 && (
-        <div className="mt-1 text-[var(--text-caption)] text-[var(--color-text-3)] truncate">
+        <div className="mt-1 text-caption text-[var(--color-text-3)] truncate">
           오늘의 최고: {placeLabel(bestPlace)} ★{best!.rating}
         </div>
       )}
@@ -426,7 +426,7 @@ function TomorrowPreview({
   return (
     <section aria-label="내일 일정" className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5">
       <div className="flex items-baseline justify-between mb-2">
-        <h2 className="text-[var(--text-caption)] font-semibold text-[var(--color-text-3)]">
+        <h2 className="text-caption font-semibold text-[var(--color-text-3)]">
           내일 · {day.items.length}곳
           {weather && (
             <span className="ml-1.5 font-normal tabular-nums" aria-label={`${weather.label} 최고 ${weather.max}도 최저 ${weather.min}도`}>
@@ -439,7 +439,7 @@ function TomorrowPreview({
           <button
             type="button"
             onClick={onGoPlan}
-            className="pressable tap-target text-[var(--text-micro)] text-[var(--color-cyan)] px-1"
+            className="pressable tap-target text-micro text-[var(--color-cyan)] px-1"
           >
             Plan 에서 보기
           </button>
@@ -450,7 +450,7 @@ function TomorrowPreview({
           const p = placeById.get(it.placeId);
           if (!p) return null;
           return (
-            <li key={it.id} className="flex items-baseline gap-2 text-[var(--text-body-s)] min-w-0">
+            <li key={it.id} className="flex items-baseline gap-2 text-body-s min-w-0">
               <span className="w-11 shrink-0 font-mono tabular-nums text-[var(--color-text-3)]">
                 {it.startTime ?? "·"}
               </span>
@@ -460,7 +460,7 @@ function TomorrowPreview({
         })}
       </ol>
       {day.items.length > shown.length && (
-        <div className="mt-1 text-[var(--text-micro)] text-[var(--color-text-4)]">
+        <div className="mt-1 text-micro text-[var(--color-text-4)]">
           외 {day.items.length - shown.length}곳
         </div>
       )}
@@ -489,7 +489,7 @@ function TodaySpend({
       className="pressable mb-4 w-full flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] text-left"
     >
       <span aria-hidden>💳</span>
-      <span className="flex-1 min-w-0 text-[var(--text-body-s)]">
+      <span className="flex-1 min-w-0 text-body-s">
         {totals.length ? (
           <>
             오늘 지출{" "}
@@ -499,7 +499,7 @@ function TodaySpend({
           <span className="text-[var(--color-text-3)]">오늘 쓴 돈 기록하기</span>
         )}
       </span>
-      <span className="shrink-0 text-[var(--text-micro)] text-[var(--color-cyan)]">기록 →</span>
+      <span className="shrink-0 text-micro text-[var(--color-cyan)]">기록 →</span>
     </button>
   );
 }

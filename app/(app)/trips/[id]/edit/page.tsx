@@ -41,7 +41,7 @@ export default async function EditTripPage({
             />
           </svg>
         </Link>
-        <h1 className="text-[var(--text-heading)] font-bold tracking-tight">
+        <h1 className="text-heading font-bold tracking-tight">
           여행 편집
         </h1>
       </div>
@@ -49,7 +49,7 @@ export default async function EditTripPage({
       {duplicated && (
         <p
           role="status"
-          className="mb-6 rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-cyan)_38%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-cyan)_8%,var(--color-surface))] px-4 py-3 text-[var(--text-body-s)] leading-relaxed"
+          className="mb-6 rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-cyan)_38%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-cyan)_8%,var(--color-surface))] px-4 py-3 text-body-s leading-relaxed"
         >
           <b>복제됐어.</b> 제목과 날짜를 새 여행에 맞게 바꿔줘. 일정은 Day 순서대로 따라가.
         </p>

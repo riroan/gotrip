@@ -532,7 +532,7 @@ export function PlanView({
               className="mb-5 rounded-[var(--radius-lg)] bg-[color-mix(in_oklab,var(--color-cyan)_8%,var(--color-surface))] border border-[color-mix(in_oklab,var(--color-cyan)_30%,var(--color-line))] px-4 py-3 flex items-start gap-3"
             >
               <GripIcon className="w-5 h-5 text-[var(--color-cyan)] shrink-0 mt-0.5" />
-              <div className="flex-1 text-[var(--text-body-s)] leading-snug">
+              <div className="flex-1 text-body-s leading-snug">
                 <b className="text-[var(--color-text)]">왼쪽 손잡이로 드래그</b>.{" "}
                 <span className="text-[var(--color-text-2)]">
                   Day 내에서 순서 바꾸기, Day 간 이동 가능.
@@ -573,7 +573,7 @@ export function PlanView({
             <button
               type="button"
               onClick={() => setAllCollapsed(trip.days.map((d) => d.id), !allCollapsed)}
-              className="pressable tap-target text-[var(--text-micro)] text-[var(--color-text-3)] hover:text-[var(--color-text)] px-1"
+              className="pressable tap-target text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)] px-1"
             >
               {allCollapsed ? "모두 펼치기" : "모두 접기"}
             </button>
@@ -631,7 +631,7 @@ export function PlanView({
           <button
             type="button"
             onClick={() => setCreateDialog({ open: true, dayId: null })}
-            className="pressable mt-3 w-full py-3 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-line)] text-[var(--text-caption)] text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:border-[var(--color-line-2)] transition-colors"
+            className="pressable mt-3 w-full py-3 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-line)] text-caption text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:border-[var(--color-line-2)] transition-colors"
           >
             + 날짜 미정으로 장소 모아두기
           </button>

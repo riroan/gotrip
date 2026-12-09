@@ -81,10 +81,10 @@ export function MapView({
             />
           </svg>
           <div>
-            <div className="text-[var(--text-body-s)] font-semibold text-[var(--color-warn)] mb-1">
+            <div className="text-body-s font-semibold text-[var(--color-warn)] mb-1">
               지도 API 키가 없어
             </div>
-            <p className="text-[var(--text-caption)] text-[var(--color-text-2)] leading-relaxed">
+            <p className="text-caption text-[var(--color-text-2)] leading-relaxed">
               Google Cloud Console 에서 Maps JS + Places API 키 발급 →{" "}
               <code className="px-1 font-mono text-[var(--color-text-3)]">.env</code>{" "}
               의{" "}
@@ -93,7 +93,7 @@ export function MapView({
               </code>{" "}
               채우고 서버 재시작.
             </p>
-            <p className="text-[var(--text-micro)] text-[var(--color-text-4)] mt-2">
+            <p className="text-micro text-[var(--color-text-4)] mt-2">
               Tip: HTTP referrer 제한 + 일일 quota 상한 같이 걸어둬야 실수 과금 방지.
             </p>
           </div>
@@ -159,7 +159,7 @@ export function MapView({
           type="button"
           onClick={onExpandFull}
           aria-label="전체 지도 보기"
-          className="pressable tap-target absolute top-3 right-3 h-8 px-2.5 rounded-[var(--radius-pill)] inline-flex items-center gap-1 backdrop-blur border border-[var(--color-line)] text-[var(--text-micro)] font-mono font-bold tracking-wider uppercase"
+          className="pressable tap-target absolute top-3 right-3 h-8 px-2.5 rounded-[var(--radius-pill)] inline-flex items-center gap-1 backdrop-blur border border-[var(--color-line)] text-micro font-mono font-bold tracking-wider uppercase"
           style={{
             background: "color-mix(in oklab, var(--color-app) 72%, transparent)",
             boxShadow: "var(--shadow-2)",
@@ -218,7 +218,7 @@ function DayTabs({
             key={i}
             type="button"
             onClick={() => onChange(i)}
-            className="pressable tap-target shrink-0 px-2.5 h-6 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono font-bold tracking-wider transition-colors"
+            className="pressable tap-target shrink-0 px-2.5 h-6 rounded-[var(--radius-pill)] text-micro font-mono font-bold tracking-wider transition-colors"
             style={{
               color: active ? "var(--color-app)" : accent,
               background: active ? accent : "transparent",
@@ -231,7 +231,7 @@ function DayTabs({
       <button
         type="button"
         onClick={() => onChange("all")}
-        className="pressable tap-target px-2.5 h-6 rounded-[var(--radius-pill)] text-[var(--text-micro)] font-mono font-bold tracking-wider transition-colors"
+        className="pressable tap-target px-2.5 h-6 rounded-[var(--radius-pill)] text-micro font-mono font-bold tracking-wider transition-colors"
         style={{
           color: value === "all" ? "var(--color-app)" : "var(--color-text-3)",
           background: value === "all" ? "var(--color-text-2)" : "transparent",
@@ -425,20 +425,20 @@ function SelectedCard({
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           {inDays.length > 0 ? (
-            <span className="text-[var(--text-micro)] font-mono tracking-wider font-bold text-[var(--color-cyan)]">
+            <span className="text-micro font-mono tracking-wider font-bold text-[var(--color-cyan)]">
               DAY {inDays.join(", ")}
             </span>
           ) : (
-            <span className="text-[var(--text-micro)] font-bold text-[var(--color-text-3)] whitespace-nowrap">
+            <span className="text-micro font-bold text-[var(--color-text-3)] whitespace-nowrap">
               날짜 미정
             </span>
           )}
-          <span className="text-[var(--text-body-s)] font-semibold truncate">
+          <span className="text-body-s font-semibold truncate">
             {placeLabel(place)}
           </span>
         </div>
         {placeSubLabel(place) && (
-          <p className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5">
+          <p className="text-micro text-[var(--color-text-3)] truncate mt-0.5">
             {placeSubLabel(place)}
           </p>
         )}

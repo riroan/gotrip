@@ -47,7 +47,7 @@ export default async function AppLayout({
               className="tap-target flex items-center"
               aria-label="홈으로"
             >
-              <BrandMark className="text-[var(--text-title)]" />
+              <BrandMark className="text-title" />
             </Link>
             <form action={logoutAction}>
               <IconButton

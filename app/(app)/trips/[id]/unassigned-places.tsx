@@ -26,7 +26,7 @@ function UnassignedPlacesImpl({
       aria-label="날짜 미정 장소"
       className="mb-5 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-line-2)] p-3"
     >
-      <h2 className="px-1 pb-2 text-[var(--text-caption)] font-semibold text-[var(--color-text-3)]">
+      <h2 className="px-1 pb-2 text-caption font-semibold text-[var(--color-text-3)]">
         날짜 미정 {places.length}
       </h2>
       <ul className="space-y-1.5">
@@ -39,16 +39,16 @@ function UnassignedPlacesImpl({
               className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] bg-[var(--color-app)] border border-[var(--color-line)]"
             >
               <div className="flex-1 min-w-0">
-                <div className="text-[var(--text-body-s)] font-medium truncate">{label}</div>
+                <div className="text-body-s font-medium truncate">{label}</div>
                 {sub && (
-                  <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate">{sub}</div>
+                  <div className="text-micro text-[var(--color-text-3)] truncate">{sub}</div>
                 )}
               </div>
               <Menu>
                 <MenuTrigger asChild>
                   <button
                     type="button"
-                    className="pressable tap-target shrink-0 px-2.5 h-8 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-[var(--text-micro)] font-semibold"
+                    className="pressable tap-target shrink-0 px-2.5 h-8 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-micro font-semibold"
                     aria-label={`${label} 배치`}
                   >
                     Day 로 보내기

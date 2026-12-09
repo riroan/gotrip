@@ -56,7 +56,7 @@ export function LoginForm({
             onClick={() => setShowPw((v) => !v)}
             aria-label={showPw ? "비밀번호 숨기기" : "비밀번호 보기"}
             aria-pressed={showPw}
-            className="pressable tap-target absolute right-1 top-1/2 -translate-y-1/2 px-2 h-8 rounded-[var(--radius-sm)] text-[var(--text-micro)] text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+            className="pressable tap-target absolute right-1 top-1/2 -translate-y-1/2 px-2 h-8 rounded-[var(--radius-sm)] text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
           >
             {showPw ? "숨기기" : "보기"}
           </button>
@@ -64,7 +64,7 @@ export function LoginForm({
       </div>
 
       {(state.error || initialError) && (
-        <p className="text-[var(--text-body-s)] text-[var(--color-danger)]">
+        <p className="text-body-s text-[var(--color-danger)]">
           {state.error ?? initialError}
         </p>
       )}

@@ -166,7 +166,7 @@ export function EditTripForm({ trip }: Props) {
               strokeLinejoin="round"
             />
           </svg>
-          <div className="flex-1 text-[var(--text-body-s)]">
+          <div className="flex-1 text-body-s">
             <div
               className="font-semibold mb-1"
               style={{ color: "var(--color-warn)" }}
@@ -192,7 +192,7 @@ export function EditTripForm({ trip }: Props) {
               onClick={() => setTimezone(tz)}
               aria-pressed={timezone === tz}
               className={cn(
-                "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-[var(--text-caption)] border",
+                "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-caption border",
                 timezone === tz
                   ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_14%,transparent)]"
                   : "border-[var(--color-line-2)] text-[var(--color-text-3)]",
@@ -211,7 +211,7 @@ export function EditTripForm({ trip }: Props) {
           onChange={(e) => setTimezone(e.target.value)}
         />
         {!isValidTimeZone(timezone) && (
-          <p className="text-[var(--text-micro)] text-[var(--color-danger)] mt-1.5">
+          <p className="text-micro text-[var(--color-danger)] mt-1.5">
             알 수 없는 시간대야 — 목록에서 골라줘 (예: Asia/Tokyo)
           </p>
         )}
@@ -228,7 +228,7 @@ export function EditTripForm({ trip }: Props) {
       </section>
 
       {state.error && (
-        <p className="text-[var(--text-body-s)] text-[var(--color-danger)]">
+        <p className="text-body-s text-[var(--color-danger)]">
           {state.error}
         </p>
       )}

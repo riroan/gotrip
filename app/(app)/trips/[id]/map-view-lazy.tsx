@@ -10,7 +10,7 @@ export const LazyMapView = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-full bg-[var(--color-surface)] flex items-center justify-center text-[var(--text-caption)] text-[var(--color-text-3)]">
+      <div className="w-full h-full bg-[var(--color-surface)] flex items-center justify-center text-caption text-[var(--color-text-3)]">
         지도 로딩 중…
       </div>
     ),

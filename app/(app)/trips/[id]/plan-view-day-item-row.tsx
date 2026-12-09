@@ -171,7 +171,7 @@ function DayItemRowImpl({
             <GripIcon className="w-3.5 h-3.5" />
           </button>
           <span
-            className="font-mono font-bold text-[var(--text-body-s)] tabular-nums select-none w-5 text-center shrink-0 self-start mt-0.5"
+            className="font-mono font-bold text-body-s tabular-nums select-none w-5 text-center shrink-0 self-start mt-0.5"
             style={{ color: accent }}
           >
             {index + 1}
@@ -185,25 +185,25 @@ function DayItemRowImpl({
           <div className="flex-1 min-w-0">
             <div
               className={cn(
-                "text-[var(--text-body-s)] font-medium truncate leading-tight",
+                "text-body-s font-medium truncate leading-tight",
                 timeState === "past" && "line-through",
               )}
             >
               {label}
             </div>
             {subLabel && (
-              <div className="text-[var(--text-micro)] text-[var(--color-text-3)] truncate mt-0.5 leading-tight">
+              <div className="text-micro text-[var(--color-text-3)] truncate mt-0.5 leading-tight">
                 {subLabel}
               </div>
             )}
             {/* 메모 첫 줄 미리보기 — 편집 시트의 "메모"(place.notes). 예전엔 목록에서 안 보여서
                 숙소 주소·예약 정보 같은 걸 적어도 매번 시트를 열어야 했음. */}
             {memoPreview && (
-              <div className="text-[var(--text-micro)] text-[var(--color-amber)] truncate mt-0.5 leading-tight">
+              <div className="text-micro text-[var(--color-amber)] truncate mt-0.5 leading-tight">
                 {memoPreview}
               </div>
             )}
-            <div className="text-[var(--text-micro)] leading-tight mt-1 flex items-center gap-1.5 min-w-0">
+            <div className="text-micro leading-tight mt-1 flex items-center gap-1.5 min-w-0">
               {/* 시간 칩 — 본체 click 과 동일하게 통합 편집 dialog 진입. 별도 stopPropagation 불필요.
                   data-no-swipe 만 두면 SwipeRow 의 가로 swipe 와 분리. */}
               <button
@@ -347,7 +347,7 @@ function LegConnector({ km }: { km: number }) {
   const walk = walkMinutes(km);
   return (
     <div
-      className="flex items-center gap-1.5 pl-[38px] -mt-0.5 mb-1 text-[var(--text-micro)] text-[var(--color-text-4)] font-mono tabular-nums select-none"
+      className="flex items-center gap-1.5 pl-[38px] -mt-0.5 mb-1 text-micro text-[var(--color-text-4)] font-mono tabular-nums select-none"
       aria-label={`이전 장소에서 직선 ${formatKm(km)}${walk != null ? `, 도보 약 ${walk}분` : ""}`}
     >
       <span aria-hidden className="w-px h-3 bg-[var(--color-line-2)]" />
@@ -499,7 +499,7 @@ export function DragPreview({
   if (!place) return null;
   return (
     <div
-      className="rounded-[var(--radius-md)] bg-[var(--color-elevated)] border border-[var(--color-cyan)] px-3 py-2 text-[var(--text-body-s)] font-medium"
+      className="rounded-[var(--radius-md)] bg-[var(--color-elevated)] border border-[var(--color-cyan)] px-3 py-2 text-body-s font-medium"
       style={{ boxShadow: "var(--shadow-float)" }}
     >
       {placeLabel(place)}

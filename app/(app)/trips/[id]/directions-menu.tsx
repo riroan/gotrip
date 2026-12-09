@@ -87,7 +87,7 @@ export function DirectionsMenu({
             "pressable tap-target shrink-0 inline-flex items-center justify-center transition",
             variant === "icon"
               ? "w-8 h-8 rounded-[var(--radius-sm)] text-[var(--color-cyan)] hover:bg-[var(--color-elevated)]"
-              : "h-10 gap-1.5 px-3 rounded-full bg-[var(--color-cyan)] text-[var(--color-app)] text-[var(--text-body-s)] font-semibold",
+              : "h-10 gap-1.5 px-3 rounded-full bg-[var(--color-cyan)] text-[var(--color-app)] text-body-s font-semibold",
             className,
           )}
         >

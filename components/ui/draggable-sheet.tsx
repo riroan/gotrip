@@ -94,11 +94,11 @@ export function DraggableSheet({
                     setTimeout(() => el.scrollIntoView({ block: "nearest", behavior: "smooth" }), 300);
                   }}
                 >
-                  <Dialog.Title className="text-[var(--text-title)] font-bold">
+                  <Dialog.Title className="text-title font-bold">
                     {title}
                   </Dialog.Title>
                   {description !== undefined ? (
-                    <Dialog.Description className="text-[var(--text-micro)] text-[var(--color-text-3)] mt-1">
+                    <Dialog.Description className="text-micro text-[var(--color-text-3)] mt-1">
                       {description}
                     </Dialog.Description>
                   ) : srDescription ? (

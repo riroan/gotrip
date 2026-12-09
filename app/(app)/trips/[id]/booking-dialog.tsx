@@ -186,7 +186,7 @@ export function BookingDialog({
                   type="button"
                   onClick={() => setKind(key)}
                   className={cn(
-                    "pressable tap-target flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-[var(--radius-md)] border transition-colors text-[var(--text-body-s)]",
+                    "pressable tap-target flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-[var(--radius-md)] border transition-colors text-body-s",
                     active
                       ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_18%,transparent)]"
                       : "border-[var(--color-line-2)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)]",
@@ -248,11 +248,11 @@ export function BookingDialog({
           </div>
         </div>
         {endInvalid ? (
-          <p className="text-[var(--text-micro)] text-[var(--color-danger)] -mt-3">
+          <p className="text-micro text-[var(--color-danger)] -mt-3">
             {timeLabels[1]} 시간이 {timeLabels[0]}보다 빠를 수 없어
           </p>
         ) : (
-          <p className="text-[var(--text-micro)] text-[var(--color-text-4)] -mt-3">
+          <p className="text-micro text-[var(--color-text-4)] -mt-3">
             티켓·바우처에 적힌 현지 시각 그대로 입력 (출발은 출발지, 도착은 도착지 시각)
           </p>
         )}

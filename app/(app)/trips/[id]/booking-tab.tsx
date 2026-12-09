@@ -79,21 +79,21 @@ export function BookingTab({
   return (
     <div className="flex-1 flex flex-col">
       <div className="px-5 pt-3 pb-3 border-b border-[var(--color-line)] flex items-center justify-between gap-3">
-        <span className="text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text-3)]">
+        <span className="text-micro font-mono tracking-wider uppercase text-[var(--color-text-3)]">
           {bookings.length} {bookings.length === 1 ? "ITEM" : "ITEMS"}
         </span>
         <div className="flex items-center gap-2">
           {/* iPhone: 열면 캘린더 "모든 이벤트 추가" — 비행기 2시간 전 알림 포함 */}
           <a
             href={`/api/trips/${tripId}/calendar`}
-            className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-line-2)] text-[var(--color-text-2)] text-[var(--text-micro)] font-mono tracking-wider"
+            className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-line-2)] text-[var(--color-text-2)] text-micro font-mono tracking-wider"
           >
             <span aria-hidden>📅</span> 캘린더에 넣기
           </a>
           <button
             type="button"
             onClick={() => setMode({ kind: "create" })}
-            className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_18%,transparent)] text-[var(--text-micro)] font-mono tracking-wider uppercase"
+            className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_18%,transparent)] text-micro font-mono tracking-wider uppercase"
           >
             <PlusIcon className="w-3 h-3" /> 추가
           </button>
@@ -110,7 +110,7 @@ export function BookingTab({
           return (
             <Fragment key={b.id}>
               {date !== prevDate && (
-                <h3 className={cn("text-[var(--text-caption)] font-semibold text-[var(--color-text-3)] font-mono", i > 0 && "mt-3")}>
+                <h3 className={cn("text-caption font-semibold text-[var(--color-text-3)] font-mono", i > 0 && "mt-3")}>
                   {formatDayMarker(`${date}T00:00:00Z`)}
                 </h3>
               )}
@@ -199,18 +199,18 @@ function BookingRow({
         {/* 1줄: title (flex-1 truncate) + 종류 라벨 (우측 끝). 모바일에서 시간 row 와
             한 줄에 같이 두면 좁은 폭에 라벨이 한 글자씩 wrap 되던 문제 분리 해결. */}
         <div className="flex items-baseline gap-2">
-          <span className="flex-1 min-w-0 truncate text-[var(--text-body)] text-[var(--color-text)] font-semibold">
+          <span className="flex-1 min-w-0 truncate text-body text-[var(--color-text)] font-semibold">
             {booking.title}
           </span>
           <span
-            className="shrink-0 text-[var(--text-micro)] uppercase tracking-wider whitespace-nowrap"
+            className="shrink-0 text-micro uppercase tracking-wider whitespace-nowrap"
             style={{ color }}
           >
             {label}
           </span>
         </div>
         {/* 2줄: 시간. 단일 시작이면 한 chunk, 시작→종료면 wrap 허용해 좁은 폭에서도 깔끔. */}
-        <div className="font-mono text-[var(--text-caption)] tracking-wider flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+        <div className="font-mono text-caption tracking-wider flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
           <span className="text-[var(--color-text)] font-semibold whitespace-nowrap">
             {startStr}
           </span>
@@ -224,7 +224,7 @@ function BookingRow({
           )}
         </div>
         {(booking.code || booking.location) && (
-          <div className="flex items-center gap-2 min-w-0 text-[var(--text-micro)] text-[var(--color-text-3)]">
+          <div className="flex items-center gap-2 min-w-0 text-micro text-[var(--color-text-3)]">
             {booking.code && (
               <CopyCode code={booking.code} />
             )}
@@ -242,7 +242,7 @@ function BookingRow({
             name={booking.title}
             address={booking.location}
             label="🚕 주소 크게"
-            className="pressable self-start mt-1 px-2 py-1 rounded-[var(--radius-sm)] border border-[var(--color-line)] text-[var(--text-micro)] text-[var(--color-text-2)]"
+            className="pressable self-start mt-1 px-2 py-1 rounded-[var(--radius-sm)] border border-[var(--color-line)] text-micro text-[var(--color-text-2)]"
           />
         )}
       </div>
@@ -297,7 +297,7 @@ function NextBookingCountdown({ bookings, timezone }: { bookings: Booking[]; tim
       <span className="shrink-0" style={{ color }}>
         <Icon className="w-5 h-5" />
       </span>
-      <div className="flex-1 min-w-0 text-[var(--text-body-s)]">
+      <div className="flex-1 min-w-0 text-body-s">
         <span className="font-semibold truncate">{best.b.title}</span>{" "}
         <span className="text-[var(--color-text-2)]">{verb}까지</span>
       </div>

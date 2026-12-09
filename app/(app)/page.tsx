@@ -57,10 +57,10 @@ export default async function HomePage({
   return (
     <div className="flex-1 px-5 pt-8 pb-28 max-w-md mx-auto w-full">
       <div className="flex items-baseline justify-between mb-6">
-        <h1 className="text-[var(--text-display)] font-bold tracking-tight">
+        <h1 className="text-display font-bold tracking-tight">
           내 여행
         </h1>
-        <span className="text-[var(--text-micro)] tracking-wider uppercase text-[var(--color-text-4)] font-mono">
+        <span className="text-micro tracking-wider uppercase text-[var(--color-text-4)] font-mono">
           {trips.length}
         </span>
       </div>
@@ -88,7 +88,7 @@ export default async function HomePage({
         (hasCurrent ? (
           // 지난 여행은 기본 접힘 — 지금/다음 여행에 집중. <details> 라 JS 없이 동작.
           <details className="group">
-            <summary className="tap-target list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-1.5 mb-3 text-[var(--text-caption)] font-semibold text-[var(--color-text-3)]">
+            <summary className="tap-target list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-1.5 mb-3 text-caption font-semibold text-[var(--color-text-3)]">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -132,7 +132,7 @@ export default async function HomePage({
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="mb-3 text-[var(--text-caption)] font-semibold text-[var(--color-text-3)]">
+    <h2 className="mb-3 text-caption font-semibold text-[var(--color-text-3)]">
       {children}
     </h2>
   );

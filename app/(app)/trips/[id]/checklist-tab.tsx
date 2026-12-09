@@ -74,7 +74,7 @@ export function ChecklistTab({
                 type="button"
                 onClick={() => importMut.mutate()}
                 disabled={importMut.isPending}
-                className="pressable tap-target text-[var(--text-caption)] text-[var(--color-cyan)] underline-offset-4 hover:underline disabled:opacity-50"
+                className="pressable tap-target text-caption text-[var(--color-cyan)] underline-offset-4 hover:underline disabled:opacity-50"
               >
                 {importMut.isPending ? "가져오는 중…" : "지난 여행에서 가져오기"}
               </button>
@@ -95,7 +95,7 @@ export function ChecklistTab({
     <div className="flex-1 flex flex-col">
       <div className="px-5 pt-3 pb-3 border-b border-[var(--color-line)] flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 whitespace-nowrap text-[var(--text-micro)] font-mono tracking-wider uppercase text-[var(--color-text)]">
+          <div className="flex items-center gap-2 whitespace-nowrap text-micro font-mono tracking-wider uppercase text-[var(--color-text)]">
             {done} / {total} 완료
             {done === total && (
               <CheckIcon className="w-3.5 h-3.5 text-[var(--color-cyan)]" />
@@ -106,7 +106,7 @@ export function ChecklistTab({
             type="button"
             onClick={shareList}
             aria-label="준비물 목록 공유"
-            className="pressable tap-target px-2 py-1 text-[var(--text-micro)] text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+            className="pressable tap-target px-2 py-1 text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
           >
             공유
           </button>
@@ -115,14 +115,14 @@ export function ChecklistTab({
             onClick={() => importMut.mutate()}
             disabled={importMut.isPending}
             aria-label="지난 여행 체크리스트 가져오기"
-            className="pressable tap-target px-2 py-1 text-[var(--text-micro)] text-[var(--color-text-3)] hover:text-[var(--color-text)] disabled:opacity-50"
+            className="pressable tap-target px-2 py-1 text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)] disabled:opacity-50"
           >
             {importMut.isPending ? "가져오는 중…" : "가져오기"}
           </button>
           <button
             type="button"
             onClick={() => setMode({ kind: "create" })}
-            className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_18%,transparent)] text-[var(--text-micro)] font-mono tracking-wider uppercase"
+            className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_18%,transparent)] text-micro font-mono tracking-wider uppercase"
           >
             <PlusIcon className="w-3 h-3" /> 추가
           </button>
@@ -159,7 +159,7 @@ export function ChecklistTab({
               type="button"
               onClick={() => setShowDone((v) => !v)}
               aria-expanded={showDone}
-              className="pressable tap-target self-start mt-3 mb-0.5 inline-flex items-center gap-1.5 text-[var(--text-caption)] font-semibold text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+              className="pressable tap-target self-start mt-3 mb-0.5 inline-flex items-center gap-1.5 text-caption font-semibold text-[var(--color-text-3)] hover:text-[var(--color-text)]"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -213,7 +213,7 @@ function CommonItems({ tripId, items }: { tripId: number; items: ChecklistItem[]
           key={t}
           type="button"
           onClick={() => createMut.mutate({ text: t })}
-          className="pressable tap-target px-2.5 h-7 rounded-[var(--radius-pill)] text-[var(--text-micro)] border border-dashed border-[var(--color-line-2)] text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+          className="pressable tap-target px-2.5 h-7 rounded-[var(--radius-pill)] text-micro border border-dashed border-[var(--color-line-2)] text-[var(--color-text-3)] hover:text-[var(--color-text)]"
         >
           + {t}
         </button>
@@ -257,7 +257,7 @@ function QuickAdd({
         autoFocus={autoFocus}
         maxLength={200}
         // 포커스 표시는 바깥 틀(focus-within cyan)이 담당 — 전역 focus ring 이 겹쳐 보이지 않게
-        className="flex-1 min-w-0 h-11 bg-transparent outline-none focus-visible:shadow-none text-[var(--text-body)] placeholder:text-[var(--color-text-4)]"
+        className="flex-1 min-w-0 h-11 bg-transparent outline-none focus-visible:shadow-none text-body placeholder:text-[var(--color-text-4)]"
       />
     </form>
   );
@@ -326,7 +326,7 @@ function ChecklistRow({
       >
         <span
           className={cn(
-            "text-[var(--text-body)]",
+            "text-body",
             item.done
               ? "line-through text-[var(--color-text-3)]"
               : "text-[var(--color-text)]",
