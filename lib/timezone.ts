@@ -25,3 +25,31 @@ export const TZ_CITY_CHIPS: ReadonlyArray<[string, string]> = [
   ["LA", "America/Los_Angeles"],
   ["시드니", "Australia/Sydney"],
 ];
+
+// 여행 제목으로 시간대 추측 — "도쿄 한 달 살기" → Asia/Tokyo. 새 여행 폼에서 사용자가 직접
+// 고르기 전까지만 적용. 못 찾으면 null.
+const TZ_KEYWORDS: ReadonlyArray<[RegExp, string]> = [
+  [/일본|도쿄|오사카|교토|후쿠오카|삿포로|홋카이도|오키나와|나고야|고베|요코하마|가나자와|하코네|tokyo|osaka|kyoto|japan/i, "Asia/Tokyo"],
+  [/대만|타이베이|타이페이|가오슝|타이중|taipei|taiwan/i, "Asia/Taipei"],
+  [/태국|방콕|치앙마이|푸켓|파타야|bangkok|thailand/i, "Asia/Bangkok"],
+  [/베트남|다낭|호치민|하노이|나트랑|냐짱|푸꾸옥|호이안|vietnam|danang|hanoi/i, "Asia/Ho_Chi_Minh"],
+  [/싱가포르|singapore/i, "Asia/Singapore"],
+  [/필리핀|세부|보라카이|마닐라|cebu|manila/i, "Asia/Manila"],
+  [/발리|bali/i, "Asia/Makassar"],
+  [/홍콩|hong ?kong/i, "Asia/Hong_Kong"],
+  [/중국|상하이|베이징|칭다오|shanghai|beijing/i, "Asia/Shanghai"],
+  [/괌|guam/i, "Pacific/Guam"],
+  [/사이판|saipan/i, "Pacific/Saipan"],
+  [/하와이|호놀룰루|hawaii|honolulu/i, "Pacific/Honolulu"],
+  [/런던|영국|london/i, "Europe/London"],
+  [/파리|프랑스|로마|이탈리아|베를린|독일|바르셀로나|마드리드|스페인|프라하|비엔나|암스테르담|스위스|취리히|paris|rome|berlin|barcelona|madrid|prague/i, "Europe/Paris"],
+  [/뉴욕|new york|nyc/i, "America/New_York"],
+  [/\bLA\b|로스앤젤레스|샌프란시스코|라스베이거스|[Ll]os [Aa]ngeles|[Ss]an [Ff]rancisco/, "America/Los_Angeles"],
+  [/시드니|멜버른|sydney|melbourne/i, "Australia/Sydney"],
+  [/제주|부산|서울|강릉|경주|여수|속초/, "Asia/Seoul"],
+];
+
+export function guessTimeZone(title: string): string | null {
+  for (const [re, tz] of TZ_KEYWORDS) if (re.test(title)) return tz;
+  return null;
+}

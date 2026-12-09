@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createTripAction, type TripCreateState } from "../actions";
 import { Button, Input, Label, DateRangePreview, chipClass } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { isValidTimeZone } from "@/lib/timezone";
+import { guessTimeZone, isValidTimeZone } from "@/lib/timezone";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
 import { CoverColorPicker, TimezoneField } from "../trip-form-fields";
@@ -32,6 +32,8 @@ export function NewTripForm() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [timezone, setTimezone] = useState("Asia/Seoul");
+  // 시간대를 직접 고르기 전까지는 제목으로 추측 ("오사카 한 달" → Asia/Tokyo)
+  const [tzTouched, setTzTouched] = useState(false);
   const [coverColor, setCoverColor] = useState(TRIP_COLOR_PRESETS[0]);
 
   const datesValid = !!startDate && !!endDate && startDate <= endDate;
@@ -105,7 +107,10 @@ export function NewTripForm() {
           maxLength={100}
           placeholder="예) 교토 3박 4일"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            if (!tzTouched) setTimezone(guessTimeZone(e.target.value) ?? "Asia/Seoul");
+          }}
           autoFocus={step === 0}
         />
       </section>
@@ -174,7 +179,13 @@ export function NewTripForm() {
         )}
         <DateRangePreview startDate={startDate} endDate={endDate} />
         <div className="mt-2">
-          <TimezoneField value={timezone} onChange={setTimezone} />
+          <TimezoneField
+            value={timezone}
+            onChange={(tz) => {
+              setTzTouched(true);
+              setTimezone(tz);
+            }}
+          />
         </div>
       </section>
 

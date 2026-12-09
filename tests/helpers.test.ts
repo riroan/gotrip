@@ -4,6 +4,7 @@ import { tripStatus, todayDayIndex, parseTripTab } from "@/lib/trip-helpers";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { bookingIsoToInput, formatBookingTime, wallClockToIso } from "@/lib/booking-time";
+import { guessTimeZone } from "@/lib/timezone";
 import { prepTimeline } from "@/lib/pretrip-timeline";
 import { holidayOn } from "@/lib/holidays";
 import { localGuideFor } from "@/lib/local-guide";
@@ -663,5 +664,16 @@ describe("prepTimeline", () => {
     expect(t.find((x) => x.step.text.includes("짐 싸기"))?.status).toBe("later");
     expect(t.some((x) => x.step.text.includes("장기 숙소"))).toBe(true);
     expect(prepTimeline("Europe/Paris", 3, 10, []).some((x) => x.step.text.includes("장기 숙소"))).toBe(false);
+  });
+});
+
+describe("guessTimeZone", () => {
+  it("guesses destination time zones from Korean/English trip titles", () => {
+    expect(guessTimeZone("오사카 한 달 살기")).toBe("Asia/Tokyo");
+    expect(guessTimeZone("다낭 가족여행")).toBe("Asia/Ho_Chi_Minh");
+    expect(guessTimeZone("Taipei 3박")).toBe("Asia/Taipei");
+    expect(guessTimeZone("LA 출장")).toBe("America/Los_Angeles");
+    expect(guessTimeZone("플라워 클래스")).toBe(null); // 'la' 소문자는 LA 아님
+    expect(guessTimeZone("주말 나들이")).toBe(null);
   });
 });
