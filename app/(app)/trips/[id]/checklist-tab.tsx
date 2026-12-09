@@ -14,11 +14,13 @@ import { useShareText } from "@/lib/hooks/use-share-text";
 
 type ChecklistItem = TripDetail["checklists"][number];
 
+const BUY = "buy";
+
 type Mode = { kind: "create" } | { kind: "edit"; item: ChecklistItem };
 
 export function ChecklistTab({
   tripId,
-  items,
+  items: allItems,
   timezone = "Asia/Seoul",
   days = 1,
 }: {
@@ -28,6 +30,41 @@ export function ChecklistTab({
   days?: number;
 }) {
   const suggestions = suggestedChecklist(timezone, days);
+  // 목록 두 개: 출발 전 챙길 것(준비물) / 현지에서 살 것 — 한 달 살기면 장보기·드럭스토어·기념품 메모가 많음.
+  // 구분은 checklist.category 로 ("buy" = 살 것, 그 외 = 준비물).
+  const [list, setList] = useState<"pack" | "buy">("pack");
+  const items = useMemo(
+    () => allItems.filter((c) => (list === "buy" ? c.category === BUY : c.category !== BUY)),
+    [allItems, list],
+  );
+  const buyCount = allItems.filter((c) => c.category === BUY && !c.done).length;
+  const listName = list === "buy" ? "살 것" : "준비물";
+  const segment = (
+    <div className="px-5 pt-3 md:max-w-3xl md:mx-auto md:w-full">
+      <div role="tablist" aria-label="목록" className="grid grid-cols-2 gap-1 p-1 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
+        {(
+          [
+            ["pack", "준비물"],
+            ["buy", buyCount > 0 ? `살 것 ${buyCount}` : "살 것"],
+          ] as const
+        ).map(([v, label]) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={list === v}
+            onClick={() => setList(v)}
+            className={cn(
+              "pressable h-8 rounded-[var(--radius-sm)] text-caption font-semibold transition-colors",
+              list === v ? "bg-[var(--color-elevated)] text-[var(--color-text)]" : "text-[var(--color-text-3)]",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
   const [mode, setMode] = useState<Mode | null>(null);
   const updateMut = useUpdateChecklist(tripId);
   const importMut = useImportChecklist(tripId);
@@ -44,24 +81,26 @@ export function ChecklistTab({
 
   // 같이 가는 사람에게 "아직 안 챙긴 것" 위주로 공유 (카카오톡 등)
   function shareList() {
-    const lines = [`준비물 ${done}/${total}`, ...openItems.map((c) => `☐ ${c.text}`)];
+    const lines = [`${listName} ${done}/${total}`, ...openItems.map((c) => `☐ ${c.text}`)];
     if (doneItems.length > 0) lines.push("", ...doneItems.map((c) => `✓ ${c.text}`));
-    void shareText({ title: "준비물", text: lines.join("\n"), copied: "준비물 목록을 복사했어" });
+    void shareText({ title: listName, text: lines.join("\n"), copied: `${listName} 목록을 복사했어` });
   }
 
   if (total === 0) {
     return (
       <>
+        {segment}
         <EmptyState
-          title="출발 전 체크리스트를 시작해"
-          description="여권, 환전, 짐 등 떠오르는 것부터."
+          title={list === "buy" ? "현지에서 살 것을 적어 둬" : "출발 전 체크리스트를 시작해"}
+          description={list === "buy" ? "드럭스토어·장보기·기념품 — 가게에서 보며 체크." : "여권, 환전, 짐 등 떠오르는 것부터."}
           action={
             <div className="flex flex-col items-center gap-2 w-full max-w-xs">
               {/* 빈 상태에서도 목록과 같은 빠른 추가 — 첫 항목부터 Enter 로 연달아 */}
               <div className="w-full">
-                <QuickAdd tripId={tripId} onAdded={() => setKeepTyping(true)} />
-                <CommonItems tripId={tripId} items={items} suggestions={suggestions} />
+                <QuickAdd tripId={tripId} category={list === "buy" ? BUY : null} onAdded={() => setKeepTyping(true)} />
+                {list === "pack" && <CommonItems tripId={tripId} items={items} suggestions={suggestions} />}
               </div>
+              {list === "pack" && (
               <button
                 type="button"
                 onClick={() => importMut.mutate()}
@@ -70,6 +109,7 @@ export function ChecklistTab({
               >
                 {importMut.isPending ? "가져오는 중…" : "지난 여행에서 가져오기"}
               </button>
+              )}
             </div>
           }
         />
@@ -85,6 +125,7 @@ export function ChecklistTab({
 
   return (
     <div className="flex-1 flex flex-col">
+      {segment}
       <div className="px-5 pt-3 pb-3 border-b border-[var(--color-line)] flex flex-col gap-2 md:max-w-3xl md:mx-auto md:w-full">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 whitespace-nowrap text-micro font-mono tracking-wider uppercase text-[var(--color-text)]">
@@ -102,6 +143,7 @@ export function ChecklistTab({
           >
             공유
           </button>
+{list === "pack" && (
           <button
             type="button"
             onClick={() => importMut.mutate()}
@@ -111,6 +153,7 @@ export function ChecklistTab({
           >
             {importMut.isPending ? "가져오는 중…" : "가져오기"}
           </button>
+          )}
           <button
             type="button"
             onClick={() => setMode({ kind: "create" })}
@@ -130,8 +173,8 @@ export function ChecklistTab({
 
       <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2 md:max-w-3xl md:mx-auto md:w-full">
         {/* 빈 화면에서 첫 항목을 추가하면 목록 화면으로 바뀌며 입력칸이 새로 생김 → 포커스 이어받기 */}
-        <QuickAdd tripId={tripId} autoFocus={keepTyping} />
-        <CommonItems tripId={tripId} items={items} suggestions={suggestions} />
+        <QuickAdd tripId={tripId} category={list === "buy" ? BUY : null} autoFocus={keepTyping} />
+        {list === "pack" && <CommonItems tripId={tripId} items={items} suggestions={suggestions} />}
         {openItems.map((item) => (
           <ChecklistRow
             key={item.id}
@@ -217,10 +260,12 @@ function CommonItems({ tripId, items, suggestions }: { tripId: number; items: Ch
 // 오프라인이어도 낙관적 추가 + 대기열.
 function QuickAdd({
   tripId,
+  category = null,
   autoFocus,
   onAdded,
 }: {
   tripId: number;
+  category?: string | null;
   autoFocus?: boolean;
   onAdded?: () => void;
 }) {
@@ -232,7 +277,7 @@ function QuickAdd({
         e.preventDefault();
         const t = text.trim();
         if (!t) return;
-        createMut.mutate({ text: t });
+        createMut.mutate({ text: t, category });
         setText("");
         onAdded?.();
       }}
@@ -248,7 +293,7 @@ function QuickAdd({
         autoFocus={autoFocus}
         maxLength={200}
         // 포커스 표시는 바깥 틀(focus-within cyan)이 담당 — 전역 focus ring 이 겹쳐 보이지 않게
-        className="flex-1 min-w-0 h-11 bg-transparent outline-none focus-visible:shadow-none text-body placeholder:text-[var(--color-text-4)]"
+        className="flex-1 min-w-0 h-11 bg-transparent outline-none focus-visible:shadow-none! text-body placeholder:text-[var(--color-text-4)]"
       />
     </form>
   );
