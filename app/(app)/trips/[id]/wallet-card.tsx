@@ -8,9 +8,11 @@ import { Banknote } from "lucide-react";
 import { useUpdateTripWallet, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { cashSpent, defaultCurrency, formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/lib/toast";
 
 export function WalletCard({ trip }: { trip: TripDetail }) {
   const update = useUpdateTripWallet(trip.id);
+  const { show } = useToast();
   const cur = defaultCurrency(trip.timezone);
   const [mode, setMode] = useState<"add" | "set" | null>(null);
   const [amount, setAmount] = useState("");
@@ -24,7 +26,14 @@ export function WalletCard({ trip }: { trip: TripDetail }) {
     const n = Number(amount.replace(/,/g, ""));
     if (!(n >= 0) || amount === "") return;
     // 둘 다 '넣은 누계' 절대값으로 저장 — set 은 지금 지갑 금액 + 이미 쓴 현금
+    const prev = cashIn;
     update.mutate(mode === "add" ? (cashIn ?? 0) + n : n + spent);
+    // 잘못 친 금액(0 하나 더)도 바로 되돌리기
+    show({
+      variant: "success",
+      title: mode === "add" ? `지갑에 ${formatMoney(n, cur)} 넣었어` : `지갑을 ${formatMoney(n, cur)}로 맞췄어`,
+      action: { label: "되돌리기", onClick: () => update.mutate(prev) },
+    });
     setMode(null);
     setAmount("");
   }
