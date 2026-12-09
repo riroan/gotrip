@@ -700,6 +700,7 @@ describe("garbage schedule from notes", () => {
     "쓰레기 — 안 타는 쓰레기: ",
     "쓰레기 — 캔·병·페트: 수요일",
     "ゴミ — 資源: 金",
+    "쓰레기 — 병: 화 (공휴일도 수거)",
   ].join("\n");
   const rules = parseGarbage(notes);
   it("reads weekday rules and skips empty ones", () => {
@@ -707,6 +708,7 @@ describe("garbage schedule from notes", () => {
       { kind: "타는 쓰레기", days: [1, 4] },
       { kind: "캔·병·페트", days: [3] },
       { kind: "資源", days: [5] },
+      { kind: "병", days: [2] },
     ]);
   });
   it("finds kinds for a date", () => {

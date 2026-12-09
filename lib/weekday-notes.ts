@@ -10,8 +10,8 @@ const WEEKDAYS: Record<string, number> = {
 };
 
 export function weekdaysIn(text: string): number[] {
-  // "수요일" 의 '일' 이 일요일로 읽히지 않게 요일·曜日 접미사를 먼저 뗌
-  const days = [...text.replace(/요일|曜日/g, "")].map((c) => WEEKDAYS[c]).filter((d) => d !== undefined);
+  // "수요일"·"공휴일"·"매일" 의 '일' 이 일요일로 읽히지 않게 먼저 뗌
+  const days = [...text.replace(/요일|曜日|공휴일|휴일|祝日|매일|毎日/g, "")].map((c) => WEEKDAYS[c]).filter((d) => d !== undefined);
   return [...new Set(days)].sort();
 }
 
@@ -43,6 +43,5 @@ const CLOSED_KEY = /휴무일?|정기\s*휴일|쉬는\s*날|定休日?/;
 export function closedOn(notes: string | null, date: string): boolean {
   const line = notes?.split("\n").find((l) => CLOSED_KEY.test(l));
   if (!line) return false;
-  const rest = line.replace(new RegExp(CLOSED_KEY, "g"), "").replace(/공휴일|祝日|휴일/g, "");
-  return weekdaysIn(rest).includes(weekdayOf(date));
+  return weekdaysIn(line.replace(new RegExp(CLOSED_KEY, "g"), "")).includes(weekdayOf(date));
 }
