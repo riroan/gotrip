@@ -135,13 +135,17 @@ export function NextUp({
   todayIdx,
   now,
   userLocation,
+  onRecordExpense,
 }: {
   trip: TripDetail;
   todayIdx: number;
   now: Date;
   userLocation: { lat: number; lng: number } | null;
+  /** '다녀왔어' 직후 토스트에서 — 장소 이름을 메모로 경비 기록 */
+  onRecordExpense?: (memo: string, category: string) => void;
 }) {
   const updateItem = useUpdateDayItem(trip.id);
+  const { show } = useToast();
   const day = trip.days[todayIdx];
   if (!day) return null;
   let found: { item: (typeof day.items)[number]; state: "now" | "upcoming" } | null = null;
@@ -188,6 +192,16 @@ export function NextUp({
         onClick={() => {
           haptic();
           updateItem.mutate({ id: foundItem.id, visitedAt: new Date().toISOString() });
+          // 계산한 자리에서 바로 — 맛집·카페는 식비, 관광지는 관광
+          if (onRecordExpense && place.category !== "stay") {
+            const cat = place.category === "cafe" ? "food" : place.category === "food" || place.category === "sight" ? place.category : "etc";
+            show({
+              variant: "success",
+              title: `${placeLabel(place)} 다녀옴`,
+              duration: 5000,
+              action: { label: "쓴 돈 기록", onClick: () => onRecordExpense(placeLabel(place), cat) },
+            });
+          }
         }}
         className="pressable mt-3 w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption font-semibold"
       >

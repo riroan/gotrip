@@ -344,6 +344,10 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
             onGoExpense={() => setTab("expense")}
             onGoChecklist={() => setTab("checklist")}
             onGoBooking={() => setTab("booking")}
+            onRecordExpense={(memo, category) => {
+              setExpensePrefill({ memo, category, key: Date.now() });
+              setTab("expense");
+            }}
           />
         )}
         {tab === "booking" && (

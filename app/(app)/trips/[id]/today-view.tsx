@@ -25,6 +25,7 @@ type Props = {
   onGoExpense?: () => void;
   onGoChecklist?: () => void;
   onGoBooking?: () => void;
+  onRecordExpense?: (memo: string, category: string) => void;
 };
 
 export function TodayView({
@@ -38,6 +39,7 @@ export function TodayView({
   onGoExpense,
   onGoChecklist,
   onGoBooking,
+  onRecordExpense,
 }: Props) {
   // 매분 now 갱신 — past/now/upcoming 경계가 시간 흐름에 따라 바뀌도록.
   // 현재 시각 — 분 단위 갱신. 서버 렌더에선 null: 서버(UTC)와 폰(현지)의 "지금"·시간대가 달라
@@ -96,7 +98,7 @@ export function TodayView({
       {/* 오늘 Day 의 일정 — PlanView 재사용 (singleDayIdx 로 1개만, now 로 시각 상태) */}
       <div className="px-5 pt-5 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 md:max-w-3xl md:mx-auto md:w-full">
         <LocationNotice status={geo.status} onRetry={geo.refresh} />
-        {now && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />}
+        {now && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} onRecordExpense={onRecordExpense} />}
         <DayDone trip={trip} todayIdx={todayIdx} />
         {now && <WeekRecap trip={trip} todayIdx={todayIdx} now={now} />}
         {now && <CarryOver trip={trip} todayIdx={todayIdx} now={now} />}
