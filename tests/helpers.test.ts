@@ -485,3 +485,23 @@ describe("session version", () => {
     expect(await verifySession(t.slice(0, -2) + "xx")).toBe(null);
   });
 });
+
+import { expensesToCsv } from "@/lib/money";
+
+describe("expense csv", () => {
+  it("escapes, guards formulas and adds KRW column when rates known", () => {
+    const csv = expensesToCsv(
+      [
+        { amount: 1200, currency: "JPY", category: "food", memo: '이치란, "라멘"', spentOn: "2026-12-10T00:00:00.000Z" },
+        { amount: 3000, currency: "KRW", category: null, memo: "=HYPERLINK(1)", spentOn: "2026-12-09T00:00:00.000Z" },
+      ],
+      (c) => (c === "food" ? "식비" : "기타"),
+      (cur) => (cur === "JPY" ? 9.3 : undefined),
+    );
+    const lines = csv.replace("﻿", "").trim().split("\r\n");
+    expect(lines[0]).toBe("날짜,분류,메모,금액,통화,원화 환산");
+    expect(lines[1]).toBe("2026-12-09,기타,'=HYPERLINK(1),3000,KRW,3000");
+    expect(lines[2]).toBe('2026-12-10,식비,"이치란, ""라멘""",1200,JPY,11160');
+    expect(expensesToCsv([], () => "")).toContain("날짜,분류,메모,금액,통화");
+  });
+});

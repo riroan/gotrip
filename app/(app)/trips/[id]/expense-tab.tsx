@@ -11,7 +11,7 @@ import {
 } from "@/lib/hooks/use-trip-data";
 import { SwipeRow, chipClass } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { defaultCurrency, expenseSummaryText, formatMoney, totalsByCurrency } from "@/lib/money";
+import { defaultCurrency, expenseSummaryText, expensesToCsv, formatMoney, totalsByCurrency } from "@/lib/money";
 import { totalInKrw } from "@/lib/fx";
 import { useKrwRates } from "@/lib/hooks/use-fx";
 import { useShareText } from "@/lib/hooks/use-share-text";
@@ -71,6 +71,26 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
   const people = Math.max(1, Number.parseInt(peopleRaw ?? "1", 10) || 1);
   const setPeople = (n: number) => setPeopleRaw(String(n));
   const shareText = useShareText();
+  async function exportCsv() {
+    const csv = expensesToCsv(trip.expenses, (c) => catOf(c)?.label ?? "기타", (cur) => rates?.[cur]);
+    const file = new File([csv], `${trip.title} 경비.csv`, { type: "text/csv" });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: `${trip.title} 경비` });
+      } catch {
+        /* 공유 시트 닫음 */
+      }
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   function shareSummary() {
     void shareText({
       title: `${trip.title} 경비`,
@@ -156,13 +176,23 @@ export function ExpenseTab({ trip }: { trip: TripDetail }) {
         <div className="flex items-baseline justify-between">
           <div className="text-micro font-semibold text-[var(--color-text-3)]">총 지출</div>
           {totals.length > 0 && (
-            <button
-              type="button"
-              onClick={shareSummary}
-              className="pressable tap-target text-micro text-[var(--color-cyan)]"
-            >
-              정산 공유
-            </button>
+            <div className="flex items-baseline gap-3">
+              {/* 표 계산앱(Numbers·엑셀)으로 — iPhone 은 공유 시트(파일에 저장·카톡), 그 외는 다운로드 */}
+              <button
+                type="button"
+                onClick={exportCsv}
+                className="pressable tap-target text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+              >
+                CSV
+              </button>
+              <button
+                type="button"
+                onClick={shareSummary}
+                className="pressable tap-target text-micro text-[var(--color-cyan)]"
+              >
+                정산 공유
+              </button>
+            </div>
           )}
         </div>
         {totals.length === 0 ? (

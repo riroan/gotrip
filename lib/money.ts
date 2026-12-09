@@ -69,3 +69,30 @@ export function expenseSummaryText(
   }
   return lines.join("\n");
 }
+
+// 경비 CSV — 날짜·분류·메모·금액·통화 (+ 원화 환산 열은 환율을 알 때만). 엑셀이 한글을 깨뜨리지 않게 BOM.
+// 수식 주입 방지: =,+,-,@ 로 시작하는 메모는 앞에 ' 를 붙임.
+export function expensesToCsv(
+  expenses: { amount: number; currency: string; category: string | null; memo: string | null; spentOn: string }[],
+  categoryLabel: (c: string | null) => string,
+  krwRate?: (currency: string) => number | undefined,
+): string {
+  const cell = (v: string | number) => {
+    let s = String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const withKrw = !!krwRate && expenses.every((e) => e.currency === "KRW" || krwRate(e.currency) != null);
+  const header = ["날짜", "분류", "메모", "금액", "통화", ...(withKrw ? ["원화 환산"] : [])];
+  const rows = [...expenses]
+    .sort((a, b) => a.spentOn.localeCompare(b.spentOn))
+    .map((e) => [
+      e.spentOn.slice(0, 10),
+      categoryLabel(e.category),
+      e.memo ?? "",
+      e.amount,
+      e.currency,
+      ...(withKrw ? [Math.round(e.amount * (e.currency === "KRW" ? 1 : krwRate!(e.currency)!))] : []),
+    ]);
+  return "﻿" + [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+}
