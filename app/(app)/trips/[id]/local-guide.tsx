@@ -115,28 +115,52 @@ function LocalGuideSheet({
       title={`${guide.country} 가이드`}
       srDescription="상황별 현지 회화와 생활 정보"
     >
-      <div role="tablist" aria-label="가이드" className="grid grid-cols-3 gap-1 p-1 mb-4 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
-        {(
-          [
-            ["talk", "회화"],
-            ["fx", "환율"],
-            ["info", "생활 정보"],
-          ] as const
-        ).map(([v, label]) => (
-          <button
-            key={v}
-            type="button"
-            role="tab"
-            aria-selected={view === v}
-            onClick={() => setView(v)}
-            className={cn(
-              "pressable h-10 rounded-[var(--radius-sm)] text-body-s font-semibold transition-colors",
-              view === v ? "bg-[var(--color-elevated)] text-[var(--color-text)]" : "text-[var(--color-text-3)]",
-            )}
-          >
-            {label}
-          </button>
-        ))}
+      {/* 탭·상황 바로가기는 스크롤해도 위에 고정 */}
+      <div className="sticky top-0 z-10 -mx-5 px-5 pt-1 pb-3 mb-1 bg-[var(--color-overlay)] flex flex-col gap-2">
+        <div role="tablist" aria-label="가이드" className="grid grid-cols-3 gap-1 p-1 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
+          {(
+            [
+              ["talk", "회화"],
+              ["fx", "환율"],
+              ["info", "생활 정보"],
+            ] as const
+          ).map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+              className={cn(
+                "pressable h-10 rounded-[var(--radius-sm)] text-body-s font-semibold transition-colors",
+                view === v ? "bg-[var(--color-elevated)] text-[var(--color-text)]" : "text-[var(--color-text-3)]",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {view === "talk" && (
+          // 상황별 바로가기 — 50문장 가까이 돼서 스크롤로 찾기 힘듦
+          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] -mx-1 px-1" role="group" aria-label="상황 바로가기">
+            {guide.groups.map((g, i) => {
+              const Icon = ICONS[g.icon];
+              return (
+                <button
+                  key={g.title}
+                  type="button"
+                  onClick={() =>
+                    document.getElementById(`guide-g${i}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }
+                  className={cn(chipClass(false), "shrink-0 inline-flex items-center gap-1")}
+                >
+                  <Icon aria-hidden className="w-3.5 h-3.5" />
+                  {g.title}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {view === "fx" ? (
@@ -147,10 +171,10 @@ function LocalGuideSheet({
             문장을 누르면 화면 가득 크게 — 직원에게 보여줘.
             {canSpeak && " 스피커 버튼은 소리로 들려줘."}
           </p>
-          {guide.groups.map((g) => {
+          {guide.groups.map((g, i) => {
             const Icon = ICONS[g.icon];
             return (
-              <section key={g.title} aria-label={g.title}>
+              <section key={g.title} id={`guide-g${i}`} aria-label={g.title} className="scroll-mt-32">
                 <h3 className="flex items-center gap-1.5 mb-2 text-caption font-semibold text-[var(--color-text-2)]">
                   <Icon aria-hidden className="w-4 h-4" />
                   {g.title}
