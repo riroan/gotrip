@@ -16,7 +16,8 @@ rules:
   - apiGroups: ["apps"]
     resources: ["deployments"]
     resourceNames: ["gotrip-web"]
-    verbs: ["get", "patch", "watch"]
+    # list: rollout status 가 metadata.name fieldSelector 로 list+watch — resourceNames 로 이름 제한 유지됨
+    verbs: ["get", "list", "patch", "watch"]
   - apiGroups: ["apps"]
     resources: ["replicasets"]
     verbs: ["get", "list", "watch"]
