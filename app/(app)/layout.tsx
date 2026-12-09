@@ -2,6 +2,7 @@ import Link from "next/link";
 import { currentSession } from "@/lib/auth-server";
 import { logoutAction } from "./actions";
 import { QueryProvider } from "@/lib/query-client";
+import { ReducedMotion } from "@/lib/motion-config";
 import { ToastProvider } from "@/lib/toast";
 import { OfflineIndicator } from "@/lib/offline-indicator";
 import { PullToRefresh } from "@/lib/pull-to-refresh";
@@ -18,6 +19,7 @@ export default async function AppLayout({
   const email = (await currentSession())?.email ?? "unknown";
 
   return (
+    <ReducedMotion>
     <QueryProvider>
       <ToastProvider>
         <ConfirmProvider>
@@ -81,5 +83,6 @@ export default async function AppLayout({
         </ConfirmProvider>
       </ToastProvider>
     </QueryProvider>
+    </ReducedMotion>
   );
 }
