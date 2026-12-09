@@ -649,9 +649,12 @@ export function WeekRecap({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
 // 매주 할 일 — 여행 메모의 "매주 — 빨래: 수·일" 에서 오늘 요일 것. 한 달 살기의 생활 리듬(빨래·장보기·충전).
 export function TodayRoutines({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
   const day = trip.days[todayIdx];
+  const weather = useTripWeather(trip)[day?.date.slice(0, 10) ?? ""];
   if (!day) return null;
   const todo = garbageOn(parseRoutines(trip.notes), day.date.slice(0, 10));
   if (todo.length === 0) return null;
+  // 빨래하는 날인데 비 — 밖에 널지 말고 코인 건조기·실내 건조
+  const wetLaundry = weather && /비|눈|뇌우|이슬비/.test(weather.label) && todo.some((t) => /빨래|세탁|洗濯/.test(t));
   return (
     <div
       role="status"
@@ -660,6 +663,9 @@ export function TodayRoutines({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
       <Repeat aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-violet)]" />
       <span className="flex-1 min-w-0 text-body-s">
         오늘 할 일 <b>{todo.join(" · ")}</b>
+        {wetLaundry && (
+          <span className="block text-micro text-[var(--color-amber)]">비 소식 — 빨래는 실내 건조·코인 건조기로</span>
+        )}
       </span>
     </div>
   );
