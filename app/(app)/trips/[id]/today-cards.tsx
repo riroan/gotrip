@@ -461,14 +461,15 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
 // 숙소 예약이 오늘을 걸치면 체크아웃 날짜·남은 박 수도.
 export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
   const today = trip.days[todayIdx]?.date.slice(0, 10);
-  const stayBooking = today
-    ? trip.bookings.find((b) => {
-        if (b.kind !== "stay" || !b.endAt) return false;
-        const s = bookingIsoToInput(b.startAt, b.localTime).slice(0, 10);
-        const e = bookingIsoToInput(b.endAt, b.localTime).slice(0, 10);
-        return s <= today && today < e;
-      })
-    : undefined;
+  // 묵는 중인 숙소 예약 — 체크아웃 당일도 포함하되, 같은 날 체크인하는 다음 숙소가 있으면 그쪽 우선
+  const stayRange = (b: TripDetail["bookings"][number]) => ({
+    s: bookingIsoToInput(b.startAt, b.localTime).slice(0, 10),
+    e: bookingIsoToInput(b.endAt!, b.localTime).slice(0, 10),
+  });
+  const stayBookings = today ? trip.bookings.filter((b) => b.kind === "stay" && b.endAt) : [];
+  const stayBooking =
+    stayBookings.find((b) => stayRange(b).s <= today! && today! < stayRange(b).e) ??
+    stayBookings.find((b) => stayRange(b).e === today);
   const stays = trip.places.filter((p) => p.category === "stay" && canNavigate(p));
   const todayIds = new Set((trip.days[todayIdx]?.items ?? []).map((it) => it.placeId));
   const stayPlace = stays.find((p) => todayIds.has(p.id)) ?? stays[0];
@@ -485,6 +486,9 @@ export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: numbe
     checkout = { date: formatDayMarker(end + "T00:00:00Z"), nights };
   }
   const checkoutNote = /체크아웃\s*(?:방법)?\s*[:：]\s*(\S.*)/.exec(trip.notes ?? "")?.[1].trim();
+  // 체크인 날: 메모의 '현관·도어락: 1234#' — 처음 도착해서 가장 먼저 찾는 것
+  const checkinToday = !!stayBooking && stayRange(stayBooking).s === today;
+  const doorNote = /(?:현관|도어락|비밀번호|키\s*박스)[^:：\n]*[:：]\s*(\S.*)/.exec(trip.notes ?? "")?.[1].trim();
   const pill =
     "pressable shrink-0 inline-flex items-center justify-center h-11 px-3 rounded-[var(--radius-md)] text-caption font-semibold";
   return (
@@ -497,12 +501,17 @@ export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: numbe
         <span className="block truncate text-body-s">{placeLabel(stay)}</span>
         {checkout && (
           <span className="block truncate text-micro text-[var(--color-text-3)] tabular-nums">
-            체크아웃 {checkout.date} · {checkout.nights === 1 ? "오늘 밤이 마지막" : `${checkout.nights}박 남음`}
+            {checkout.nights <= 0
+              ? "오늘 체크아웃"
+              : <>체크아웃 {checkout.date} · {checkout.nights === 1 ? "오늘 밤이 마지막" : `${checkout.nights}박 남음`}</>}
           </span>
         )}
         {/* 체크아웃 전날·당일: 메모의 '체크아웃 방법: 열쇠는 우편함, 쓰레기 정리' 같은 집주인 안내를 바로 */}
         {checkout && checkout.nights <= 1 && checkoutNote && (
           <span className="block text-micro text-[var(--color-amber)]">{checkoutNote}</span>
+        )}
+        {checkinToday && doorNote && (
+          <span className="block text-micro text-[var(--color-amber)]">현관 {doorNote}</span>
         )}
       </span>
       {canNavigate(stay) && (
