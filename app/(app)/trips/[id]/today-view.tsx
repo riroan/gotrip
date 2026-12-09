@@ -71,8 +71,8 @@ export function TodayView({
         // Dynamic Island 가 라이브 액티비티로 길어질 때 env top 점프 완화.
         style={{ transition: "top var(--duration-standard) var(--ease-out)" }}
       >
-        {/* 작은 폰(SE 등)에선 지도가 화면을 덜 차지하게 — 화면 높이의 28%, 최대 220px */}
-        <div className="overflow-hidden" style={{ height: "min(220px, 28dvh)" }}>
+        {/* 폰 28%(최대 220px) / 데스크탑 45%(최대 440px) — globals.css --map-strip-h */}
+        <div className="overflow-hidden" style={{ height: "var(--map-strip-h)" }}>
           <LazyMapView
             trip={trip}
             selectedPlaceId={selectedPlaceId}

@@ -180,20 +180,12 @@ function BookingRow({
   const endStr = booking.endAt ? formatBookingTime(booking.endAt, booking.localTime) : null;
 
   return (
-    // 카드 안에 복사 버튼(button)을 두기 위해 카드 자체는 div role=button (button 중첩 불가).
+    // 카드 전체 탭 = 편집 (터치용). 키보드·스크린리더는 제목 버튼으로 — 카드에 role=button 을 주면
+    // 안의 복사·지도·주소 버튼과 "버튼 안의 버튼" 이 되어 접근성 오류.
     <div
-      role="button"
-      tabIndex={0}
       onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onClick();
-        }
-      }}
-      aria-label={`${booking.title} 편집`}
       data-past={past || undefined}
-      className="data-[past]:[&>*]:opacity-50 pressable cursor-pointer text-left w-full p-4 rounded-l-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
+      className="data-[past]:[&>*]:opacity-90 pressable cursor-pointer text-left w-full p-4 rounded-l-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
     >
       <span
         aria-hidden
@@ -206,9 +198,17 @@ function BookingRow({
         {/* 1줄: title (flex-1 truncate) + 종류 라벨 (우측 끝). 모바일에서 시간 row 와
             한 줄에 같이 두면 좁은 폭에 라벨이 한 글자씩 wrap 되던 문제 분리 해결. */}
         <div className="flex items-baseline gap-2">
-          <span className="flex-1 min-w-0 truncate text-body text-[var(--color-text)] font-semibold">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClick();
+            }}
+            aria-label={`${booking.title} 편집`}
+            className="flex-1 min-w-0 truncate text-left text-body text-[var(--color-text)] font-semibold"
+          >
             {booking.title}
-          </span>
+          </button>
           <span
             className="shrink-0 text-micro uppercase tracking-wider whitespace-nowrap"
             style={{ color }}

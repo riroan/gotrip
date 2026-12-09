@@ -20,7 +20,7 @@
   --color-text: #f4f6fa;            /* primary — 제목·강조 */
   --color-text-2: #c7ccd9;          /* secondary — 본문 */
   --color-text-3: #8a93a8;          /* tertiary — 메타·플레이스홀더 */
-  --color-text-4: #737d96;          /* subtle — 보조 메타 (예전 #525c73 은 대비 2.6:1 로 작은 글씨에 너무 흐렸음 → ~4.2:1) */
+  --color-text-4: #828ca6;          /* subtle — 보조 메타. 모든 표면에서 대비 4.5:1 이상 (WCAG AA, 예전 #525c73 은 2.6:1) */
 
   /* ─── border ──────────────────────────────────────── */
   --color-line: #1f2a41;            /* 기본 구분선 */
@@ -126,6 +126,16 @@ button,
 [role="button"] {
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* 상단 sticky 지도 띠 높이 — 폰은 화면의 28%(최대 220px), 데스크탑은 넓은 화면을 살려 45%(최대 440px) */
+:root {
+  --map-strip-h: min(220px, 28dvh);
+}
+@media (min-width: 768px) {
+  :root {
+    --map-strip-h: min(440px, 45dvh);
+  }
 }
 
 /* 접근성 — 애니메이션 최소 모드 */

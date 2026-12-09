@@ -199,6 +199,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
                 자체 GPU 레이어로 올라가서 sticky(CPU) 위에 그려지던 버그 방어. 같은 레이어 종류면
                 z-index 가 정상 적용. transform 자체는 sticky 동작을 깨므로 willChange 만 사용. */}
             <div
+              data-map-strip
               className="sticky z-[20] bg-[var(--color-app)]"
               style={{
                 // 헤더 실 높이 = paddingTop(max(env, 12px)) + IconButton(32px) + paddingBottom(12px)
@@ -220,8 +221,8 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
                 // height 만 transition 시 220→0 사이 빈 공간이 잠깐 깜빡거림.
                 // ease-out 으로 마지막에 settle — 사용자 의도 반영된 느낌.
                 style={{
-                  // 작은 폰에선 화면 높이의 28% (최대 220px)
-                  height: planMapCollapsed ? 0 : "min(220px, 28dvh)",
+                  // 폰 28%(최대 220px) / 데스크탑 45%(최대 440px) — globals.css --map-strip-h
+                  height: planMapCollapsed ? 0 : "var(--map-strip-h)",
                   opacity: planMapCollapsed ? 0 : 1,
                   transition:
                     "height 220ms var(--ease-out), opacity 160ms var(--ease-out)",

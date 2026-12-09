@@ -131,16 +131,10 @@ function DayItemRowImpl({
           // 드래그 listeners 는 좌측 grip 에만, touch-action: none 도 grip 에만 →
           // 모바일에서 행 위로 페이지 스크롤이 자연스럽게 동작.
           // hover 강조는 CSS 만으로 처리 (selectedPlaceId 변경 X, 자동 scroll 부작용 없음).
-          role="button"
-          tabIndex={0}
+          // 행 전체 탭 = 편집 (터치용). 키보드·스크린리더는 안쪽 시간 칩 버튼("… 편집")으로 —
+          // 행에 role=button 을 주면 안에 든 버튼들과 "버튼 안의 버튼" 이 되어 접근성 오류.
           onClick={() => onEdit(item.id, place.id)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              onEdit(item.id, place.id);
-            }
-          }}
-          aria-label={`${label} 편집`}
+          data-row-label={label}
           className={cn(
             // 우측 rounded 제거 — SwipeRow 마스크가 시각적 둥근 우측 처리. bite 로 뒷 빨간 패널 노출 방지.
             "group flex items-center gap-2 pl-1 pr-1 py-2 rounded-l-[var(--radius-md)] cursor-pointer",
@@ -348,12 +342,16 @@ function LegConnector({ km }: { km: number }) {
   return (
     <div
       className="flex items-center gap-1.5 pl-[38px] -mt-0.5 mb-1 text-micro text-[var(--color-text-4)] font-mono tabular-nums select-none"
-      aria-label={`이전 장소에서 직선 ${formatKm(km)}${walk != null ? `, 도보 약 ${walk}분` : ""}`}
     >
       <span aria-hidden className="w-px h-3 bg-[var(--color-line-2)]" />
+      {/* 화면엔 짧게, 스크린리더엔 "이전 장소에서 직선 …" 으로 (div 에 aria-label 은 무효) */}
       <span aria-hidden>
         {formatKm(km)}
         {walk != null && <> · 도보 약 {walk}분</>}
+      </span>
+      <span className="sr-only">
+        이전 장소에서 직선 {formatKm(km)}
+        {walk != null && `, 도보 약 ${walk}분`}
       </span>
     </div>
   );

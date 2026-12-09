@@ -147,10 +147,11 @@ export function PlanView({
     let ticking = false;
     function detect() {
       ticking = false;
-      // 스티키 영역(탭 44 + 지도 220 + 토글 22 = 286) 아래의 가시 영역과
-      // 가장 많이 겹치는 Day 를 활성으로. "트리거 라인 통과" 방식보다 직관적 —
-      // 사용자가 보고 있는 Day 가 곧 활성 Day.
-      const stickyBottom = 286;
+      // 스티키 영역(헤더·탭·지도 띠) 아래의 가시 영역과 가장 많이 겹치는 Day 를 활성으로.
+      // "트리거 라인 통과" 방식보다 직관적 — 사용자가 보고 있는 Day 가 곧 활성 Day.
+      // 지도 높이가 화면 폭에 따라 달라서 실제 지도 띠 아래 끝을 잼 (없으면 예전 값 286).
+      const stickyBottom =
+        document.querySelector("[data-map-strip]")?.getBoundingClientRect().bottom ?? 286;
       const vh = window.innerHeight;
       let bestIdx = 0;
       let bestOverlap = -Infinity;
@@ -402,8 +403,8 @@ export function PlanView({
             return (
               <div
                 key={d.id}
-                // scrollIntoView 시 스티키 헤더·탭·지도(약 290px) 아래에 오도록
-                style={{ scrollMarginTop: 300 }}
+                // scrollIntoView 시 스티키 헤더·탭·지도 아래에 오도록 (지도 높이는 화면 폭에 따라 다름)
+                style={{ scrollMarginTop: "calc(var(--map-strip-h) + 80px)" }}
                 ref={(el) => {
                   if (el) dayRefs.current.set(d.id, el);
                   else dayRefs.current.delete(d.id);
