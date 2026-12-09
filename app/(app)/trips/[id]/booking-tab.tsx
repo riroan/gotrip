@@ -15,6 +15,7 @@ import {
 import { Fragment, useSyncExternalStore } from "react";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
+import { addMinutes } from "@/lib/time-order";
 import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
 
@@ -170,6 +171,11 @@ function BookingRow({
   const { Icon, color, label } = kindMeta(booking.kind);
   // 티켓에 적힌 현지 시각 그대로 (lib/booking-time.ts).
   const startStr = formatBookingTime(booking.startAt, booking.localTime);
+  // 항공: 공항 도착 권장 시각 (국제선 기준 출발 2시간 전)
+  const airportBy =
+    booking.kind === "flight" && !past
+      ? addMinutes(bookingIsoToInput(booking.startAt, booking.localTime).slice(11, 16), -120)
+      : null;
   const endStr = booking.endAt ? formatBookingTime(booking.endAt, booking.localTime) : null;
 
   return (
@@ -223,6 +229,12 @@ function BookingRow({
             </>
           )}
         </div>
+        {airportBy && (
+          <div className="text-micro text-[var(--color-text-3)]">
+            공항 도착 권장 <span className="font-mono tabular-nums text-[var(--color-text-2)]">{airportBy}</span>
+            <span className="text-[var(--color-text-4)]"> · 국제선 2시간 전</span>
+          </div>
+        )}
         {(booking.code || booking.location) && (
           <div className="flex items-center gap-2 min-w-0 text-micro text-[var(--color-text-3)]">
             {booking.code && (
