@@ -16,6 +16,7 @@ import { Fragment, useSyncExternalStore } from "react";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 import { CopyCode, LocationLink } from "./copy-code";
+import { ShowAddressButton } from "./show-address";
 
 type Booking = TripDetail["bookings"][number];
 
@@ -234,6 +235,15 @@ function BookingRow({
               <LocationLink location={booking.location} kind={booking.kind} />
             )}
           </div>
+        )}
+        {/* 숙소: 택시 기사에게 보여줄 주소 화면 */}
+        {booking.kind === "stay" && booking.location && (
+          <ShowAddressButton
+            name={booking.title}
+            address={booking.location}
+            label="🚕 주소 크게"
+            className="pressable self-start mt-1 px-2 py-1 rounded-[var(--radius-sm)] border border-[var(--color-line)] text-[var(--text-micro)] text-[var(--color-text-2)]"
+          />
         )}
       </div>
     </div>

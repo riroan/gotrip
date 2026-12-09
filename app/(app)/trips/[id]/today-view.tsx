@@ -24,6 +24,7 @@ import { bookingEventsOn, bookingIsoToInput, formatBookingTime } from "@/lib/boo
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
+import { ShowAddressButton } from "./show-address";
 import { computeItemTimeState } from "./plan-view-helpers";
 import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
 import { placeLabel } from "@/lib/place-label";
@@ -354,6 +355,12 @@ function NextUp({
           </a>
         </div>
       )}
+      {/* 택시·길 물어볼 때 — 현지어 이름·주소를 화면 가득 */}
+      <ShowAddressButton
+        name={place.name}
+        address={place.address}
+        className="pressable mt-2 w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-line)] text-[var(--text-caption)] font-semibold text-[var(--color-text-2)]"
+      />
     </section>
   );
 }
