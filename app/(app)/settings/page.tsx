@@ -1,10 +1,18 @@
 import { iconButtonClass } from "@/components/ui";
 import Link from "next/link";
-import { currentSession } from "@/lib/auth-server";
+import { currentSession, requireUserIdOrLogin } from "@/lib/auth-server";
+import { prisma } from "@/lib/db";
 import { SettingsForms } from "./settings-forms";
 
 export default async function SettingsPage() {
   const email = (await currentSession())?.email ?? "";
+  const userId = await requireUserIdOrLogin();
+  // 읽기 전용 링크가 켜진 여행 — 한곳에서 확인하고 끌 수 있게
+  const shared = await prisma.trip.findMany({
+    where: { userId, shareToken: { not: null } },
+    orderBy: { startDate: "desc" },
+    select: { id: true, title: true },
+  });
   return (
     <div className="flex-1 px-5 pt-6 pb-28 max-w-md mx-auto w-full">
       <div className="flex items-center gap-2 mb-6">
@@ -18,7 +26,7 @@ export default async function SettingsPage() {
       <p className="text-caption text-[var(--color-text-3)] mb-6">
         로그인 계정 <span className="text-[var(--color-text-2)]">{email}</span>
       </p>
-      <SettingsForms email={email} />
+      <SettingsForms email={email} sharedTrips={shared} />
     </div>
   );
 }

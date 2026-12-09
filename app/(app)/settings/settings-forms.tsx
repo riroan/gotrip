@@ -8,7 +8,13 @@ import { changePasswordAction, logoutOtherDevicesAction, type PasswordState } fr
 
 const initial: PasswordState = { error: null };
 
-export function SettingsForms({ email }: { email: string }) {
+export function SettingsForms({
+  email,
+  sharedTrips,
+}: {
+  email: string;
+  sharedTrips: { id: number; title: string }[];
+}) {
   const { show } = useToast();
   const confirm = useConfirm();
   const [revoking, startRevoke] = useTransition();
@@ -79,6 +85,8 @@ export function SettingsForms({ email }: { email: string }) {
         </form>
       </section>
 
+      {sharedTrips.length > 0 && <SharedLinks trips={sharedTrips} />}
+
       <section>
         <h2 className="text-title font-semibold mb-1.5">로그인 관리</h2>
         <p className="text-caption text-[var(--color-text-3)] mb-3">
@@ -96,5 +104,44 @@ export function SettingsForms({ email }: { email: string }) {
         </div>
       </section>
     </div>
+  );
+}
+
+// 읽기 전용 공유 링크가 켜진 여행 목록 — 끄면 보낸 링크로는 더 이상 못 봄
+function SharedLinks({ trips }: { trips: { id: number; title: string }[] }) {
+  const [list, setList] = useState(trips);
+  const { show } = useToast();
+  async function stop(id: number) {
+    const res = await fetch(`/api/trips/${id}/share`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) {
+      show({ variant: "error", title: "끄지 못했어", description: "연결 상태를 확인해줘" });
+      return;
+    }
+    setList((l) => l.filter((t) => t.id !== id));
+    show({ variant: "success", title: "공유 링크를 껐어" });
+  }
+  if (list.length === 0) return null;
+  return (
+    <section>
+      <h2 className="text-title font-semibold mb-1.5">공유 중인 여행</h2>
+      <p className="text-caption text-[var(--color-text-3)] mb-3">링크가 있으면 누구나 일정을 볼 수 있어.</p>
+      <ul className="flex flex-col gap-2">
+        {list.map((t) => (
+          <li
+            key={t.id}
+            className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2.5"
+          >
+            <span className="flex-1 min-w-0 truncate text-body-s">{t.title}</span>
+            <button
+              type="button"
+              onClick={() => stop(t.id)}
+              className="pressable tap-target shrink-0 text-caption text-[var(--color-danger)]"
+            >
+              링크 끄기
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
