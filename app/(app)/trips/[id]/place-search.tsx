@@ -1,7 +1,7 @@
 "use client";
 
 // Plan 탭 장소 찾기 — 장소가 많은 긴 여행에서 "그 라멘집 며칠째였지?" 를 바로.
-// 이름·별명·주소로 거르고, 고르면 그 행으로 스크롤 + 잠깐 강조 (onPick).
+// 이름·별명·주소·메모로 거르고 ("라멘" 메모만 달아 둔 곳도), 고르면 그 행으로 스크롤 + 잠깐 강조 (onPick).
 import { useMemo, useRef, useState } from "react";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
@@ -28,7 +28,7 @@ export function PlaceSearch({ trip, onPick }: { trip: TripDetail; onPick: (place
     const k = q.trim().toLowerCase();
     if (!k) return [];
     return trip.places
-      .filter((p) => [p.name, p.alias, p.address].some((v) => v?.toLowerCase().includes(k)))
+      .filter((p) => [p.name, p.alias, p.address, p.notes].some((v) => v?.toLowerCase().includes(k)))
       .slice(0, 8);
   }, [q, trip.places]);
 
