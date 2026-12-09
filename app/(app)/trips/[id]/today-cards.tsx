@@ -432,3 +432,40 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
     </section>
   );
 }
+
+// 숙소로 돌아가기 — 한곳에 오래 머무는 여행(한 달 살기)에선 하루 끝마다 쓰는 동선.
+// 종류가 '숙소'인 장소가 하나면 그걸, 여럿이면 오늘 Day 에 들어 있는 숙소를 우선.
+export function HomeBase({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  const stays = trip.places.filter((p) => p.category === "stay" && canNavigate(p));
+  if (stays.length === 0) return null;
+  const todayIds = new Set((trip.days[todayIdx]?.items ?? []).map((it) => it.placeId));
+  const stay = stays.find((p) => todayIds.has(p.id)) ?? stays[0];
+  const pill =
+    "pressable shrink-0 inline-flex items-center justify-center h-11 px-3 rounded-[var(--radius-md)] text-caption font-semibold";
+  return (
+    <section
+      aria-label="숙소로 돌아가기"
+      className="mb-4 flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--color-line)]"
+    >
+      <span aria-hidden>🏠</span>
+      <span className="flex-1 min-w-0 truncate text-body-s">{placeLabel(stay)}</span>
+      <a
+        href={googleDirectionsUrl(stay, "transit")}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${placeLabel(stay)}로 돌아가는 길 (대중교통)`}
+        className={`${pill} bg-[var(--color-cyan)] text-[var(--color-app)]`}
+      >
+        🚇 돌아가기
+      </a>
+      {stay.address && (
+        <ShowAddressButton
+          name={stay.name}
+          address={stay.address}
+          label="🚕 주소"
+          className={`${pill} bg-[var(--color-elevated)] border border-[var(--color-line)]`}
+        />
+      )}
+    </section>
+  );
+}
