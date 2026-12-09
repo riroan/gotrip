@@ -1,7 +1,7 @@
 "use client";
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
-import { CarTaxiFront, Check, House, Link2, TrainFront, Wallet } from "lucide-react";
+import { CarTaxiFront, Check, House, Link2, Star, TrainFront, Wallet } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -250,12 +250,12 @@ export function DayDone({ trip, todayIdx }: { trip: TripDetail; todayIdx: number
       <div className="text-title font-bold">오늘 일정 끝!</div>
       <div className="mt-1 text-caption text-[var(--color-text-2)] font-mono tabular-nums">
         {day.items.length}곳
-        {avg != null && <> · 평균 ★{avg.toFixed(1)}</>}
+        {avg != null && <> · 평균 <Star aria-hidden className="inline w-3 h-3 fill-current align-[-0.1em] text-[var(--color-amber)]" />{avg.toFixed(1)}</>}
         {km >= 0.05 && <> · {formatKm(km)}</>}
       </div>
       {bestPlace && best!.rating! >= 4 && (
         <div className="mt-1 text-caption text-[var(--color-text-3)] truncate">
-          오늘의 최고: {placeLabel(bestPlace)} ★{best!.rating}
+          오늘의 최고: {placeLabel(bestPlace)} <Star aria-hidden className="inline w-3 h-3 fill-current align-[-0.1em] text-[var(--color-amber)]" />{best!.rating}
         </div>
       )}
     </section>

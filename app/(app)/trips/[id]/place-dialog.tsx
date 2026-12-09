@@ -3,7 +3,7 @@
 // 새 장소를 target Day 에 추가하는 시트.
 // 검색 결과 탭 → 즉시 저장 (단일 경로). 카테고리/메모 등 세부 편집은 추가된 row 를
 // 다시 탭해 통합 편집 시트(DayItemDialog) 로 진입.
-import { House, Link2, LocateFixed, UtensilsCrossed } from "lucide-react";
+import { House, Link2, LocateFixed, Star, UtensilsCrossed } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   usePlacesAutocomplete,
@@ -629,7 +629,8 @@ export function PlaceDialog({
                               <div className="mt-0.5 flex items-center gap-1.5 text-micro text-[var(--color-text-3)] min-w-0">
                                 {r.rating != null && (
                                   <span className="shrink-0 text-[var(--color-amber)] tabular-nums">
-                                    ★{r.rating.toFixed(1)}
+                                    <Star aria-hidden className="inline w-3 h-3 fill-current align-[-0.1em] text-[var(--color-amber)]" />
+                                    {r.rating.toFixed(1)}
                                     {r.ratingCount != null && (
                                       <span className="text-[var(--color-text-3)]"> ({r.ratingCount.toLocaleString("ko-KR")})</span>
                                     )}
