@@ -12,7 +12,12 @@ const BY_TIMEZONE: Record<string, string[]> = {
 // 2주 이상: 한 달 살기 등
 const LONG_STAY = ["장기 요금제 유심", "세탁 세제·세탁망", "상비약 넉넉히", "카드 해외결제 한도", "장기 여행자 보험", "숙소 체크인 안내 저장"];
 
+// 2주 이상 + 그 나라: 현지에서 '사는' 사람 입장의 준비물
+const LONG_STAY_BY_TIMEZONE: Record<string, string[]> = {
+  "Asia/Tokyo": ["쓰레기 분리배출 요일 확인", "트래블카드(엔화 충전)", "동네 슈퍼·드럭스토어 위치"],
+};
+
 export function suggestedChecklist(timezone: string, days: number): string[] {
-  const list = [...BASE, ...(BY_TIMEZONE[timezone] ?? []), ...(days >= 14 ? LONG_STAY : [])];
+  const list = [...BASE, ...(BY_TIMEZONE[timezone] ?? []), ...(days >= 14 ? [...LONG_STAY, ...(LONG_STAY_BY_TIMEZONE[timezone] ?? [])] : [])];
   return [...new Set(list)];
 }
