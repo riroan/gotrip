@@ -1,6 +1,6 @@
 import { listTripsForUser, getTodaySummary } from "./trips/actions";
 import { TripCard } from "./trips/trip-card";
-import { Button, EmptyState, Fab } from "@/components/ui";
+import { buttonClass, EmptyState, Fab } from "@/components/ui";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { tripStatus } from "@/lib/trip-helpers";
@@ -28,8 +28,8 @@ export default async function HomePage({
         title="아직 여행이 없어"
         description="첫 여행을 만들어봐. 날짜와 가고 싶은 곳부터. 드래그로 일자별 배치."
         action={
-          <Link href="/trips/new">
-            <Button size="lg">새 여행 만들기</Button>
+          <Link href="/trips/new" className={buttonClass({ size: "lg" })}>
+            새 여행 만들기
           </Link>
         }
       />

@@ -16,7 +16,7 @@ import { LazyMapView } from "./map-view-lazy";
 import { LocalClock } from "./local-clock";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { tripToText } from "@/lib/trip-share";
-import { IconButton } from "@/components/ui";
+import { IconButton, iconButtonClass } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { formatDayMarker, todayDayIndex, timezoneCity } from "@/lib/trip-helpers";
@@ -96,18 +96,16 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
     <div className="flex-1 flex flex-col">
       <div className="px-5 pt-4 pb-4 border-b border-[var(--color-line)]">
         <div className="flex items-center gap-2 mb-3">
-          <Link href="/" className="-ml-2">
-            <IconButton label="뒤로" size="md">
-              <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
-                <path
-                  d="M15 18l-6-6 6-6"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </IconButton>
+          <Link href="/" aria-label="뒤로" className={iconButtonClass("md", "-ml-2")}>
+            <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
+              <path
+                d="M15 18l-6-6 6-6"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </Link>
 
           <div className="flex-1 min-w-0">
@@ -175,18 +173,16 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
             </svg>
           </IconButton>
 
-          <Link href={`/trips/${effective.id}/edit`}>
-            <IconButton label="편집" size="md">
-              <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
-                <path
-                  d="M12 20h9M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </IconButton>
+          <Link href={`/trips/${effective.id}/edit`} aria-label="편집" className={iconButtonClass("md")}>
+            <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
+              <path
+                d="M12 20h9M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </Link>
         </div>
 

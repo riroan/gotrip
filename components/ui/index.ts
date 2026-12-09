@@ -1,5 +1,5 @@
-export { Button } from "./button";
-export { IconButton } from "./icon-button";
+export { Button, buttonClass } from "./button";
+export { IconButton, iconButtonClass } from "./icon-button";
 export { Card } from "./card";
 export { Input, Textarea, Label } from "./input";
 export { Tabs } from "./tabs";

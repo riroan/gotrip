@@ -31,6 +31,15 @@ const variants: Record<Variant, string> = {
     "bg-transparent text-[var(--color-danger)] hover:bg-[color-mix(in_oklab,var(--color-danger)_14%,transparent)]",
 };
 
+// 링크(<Link>)를 버튼 모양으로 — <a> 안에 <button> 을 넣으면 잘못된 HTML 이고 스크린리더·탭 이동이 두 번.
+export function buttonClass(
+  opts: { variant?: Variant; size?: Size; full?: boolean } = {},
+  className?: string,
+) {
+  const { variant = "primary", size = "md", full } = opts;
+  return cn(base, sizes[size], variants[variant], full && "w-full", className);
+}
+
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   function Button(
     { className, variant = "primary", size = "md", full, children, ...props },

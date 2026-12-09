@@ -4,7 +4,7 @@
 // 오프라인이면 원인을 그쪽으로 안내.
 import Link from "next/link";
 import { useEffect } from "react";
-import { Button, EmptyState } from "@/components/ui";
+import { Button, buttonClass, EmptyState } from "@/components/ui";
 
 export default function AppError({
   error,
@@ -28,8 +28,8 @@ export default function AppError({
       action={
         <div className="flex gap-2">
           <Button onClick={reset}>다시 시도</Button>
-          <Link href="/">
-            <Button variant="tonal">홈으로</Button>
+          <Link href="/" className={buttonClass({ variant: "tonal" })}>
+            홈으로
           </Link>
         </div>
       }

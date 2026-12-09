@@ -15,6 +15,14 @@ const sizes: Record<Size, string> = {
   lg: "w-12 h-12 text-[var(--text-title)]",
 };
 
+const iconBase =
+  "pressable inline-flex items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]";
+
+// 링크를 아이콘 버튼 모양으로 (<a> 안에 <button> 중첩 금지). aria-label 은 링크에 직접.
+export function iconButtonClass(size: Size = "md", className?: string) {
+  return cn(iconBase, sizes[size], className);
+}
+
 export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
   function IconButton({ className, size = "md", label, children, ...props }, ref) {
     return (
