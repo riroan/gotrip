@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
+          // 개인용 앱 — 로그인 화면 등이 검색엔진에 색인되지 않게
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
           // 다른 사이트의 iframe 안에 넣지 못하게 (클릭재킹)
           { key: "X-Frame-Options", value: "DENY" },
           // 스크립트 출처 제한(script-src)은 Maps 때문에 보류. 대신 부작용 없는 지시어만:
