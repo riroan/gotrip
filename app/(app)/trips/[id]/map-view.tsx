@@ -38,6 +38,8 @@ type Props = {
   // SelectedCard 는 보임 (큰 공간이라). 외부 Dialog 의 닫기 버튼이 따로 있어
   // expand 버튼은 안 그림.
   fullscreen?: boolean;
+  // Day 칩 줄 숨김 — Today 탭처럼 오늘로 고정된 지도에서 눌러도 안 바뀌는 칩이 헷갈렸음
+  hideDayTabs?: boolean;
 };
 
 
@@ -52,6 +54,7 @@ export function MapView({
   onDayIdxChange,
   userLocation,
   fullscreen,
+  hideDayTabs,
 }: Props) {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   const [internalDayIdx, setInternalDayIdx] = useState<number | "all">(0);
@@ -148,14 +151,16 @@ export function MapView({
         )}
       </GMap>
 
-      <DayTabs
-        days={trip.days.length}
-        value={selectedDayIdx}
-        onChange={setSelectedDayIdx}
-        dates={trip.days.map((d) => formatDayMarker(d.date))}
-        // 오른쪽 '전체' 버튼 자리를 비움 — 칩이 버튼 밑으로 숨어 못 누르던 것
-        reserveRight={compact && !!onExpandFull}
-      />
+      {!hideDayTabs && (
+        <DayTabs
+          days={trip.days.length}
+          value={selectedDayIdx}
+          onChange={setSelectedDayIdx}
+          dates={trip.days.map((d) => formatDayMarker(d.date))}
+          // 오른쪽 '전체' 버튼 자리를 비움 — 칩이 버튼 밑으로 숨어 못 누르던 것
+          reserveRight={compact && !!onExpandFull}
+        />
+      )}
 
       {/* compact 모드: 우상단 확장 → 전체 Dialog. 아이콘 only 였는데 사용자가 인지 못함
           (DayTabs 와 시각 충돌, fullscreen entry 못 찾음) → 라벨 pill 로 명확화. */}

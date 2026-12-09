@@ -84,8 +84,9 @@ export function TodayView({
             onExpandFull={onExpandFullMap}
             dayIdx={todayIdx}
             onDayIdxChange={() => {
-              /* Today 탭에서는 day idx 고정 (오늘만) — chip 클릭 무시 */
+              /* Today 탭에서는 day idx 고정 (오늘만) */
             }}
+            hideDayTabs
             userLocation={userLocation}
           />
         </div>
