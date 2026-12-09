@@ -21,3 +21,16 @@ export function suggestedChecklist(timezone: string, days: number): string[] {
   const list = [...BASE, ...(BY_TIMEZONE[timezone] ?? []), ...(days >= 14 ? [...LONG_STAY, ...(LONG_STAY_BY_TIMEZONE[timezone] ?? [])] : [])];
   return [...new Set(list)];
 }
+
+// '살 것' 목록 추천 — 현지 드럭스토어·편의점·기념품에서 많이 사는 것 (상품명보다 종류 위주)
+const BUY_BY_TIMEZONE: Record<string, string[]> = {
+  "Asia/Tokyo": ["휴족시간", "동전파스", "안약", "곤약젤리", "킷캣 지역 한정", "녹차·말차 과자", "컵라면", "양말·이너웨어(유니클로)", "세제·생필품"],
+  "Asia/Taipei": ["펑리수", "누가 크래커", "우롱차", "망고 젤리", "생필품"],
+  "Asia/Bangkok": ["말린 망고", "야돔", "코코넛 오일", "타이 커리 페이스트", "생필품"],
+  "Asia/Ho_Chi_Minh": ["커피 원두·G7", "말린 과일", "라탄 가방", "생필품"],
+};
+const BUY_DEFAULT = ["기념품", "간식", "생필품"];
+
+export function suggestedBuyList(timezone: string): string[] {
+  return BUY_BY_TIMEZONE[timezone] ?? BUY_DEFAULT;
+}

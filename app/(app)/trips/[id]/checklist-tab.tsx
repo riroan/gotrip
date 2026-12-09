@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useToast } from "@/lib/toast";
 import { useMemo, useState } from "react";
 import {
@@ -10,7 +11,7 @@ import { EmptyState, SwipeRow } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { ChecklistDialog } from "./checklist-dialog";
 import { haptic } from "@/lib/haptic";
-import { suggestedChecklist } from "@/lib/checklist-suggest";
+import { suggestedBuyList, suggestedChecklist } from "@/lib/checklist-suggest";
 import { useShareText } from "@/lib/hooks/use-share-text";
 
 type ChecklistItem = TripDetail["checklists"][number];
@@ -35,6 +36,7 @@ export function ChecklistTab({
 }) {
   const { show } = useToast();
   const suggestions = suggestedChecklist(timezone, days);
+  const buySuggestions = suggestedBuyList(timezone);
   // 목록 두 개: 출발 전 챙길 것(준비물) / 현지에서 살 것 — 한 달 살기면 장보기·드럭스토어·기념품 메모가 많음.
   // 구분은 checklist.category 로 ("buy" = 살 것, 그 외 = 준비물).
   const [list, setList] = useState<"pack" | "buy">("pack");
@@ -103,7 +105,7 @@ export function ChecklistTab({
               {/* 빈 상태에서도 목록과 같은 빠른 추가 — 첫 항목부터 Enter 로 연달아 */}
               <div className="w-full">
                 <QuickAdd tripId={tripId} category={list === "buy" ? BUY : null} onAdded={() => setKeepTyping(true)} />
-                {list === "pack" && <CommonItems tripId={tripId} items={items} suggestions={suggestions} />}
+                <CommonItems tripId={tripId} items={items} suggestions={list === "buy" ? buySuggestions : suggestions} category={list === "buy" ? BUY : null} />
               </div>
               {list === "pack" && (
               <button
@@ -179,7 +181,7 @@ export function ChecklistTab({
       <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2 md:max-w-3xl md:mx-auto md:w-full">
         {/* 빈 화면에서 첫 항목을 추가하면 목록 화면으로 바뀌며 입력칸이 새로 생김 → 포커스 이어받기 */}
         <QuickAdd tripId={tripId} category={list === "buy" ? BUY : null} autoFocus={keepTyping} />
-        {list === "pack" && <CommonItems tripId={tripId} items={items} suggestions={suggestions} />}
+        <CommonItems tripId={tripId} items={items} suggestions={list === "buy" ? buySuggestions : suggestions} category={list === "buy" ? BUY : null} />
         {openItems.map((item) => (
           <ChecklistRow
             key={item.id}
@@ -244,7 +246,17 @@ export function ChecklistTab({
 
 // 자주 챙기는 준비물 — 탭 한 번으로 추가, 이미 있는 건 숨김 (다 있으면 줄 자체가 사라짐).
 // 여행지·기간에 맞춘 추천 (lib/checklist-suggest.ts) — 일본이면 Visit Japan Web·엔화, 2주 이상이면 장기 체류 항목
-function CommonItems({ tripId, items, suggestions }: { tripId: number; items: ChecklistItem[]; suggestions: string[] }) {
+function CommonItems({
+  tripId,
+  items,
+  suggestions,
+  category = null,
+}: {
+  tripId: number;
+  items: ChecklistItem[];
+  suggestions: string[];
+  category?: string | null;
+}) {
   const createMut = useCreateChecklist(tripId);
   // "충전기" 가 이미 있으면 "충전기·보조배터리" 도 숨김 — 칩의 키워드 중 하나라도 들어간 항목이 있으면 있는 것으로
   const texts = items.map((c) => c.text.toLowerCase());
@@ -253,15 +265,16 @@ function CommonItems({ tripId, items, suggestions }: { tripId: number; items: Ch
   );
   if (left.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-1.5 mt-1" aria-label="자주 챙기는 것">
+    <div className="flex flex-wrap gap-1.5 mt-1" aria-label={category ? "자주 사는 것" : "자주 챙기는 것"}>
       {left.map((t) => (
         <button
           key={t}
           type="button"
-          onClick={() => createMut.mutate({ text: t })}
-          className="pressable tap-target px-2.5 h-7 rounded-[var(--radius-pill)] text-micro border border-dashed border-[var(--color-line-2)] text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+          onClick={() => createMut.mutate({ text: t, category })}
+          className="pressable tap-target inline-flex items-center gap-1 px-2.5 h-8 rounded-[var(--radius-pill)] text-caption border border-dashed border-[var(--color-line-2)] text-[var(--color-text-3)] hover:text-[var(--color-text)]"
         >
-          + {t}
+          <Plus aria-hidden className="w-3.5 h-3.5" />
+          {t}
         </button>
       ))}
     </div>
