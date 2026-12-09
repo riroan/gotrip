@@ -193,7 +193,9 @@ export function PlaceDialog({
     results: KeywordResult[];
   } | null>(null);
   const [kwLoading, setKwLoading] = useState(false);
-  async function runKeywordSearch(where: "area" | "me") {
+  // 숙소(종류 '숙소', 좌표 있음) — 한 달 살기처럼 한곳에 오래 머물면 "숙소 주변" 검색이 가장 자주 씀
+  const stayPlace = cachedTrip?.places.find((p) => p.category === "stay" && p.lat != null && p.lng != null) ?? null;
+  async function runKeywordSearch(where: "area" | "me" | "stay") {
     const q = query.trim();
     if (!q) return;
     setKwLoading(true);
@@ -215,6 +217,9 @@ export function PlaceDialog({
           return;
         }
         label = "내 위치 주변";
+      } else if (where === "stay" && stayPlace) {
+        center = { lat: stayPlace.lat!, lng: stayPlace.lng! };
+        label = "숙소 주변";
       } else if (dayCenter) {
         center = dayCenter;
         label = "이 날 장소 주변";
@@ -573,6 +578,16 @@ export function PlaceDialog({
                   {dayCenter ? "· 이 날 장소 주변" : "· 여행지 근처"}
                 </span>
               </button>
+              {stayPlace && (
+                <button
+                  type="button"
+                  onClick={() => runKeywordSearch("stay")}
+                  disabled={kwLoading}
+                  className="pressable tap-target px-2.5 h-9 rounded-[var(--radius-pill)] border border-[var(--color-line-2)] text-caption text-[var(--color-text-2)] disabled:opacity-50"
+                >
+                  🏠 숙소 주변
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => runKeywordSearch("me")}
