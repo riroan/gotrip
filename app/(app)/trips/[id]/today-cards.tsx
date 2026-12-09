@@ -2,7 +2,10 @@
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
-import { useUpdateDayItem, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { useQueryClient } from "@tanstack/react-query";
+import { tripKey, useLayoutMutation, useUpdateDayItem, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { useToast } from "@/lib/toast";
+import { toLayout } from "@/lib/trip-layout";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { haptic } from "@/lib/haptic";
 import { formatMoney, totalsByCurrency } from "@/lib/money";
@@ -340,5 +343,80 @@ export function TodaySpend({
       </span>
       <span className="shrink-0 text-micro text-[var(--color-cyan)]">기록 →</span>
     </button>
+  );
+}
+
+// 저녁인데 못 간 곳이 남았으면 "내일로 옮기기" — 여행 중 계획이 밀리는 건 흔함.
+// 다녀왔어 표시가 없는 항목을 내일 맨 앞으로 (시간·메모는 유지), 되돌리기 제공.
+export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx: number; now: Date }) {
+  const qc = useQueryClient();
+  const layoutMut = useLayoutMutation(trip.id);
+  const { show } = useToast();
+  const today = trip.days[todayIdx];
+  const tomorrow = trip.days[todayIdx + 1];
+  const placeById = new Map(trip.places.map((p) => [p.id, p]));
+  // 숙소는 "못 간 곳" 이 아니라 돌아가 자는 곳 → 제외
+  const left =
+    today?.items.filter((it) => !it.visitedAt && placeById.get(it.placeId)?.category !== "stay") ?? [];
+  if (!today || !tomorrow || left.length === 0 || now.getHours() < 17) return null;
+
+  function apply(next: TripDetail) {
+    qc.setQueryData(tripKey(trip.id), next);
+    layoutMut.mutate(toLayout(next));
+  }
+  function carry() {
+    const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+    const ids = new Set(left.map((it) => it.id));
+    const moving = prev.days[todayIdx].items.filter((it) => ids.has(it.id));
+    apply({
+      ...prev,
+      days: prev.days.map((d, i) =>
+        i === todayIdx
+          ? { ...d, items: d.items.filter((it) => !ids.has(it.id)).map((it, j) => ({ ...it, order: j })) }
+          : i === todayIdx + 1
+            ? { ...d, items: [...moving, ...d.items].map((it, j) => ({ ...it, order: j })) }
+            : d,
+      ),
+    });
+    haptic();
+    show({
+      variant: "success",
+      title: `${moving.length}곳을 내일로 옮겼어`,
+      action: {
+        label: "되돌리기",
+        onClick: () => {
+          const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+          apply({
+            ...cur,
+            days: cur.days.map((d, i) =>
+              i === todayIdx || i === todayIdx + 1 ? { ...d, items: prev.days[i].items } : d,
+            ),
+          });
+        },
+      },
+    });
+  }
+
+  return (
+    <section
+      aria-label="못 간 곳 내일로"
+      className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5"
+    >
+      <div className="text-caption font-semibold text-[var(--color-text-2)]">오늘 못 간 곳 {left.length}곳</div>
+      <div className="mt-0.5 text-micro text-[var(--color-text-3)] truncate">
+        {left
+          .map((it) => placeById.get(it.placeId))
+          .filter((p) => !!p)
+          .map((p) => placeLabel(p!))
+          .join(" · ")}
+      </div>
+      <button
+        type="button"
+        onClick={carry}
+        className="pressable mt-2.5 w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption font-semibold"
+      >
+        내일 맨 앞으로 옮기기
+      </button>
+    </section>
   );
 }
