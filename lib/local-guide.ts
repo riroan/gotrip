@@ -5,7 +5,7 @@
 export type Phrase = { local: string; reading: string; ko: string };
 export type PhraseGroup = { title: string; icon: GuideIcon; phrases: Phrase[] };
 export type InfoItem = { title: string; body: string; tel?: { label: string; number: string }[] };
-export type GuideIcon = "hand" | "food" | "shop" | "train" | "home" | "alert" | "info";
+export type GuideIcon = "hand" | "food" | "shop" | "train" | "home" | "health" | "alert" | "info";
 
 export type LocalGuide = {
   country: string;
@@ -88,6 +88,21 @@ const JAPAN: LocalGuide = {
         { local: "ゴミの日はいつですか？", reading: "고미노 히와 이츠데스카", ko: "쓰레기 내놓는 날이 언제예요?" },
         { local: "コインランドリーはどこですか？", reading: "코인란도리와 도코데스카", ko: "빨래방 어디예요?" },
         { local: "お湯が出ません", reading: "오유가 데마센", ko: "뜨거운 물이 안 나와요" },
+      ],
+    },
+    {
+      title: "병원·약국",
+      icon: "health",
+      phrases: [
+        { local: "熱があります", reading: "네츠가 아리마스", ko: "열이 있어요" },
+        { local: "頭が痛いです", reading: "아타마가 이타이데스", ko: "머리가 아파요" },
+        { local: "お腹が痛いです", reading: "오나카가 이타이데스", ko: "배가 아파요" },
+        { local: "喉が痛いです", reading: "노도가 이타이데스", ko: "목이 아파요" },
+        { local: "咳が出ます", reading: "세키가 데마스", ko: "기침이 나요" },
+        { local: "下痢をしています", reading: "게리오 시테이마스", ko: "설사를 해요" },
+        { local: "処方箋なしで買える薬はありますか？", reading: "쇼호센 나시데 카에루 쿠스리와 아리마스카", ko: "처방전 없이 살 수 있는 약 있어요?" },
+        { local: "海外旅行保険に入っています", reading: "카이가이료코 호켄니 하잇테이마스", ko: "해외여행자 보험이 있어요" },
+        { local: "韓国語が話せる病院はありますか？", reading: "칸코쿠고가 하나세루 뵤인와 아리마스카", ko: "한국어 되는 병원 있어요?" },
       ],
     },
     {

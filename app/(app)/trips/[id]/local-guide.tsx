@@ -11,6 +11,7 @@ import {
   House,
   Info,
   Phone,
+  Pill,
   ShoppingBag,
   Siren,
   TrainFront,
@@ -32,6 +33,7 @@ const ICONS: Record<GuideIcon, LucideIcon> = {
   shop: ShoppingBag,
   train: TrainFront,
   home: House,
+  health: Pill,
   alert: Siren,
   info: Info,
 };
