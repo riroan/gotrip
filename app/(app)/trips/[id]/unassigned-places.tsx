@@ -3,7 +3,7 @@
 // 어느 Day 에도 배치되지 않은 장소 — 예전에 기간을 줄여 Day 가 지워졌거나, 장소 추가 중
 // 배치 저장이 실패한 경우 생김. 예전엔 이런 장소를 보여주는 화면이 없어 사실상 사라진 상태였음.
 // 여기서 원하는 Day 끝으로 보내거나 삭제.
-import { memo } from "react";
+import { memo, useState } from "react";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { formatDayMarker } from "@/lib/trip-helpers";
@@ -20,7 +20,11 @@ function UnassignedPlacesImpl({
   onAssign: (placeId: number, dayId: number) => void;
   onDelete: (placeId: number, label: string) => void;
 }) {
+  // 한 달 살기처럼 "가고 싶은 곳" 이 수십 개면 Day 들이 한참 아래로 밀림 → 처음엔 4곳만
+  const [showAll, setShowAll] = useState(false);
   if (places.length === 0) return null;
+  const COLLAPSED = 4;
+  const shown = showAll || places.length <= COLLAPSED + 1 ? places : places.slice(0, COLLAPSED);
   return (
     <section
       aria-label="날짜 미정 장소"
@@ -30,7 +34,7 @@ function UnassignedPlacesImpl({
         날짜 미정 {places.length}
       </h2>
       <ul className="space-y-1.5">
-        {places.map((p) => {
+        {shown.map((p) => {
           const label = placeLabel(p);
           const sub = placeSubLabel(p);
           return (
@@ -70,6 +74,24 @@ function UnassignedPlacesImpl({
           );
         })}
       </ul>
+      {shown.length < places.length && (
+        <button
+          type="button"
+          onClick={() => setShowAll(true)}
+          className="pressable tap-target mt-2 w-full h-9 text-caption text-[var(--color-cyan)]"
+        >
+          {places.length - shown.length}곳 더 보기
+        </button>
+      )}
+      {showAll && places.length > COLLAPSED + 1 && (
+        <button
+          type="button"
+          onClick={() => setShowAll(false)}
+          className="pressable tap-target mt-2 w-full h-9 text-caption text-[var(--color-text-3)]"
+        >
+          접기
+        </button>
+      )}
     </section>
   );
 }

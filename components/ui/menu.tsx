@@ -24,7 +24,8 @@ export function MenuContent({
         sideOffset={sideOffset}
         collisionPadding={8}
         className={cn(
-          "z-50 min-w-[180px] rounded-[var(--radius-md)] p-1",
+          // 항목이 많으면(한 달 여행의 Day 30개 등) 화면을 넘지 않게 스크롤
+          "z-50 min-w-[180px] max-h-[min(60dvh,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto rounded-[var(--radius-md)] p-1",
           "bg-[var(--color-overlay)] border border-[var(--color-line-2)]",
           "shadow-[var(--shadow-float)]",
           "origin-[var(--radix-dropdown-menu-content-transform-origin)]",
