@@ -233,6 +233,21 @@ function PostTrip({
     .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
     .slice(0, 3);
   const totals = totalsByCurrency(trip.expenses);
+  // 한 달 살기 회고 — 두 번 이상 다녀온 '단골' 과 숙소 뺀 하루 생활비
+  const visits = new Map<number, number>();
+  for (const it of visited) visits.set(it.placeId, (visits.get(it.placeId) ?? 0) + 1);
+  const regulars = [...visits]
+    .filter(([, n]) => n >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .flatMap(([id, n]) => {
+      const p = placeById.get(id);
+      return p ? [`${placeLabel(p)} ${n}번`] : [];
+    });
+  const main = totals[0]?.[0];
+  const living = main
+    ? trip.expenses.filter((e) => e.currency === main && e.category !== "stay").reduce((a, e) => a + e.amount, 0)
+    : 0;
   return (
     <div className="px-5 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-3 md:max-w-3xl md:mx-auto md:w-full">
       <h2 className="text-display font-bold">여행 끝! 수고했어</h2>
@@ -254,6 +269,9 @@ function PostTrip({
               .join(" · ")}
           </span>
         )}
+        {regulars.length > 0 && (
+          <span className="text-body-s text-[var(--color-text-2)] truncate">단골 · {regulars.join(" · ")}</span>
+        )}
       </button>
 
       <button type="button" onClick={onGoExpense} className={card}>
@@ -262,6 +280,11 @@ function PostTrip({
           <span>기록 없음</span>
         ) : (
           <span className="font-semibold tabular-nums">{totals.map(([c, v]) => formatMoney(v, c)).join(" · ")}</span>
+        )}
+        {main && trip.days.length >= 7 && living > 0 && (
+          <span className="text-body-s text-[var(--color-text-2)] tabular-nums">
+            하루 평균 {formatMoney(Math.round(living / trip.days.length), main)} (숙소 빼고)
+          </span>
         )}
       </button>
     </div>
