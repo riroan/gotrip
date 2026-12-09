@@ -11,12 +11,33 @@ function extractBearer(authHeader: string | null): string | undefined {
   return m?.[1];
 }
 
+// 요청의 Origin 이 이 서버(Host / 리버스 프록시의 X-Forwarded-Host)와 같은지
+function isSameOrigin(origin: string, req: NextRequest): boolean {
+  let host: string;
+  try {
+    host = new URL(origin).host;
+  } catch {
+    return false; // "null" 등
+  }
+  const allowed = [req.headers.get("host"), req.headers.get("x-forwarded-host")?.split(",")[0]?.trim()];
+  return allowed.some((h) => h && h === host);
+}
+
 export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
   // 인증 페이지와 로그아웃 API는 세션 검증 건너뛰기
   if (pathname === "/login" || pathname === "/api/auth/logout") {
     return NextResponse.next();
+  }
+
+  // CSRF 2중 방어 — 쿠키는 SameSite=Lax 라 다른 사이트의 POST 에 안 실리지만, 혹시 몰라
+  // 다른 출처(Origin)에서 온 API 쓰기 요청은 거절. 네이티브(Bearer)는 Origin 을 안 보내서 영향 없음.
+  if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    const origin = req.headers.get("origin");
+    if (origin && !isSameOrigin(origin, req)) {
+      return NextResponse.json({ error: "bad_origin" }, { status: 403 });
+    }
   }
 
   // 쿠키 (웹) > Authorization Bearer (네이티브 / 외부 클라이언트) 순서로 토큰 추출.
