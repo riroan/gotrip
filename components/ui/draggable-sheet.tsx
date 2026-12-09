@@ -49,7 +49,7 @@ export function DraggableSheet({
             </Dialog.Overlay>
             <Dialog.Content asChild onOpenAutoFocus={(e) => e.preventDefault()}>
               <motion.div
-                className="fixed z-50 left-0 right-0 flex flex-col rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)]"
+                className="fixed z-50 left-0 right-0 md:mx-auto md:max-w-xl md:border-x flex flex-col rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)]"
                 style={{
                   maxHeight:
                     visibleHeight != null
