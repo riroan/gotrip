@@ -534,11 +534,11 @@ function PreTrip({
     "pressable w-full text-left rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 flex flex-col gap-1";
   return (
     <div className="px-5 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-3">
-      <h2 className="text-2xl font-bold">{hydrated ? title : "출발 준비"}</h2>
-      <p className="text-[var(--color-text-3)] text-sm -mt-1 mb-2">출발일이 되면 여기서 오늘 일정이 펼쳐져.</p>
+      <h2 className="text-display font-bold">{hydrated ? title : "출발 준비"}</h2>
+      <p className="text-[var(--color-text-3)] text-body-s -mt-1 mb-2">출발일이 되면 여기서 오늘 일정이 펼쳐져.</p>
 
       <button type="button" onClick={onGoChecklist} className={card}>
-        <span className="text-xs font-semibold text-[var(--color-text-3)]">준비물</span>
+        <span className="text-caption font-semibold text-[var(--color-text-3)]">준비물</span>
         {trip.checklists.length === 0 ? (
           <span>아직 목록이 없어 — 여권부터 적어보자</span>
         ) : left.length === 0 ? (
@@ -546,7 +546,7 @@ function PreTrip({
         ) : (
           <>
             <span className="font-semibold">{left.length}개 남음</span>
-            <span className="text-sm text-[var(--color-text-2)] truncate">
+            <span className="text-body-s text-[var(--color-text-2)] truncate">
               {left.slice(0, 4).map((c) => c.text).join(" · ")}
               {left.length > 4 && " …"}
             </span>
@@ -555,7 +555,7 @@ function PreTrip({
       </button>
 
       <button type="button" onClick={onGoBooking} className={card}>
-        <span className="text-xs font-semibold text-[var(--color-text-3)]">첫 예약</span>
+        <span className="text-caption font-semibold text-[var(--color-text-3)]">첫 예약</span>
         {firstBooking ? (
           <span className="truncate">
             <span className="font-mono tabular-nums font-semibold mr-2">
@@ -570,7 +570,7 @@ function PreTrip({
 
       {day1 && (
         <button type="button" onClick={onGoPlan} className={card}>
-          <span className="text-xs font-semibold text-[var(--color-text-3)]">
+          <span className="text-caption font-semibold text-[var(--color-text-3)]">
             첫날 일정
             {day1Weather && (
               <span className="ml-1.5 font-normal tabular-nums">
@@ -581,7 +581,7 @@ function PreTrip({
           {day1.items.length === 0 ? (
             <span>아직 비어 있어 — Plan 에서 장소를 담아봐</span>
           ) : (
-            <span className="text-sm text-[var(--color-text-2)] truncate">
+            <span className="text-body-s text-[var(--color-text-2)] truncate">
               {day1.items
                 .slice(0, 4)
                 .map((it) => {
@@ -621,16 +621,16 @@ function PostTrip({
     "pressable w-full text-left rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 flex flex-col gap-1";
   return (
     <div className="px-5 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-3">
-      <h2 className="text-2xl font-bold">여행 끝! 수고했어</h2>
-      <p className="text-[var(--color-text-3)] text-sm -mt-1 mb-2">{trip.days.length}일 동안의 기록</p>
+      <h2 className="text-display font-bold">여행 끝! 수고했어</h2>
+      <p className="text-[var(--color-text-3)] text-body-s -mt-1 mb-2">{trip.days.length}일 동안의 기록</p>
 
       <button type="button" onClick={onGoPlan} className={card}>
-        <span className="text-xs font-semibold text-[var(--color-text-3)]">다녀온 곳</span>
+        <span className="text-caption font-semibold text-[var(--color-text-3)]">다녀온 곳</span>
         <span className="font-semibold">
           {visited.length > 0 ? `${visited.length}곳 / 계획 ${items.length}곳` : `계획한 곳 ${items.length}곳`}
         </span>
         {top.length > 0 && (
-          <span className="text-sm text-[var(--color-text-2)] truncate">
+          <span className="text-body-s text-[var(--color-text-2)] truncate">
             {top
               .map((it) => {
                 const p = placeById.get(it.placeId);
@@ -643,7 +643,7 @@ function PostTrip({
       </button>
 
       <button type="button" onClick={onGoExpense} className={card}>
-        <span className="text-xs font-semibold text-[var(--color-text-3)]">쓴 돈</span>
+        <span className="text-caption font-semibold text-[var(--color-text-3)]">쓴 돈</span>
         {totals.length === 0 ? (
           <span>기록 없음</span>
         ) : (
