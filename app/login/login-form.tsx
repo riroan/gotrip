@@ -12,6 +12,9 @@ export function LoginForm({
   initialError?: string;
 }) {
   const [showPw, setShowPw] = useState(false);
+  // 제어 입력 — React 19 는 액션이 끝나면 비제어 폼을 비워서, 비밀번호가 틀려도 이메일까지 지워졌음.
+  // 이메일은 남기고 비밀번호만 비움 (일반적인 로그인 화면 동작).
+  const [email, setEmail] = useState("");
   const [state, formAction, pending] = useActionState(loginAction, {
     error: initialError ?? null,
   });
@@ -27,6 +30,8 @@ export function LoginForm({
           name="email"
           type="email"
           required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           // "username" — iCloud 키체인이 이 필드를 계정 식별자로 보고 저장된 비밀번호와
           // 짝지어 자동 완성 제안. iOS PWA 는 Safari 와 쿠키를 공유하지 않아 홈 화면 앱에서
           // 로그인을 따로 하게 되므로 키체인 자동 완성이 특히 중요.

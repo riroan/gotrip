@@ -11,6 +11,7 @@ import {
 import { dayCountInclusive } from "@/lib/schemas/trip";
 import { Button, Input, Label, DateRangePreview, useConfirm } from "@/components/ui";
 import { CoverColorPicker, TimezoneField } from "../../trip-form-fields";
+import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
 
 
 
@@ -36,6 +37,9 @@ export function EditTripForm({ trip }: Props) {
   const [startDate, setStartDate] = useState(trip.startDate);
   const [endDate, setEndDate] = useState(trip.endDate);
   const [timezone, setTimezone] = useState(trip.timezone);
+  // 제어 입력 — 저장 오류가 나도 고친 제목·색이 원래 값으로 돌아가지 않게 (React 19 폼 리셋)
+  const [title, setTitle] = useState(trip.title);
+  const [coverColor, setCoverColor] = useState(trip.coverColor ?? TRIP_COLOR_PRESETS[0]);
   const [deleting, setDeleting] = useState(false);
 
   const nextDayCount =
@@ -86,7 +90,8 @@ export function EditTripForm({ trip }: Props) {
           name="title"
           required
           maxLength={100}
-          defaultValue={trip.title}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
         />
       </section>
 
@@ -166,7 +171,7 @@ export function EditTripForm({ trip }: Props) {
 
       <section>
         <Label>커버 컬러</Label>
-        <CoverColorPicker name="coverColor" defaultValue={trip.coverColor} />
+        <CoverColorPicker name="coverColor" value={coverColor} onChange={setCoverColor} />
       </section>
 
       {state.error && (
