@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const expenseCategory = z.enum(["food", "transport", "shopping", "stay", "sight", "etc"]);
+export const expenseCategory = z.enum(["food", "transport", "shopping", "stay", "sight", "living", "etc"]);
 
 export const expenseCreateSchema = z.object({
   tripId: z.number().int().positive(),

@@ -29,6 +29,8 @@ const CATEGORIES: ReadonlyArray<{ value: string; label: string; emoji: string }>
   { value: "shopping", label: "쇼핑", emoji: "🛍️" },
   { value: "sight", label: "관광", emoji: "🎟️" },
   { value: "stay", label: "숙소", emoji: "🏨" },
+  // 장보기·빨래·생필품 — 한 달 살기처럼 긴 체류에서 큰 비중
+  { value: "living", label: "생활", emoji: "🧺" },
   { value: "etc", label: "기타", emoji: "•" },
 ];
 const catOf = (v: string | null) => CATEGORIES.find((c) => c.value === v);
@@ -39,6 +41,7 @@ const CAT_COLORS = [
   "var(--color-amber)",
   "var(--color-sight)",
   "var(--color-violet)",
+  "var(--color-ok)",
   "var(--color-text-4)",
 ];
 
