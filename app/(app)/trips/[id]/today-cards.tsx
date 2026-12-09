@@ -298,17 +298,19 @@ export function TomorrowPreview({
   const day = trip.days[todayIdx + 1];
   // PlanView 와 같은 queryKey → 요청 중복 없음
   const weather = useTripWeather(trip)[day?.date.slice(0, 10) ?? ""];
-  if (!day || day.items.length === 0) return null;
+  if (!day) return null;
   const wet = weather && /비|눈|뇌우|이슬비/.test(weather.label);
   const date = day.date.slice(0, 10);
   const holiday = holidayOn(trip.timezone, date);
+  // 일정 없는 날(한 달 살기엔 흔함)도 날씨·공휴일만은 — 내일 뭐 할지 정할 때 필요
+  if (day.items.length === 0 && !weather && !holiday) return null;
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   const shown = day.items.slice(0, 3);
   return (
     <section aria-label="내일 일정" className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5">
-      <div className="flex items-baseline justify-between mb-2">
+      <div className={cn("flex items-baseline justify-between", day.items.length > 0 && "mb-2")}>
         <h2 className="text-caption font-semibold text-[var(--color-text-3)]">
-          내일 · {day.items.length}곳
+          내일 · {day.items.length > 0 ? `${day.items.length}곳` : "일정 없음"}
           {weather && (
             <span className="ml-1.5 font-normal tabular-nums" aria-label={`${weather.label} 최고 ${weather.max}도 최저 ${weather.min}도`}>
               <WeatherIcon label={weather.label} /> {weather.max}°/{weather.min}°
