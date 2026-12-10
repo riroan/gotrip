@@ -896,3 +896,15 @@ describe("seasonTipsFor other countries", () => {
     expect(seasonTipsFor("Asia/Ho_Chi_Minh", [2])[0]?.text.includes("뗏")).toBe(true);
   });
 });
+
+describe("holidayOn other countries", () => {
+  it("knows fixed national days and lunar new year seasons", () => {
+    expect(holidayOn("Asia/Taipei", "2026-10-10")?.kind).toBe("holiday");
+    expect(holidayOn("Asia/Taipei", "2026-02-17")?.name.includes("춘절")).toBe(true);
+    expect(holidayOn("Asia/Taipei", "2026-02-20")?.kind).toBe("season");
+    expect(holidayOn("Asia/Taipei", "2026-03-10")).toBe(null);
+    expect(holidayOn("Asia/Bangkok", "2027-04-13")?.name.includes("송끄란")).toBe(true);
+    expect(holidayOn("Asia/Ho_Chi_Minh", "2027-02-06")?.name.includes("뗏")).toBe(true);
+    expect(holidayOn("Asia/Ho_Chi_Minh", "2026-09-02")?.kind).toBe("holiday");
+  });
+});
