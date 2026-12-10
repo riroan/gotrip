@@ -1114,6 +1114,7 @@ describe("sakura season (평년)", () => {
     expect(sakuraOn("2027-03-01", tokyo)).toBe(null);
     expect(sakuraOn("2027-03-14", tokyo)?.phase).toBe("soon");
     expect(sakuraOn("2027-03-14", tokyo)?.days).toBe(10);
+    expect(sakuraOn("2027-03-14", tokyo)?.spots[0][0]).toBe("우에노 공원");
     expect(sakuraOn("2027-03-25", tokyo)?.phase).toBe("blooming");
     expect(sakuraOn("2027-04-01", tokyo)?.phase).toBe("full");
     expect(sakuraOn("2027-04-08", tokyo)?.phase).toBe("falling");

@@ -1182,6 +1182,19 @@ export function SakuraSeason({ trip, todayIdx }: { trip: TripDetail; todayIdx: n
         <span className="block text-micro text-[var(--color-text-3)] tabular-nums">
           {s.city} 평년 개화 {s.bloom} · 만개 {s.full} — 해마다 1~2주 차이
         </span>
+        <span className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-micro" aria-label={`${s.city} 꽃구경 명소`}>
+          {s.spots.map(([name, q]) => (
+            <a
+              key={q}
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pressable text-[var(--color-cyan)] underline-offset-2 hover:underline"
+            >
+              {name}
+            </a>
+          ))}
+        </span>
       </span>
       <a
         href={SAKURA_FORECAST_URL}
