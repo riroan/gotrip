@@ -446,7 +446,7 @@ function PasteFill({ onFill, year, anchor }: { onFill: (p: ParsedBooking) => num
         onChange={(e) => setText(e.target.value)}
         rows={4}
         maxLength={5000}
-        placeholder="항공·숙소 예약 확인 메일이나 문자 내용을 그대로 붙여넣어"
+        placeholder="항공·숙소·식당 예약 확인 메일이나 문자 내용을 그대로 붙여넣어"
         aria-label="예약 메일 내용"
         className="mt-2 w-full rounded-[var(--radius-sm)] bg-[var(--color-surface)] border border-[var(--color-line)] p-2 text-body-s outline-none focus:border-[var(--color-cyan)]"
       />

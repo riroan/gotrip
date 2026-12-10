@@ -50,8 +50,8 @@ export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; toda
       )}
 
       {trip.bookings.length > 0 && (
-        <section aria-label="항공·숙소" className="mb-6 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
-          <h2 className="text-caption font-semibold text-[var(--color-text-3)] mb-2">항공·숙소</h2>
+        <section aria-label="항공·숙소·예약" className="mb-6 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
+          <h2 className="text-caption font-semibold text-[var(--color-text-3)] mb-2">항공·숙소·예약</h2>
           <ul className="flex flex-col gap-1.5">
             {trip.bookings.map((b) => (
               <li key={b.id} className="flex items-baseline gap-2 text-body-s">
