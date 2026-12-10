@@ -75,9 +75,9 @@ function UnassignedPlacesImpl({
                   {(() => {
                     const near = placeById ? nearestDay(p, days, placeById, fromIdx) : null;
                     // 공원·정원 같은 야외는 예보상 맑은 첫날도 (꽃구경 명소 담아 둔 것)
-                    const sunnyIdx = isOutdoor(p) ? days.findIndex((d, i) => i >= fromIdx && isSunny(weather?.[d.date.slice(0, 10)])) : -1;
+                    const sunnyIdx = isOutdoor(p) ? days.findIndex((d, i) => i >= fromIdx && isSunny(weather?.[d.date.slice(0, 10)]) && !closedOn(p.notes, d.date.slice(0, 10))) : -1;
                     // 미술관·수족관 같은 실내는 비 예보 첫날 (비 오는 날 할 거리)
-                    const wetIdx = isIndoor(p) ? days.findIndex((d, i) => i >= fromIdx && isWet(weather?.[d.date.slice(0, 10)])) : -1;
+                    const wetIdx = isIndoor(p) ? days.findIndex((d, i) => i >= fromIdx && isWet(weather?.[d.date.slice(0, 10)]) && !closedOn(p.notes, d.date.slice(0, 10))) : -1;
                     if (!near && sunnyIdx < 0 && wetIdx < 0) return null;
                     return (
                       <>
