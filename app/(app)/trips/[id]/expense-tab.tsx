@@ -22,6 +22,7 @@ import { useShareText } from "@/lib/hooks/use-share-text";
 import { formatDayMarker, todayDayIndex } from "@/lib/trip-helpers";
 import { haptic } from "@/lib/haptic";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
+import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import type { ExpenseCreateInput } from "@/lib/schemas/expense";
 
 type Expense = TripDetail["expenses"][number];
@@ -79,6 +80,13 @@ export function ExpenseTab({
   }, [localCur, trip.expenses]);
 
   const todayIdx = todayDayIndex(trip.days, trip.timezone);
+  const nowMin = useNowMinute();
+  let lateNight = false;
+  try {
+    lateNight = !!nowMin && Number(new Intl.DateTimeFormat("en-GB", { timeZone: trip.timezone, hour: "2-digit", hourCycle: "h23" }).format(nowMin)) < 4;
+  } catch {
+    /* 잘못된 시간대 */
+  }
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState(localCur);
   const [category, setCategory] = useState<string | null>(prefill?.category ?? "food");
@@ -393,6 +401,16 @@ export function ExpenseTab({
             ))}
           </select>
         </div>
+        {/* 새벽(0~4시)엔 대개 어젯밤 이자카야·편의점 — 날짜가 바뀐 걸 모르고 오늘로 적기 쉬움 */}
+        {lateNight && editingId == null && dayIdx === todayIdx && todayIdx > 0 && (
+          <button
+            type="button"
+            onClick={() => setDayIdx(todayIdx - 1)}
+            className="pressable tap-target self-start text-caption text-[var(--color-cyan)]"
+          >
+            어젯밤에 쓴 거면 어제(D{todayIdx} · {formatDayMarker(trip.days[todayIdx - 1].date)})로
+          </button>
+        )}
         {editingId != null && (
           // 스와이프를 모르거나 데스크탑이면 지울 방법이 없었음 — 수정 중에 바로 삭제(되돌리기 토스트)
           <button
