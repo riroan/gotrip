@@ -255,9 +255,11 @@ export const PlanView = memo(function PlanView({
     const from = Math.max(todayIdx, 0);
     const m = new Map<number, { id: number; n: number }>();
     trip.days.forEach((d, i) => {
-      if (i < from || !isWet(weather[d.date.slice(0, 10)]) || !outdoor(d)) return;
+      // 다녀온 곳이 있는 날은 통째로 옮기면 기록이 엉뚱한 날로 감 — 제외
+      const visited = (o: TripDetail["days"][number]) => o.items.some((it) => it.visitedAt);
+      if (i < from || visited(d) || !isWet(weather[d.date.slice(0, 10)]) || !outdoor(d)) return;
       const j = trip.days.findIndex(
-        (o, k) => k >= from && k !== i && isSunny(weather[o.date.slice(0, 10)]) && !outdoor(o),
+        (o, k) => k >= from && k !== i && !visited(o) && isSunny(weather[o.date.slice(0, 10)]) && !outdoor(o),
       );
       if (j >= 0) m.set(d.id, { id: trip.days[j].id, n: j + 1 });
     });
