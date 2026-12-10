@@ -6,7 +6,7 @@
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
-import { closedDays, closedOn, hasHolidayShift, markedReservation, museumMaybeClosed, outsideHours, toggleClosedDay, toggleHolidayShift, toggleReservation } from "@/lib/weekday-notes";
+import { cashOnly, closedDays, closedOn, hasHolidayShift, markedReservation, museumMaybeClosed, outsideHours, toggleClosedDay, toggleHolidayShift, toggleCashOnly, toggleReservation } from "@/lib/weekday-notes";
 import {
   useUpdateDayItem,
   useUpdatePlace,
@@ -310,6 +310,14 @@ export function DayItemDialog({
               className={chipClass(markedReservation(notes), "px-2")}
             >
               예약 필요
+            </button>
+            <button
+              type="button"
+              onClick={() => setNotes(toggleCashOnly(notes))}
+              aria-pressed={cashOnly(notes)}
+              className={chipClass(cashOnly(notes), "px-2")}
+            >
+              현금만
             </button>
           </div>
         </div>

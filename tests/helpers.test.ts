@@ -822,7 +822,7 @@ describe("museumMaybeClosed", () => {
   });
 });
 
-import { cashOnly } from "@/lib/weekday-notes";
+import { cashOnly, toggleCashOnly } from "@/lib/weekday-notes";
 
 describe("cashOnly", () => {
   it("detects cash-only notes", () => {
@@ -831,6 +831,11 @@ describe("cashOnly", () => {
     expect(cashOnly("카드 불가")).toBe(true);
     expect(cashOnly("카드 OK")).toBe(false);
     expect(cashOnly(null)).toBe(false);
+  });
+  it("toggles a 현금만 line", () => {
+    expect(toggleCashOnly("영업: 11:00-21:00")).toBe("영업: 11:00-21:00\n현금만");
+    expect(toggleCashOnly("영업: 11:00-21:00\n현금만")).toBe("영업: 11:00-21:00");
+    expect(toggleCashOnly("")).toBe("현금만");
   });
 });
 
