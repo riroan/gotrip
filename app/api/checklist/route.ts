@@ -17,6 +17,7 @@ export const POST = withUser(async (req, userId) => {
       tripId: input.tripId,
       text: input.text,
       category: input.category ?? null,
+      done: input.done ?? false,
       order: (last?.order ?? -1) + 1,
     },
   });

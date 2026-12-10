@@ -23,7 +23,7 @@ export function useCreateChecklist(tripId: number) {
           id: makeOptimisticId(),
           text: input.text,
           category: input.category ?? null,
-          done: false,
+          done: input.done ?? false,
           order: trip.checklists.reduce((m, c) => Math.max(m, c.order), -1) + 1,
         },
       ],

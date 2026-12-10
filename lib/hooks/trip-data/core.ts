@@ -83,6 +83,7 @@ export type TripDetail = {
 export type ChecklistInput = {
   text: string;
   category?: string | null;
+  done?: boolean;
 };
 
 export type BookingKind = "flight" | "stay" | "transport";

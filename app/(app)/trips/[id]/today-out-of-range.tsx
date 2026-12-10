@@ -4,7 +4,9 @@
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { cn } from "@/lib/utils";
-import { prepTimeline } from "@/lib/pretrip-timeline";
+import { prepTimeline, type PrepStatus, type PrepStep } from "@/lib/pretrip-timeline";
+import { useCreateChecklist, useUpdateChecklist } from "@/lib/hooks/trip-data/checklist";
+import { haptic } from "@/lib/haptic";
 import { LocalGuideCard } from "./local-guide";
 import { CalendarX2, Check, Share } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
@@ -178,6 +180,20 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
     trip.bookings.some((b) => b.kind === "flight" || b.kind === "stay"),
   );
   const nowCount = steps.filter((s) => s.status === "now").length;
+  const create = useCreateChecklist(trip.id);
+  const update = useUpdateChecklist(trip.id);
+  // 줄을 눌러 완료/취소 — 같은 키워드의 체크리스트 항목을 체크하거나, 없으면 완료된 항목으로 새로 남김
+  function toggle(step: PrepStep, status: PrepStatus) {
+    const match = (c: { text: string }) => step.keywords.some((k) => c.text.toLowerCase().includes(k.toLowerCase()));
+    haptic();
+    if (status === "done") {
+      for (const c of trip.checklists) if (c.done && match(c)) update.mutate({ id: c.id, done: false });
+      return;
+    }
+    const open = trip.checklists.find((c) => !c.done && match(c));
+    if (open) update.mutate({ id: open.id, done: true });
+    else create.mutate({ text: step.text, done: true });
+  }
   return (
     <section aria-label="출발 준비 타임라인" className="rounded-[var(--radius-md)] border border-[var(--color-line)] px-3 py-2.5">
       <h3 className="flex items-baseline justify-between text-caption font-semibold text-[var(--color-text-3)] mb-1.5">
@@ -186,7 +202,15 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
       </h3>
       <ol className="flex flex-col">
         {steps.map(({ step, status }) => (
-          <li key={step.text} className="flex items-start gap-2.5 py-1">
+          <li key={step.text}>
+          <button
+            type="button"
+            onClick={() => toggle(step, status)}
+            // 예약 탭에 항공·숙소가 있어 완료된 줄은 예약을 지워야 풀리므로 누를 게 없음
+            disabled={status === "done" && !!step.byBooking && !trip.checklists.some((c) => c.done && step.keywords.some((k) => c.text.toLowerCase().includes(k.toLowerCase())))}
+            aria-pressed={status === "done"}
+            className="pressable w-full text-left flex items-start gap-2.5 py-1.5 disabled:cursor-default"
+          >
             <span className="shrink-0 w-10 pt-0.5 text-micro font-mono tabular-nums text-[var(--color-text-4)]">
               D-{step.before}
             </span>
@@ -212,10 +236,11 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
               {step.text}
               <span className="sr-only">{status === "done" ? " (완료)" : status === "now" ? " (지금 할 차례)" : ""}</span>
             </span>
+          </button>
           </li>
         ))}
       </ol>
-      <p className="mt-1 text-micro text-[var(--color-text-4)]">체크리스트에서 같은 항목을 체크하면 완료로 바뀌어.</p>
+      <p className="mt-1 text-micro text-[var(--color-text-4)]">줄을 눌러 완료 — 체크리스트에도 남아.</p>
     </section>
   );
 }

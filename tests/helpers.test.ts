@@ -1113,3 +1113,17 @@ describe("sakura season (평년)", () => {
     expect(sakuraOn("2027-03-25", null)?.city).toBe("도쿄");
   });
 });
+
+
+describe("prep timeline tap-to-complete", () => {
+  it("every step is recognised as done by a checklist item with its own text", () => {
+    for (const tz of ["Asia/Tokyo", "Asia/Taipei", "Asia/Bangkok", "Asia/Ho_Chi_Minh", "Asia/Seoul"]) {
+      const steps = prepTimeline(tz, 30, 100, []);
+      const done = steps.map(({ step }) => ({ text: step.text, done: true }));
+      for (const s of prepTimeline(tz, 30, 100, done)) {
+        if (s.step.byBooking) continue;
+        expect(`${tz} ${s.step.text} ${s.status}`).toBe(`${tz} ${s.step.text} done`);
+      }
+    }
+  });
+});
