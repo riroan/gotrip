@@ -1,5 +1,6 @@
 "use client";
 
+import { safeAction } from "@/lib/safe-action";
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -35,7 +36,10 @@ type Props = {
 export function EditTripForm({ trip }: Props) {
   const router = useRouter();
   const confirm = useConfirm();
-  const [state, formAction, pending] = useActionState(updateTripAction, initial);
+  const [state, formAction, pending] = useActionState(
+    (prev: TripUpdateState, fd: FormData) => safeAction(prev, () => updateTripAction(prev, fd)),
+    initial,
+  );
   const [startDate, setStartDate] = useState(trip.startDate);
   const [endDate, setEndDate] = useState(trip.endDate);
   const [timezone, setTimezone] = useState(trip.timezone);

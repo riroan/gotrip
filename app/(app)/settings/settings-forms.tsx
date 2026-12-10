@@ -1,5 +1,6 @@
 "use client";
 
+import { safeAction } from "@/lib/safe-action";
 import { ThemePicker } from "@/components/theme-picker";
 import { useActionState, useState, useTransition } from "react";
 import { Button, buttonClass, Input, Label, useConfirm } from "@/components/ui";
@@ -37,7 +38,7 @@ export function SettingsForms({
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setPw((p) => ({ ...p, [k]: e.target.value })),
   });
   const [state, formAction, pending] = useActionState(async (prev: PasswordState, fd: FormData) => {
-    const result = await changePasswordAction(prev, fd);
+    const result = await safeAction(prev, () => changePasswordAction(prev, fd));
     if (result.ok) {
       setPw({ current: "", next: "", confirm: "" });
       show({ variant: "success", title: "비밀번호를 바꿨어", description: "다른 기기는 다시 로그인해야 해" });

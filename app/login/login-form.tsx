@@ -1,5 +1,6 @@
 "use client";
 
+import { safeAction } from "@/lib/safe-action";
 import { useActionState, useState } from "react";
 import { loginAction, type LoginState } from "./actions";
 import { Button, Input, Label } from "@/components/ui";
@@ -19,7 +20,7 @@ export function LoginForm({
   const [password, setPassword] = useState("");
   const [state, formAction, pending] = useActionState(
     async (prev: LoginState, fd: FormData) => {
-      const result = await loginAction(prev, fd);
+      const result = await safeAction(prev, () => loginAction(prev, fd));
       if (result.error && !result.needCode) setPassword("");
       return result;
     },

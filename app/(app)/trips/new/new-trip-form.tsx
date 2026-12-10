@@ -1,5 +1,6 @@
 "use client";
 
+import { safeAction } from "@/lib/safe-action";
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createTripAction, type TripCreateState } from "../actions";
@@ -26,7 +27,10 @@ const STEPS = ["제목", "기간", "색"] as const;
 
 export function NewTripForm() {
   const router = useRouter();
-  const [state, formAction, pending] = useActionState(createTripAction, initial);
+  const [state, formAction, pending] = useActionState(
+    (prev: TripCreateState, fd: FormData) => safeAction(prev, () => createTripAction(prev, fd)),
+    initial,
+  );
   const [step, setStep] = useState(0);
   const [title, setTitle] = useState("");
   const [startDate, setStartDate] = useState("");
