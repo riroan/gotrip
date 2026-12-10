@@ -822,7 +822,7 @@ describe("museumMaybeClosed", () => {
   });
 });
 
-import { needsReservation } from "@/lib/weekday-notes";
+import { needsReservation, toggleReservation } from "@/lib/weekday-notes";
 
 describe("needsReservation", () => {
   it("is true until a done line is added", () => {
@@ -831,6 +831,9 @@ describe("needsReservation", () => {
     expect(needsReservation("예약 필요\n예약 완료")).toBe(false);
     expect(needsReservation("예약 정보: 19시 2명")).toBe(false);
     expect(needsReservation(null)).toBe(false);
+    expect(toggleReservation("")).toBe("예약 필요");
+    expect(toggleReservation("돈카츠\n")).toBe("돈카츠\n예약 필요");
+    expect(toggleReservation("돈카츠\n예약 필요\n예약 완료")).toBe("돈카츠");
   });
 });
 

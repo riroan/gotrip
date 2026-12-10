@@ -6,7 +6,7 @@
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
-import { closedDays, closedOn, hasHolidayShift, museumMaybeClosed, outsideHours, toggleClosedDay, toggleHolidayShift } from "@/lib/weekday-notes";
+import { closedDays, closedOn, hasHolidayShift, markedReservation, museumMaybeClosed, outsideHours, toggleClosedDay, toggleHolidayShift, toggleReservation } from "@/lib/weekday-notes";
 import {
   useUpdateDayItem,
   useUpdatePlace,
@@ -276,7 +276,7 @@ export function DayItemDialog({
             placeholder={"추천 메뉴, 예약 정보…\n휴무: 화 · 영업: 11:00-21:00  ← 적어 두면 그날·그 시각 일정에 경고"}
           />
           {/* 정기휴일(定休日) 탭으로 — 메모에 '휴무: 월·화' 줄을 써 줌 */}
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="휴무 요일">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="휴무 요일·예약">
             <span className="text-micro text-[var(--color-text-3)] mr-0.5">휴무</span>
             {[1, 2, 3, 4, 5, 6, 0].map((wd) => {
               const on = closedDays(notes).includes(wd);
@@ -302,6 +302,15 @@ export function DayItemDialog({
                 공휴일이면 다음 날
               </button>
             )}
+            {/* 인기 식당·전망대 — 7일 전부터 Today 가 '예약했어?' */}
+            <button
+              type="button"
+              onClick={() => setNotes(toggleReservation(notes))}
+              aria-pressed={markedReservation(notes)}
+              className={chipClass(markedReservation(notes), "px-2")}
+            >
+              예약 필요
+            </button>
           </div>
         </div>
 

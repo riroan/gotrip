@@ -194,3 +194,12 @@ export function minutesToClose(notes: string | null, hhmm: string): number | nul
 const NEEDS_RESERVATION = /예약\s*(?:필요|필수|해야)|要予約|予約(?:必須|制|が必要)/;
 const RESERVED = /예약\s*(?:완료|했|함|됨)|予約済/;
 export const needsReservation = (notes: string | null) => !!notes && NEEDS_RESERVATION.test(notes) && !RESERVED.test(notes);
+export const markedReservation = (notes: string) => NEEDS_RESERVATION.test(notes);
+/** '예약 필요' 칩 — 줄 추가 / 그 줄(과 '예약 완료' 줄) 지우기 */
+export function toggleReservation(notes: string): string {
+  if (!markedReservation(notes)) return notes.trim() ? `${notes.replace(/\n+$/, "")}\n예약 필요` : "예약 필요";
+  return notes
+    .split("\n")
+    .filter((l) => !NEEDS_RESERVATION.test(l) && !RESERVED.test(l))
+    .join("\n");
+}
