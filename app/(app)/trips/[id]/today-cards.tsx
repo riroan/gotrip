@@ -916,9 +916,20 @@ export function NearbySaved({
   const { show } = useToast();
   const moveItem = useMoveItem(trip);
   const day = trip.days[todayIdx];
-  if (!day || !userLocation) return null;
-  const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
+  if (!day) return null;
   const date = day.date.slice(0, 10);
+  // 위치를 못 쓰면(권한 꺼짐) 오늘 있는 지역의 숙소 기준 — 아침에 '오늘 동네에서 뭐 하지'
+  const region = weatherRegions(trip).find((r) => r.dates.includes(date));
+  const stay = region
+    ? trip.places
+        .filter((p) => p.category === "stay" && p.lat != null && p.lng != null)
+        .map((p) => ({ p, km: haversineKm(region, p) ?? Infinity }))
+        .filter((x) => x.km <= 80)
+        .sort((a, b) => a.km - b.km)[0]?.p
+    : undefined;
+  const origin = userLocation ?? (stay ? { lat: stay.lat!, lng: stay.lng! } : null);
+  if (!origin) return null;
+  const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
   // 나중 날에 넣어 둔 곳도 — 마침 근처면 오늘로 당기기 (가장 이른 날 것, 안 다녀온 것만)
   const later = new Map<number, { itemId: number; dayIdx: number }>();
   for (let i = trip.days.length - 1; i > todayIdx; i--) {
@@ -927,7 +938,7 @@ export function NearbySaved({
   const near = trip.places
     .filter((p) => (!assigned.has(p.id) || later.has(p.id)) && p.category !== "stay")
     .filter((p) => !day.items.some((it) => it.placeId === p.id))
-    .map((p) => ({ p, km: haversineKm(userLocation, p), later: later.get(p.id) }))
+    .map((p) => ({ p, km: haversineKm(origin, p), later: later.get(p.id) }))
     .filter((x): x is { p: (typeof trip.places)[number]; km: number; later: { itemId: number; dayIdx: number } | undefined } => x.km != null && x.km <= NEARBY_KM)
     .sort((a, b) => a.km - b.km)
     .slice(0, 3);
@@ -983,7 +994,7 @@ export function NearbySaved({
 
   return (
     <section aria-label="근처에 저장해 둔 곳" className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
-      <div className="text-caption font-semibold text-[var(--color-text-2)]">근처에 저장해 둔 곳</div>
+      <div className="text-caption font-semibold text-[var(--color-text-2)]">{userLocation ? "근처에" : "숙소 근처에"} 저장해 둔 곳</div>
       <ul className="mt-1.5 flex flex-col">
         {near.map(({ p, km, later: at }) => {
           const walk = walkMinutes(km);
