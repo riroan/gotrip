@@ -1129,7 +1129,13 @@ export function SakuraSeason({ trip, todayIdx }: { trip: TripDetail; todayIdx: n
   const weather = useTripWeather(trip)[trip.days[todayIdx + 1]?.date.slice(0, 10) ?? ""];
   if (!day || trip.timezone !== "Asia/Tokyo") return null;
   const withCoords = trip.places.filter((p) => p.lat != null && p.lng != null);
-  const near = withCoords.find((p) => p.category === "stay") ?? withCoords[0] ?? null;
+  // 오늘 Day 에 넣은 곳(당일치기로 교토 등) → 숙소 → 아무 장소
+  const todayIds = new Set(day.items.map((it) => it.placeId));
+  const near =
+    withCoords.find((p) => todayIds.has(p.id) && p.category !== "stay") ??
+    withCoords.find((p) => p.category === "stay") ??
+    withCoords[0] ??
+    null;
   const s = sakuraOn(day.date.slice(0, 10), near);
   if (!s) return null;
   const line =
