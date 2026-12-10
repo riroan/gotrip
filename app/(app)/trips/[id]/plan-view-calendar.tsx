@@ -35,6 +35,7 @@ export function MonthCalendar({
   const anyBloom = days.some((d) => bloom(d.date.slice(0, 10)));
   const wetOn = (iso: string) => isWet(weather?.[iso]);
   const anyWet = days.some((d) => wetOn(d.date.slice(0, 10)));
+  const hol = days.map((d) => holidayOn(timezone, d.date.slice(0, 10))?.kind);
   return (
     <div role="group" aria-label="날짜로 이동" className="mb-3 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-2">
       <div className="grid grid-cols-7 text-center text-micro text-[var(--color-text-4)] pb-1" aria-hidden>
@@ -79,11 +80,21 @@ export function MonthCalendar({
           );
         })}
       </div>
-      {(anyBloom || anyWet) && (
+      {(anyBloom || anyWet || hol.some(Boolean)) && (
         <p className="mt-1.5 px-1 text-micro text-[var(--color-text-4)]">
-          {anyBloom && "분홍 = 평년 벚꽃 (진할수록 만개 무렵 · 해마다 1~2주 차이)"}
-          {anyBloom && anyWet && " · "}
-          {anyWet && <><span className="inline-block w-1 h-1 rounded-full bg-[var(--color-cyan)] align-middle" /> 비 예보 · <span className="inline-block w-1 h-1 rounded-full bg-[var(--color-violet)] align-middle" /> 장소 있는 날</>}
+          {[
+            hol.includes("holiday") && <span key="h"><span className="text-[var(--color-danger)]">빨강</span> 공휴일</span>,
+            hol.includes("season") && <span key="s"><span className="text-[var(--color-amber)]">주황</span> 연휴·붐빔·휴관 많은 날</span>,
+            anyBloom && <span key="b">분홍 = 평년 벚꽃 (진할수록 만개 무렵 · 해마다 1~2주 차이)</span>,
+            anyWet && (
+              <span key="w">
+                <span className="inline-block w-1 h-1 rounded-full bg-[var(--color-cyan)] align-middle" /> 비 예보 ·{" "}
+                <span className="inline-block w-1 h-1 rounded-full bg-[var(--color-violet)] align-middle" /> 장소 있는 날
+              </span>
+            ),
+          ]
+            .filter(Boolean)
+            .flatMap((x, i) => (i ? [" · ", x] : [x]))}
         </p>
       )}
     </div>
