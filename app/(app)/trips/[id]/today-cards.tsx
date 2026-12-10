@@ -11,7 +11,7 @@ import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
 import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, closedOn, garbageOn, minutesToClose, museumMaybeClosed, needsReservation, noteValue, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
-import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
+import { SAKURA_FORECAST_URL, nearCity, sakuraOn } from "@/lib/sakura";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
@@ -516,7 +516,10 @@ export function TomorrowPreview({
       {/* 내일 다른 도시(80km+)로 가는데 교통 예약이 없으면 — 신칸센 지정석은 미리 */}
       {regionChangesOn(trip, date) && !events.some((e) => e.booking.kind === "transport" || e.booking.kind === "flight") && (
         <div className={cn("mb-2 text-micro text-[var(--color-amber)]", day.items.length === 0 && "mt-1.5")}>
-          내일 다른 지역으로 이동 — 교통편 예약이 없어
+          내일 {(() => {
+            const c = nearCity(regionOn(trip, date));
+            return c ? `${c}로` : "다른 지역으로";
+          })()} 이동 — 교통편 예약이 없어
           {trip.timezone === "Asia/Tokyo" ? " (신칸센 지정석은 스마트EX·역 매표기에서 미리, 자유석은 당일 OK)" : ""}
         </div>
       )}
