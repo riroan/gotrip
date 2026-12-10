@@ -47,6 +47,7 @@ function DayItemRowImpl({
   legKm,
   timeWarning,
   closed,
+  closedGuess,
   accent,
   place,
   selected,
@@ -68,6 +69,8 @@ function DayItemRowImpl({
   // 장소 메모의 '휴무: 화' 가 이 Day 요일과 겹침 — 가 보니 닫혀 있는 일 막기
   /** 휴무 경고 문구 (메모의 휴무 요일·미술관 월요일 휴관) */
   closed?: string;
+  /** closed 가 추정(미술관 월요일 휴관)이면 주황 */
+  closedGuess?: boolean;
   accent: string;
   place: TripDetail["places"][number];
   selected: boolean;
@@ -197,7 +200,13 @@ function DayItemRowImpl({
             {/* 메모 첫 줄 미리보기 — 편집 시트의 "메모"(place.notes). 예전엔 목록에서 안 보여서
                 숙소 주소·예약 정보 같은 걸 적어도 매번 시트를 열어야 했음. */}
             {closed && (
-              <div className="text-micro font-semibold text-[var(--color-danger)] mt-0.5 leading-tight">
+              <div
+                className={cn(
+                  "text-micro font-semibold mt-0.5 leading-tight",
+                  // 메모에 적은 휴무는 확정(빨강), 미술관 월요일 휴관은 추정(주황)
+                  closedGuess ? "text-[var(--color-amber)]" : "text-[var(--color-danger)]",
+                )}
+              >
                 {closed}
               </div>
             )}

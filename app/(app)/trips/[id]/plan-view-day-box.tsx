@@ -395,6 +395,7 @@ function DayBoxImpl({
                           ? "미술관·박물관은 월요일(공휴일이면 다음 날) 휴관 많음 — 확인"
                           : undefined
                     }
+                    closedGuess={!closedOn(place.notes, day.date.slice(0, 10))}
                     accent={accent}
                     place={place}
                     selected={selectedPlaceId === place.id}
