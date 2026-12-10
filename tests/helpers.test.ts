@@ -801,6 +801,8 @@ describe("isIndoor", () => {
     expect(isIndoor({ name: "Sumida Aquarium" })).toBe(true);
     expect(isIndoor({ name: "이세탄 백화점" })).toBe(true);
     expect(isIndoor({ name: "우에노 공원" })).toBe(false);
+    expect(isIndoor({ name: "ジブリ美術館" })).toBe(true);
+    expect(isIndoor({ name: "カップヌードルミュージアム" })).toBe(true);
   });
 });
 

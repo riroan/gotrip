@@ -92,7 +92,7 @@ export function isOutdoor(p: { name: string; alias?: string | null }): boolean {
 }
 
 // 비 오는 날 갈 만한 실내 — 미술관·박물관·수족관·백화점 등
-const INDOOR = /미술관|박물관|기념관|수족관|백화점|쇼핑몰|museum|aquarium|美術館|博物館|水族館|百貨店|デパート/i;
+const INDOOR = /미술관|박물관|기념관|뮤지엄|수족관|백화점|쇼핑몰|museum|aquarium|美術館|博物館|水族館|百貨店|デパート|ミュージアム/i;
 export function isIndoor(p: { name: string; alias?: string | null }): boolean {
   return INDOOR.test(`${p.name} ${p.alias ?? ""}`);
 }

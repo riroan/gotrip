@@ -133,7 +133,7 @@ export function toggleClosedDay(notes: string, wd: number): string {
 }
 
 // 일본 미술관·박물관은 월요일 휴관이 흔함 (공휴일이면 다음 날). 메모에 휴무 요일을 안 적은 곳만 — 확인하라는 힌트.
-const MUSEUM = /미술관|박물관|기념관|museum|美術館|博物館|記念館/i;
+const MUSEUM = /미술관|박물관|기념관|뮤지엄|museum|美術館|博物館|記念館|ミュージアム/i;
 export function museumMaybeClosed(p: { name: string; alias?: string | null; notes: string | null }, date: string): boolean {
   if (closedDays(p.notes).length || !MUSEUM.test(`${p.alias ?? ""} ${p.name}`)) return false;
   return closedOn("휴관: 월 (공휴일이면 다음 날)", date);
