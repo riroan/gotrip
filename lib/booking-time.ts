@@ -62,6 +62,17 @@ export function bookingEventsOn<B extends BookingLike>(
 }
 
 /** 숙소를 옮기는 날 — 같은 날 한 숙소 체크아웃 + 다른 숙소 체크인 (짐 맡기기·택배 안내) */
+// '예약 필요' 장소에 맞는 식당·체험 예약이 이미 있는지 — 예약 제목과 장소 이름·별명이 서로를 포함하면 같은 곳으로 봄
+export function reservedFor(bookings: { kind: string; title: string }[], names: (string | null | undefined)[]): boolean {
+  const norm = (v: string) => v.toLowerCase().replace(/\s+/g, "");
+  const ns = names.filter((n): n is string => !!n && n.trim().length >= 2).map(norm);
+  return bookings.some((b) => {
+    if (b.kind !== "activity") return false;
+    const t = norm(b.title);
+    return t.length >= 2 && ns.some((n) => t.includes(n) || n.includes(t));
+  });
+}
+
 export function isMovingDay(events: { booking: { kind: string }; label: string }[]): boolean {
   const stay = (l: string) => events.some((e) => e.booking.kind === "stay" && e.label === l);
   return stay("체크아웃") && stay("체크인");

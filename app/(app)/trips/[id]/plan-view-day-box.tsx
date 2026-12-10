@@ -25,7 +25,7 @@ import { DayItemRow } from "./plan-view-day-item-row";
 import { cashOnly, closedOn, irregularClosed, closesBeforeEnd, museumMaybeClosed, needsReservation, outsideHours } from "@/lib/weekday-notes";
 import { haversineKm, formatKm } from "@/lib/geo";
 import { outOfOrderIds, daySpan } from "@/lib/time-order";
-import { bookingEventsOn } from "@/lib/booking-time";
+import { bookingEventsOn, reservedFor } from "@/lib/booking-time";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui";
 import { placeLabel } from "@/lib/place-label";
 // 여행 기록 v2 Stage 2 일기 — 일단 UI 숨김. 백엔드(Day.notes·useUpdateDayNotes·/api/days/[id])
@@ -430,7 +430,7 @@ function DayBoxImpl({
                               if (h) return `${it.startTime} 은 영업시간 밖 — 메모의 ${h}`;
                               const left = closesBeforeEnd(place.notes, it.startTime, it.durationMin);
                               if (left != null && !it.visitedAt) return `${left}분 뒤 닫아 — 머무는 ${it.durationMin}분보다 짧아`;
-                              if (!it.visitedAt && needsReservation(place.notes)) return "예약 필요 — 예약했으면 메모에 '예약 완료'";
+                              if (!it.visitedAt && needsReservation(place.notes) && !reservedFor(bookingEvents.map((e) => e.booking), [place.name, place.alias])) return "예약 필요 — 예약했으면 메모에 '예약 완료'";
                               if (!it.visitedAt && cashOnly(place.notes)) return "현금만 받는 곳 — 현금 챙기기";
                               return !it.visitedAt && irregularClosed(place.notes) ? "부정기 휴무(不定休) — 가기 전에 SNS·구글 지도 확인" : undefined;
                             })()

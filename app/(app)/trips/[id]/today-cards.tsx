@@ -26,7 +26,7 @@ import { isIndoor, isOutdoor, isSunny, isWet } from "@/lib/weather";
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
-import { bookingEventsOn, bookingIsoToInput, isMovingDay, tripHour, wallClockNow } from "@/lib/booking-time";
+import { bookingEventsOn, bookingIsoToInput, isMovingDay, reservedFor, tripHour, wallClockNow } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
@@ -1464,7 +1464,8 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
   trip.days.slice(Math.max(todayIdx, 0), todayIdx < 0 ? undefined : todayIdx + 8).forEach((d, k) => {
     for (const it of d.items) {
       const p = placeById.get(it.placeId);
-      if (p && !it.visitedAt && !seen.has(p.id) && needsReservation(p.notes)) {
+      // 예약 탭에 같은 이름의 식당·체험 예약이 있으면 이미 한 것
+      if (p && !it.visitedAt && !seen.has(p.id) && needsReservation(p.notes) && !reservedFor(trip.bookings, [p.name, p.alias])) {
         seen.add(p.id);
         due.push({ place: p, dayIdx: Math.max(todayIdx, 0) + k });
       }
@@ -1473,7 +1474,7 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
   // 출발 전엔 날짜 미정으로 모아 둔 곳도 — 예약 날짜가 방문 날을 정함 (dayIdx -2 = 미정)
   if (todayIdx < 0) {
     const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
-    for (const p of trip.places) if (!assigned.has(p.id) && needsReservation(p.notes)) due.push({ place: p, dayIdx: -2 });
+    for (const p of trip.places) if (!assigned.has(p.id) && needsReservation(p.notes) && !reservedFor(trip.bookings, [p.name, p.alias])) due.push({ place: p, dayIdx: -2 });
   }
   if (due.length === 0) return null;
   return (

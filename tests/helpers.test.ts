@@ -127,6 +127,18 @@ describe("bookingEventsOn", () => {
   });
 });
 
+import { reservedFor } from "@/lib/booking-time";
+
+describe("reservedFor", () => {
+  it("matches an activity booking to a place by name or alias", () => {
+    const b = [{ kind: "activity", title: "鮨 さいとう" }, { kind: "transport", title: "시부야 스카이" }];
+    expect(reservedFor(b, ["鮨さいとう", null])).toBe(true);
+    expect(reservedFor(b, ["Sushi Saito", "鮨 さいとう 六本木"])).toBe(true);
+    expect(reservedFor(b, ["시부야 스카이"])).toBe(false); // 교통 예약은 아님
+    expect(reservedFor(b, ["팀랩"])).toBe(false);
+  });
+});
+
 import { pickItemsToImport } from "@/lib/checklist-import";
 
 describe("pickItemsToImport", () => {
