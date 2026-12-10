@@ -996,7 +996,8 @@ export function NearbySaved({
     .filter((p) => !day.items.some((it) => it.placeId === p.id))
     .map((p) => ({ p, km: haversineKm(origin, p), later: later.get(p.id) }))
     .filter((x): x is { p: (typeof trip.places)[number]; km: number; later: { itemId: number; dayIdx: number } | undefined } => x.km != null && x.km <= NEARBY_KM)
-    .sort((a, b) => a.km - b.km)
+    // 비 오는 날은 실내(미술관 등) 먼저, 그다음 가까운 순
+    .sort((a, b) => (wet ? Number(isIndoor(b.p)) - Number(isIndoor(a.p)) : 0) || a.km - b.km)
     .slice(0, 3);
   if (near.length === 0) return null;
 
