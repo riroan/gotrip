@@ -139,3 +139,17 @@ export function museumMaybeClosed(p: { name: string; alias?: string | null; note
   if (closedDays(p.notes).length || !MUSEUM.test(`${p.alias ?? ""} ${p.name}`)) return false;
   return closedOn("휴관: 월 (공휴일이면 다음 날)", date);
 }
+
+// 휴무 줄의 "(공휴일이면 다음 날)" 켜고 끄기 — 일본 미술관·박물관 관례
+const SHIFT_TAIL = /\s*[(（][^)）]*(?:祝日|공휴일)[^)）]*[)）]/;
+export const hasHolidayShift = (notes: string) => {
+  const line = notes.split("\n").find((l) => CLOSED_KEY.test(l));
+  return !!line && /祝日|공휴일/.test(line) && /翌|다음/.test(line);
+};
+export function toggleHolidayShift(notes: string): string {
+  const lines = notes.split("\n");
+  const i = lines.findIndex((l) => CLOSED_KEY.test(l));
+  if (i < 0) return notes;
+  lines[i] = hasHolidayShift(lines[i]) ? lines[i].replace(SHIFT_TAIL, "") : `${lines[i]} (공휴일이면 다음 날)`;
+  return lines.join("\n");
+}

@@ -817,6 +817,17 @@ describe("museumMaybeClosed", () => {
   });
 });
 
+import { toggleHolidayShift } from "@/lib/weekday-notes";
+
+describe("toggleHolidayShift", () => {
+  it("adds and removes the holiday rule on the closed-day line", () => {
+    expect(toggleHolidayShift("메모\n휴무: 월")).toBe("메모\n휴무: 월 (공휴일이면 다음 날)");
+    expect(toggleHolidayShift("휴무: 월 (공휴일이면 다음 날)")).toBe("휴무: 월");
+    expect(toggleHolidayShift("月曜休館（祝日の場合は翌日）")).toBe("月曜休館");
+    expect(toggleHolidayShift("메모만")).toBe("메모만");
+  });
+});
+
 import { toggleClosedDay } from "@/lib/weekday-notes";
 
 describe("toggleClosedDay", () => {

@@ -6,7 +6,7 @@
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
-import { closedDays, toggleClosedDay } from "@/lib/weekday-notes";
+import { closedDays, hasHolidayShift, toggleClosedDay, toggleHolidayShift } from "@/lib/weekday-notes";
 import {
   useUpdateDayItem,
   useUpdatePlace,
@@ -46,6 +46,8 @@ type Props = {
   suggestedStart?: string | null;
   onMoveToDay?: (itemId: number, dayId: number) => void;
   onRemoveFromDay?: (itemId: number) => void;
+  /** 일본 여행 — 휴무 칩 옆 '공휴일이면 다음 날' (미술관 관례) */
+  japan?: boolean;
 };
 
 export function DayItemDialog({
@@ -58,6 +60,7 @@ export function DayItemDialog({
   suggestedStart,
   onMoveToDay,
   onRemoveFromDay,
+  japan,
 }: Props) {
   const currentDayId = days?.find((d) => d.items.some((it) => it.id === item?.id))?.id;
   const updateItem = useUpdateDayItem(tripId);
@@ -283,6 +286,16 @@ export function DayItemDialog({
                 </button>
               );
             })}
+            {japan && closedDays(notes).length > 0 && (
+              <button
+                type="button"
+                onClick={() => setNotes(toggleHolidayShift(notes))}
+                aria-pressed={hasHolidayShift(notes)}
+                className={chipClass(hasHolidayShift(notes), "px-2")}
+              >
+                공휴일이면 다음 날
+              </button>
+            )}
           </div>
         </div>
 
