@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { ListChecks, Plus, ShoppingBasket } from "lucide-react";
 import { useToast } from "@/lib/toast";
 import { useMemo, useState } from "react";
 import {
@@ -101,6 +101,14 @@ export function ChecklistTab({
       <>
         {segment}
         <EmptyState
+          compact
+          icon={
+            list === "buy" ? (
+              <ShoppingBasket aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />
+            ) : (
+              <ListChecks aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />
+            )
+          }
           title={list === "buy" ? "현지에서 살 것을 적어 둬" : "출발 전 체크리스트를 시작해"}
           description={list === "buy" ? "드럭스토어·장보기·기념품 — 가게에서 보며 체크." : "여권, 환전, 짐 등 떠오르는 것부터."}
           action={
