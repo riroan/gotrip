@@ -214,10 +214,17 @@ export function NextUp({
         {found.item.startTime && <span className="tabular-nums">{found.item.startTime}</span>}
       </div>
       <div className="mt-1 text-title font-bold truncate">{placeLabel(place)}</div>
-      {closedOn(place.notes, day.date.slice(0, 10)) && (
+      {closedOn(place.notes, day.date.slice(0, 10)) ? (
         <div role="status" className="mt-0.5 text-caption font-semibold text-[var(--color-danger)]">
           오늘은 정기휴일일 수 있어 — 메모의 휴무 요일
         </div>
+      ) : (
+        trip.timezone === "Asia/Tokyo" &&
+        museumMaybeClosed(place, day.date.slice(0, 10)) && (
+          <div role="status" className="mt-0.5 text-caption font-semibold text-[var(--color-danger)]">
+            미술관·박물관은 오늘 휴관일 수 있어 — 가기 전에 확인
+          </div>
+        )
       )}
       {/* 야외(공원·정원)인데 그 시각에 비 — 시간을 비 전·후로 옮길지 */}
       {rain && isOutdoor(place) &&
