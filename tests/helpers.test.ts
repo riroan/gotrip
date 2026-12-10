@@ -1036,6 +1036,9 @@ describe("dayShareText", () => {
     expect(t.includes("1. 10:00–11:30 센소지")).toBe(true);
     expect(t.includes("query=35.7%2C139.79")).toBe(true);
     expect(t.includes("2. 동네 우동집\n   도쿄 어딘가")).toBe(true);
+    expect(dayShareText({ tripTitle: "도쿄", dayNumber: 2, dateLabel: "5.11 월", placeById, items: [], weather: "☀️ 15°/6°" }).split("\n")[0]).toBe(
+      "도쿄 · Day 2 5.11 월 ☀️ 15°/6°",
+    );
   });
 });
 

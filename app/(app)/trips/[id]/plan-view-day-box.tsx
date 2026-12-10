@@ -260,6 +260,7 @@ function DayBoxImpl({
                     items: day.items,
                     placeById,
                     events: bookingEvents.map((e) => ({ time: e.time, label: e.label, title: e.booking.title })),
+                    weather: weather ? `${weather.emoji} ${weather.max}°/${weather.min}°` : undefined,
                   }),
                   copied: `Day ${dayNumber} 일정을 복사했어`,
                   copiedDescription: "카톡·메시지에 붙여 넣어",

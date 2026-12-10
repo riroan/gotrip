@@ -13,8 +13,10 @@ export function dayShareText(opts: {
   placeById: Map<number, Place>;
   /** 그날 예약 (항공 출발·도착, 체크인·아웃) — 맨 위에 */
   events?: { time: string; label: string; title: string }[];
+  /** 예보 한 줄 ("🌧️ 8°/6°") — 있으면 제목 끝에 */
+  weather?: string;
 }): string {
-  const lines = [`${opts.tripTitle} · Day ${opts.dayNumber} ${opts.dateLabel}`, ""];
+  const lines = [`${opts.tripTitle} · Day ${opts.dayNumber} ${opts.dateLabel}${opts.weather ? ` ${opts.weather}` : ""}`, ""];
   for (const e of opts.events ?? []) lines.push(`[${e.label}] ${e.time} ${e.title}`);
   if (opts.events?.length) lines.push("");
   opts.items.forEach((it, i) => {
