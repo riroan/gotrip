@@ -70,3 +70,12 @@ export function nearestWithin<T extends Pt>(origin: Pt | undefined | null, items
   }
   return best;
 }
+
+/** 그날 전날과 다른 지역(80km+)으로 옮겨 가는지 — 도쿄→교토 이동일·먼 당일치기 */
+export function regionChangesOn(trip: Parameters<typeof weatherRegions>[0], date: string): boolean {
+  const i = trip.days.findIndex((d) => d.date.slice(0, 10) === date);
+  if (i <= 0) return false;
+  const regions = weatherRegions(trip);
+  const of = (iso: string) => regions.findIndex((r) => r.dates.includes(iso));
+  return of(date) !== of(trip.days[i - 1].date.slice(0, 10));
+}

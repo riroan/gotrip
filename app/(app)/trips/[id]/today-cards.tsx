@@ -21,7 +21,7 @@ import { useToast } from "@/lib/toast";
 import { toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
-import { nearestWithin, regionOn } from "@/lib/weather-regions";
+import { nearestWithin, regionChangesOn, regionOn } from "@/lib/weather-regions";
 import { isIndoor, isOutdoor, isSunny, isWet } from "@/lib/weather";
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
@@ -513,6 +513,13 @@ export function TomorrowPreview({
           </button>
         )}
       </div>
+      {/* 내일 다른 도시(80km+)로 가는데 교통 예약이 없으면 — 신칸센 지정석은 미리 */}
+      {regionChangesOn(trip, date) && !events.some((e) => e.booking.kind === "transport" || e.booking.kind === "flight") && (
+        <div className={cn("mb-2 text-micro text-[var(--color-amber)]", day.items.length === 0 && "mt-1.5")}>
+          내일 다른 지역으로 이동 — 교통편 예약이 없어
+          {trip.timezone === "Asia/Tokyo" ? " (신칸센 지정석은 스마트EX·역 매표기에서 미리, 자유석은 당일 OK)" : ""}
+        </div>
+      )}
       {moving && (
         <div className={cn("mb-2 text-micro text-[var(--color-amber)]", day.items.length === 0 && "mt-1.5")}>
           내일 숙소 이동 — {trip.timezone === "Asia/Tokyo" ? "큰 짐은 오늘 택배(宅急便)로 다음 숙소에 보내면 몸만 이동 (숙소에 미리 말해 두기)" : "체크아웃 뒤 짐은 숙소·역 보관함에"}

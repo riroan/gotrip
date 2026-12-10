@@ -1319,7 +1319,7 @@ describe("extract several maps links", () => {
   });
 });
 
-import { nearestWithin, weatherRegions } from "@/lib/weather-regions";
+import { nearestWithin, regionChangesOn, weatherRegions } from "@/lib/weather-regions";
 
 describe("weatherRegions", () => {
   it("splits Tokyo and Kyoto legs and fills empty days from the previous day", () => {
@@ -1338,6 +1338,10 @@ describe("weatherRegions", () => {
     expect(r[0].dates).toEqual(["2027-03-01", "2027-03-02", "2027-03-03"]);
     expect(r[1].dates).toEqual(["2027-03-04", "2027-03-05", "2027-03-06"]);
     expect(r[1].lat).toBe(35);
+    const trip = { places, days: [day("2027-03-01", []), day("2027-03-02", [1, 2]), day("2027-03-03", []), day("2027-03-04", [3]), day("2027-03-05", [4])] };
+    expect(regionChangesOn(trip, "2027-03-04")).toBe(true); // 교토로
+    expect(regionChangesOn(trip, "2027-03-05")).toBe(false); // 교토→오사카 같은 지역
+    expect(regionChangesOn(trip, "2027-03-01")).toBe(false);
     expect(weatherRegions({ places: [], days: [day("2027-03-01", [])] })).toEqual([]);
     expect(weatherRegions({ places: [], days: [day("2027-03-01", [])], timezone: "Asia/Tokyo" })).toEqual([
       { lat: 35.7, lng: 139.7, dates: ["2027-03-01"] },
