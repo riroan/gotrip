@@ -1,5 +1,6 @@
 // Plan 뷰의 순수 함수 / 상수 / 타입.
 // 컴포넌트와 분리해 단위 테스트 가능하게 두고, 메인 plan-view.tsx 가독성 회복.
+import { wallClockNow } from "@/lib/booking-time";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 
 export type Category = "food" | "sight" | "cafe" | "stay" | "etc" | null;
@@ -38,8 +39,15 @@ export function computeItemTimeState(
   durationMin: number | null,
   dayDateISO: string,
   now: Date,
+  /** 여행지 시간대 — 주면 '지금'을 그 시간대의 벽시계로 비교 (기기 시간대가 여행지와 달라도 맞게) */
+  timeZone?: string,
 ): ItemTimeState {
   if (!startTime) return "upcoming";
+  if (timeZone) {
+    // 일정 시각은 아래에서 기기 시간대로 읽으므로, 지금도 '여행지 벽시계'를 기기 시간대 Date 로 맞춤
+    const wall = wallClockNow(timeZone, now);
+    if (wall) now = new Date(`${wall}:00`);
+  }
   const ymd = dayDateISO.slice(0, 10);
   const start = new Date(`${ymd}T${startTime}:00`);
   if (Number.isNaN(start.getTime())) return "upcoming";

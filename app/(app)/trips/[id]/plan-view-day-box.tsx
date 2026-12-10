@@ -41,6 +41,7 @@ function DayBoxImpl({
   holiday,
   tripTitle,
   spent,
+  timeZone,
   isCollapsed,
   onToggleCollapse,
   placeById,
@@ -74,6 +75,8 @@ function DayBoxImpl({
   tripTitle?: string;
   /** 그날 쓴 돈 (요약 줄에) */
   spent?: string;
+  /** 여행지 시간대 — 지금/지난 일정 판정 */
+  timeZone?: string;
   /** 2주+ 여행: 빈 Day 의 '장소 추가' 를 낮게 — 한 달 치 빈 날이 화면을 다 차지하지 않게 */
   compactEmpty?: boolean;
   isCollapsed: boolean;
@@ -316,6 +319,7 @@ function DayBoxImpl({
                         it.durationMin,
                         day.date,
                         now,
+                        timeZone,
                       )
                     : undefined;
                 return (

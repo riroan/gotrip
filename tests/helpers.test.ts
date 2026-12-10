@@ -1053,3 +1053,14 @@ describe("backupSchema hardening", () => {
     expect(backupSchema.safeParse({ ...base, trips: [{ ...base.trips[0], expenses: [{ amount: 1, currency: "1$!", spentOn: "2026-05-10" }] }] }).success).toBe(false);
   });
 });
+
+import { computeItemTimeState } from "@/app/(app)/trips/[id]/plan-view-helpers";
+describe("computeItemTimeState with trip timezone", () => {
+  it("judges now/past by the trip's wall clock, whatever the device timezone", () => {
+    // 2026-12-10 13:30 Asia/Tokyo == 04:30Z
+    const now = new Date("2026-12-10T04:30:00Z");
+    expect(computeItemTimeState("13:00", 90, "2026-12-10T00:00:00.000Z", now, "Asia/Tokyo")).toBe("now");
+    expect(computeItemTimeState("10:00", 90, "2026-12-10T00:00:00.000Z", now, "Asia/Tokyo")).toBe("past");
+    expect(computeItemTimeState("16:00", 90, "2026-12-10T00:00:00.000Z", now, "Asia/Tokyo")).toBe("upcoming");
+  });
+});

@@ -71,7 +71,7 @@ export function isBookingPast(b: BookingLike, tripTimeZone: string, now: Date = 
 }
 
 // 여행지 시간대의 현재 벽시계 "YYYY-MM-DDTHH:mm" (잘못된 시간대면 null)
-function wallClockNow(timeZone: string, now: Date): string | null {
+export function wallClockNow(timeZone: string, now: Date): string | null {
   try {
     const parts = new Intl.DateTimeFormat("en-CA", {
       timeZone,

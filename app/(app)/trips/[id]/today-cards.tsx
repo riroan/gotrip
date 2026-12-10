@@ -168,7 +168,7 @@ export function NextUp({
   let found: { item: (typeof day.items)[number]; state: "now" | "upcoming" } | null = null;
   for (const item of day.items) {
     if (item.visitedAt) continue;
-    const state = computeItemTimeState(item.startTime, item.durationMin, day.date, now);
+    const state = computeItemTimeState(item.startTime, item.durationMin, day.date, now, trip.timezone);
     if (state !== "past") {
       found = { item, state };
       break;
