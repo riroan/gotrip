@@ -446,11 +446,14 @@ function DayBoxImpl({
                     {isWet(weather) && isOutdoor(p) && (
                       <span className="ml-1.5 text-micro text-[var(--color-cyan)]">비 예보 · 야외</span>
                     )}
-                    {isWet(weather) && isIndoor(p) && (
-                      <span className="ml-1.5 text-micro text-[var(--color-cyan)]">실내 — 비 와도 OK</span>
-                    )}
-                    {timeZone === "Asia/Tokyo" && museumMaybeClosed(p, day.date.slice(0, 10)) && (
+                    {timeZone === "Asia/Tokyo" && museumMaybeClosed(p, day.date.slice(0, 10)) ? (
                       <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">휴관일 듯</span>
+                    ) : (
+                      isWet(weather) &&
+                      isIndoor(p) &&
+                      !closedOn(p.notes, day.date.slice(0, 10)) && (
+                        <span className="ml-1.5 text-micro text-[var(--color-cyan)]">실내 — 비 와도 OK</span>
+                      )
                     )}
                   </MenuItem>
                 ))}
