@@ -5,6 +5,9 @@
 // - PlanView(singleDayIdx={todayIdx}, now=...) 로 오늘 Day 1개만 렌더 + 시간 상태
 // - todayIdx<0 → EmptyState (여행 전/후)
 // 설계: ~/.gstack/projects/gotrip/riroan-main-design-20260426-202305.md
+import { cn } from "@/lib/utils";
+import { ChevronUp } from "lucide-react";
+import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { LocalGuideCard } from "./local-guide";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { PlanView } from "./plan-view";
@@ -51,6 +54,8 @@ export function TodayView({
     geo.status === "ok" && geo.position
       ? { lat: geo.position.lat, lng: geo.position.lng }
       : null;
+  const [mapCollapsedRaw, setMapCollapsed] = useLocalStorageString("gotrip:today-map-collapsed");
+  const mapCollapsed = mapCollapsedRaw === "1";
 
   if (todayIdx < 0) {
     return (
@@ -76,7 +81,14 @@ export function TodayView({
         style={{ transition: "top var(--duration-standard) var(--ease-out)" }}
       >
         {/* 폰 28%(최대 220px) / 데스크탑 45%(최대 440px) — globals.css --map-strip-h */}
-        <div className="overflow-hidden lg:!h-[var(--plan-map-h)]" style={{ height: "var(--map-strip-h)" }}>
+        <div
+          className="overflow-hidden lg:!h-[var(--plan-map-h)] lg:!opacity-100"
+          style={{
+            height: mapCollapsed ? 0 : "var(--map-strip-h)",
+            opacity: mapCollapsed ? 0 : 1,
+            transition: "height 220ms var(--ease-out), opacity 160ms var(--ease-out)",
+          }}
+        >
           <LazyMapView
             trip={trip}
             selectedPlaceId={selectedPlaceId}
@@ -92,7 +104,17 @@ export function TodayView({
             userLocation={userLocation}
           />
         </div>
-        <div className="h-[1px] bg-[var(--color-line)]" />
+        {/* 접기/펼치기 — 카드·일정을 더 넓게 보고 싶을 때 (Plan 탭과 같은 손잡이, 이 기기에 기억) */}
+        <button
+          type="button"
+          onClick={() => setMapCollapsed(mapCollapsed ? "0" : "1")}
+          aria-label={mapCollapsed ? "지도 펼치기" : "지도 접기"}
+          aria-expanded={!mapCollapsed}
+          className="lg:hidden pressable tap-target w-full h-7 flex items-center justify-center border-b border-[var(--color-line)] bg-[var(--color-app)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)] transition-colors"
+        >
+          <ChevronUp aria-hidden className={cn("w-4 h-4 transition-transform", mapCollapsed && "rotate-180")} />
+        </button>
+        <div className="hidden lg:block h-[1px] bg-[var(--color-line)]" />
       </div>
 
       {/* 오늘 Day 의 일정 — PlanView 재사용 (singleDayIdx 로 1개만, now 로 시각 상태) */}

@@ -1,8 +1,9 @@
 "use client";
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
+import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
-import { CarTaxiFront, Check, ChevronRight, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet } from "lucide-react";
+import { CarTaxiFront, Check, ChevronRight, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
 import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, closedOn, garbageOn, noteValue, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { holidayOn } from "@/lib/holidays";
@@ -90,7 +91,10 @@ export function LocationNotice({
   status: GeolocationStatus;
   onRetry: () => void;
 }) {
+  // 위치를 일부러 끈 사람도 있으니 닫을 수 있게 (이 기기에 기억, 권한이 다시 켜지면 상관없음)
+  const [dismissed, setDismissed] = useLocalStorageString("gotrip:loc-notice-dismissed");
   if (status !== "denied" && status !== "unavailable") return null;
+  if (dismissed === "1") return null;
   const denied = status === "denied";
   return (
     <div
@@ -124,6 +128,14 @@ export function LocationNotice({
         className="pressable tap-target shrink-0 text-caption font-semibold text-[var(--color-amber)] px-1.5 h-7 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
       >
         다시 시도
+      </button>
+      <button
+        type="button"
+        onClick={() => setDismissed("1")}
+        aria-label="위치 안내 닫기"
+        className="pressable tap-target shrink-0 -mr-1 w-7 h-7 inline-flex items-center justify-center rounded-full text-[var(--color-text-3)]"
+      >
+        <X aria-hidden className="w-4 h-4" />
       </button>
     </div>
   );

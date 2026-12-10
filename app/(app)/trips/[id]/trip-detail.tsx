@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { LocalGuideCard } from "./local-guide";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -57,7 +58,10 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
   // Plan 탭 상단의 작은 지도 strip 접기/펼치기. 기본 펼침. 사용자 토글로만 변경 —
   // 이전엔 스크롤 240px 초과시 자동 collapse 였으나, 사용자가 "지도가 사라졌다 / 전체화면 진입
   // 경로가 없어졌다" 고 인지하던 회귀 (collapse 시 expand icon 까지 같이 가려짐). 통제권 회수.
-  const [planMapCollapsed, setPlanMapCollapsed] = useState(false);
+  // 지도 접기는 이 기기에 기억 — 지도를 잘 안 보는 사람이 매번 다시 접지 않게
+  const [planMapCollapsedRaw, setPlanMapCollapsedRaw] = useLocalStorageString("gotrip:plan-map-collapsed");
+  const planMapCollapsed = planMapCollapsedRaw === "1";
+  const setPlanMapCollapsed = (f: (c: boolean) => boolean) => setPlanMapCollapsedRaw(f(planMapCollapsed) ? "1" : "0");
   // Plan 스크롤 → strip 지도 동기화용 활성 Day.
   const [activeDayIdx, setActiveDayIdx] = useState<number | "all">(0);
   // 지도의 Day 칩 → 목록도 그 Day 로 스크롤 ("전체" 는 스크롤 안 함)

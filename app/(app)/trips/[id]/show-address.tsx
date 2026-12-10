@@ -85,7 +85,7 @@ export function ShowAddressButton({
   return (
     <AddressScreen open={open} onOpenChange={setOpen} name={name} address={address}>
       <Dialog.Trigger asChild>
-        <button type="button" className={cn("inline-flex items-center", className)} onClick={(e) => e.stopPropagation()}>
+        <button type="button" className={cn("inline-flex items-center justify-center", className)} onClick={(e) => e.stopPropagation()}>
           {label}
         </button>
       </Dialog.Trigger>
