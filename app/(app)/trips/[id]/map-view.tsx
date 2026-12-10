@@ -3,6 +3,7 @@
 // Map 뷰. @vis.gl/react-google-maps + @googlemaps/js-api-loader.
 // Day 선택별 동선 폴리라인 + 번호 핀 + Plan↔Map 양방향 동기화.
 // Map 이라는 이름은 globalThis.Map 과 충돌하므로 GMap 으로 alias
+import { useLightTheme } from "@/components/theme-picker";
 import { DAY_ACCENTS as DAY_ACCENT_VARS } from "./plan-view-helpers";
 import { House } from "lucide-react";
 import {
@@ -60,6 +61,7 @@ export function MapView({
   hideDayTabs,
 }: Props) {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const light = useLightTheme();
   const [internalDayIdx, setInternalDayIdx] = useState<number | "all">(0);
   // controlled 면 외부 prop, 아니면 내부 state.
   const controlled = dayIdx !== undefined && onDayIdxChange !== undefined;
@@ -119,6 +121,8 @@ export function MapView({
       }
     >
       <GMap
+        // 테마가 바뀌면 지도를 새로 그림 (colorScheme 은 생성 때만 적용)
+        key={light ? "light" : "dark"}
         mapId="gotrip-dark"
         defaultCenter={tzCenter(trip.timezone) ?? { lat: 35.01, lng: 135.77 }}
         defaultZoom={12}
@@ -128,7 +132,7 @@ export function MapView({
         // fullscreen / Map 탭: greedy — 지도가 viewport 의 메인 콘텐츠라 한 손가락 팬이 자연.
         gestureHandling={compact ? "cooperative" : "greedy"}
         disableDefaultUI
-        colorScheme="DARK"
+        colorScheme={light ? "LIGHT" : "DARK"}
         className={
           compact
             ? "dark-map w-full h-full overflow-hidden border-y border-[var(--color-line)]"

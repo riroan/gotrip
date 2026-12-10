@@ -45,3 +45,11 @@ export function ThemePicker() {
     </div>
   );
 }
+
+// 지금 라이트로 보이는지 — 지도처럼 CSS 변수로 못 바꾸는 곳(Google 지도 colorScheme)이 따라오게
+export function useLightTheme(): boolean {
+  const [raw] = useLocalStorageString("gotrip:theme");
+  if (raw === "light") return true;
+  if (raw === "auto" && typeof window !== "undefined") return window.matchMedia("(prefers-color-scheme: light)").matches;
+  return false;
+}
