@@ -137,7 +137,8 @@ function ToastItem({ t, onRemove }: { t: ToastMessage; onRemove: () => void }) {
         if (!open) close();
       }}
       className={cn(
-        "gt-toast rounded-[var(--radius-lg)] border px-3.5 py-3 flex items-center gap-3",
+        // on-overlay: 시트·메뉴처럼 어두운 오버레이 위 보조 글자를 밝게 (대비 4.5:1)
+        "gt-toast on-overlay rounded-[var(--radius-lg)] border px-3.5 py-3 flex items-center gap-3",
         "shadow-[var(--shadow-3)]",
         t.variant === "error"
           ? "bg-[var(--color-overlay)] border-[color-mix(in_oklab,var(--color-danger)_38%,var(--color-line-2))]"
@@ -155,7 +156,7 @@ function ToastItem({ t, onRemove }: { t: ToastMessage; onRemove: () => void }) {
           {t.title}
         </Toast.Title>
         {t.description && (
-          <Toast.Description className="text-caption text-[var(--color-text-3)] mt-1 leading-relaxed">
+          <Toast.Description className="text-caption text-[var(--color-text-2)] mt-1 leading-relaxed">
             {t.description}
           </Toast.Description>
         )}
@@ -180,7 +181,7 @@ function ToastItem({ t, onRemove }: { t: ToastMessage; onRemove: () => void }) {
         secondsLeft > 0 && (
           <span
             aria-hidden
-            className="shrink-0 text-micro font-mono tabular-nums tracking-wider text-[var(--color-text-4)]"
+            className="shrink-0 text-micro font-mono tabular-nums tracking-wider text-[var(--color-text-3)]"
           >
             {secondsLeft}s
           </span>
