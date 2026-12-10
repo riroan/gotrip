@@ -3,6 +3,7 @@
 // Place + DayItem 통합 편집 시트.
 // 한 row 의 정보를 한 곳에서 편집 — 이름·주소는 검색 결과에서 자동 채워지므로 read-only.
 // 대신 별명(alias)으로 목록에 보일 이름을 직접 정할 수 있음.
+import { cn } from "@/lib/utils";
 import { useState } from "react";
 import {
   useUpdateDayItem,
@@ -304,30 +305,71 @@ export function DayItemDialog({
           <h3 className="text-caption font-semibold text-[var(--color-text-3)] mb-2">
             다른 날로 옮기기
           </h3>
-          <div className="flex flex-wrap gap-1.5">
-            {days.map((d, i) => {
-              const current = d.id === currentDayId;
-              return (
-                <button
-                  key={d.id}
-                  type="button"
-                  disabled={current}
-                  onClick={() => {
-                    onMoveToDay(item.id, d.id);
-                    onOpenChange(false);
-                  }}
-                  aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} 로 옮기기`}
-                  className={
-                    current
-                      ? "px-2.5 h-8 rounded-[var(--radius-pill)] text-micro font-mono font-bold bg-[var(--color-cyan)] text-[var(--color-app)]"
-                      : "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-micro font-mono border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
-                  }
-                >
-                  D{i + 1} · {formatDayMarker(d.date)}
-                </button>
-              );
-            })}
-          </div>
+          {days.length >= 8 ? (
+            // 긴 여행: 요일 맞춘 달력 격자 — 30개 칩이 끝없이 이어지던 것
+            <div className="grid grid-cols-7 gap-1" role="group" aria-label="옮길 날짜">
+              {["일", "월", "화", "수", "목", "금", "토"].map((w) => (
+                <div key={w} aria-hidden className="text-center text-micro text-[var(--color-text-4)] pb-0.5">
+                  {w}
+                </div>
+              ))}
+              {Array.from({ length: new Date(days[0].date).getUTCDay() }, (_, i) => (
+                <div key={`pad${i}`} aria-hidden />
+              ))}
+              {days.map((d, i) => {
+                const current = d.id === currentDayId;
+                const dt = new Date(d.date);
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    disabled={current}
+                    onClick={() => {
+                      onMoveToDay(item.id, d.id);
+                      onOpenChange(false);
+                    }}
+                    aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} 로 옮기기`}
+                    className={cn(
+                      "pressable h-11 flex flex-col items-center justify-center rounded-[var(--radius-sm)] leading-tight",
+                      current
+                        ? "bg-[var(--color-cyan)] text-[var(--color-app)] font-bold"
+                        : "border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:bg-[var(--color-elevated)]",
+                    )}
+                  >
+                    <span className="text-caption tabular-nums">
+                      {dt.getUTCDate() === 1 || i === 0 ? `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}` : dt.getUTCDate()}
+                    </span>
+                    <span className={cn("text-[10px] font-mono", current ? "" : "text-[var(--color-text-4)]")}>D{i + 1}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {days.map((d, i) => {
+                const current = d.id === currentDayId;
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    disabled={current}
+                    onClick={() => {
+                      onMoveToDay(item.id, d.id);
+                      onOpenChange(false);
+                    }}
+                    aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} 로 옮기기`}
+                    className={
+                      current
+                        ? "px-2.5 h-8 rounded-[var(--radius-pill)] text-micro font-mono font-bold bg-[var(--color-cyan)] text-[var(--color-app)]"
+                        : "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-micro font-mono border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
+                    }
+                  >
+                    D{i + 1} · {formatDayMarker(d.date)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           </>
           )}
           {onRemoveFromDay && (
