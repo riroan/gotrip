@@ -83,7 +83,7 @@ export function MonthCalendar({
         <p className="mt-1.5 px-1 text-micro text-[var(--color-text-4)]">
           {anyBloom && "분홍 = 평년 벚꽃 (진할수록 만개 무렵 · 해마다 1~2주 차이)"}
           {anyBloom && anyWet && " · "}
-          {anyWet && <><span className="inline-block w-1 h-1 rounded-full bg-[var(--color-cyan)] align-middle" /> 비 예보</>}
+          {anyWet && <><span className="inline-block w-1 h-1 rounded-full bg-[var(--color-cyan)] align-middle" /> 비 예보 · <span className="inline-block w-1 h-1 rounded-full bg-[var(--color-violet)] align-middle" /> 장소 있는 날</>}
         </p>
       )}
     </div>
