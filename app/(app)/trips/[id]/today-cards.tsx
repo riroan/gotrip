@@ -42,6 +42,9 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
   if (!date) return null;
   const events = bookingEventsOn(trip.bookings, date);
   if (events.length === 0) return null;
+  const moving =
+    events.some((e) => e.booking.kind === "stay" && e.label === "체크아웃") &&
+    events.some((e) => e.booking.kind === "stay" && e.label === "체크인");
   return (
     <ul className="mb-4 grid gap-2" aria-label="오늘의 예약">
       {events.map(({ booking, label, time }) => {
@@ -85,6 +88,12 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
                   </div>
                 ) : null;
               })()}
+              {/* 숙소 옮기는 날 — 체크아웃과 다음 체크인 사이 빈 시간의 짐 */}
+              {moving && booking.kind === "stay" && label === "체크아웃" && (
+                <div className="mt-0.5 text-micro text-[var(--color-amber)]">
+                  체크인 전까지 짐은 숙소에 맡기거나 역 코인로커{trip.timezone === "Asia/Tokyo" ? "(コインロッカー)" : ""}에
+                </div>
+              )}
               {(booking.code || booking.location) && (
                 <div className="flex items-center gap-2 mt-0.5 min-w-0 text-micro text-[var(--color-text-3)]">
                   {booking.code && <CopyCode code={booking.code} />}
