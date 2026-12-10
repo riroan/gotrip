@@ -121,6 +121,7 @@ function DayBoxImpl({
     return a && b ? haversineKm(a, b) : null;
   });
   const totalKm = legs.reduce<number>((sum, km) => sum + (km ?? 0), 0);
+  const compactRow = !!compactEmpty && day.items.length === 0 && !!unassignedPlaces?.length && !!onAssignPlace;
   const timeWarnIds = outOfOrderIds(day.items);
   // '이대로 둘게' — 지금 순서·시간 그대로면 경고를 다시 안 띄움 (순서·시간이 바뀌면 다시 알림). 이 기기에 저장.
   const timeOrderSig = day.items.map((it) => `${it.id}@${it.startTime ?? ""}`).join(",");
@@ -377,13 +378,18 @@ function DayBoxImpl({
               })}
             </ul>
           )}
+          {/* 한 달 여행의 빈 날: '고르기' 와 '장소 추가' 를 한 줄에 — 빈 날 30개가 화면을 다 차지하지 않게 */}
+          <div className={cn(compactRow && "flex gap-2")}>
           {/* 날짜 미정으로 모아둔 장소를 이 Day 로 — 검색 없이 바로 */}
           {unassignedPlaces && unassignedPlaces.length > 0 && onAssignPlace && (
             <Menu>
               <MenuTrigger asChild>
                 <button
                   type="button"
-                  className="pressable w-full mt-1.5 h-11 rounded-[var(--radius-md)] text-caption text-[var(--color-cyan)] hover:bg-[var(--color-elevated)]"
+                  className={cn(
+                    "pressable h-11 rounded-[var(--radius-md)] text-caption text-[var(--color-cyan)] hover:bg-[var(--color-elevated)]",
+                    compactRow ? "flex-1 min-w-0 px-2 truncate border border-[var(--color-line)]" : "w-full mt-1.5",
+                  )}
                 >
                   날짜 미정에서 고르기 ({unassignedPlaces.length})
                 </button>
@@ -424,9 +430,11 @@ function DayBoxImpl({
               "transition-[border-color,background-color,color]",
               day.items.length > 0
                 ? "py-2.5 mt-1.5 text-caption"
-                : compactEmpty
-                  ? "py-2.5 text-caption"
-                  : "py-6 text-body-s",
+                : compactRow
+                  ? "flex-1 min-w-0 h-11 text-caption"
+                  : compactEmpty
+                    ? "py-2.5 text-caption"
+                    : "py-6 text-body-s",
             )}
             aria-label={`Day ${dayNumber} 에 장소 추가`}
           >
@@ -440,6 +448,7 @@ function DayBoxImpl({
             </svg>
             장소 추가
           </button>
+          </div>
         </>
       )}
     </section>
