@@ -5,6 +5,7 @@
 //
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
+import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { CalendarDays, ChevronDown } from "lucide-react";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { WeatherIcon } from "@/components/weather-icon";
@@ -106,6 +107,9 @@ function DayBoxImpl({
   });
   const totalKm = legs.reduce<number>((sum, km) => sum + (km ?? 0), 0);
   const timeWarnIds = outOfOrderIds(day.items);
+  // '이대로 둘게' — 지금 순서·시간 그대로면 경고를 다시 안 띄움 (순서·시간이 바뀌면 다시 알림). 이 기기에 저장.
+  const timeOrderSig = day.items.map((it) => `${it.id}@${it.startTime ?? ""}`).join(",");
+  const [timeOrderOk, setTimeOrderOk] = useLocalStorageString(`gotrip:timeorder-ok:${day.id}`);
   const span = daySpan(day.items);
   const bookingEvents = bookings ? bookingEventsOn(bookings, day.date.slice(0, 10)) : [];
   const canOptimize =
@@ -242,7 +246,7 @@ function DayBoxImpl({
               ))}
             </ul>
           )}
-          {timeWarnIds.size > 0 && (
+          {timeWarnIds.size > 0 && timeOrderSig !== timeOrderOk && (
             <div
               role="status"
               className="mb-2 flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] text-caption bg-[color-mix(in_oklab,var(--color-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--color-amber)_35%,var(--color-line))]"
@@ -257,6 +261,13 @@ function DayBoxImpl({
                   시간순 정렬
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setTimeOrderOk(timeOrderSig)}
+                className="pressable tap-target shrink-0 text-[var(--color-text-3)] px-1.5 h-7 rounded-[var(--radius-sm)] hover:bg-[var(--color-elevated)]"
+              >
+                이대로 둘게
+              </button>
             </div>
           )}
           {day.items.length > 0 && (
@@ -279,7 +290,7 @@ function DayBoxImpl({
                     item={it}
                     index={i}
                     legKm={legs[i]}
-                    timeWarning={timeWarnIds.has(it.id)}
+                    timeWarning={timeWarnIds.has(it.id) && timeOrderSig !== timeOrderOk}
                     closed={closedOn(place.notes, day.date.slice(0, 10))}
                     accent={accent}
                     place={place}
