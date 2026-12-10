@@ -321,6 +321,19 @@ export function DayItemDialog({
             >
               현금만
             </button>
+            {/* '영업: ' 줄을 깔아 주고 커서를 메모로 — 뒤에 11-21 만 치면 됨 */}
+            {!/영업|営業/.test(notes) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNotes(notes.trim() ? `${notes.replace(/\n+$/, "")}\n영업: ` : "영업: ");
+                  document.getElementById("di-notes")?.focus();
+                }}
+                className={chipClass(false, "px-2")}
+              >
+                영업시간
+              </button>
+            )}
           </div>
         </div>
 
