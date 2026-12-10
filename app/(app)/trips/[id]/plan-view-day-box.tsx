@@ -6,7 +6,7 @@
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
-import { CalendarDays, ChevronDown } from "lucide-react";
+import { CalendarDays, ChevronDown, Route } from "lucide-react";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { WeatherIcon } from "@/components/weather-icon";
 import { memo } from "react";
@@ -171,17 +171,12 @@ function DayBoxImpl({
           <button
             type="button"
             onClick={() => onOptimize!(day.id)}
-            aria-label={`Day ${dayNumber} 동선 정리`}
-            title="가까운 순서로 동선 정리"
-            className="pressable tap-target shrink-0 ml-2 self-center w-7 h-7 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
+            aria-label={`Day ${dayNumber} 동선 정리 — 가까운 순서로`}
+            // 아이콘만 있으면 폰에선 뭔지 몰라서(툴팁은 마우스 전용) 글자를 같이
+            className="pressable tap-target shrink-0 ml-2 self-center inline-flex items-center gap-1 h-7 px-2 rounded-full border border-[var(--color-line-2)] text-micro text-[var(--color-text-2)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
           >
-            {/* 지그재그 → 곧은 경로 아이콘 */}
-            <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
-              <circle cx="5" cy="18" r="2" stroke="currentColor" strokeWidth="1.75" />
-              <circle cx="19" cy="6" r="2" stroke="currentColor" strokeWidth="1.75" />
-              <path d="M7 16.5 17 7.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeDasharray="2 3" />
-              <path d="M13 4h6v6" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <Route aria-hidden className="w-3.5 h-3.5" />
+            동선 정리
           </button>
         )}
 
