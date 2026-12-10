@@ -115,8 +115,14 @@ export function ChecklistTab({
               <ListChecks aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />
             )
           }
-          title={list === "buy" ? "현지에서 살 것을 적어 둬" : "출발 전 체크리스트를 시작해"}
-          description={list === "buy" ? "드럭스토어·장보기·기념품 — 가게에서 보며 체크." : "여권, 환전, 짐 등 떠오르는 것부터."}
+          title={list === "buy" ? "현지에서 살 것을 적어 둬" : traveling ? "챙길 것을 적어 둬" : "출발 전 체크리스트를 시작해"}
+          description={
+            list === "buy"
+              ? "드럭스토어·장보기·기념품 — 가게에서 보며 체크."
+              : traveling
+                ? "귀국 짐·다음 이동 준비물 등 — 여행 중에도 쓰기 좋아."
+                : "여권, 환전, 짐 등 떠오르는 것부터."
+          }
           action={
             <div className="flex flex-col items-center gap-2 w-full max-w-xs">
               {/* 빈 상태에서도 목록과 같은 빠른 추가 — 첫 항목부터 Enter 로 연달아 */}
