@@ -1,7 +1,7 @@
 "use client";
 
 // Trip 디테일 페이지의 탭 바.
-// - 모바일 (`< md`): bottom nav (fixed bottom, 아이콘 + 라벨, pb-safe)
+// - 모바일 (`< md`): bottom nav (fixed bottom, 아이콘만 — 라벨은 스크린리더용, pb-safe)
 // - 데스크탑 (`>= md`): top underline tabs (현재 디자인 그대로)
 // 같은 데이터를 두 분기에서 렌더 (CSS-only 분기, SSR-safe).
 import { cn } from "@/lib/utils";
@@ -81,7 +81,7 @@ export function TripTabBar({ value, onChange, options = TRIP_TAB_OPTIONS }: Prop
               aria-selected={active}
               onClick={() => onChange(o.value)}
               className={cn(
-                "pressable flex-1 min-w-0 flex flex-col items-center justify-center gap-1 pt-3 pb-3 transition-colors",
+                "pressable flex-1 min-w-0 flex items-center justify-center h-14 transition-colors",
                 active
                   ? "text-[var(--color-cyan)]"
                   : "text-[var(--color-text-3)]",
@@ -90,16 +90,7 @@ export function TripTabBar({ value, onChange, options = TRIP_TAB_OPTIONS }: Prop
               <span aria-hidden className="w-6 h-6">
                 {o.icon}
               </span>
-              <span
-                className={cn(
-                  "text-[12px] leading-none font-semibold tracking-tight",
-                  active
-                    ? "text-[var(--color-text)]"
-                    : "text-[var(--color-text-4)]",
-                )}
-              >
-                {o.label}
-              </span>
+              <span className="sr-only">{o.label}</span>
             </button>
           );
         })}

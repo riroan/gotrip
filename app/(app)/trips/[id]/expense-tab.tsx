@@ -336,7 +336,7 @@ export function ExpenseTab({
 
 
   return (
-    <div className="flex-1 flex flex-col px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 gap-4 md:max-w-3xl md:mx-auto md:w-full">
+    <div className="flex-1 flex flex-col px-5 pt-4 pb-[calc(120px+env(safe-area-inset-bottom))] md:pb-28 gap-4 md:max-w-3xl md:mx-auto md:w-full">
       {/* 빠른 기록 — 가장 자주 하는 일이라 맨 위 (예산·지갑·합계는 그 아래) */}
       <form onSubmit={submit} aria-label="경비 기록" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5 flex flex-col gap-2.5">
         <div className="flex gap-2">

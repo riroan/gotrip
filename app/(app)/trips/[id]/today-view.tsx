@@ -120,7 +120,7 @@ export function TodayView({
       </div>
 
       {/* 오늘 Day 의 일정 — PlanView 재사용 (singleDayIdx 로 1개만, now 로 시각 상태) */}
-      <div className="px-5 pt-5 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 md:max-w-3xl md:mx-auto md:w-full">
+      <div className="px-5 pt-5 pb-[calc(120px+env(safe-area-inset-bottom))] md:pb-28 md:max-w-3xl md:mx-auto md:w-full">
         <LocationNotice status={geo.status} onRetry={geo.refresh} />
         {now && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} onRecordExpense={onRecordExpense} />}
         <DayDone trip={trip} todayIdx={todayIdx} />

@@ -5,6 +5,9 @@
 import { holidayOn } from "@/lib/holidays";
 import { sakuraOn } from "@/lib/sakura";
 import { cn } from "@/lib/utils";
+import { ChevronDown } from "lucide-react";
+import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
+import { formatDayMarker } from "@/lib/trip-helpers";
 import { isWet, type DayWeather } from "@/lib/weather";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 
@@ -30,6 +33,9 @@ export function MonthCalendar({
   /** 메모의 휴무 요일에 걸린 장소가 낀 날 — 빨간 점 (한 달 일정에서 고칠 날 찾기) */
   closedDay?: (day: TripDetail["days"][number]) => boolean;
 }) {
+  // 접어 두면 한 줄 — 달력이 Day 목록을 아래로 밀어내지 않게 (기기에 기억)
+  const [foldRaw, setFold] = useLocalStorageString("gotrip:plan-calendar-folded");
+  const folded = foldRaw === "1";
   const lead = new Date(days[0].date).getUTCDay();
   const bloom = (iso: string) => {
     const p = timezone === "Asia/Tokyo" ? sakuraOn(iso, sakuraNear?.(iso) ?? null)?.phase : undefined;
@@ -42,6 +48,24 @@ export function MonthCalendar({
   const hol = days.map((d) => holidayOn(timezone, d.date.slice(0, 10))?.kind);
   return (
     <div role="group" aria-label="날짜로 이동" className="mb-3 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-2">
+      <button
+        type="button"
+        onClick={() => setFold(folded ? "0" : "1")}
+        aria-expanded={!folded}
+        className={cn(
+          "pressable w-full min-h-9 px-1.5 flex items-center gap-1.5 text-micro font-semibold text-[var(--color-text-3)] hover:text-[var(--color-text-2)]",
+          !folded && "mb-1",
+        )}
+      >
+        <ChevronDown aria-hidden className={cn("w-3.5 h-3.5 shrink-0 transition-transform", folded && "-rotate-90")} />
+        달력
+        <span className="font-normal tabular-nums text-[var(--color-text-4)]">
+          {formatDayMarker(days[0].date)} – {formatDayMarker(days[days.length - 1].date)}
+        </span>
+        <span className="ml-auto font-normal">{folded ? "펼치기" : "접기"}</span>
+      </button>
+      {!folded && (
+      <>
       <div className="grid grid-cols-7 text-center text-micro text-[var(--color-text-4)] pb-1" aria-hidden>
         {WD.map((w) => (
           <div key={w}>{w}</div>
@@ -106,6 +130,8 @@ export function MonthCalendar({
             .filter(Boolean)
             .flatMap((x, i) => (i ? [" · ", x] : [x]))}
         </p>
+      )}
+      </>
       )}
     </div>
   );

@@ -131,7 +131,7 @@ export function BookingTab({
         </div>
       </div>
 
-      <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2.5 md:max-w-3xl md:mx-auto md:w-full">
+      <div className="px-5 pt-4 pb-[calc(120px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2.5 md:max-w-3xl md:mx-auto md:w-full">
         <NextBookingCountdown bookings={bookings} timezone={timezone} />
         {gaps.length > 0 && (
           <button
@@ -380,8 +380,8 @@ function NextBookingCountdown({ bookings, timezone }: { bookings: Booking[]; tim
         <Icon className="w-5 h-5" />
       </span>
       <div className="flex-1 min-w-0 text-body-s">
-        <span className="font-semibold truncate">{best.b.title}</span>{" "}
-        <span className="text-[var(--color-text-2)]">{verb}까지</span>
+        <div className="font-semibold truncate">{best.b.title}</div>
+        <div className="text-[var(--color-text-2)]">{verb}까지</div>
       </div>
       <span className="shrink-0 font-mono font-bold tabular-nums" style={{ color }}>
         {/* 출발지 시간대가 다른 항공편은 몇 시간 어긋날 수 있어 "약" */}

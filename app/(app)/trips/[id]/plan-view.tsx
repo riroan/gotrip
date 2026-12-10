@@ -528,21 +528,21 @@ export const PlanView = memo(function PlanView({
                         aria-hidden
                         className={cn("w-3.5 h-3.5 shrink-0 transition-transform", weekCollapsed && "-rotate-90")}
                       />
-                      <span className="font-semibold">WEEK {idx / 7 + 1}</span>
-                      <span>
-                        {formatDayMarker(d.date)} – {formatDayMarker(trip.days[Math.min(idx + 6, trip.days.length - 1)].date)}
+                      <span className="shrink-0 whitespace-nowrap font-semibold">WEEK {idx / 7 + 1}</span>
+                      <span className="min-w-0 truncate">
+                        {/* 요일은 빼고 M.D 만 — 좁은 폰에서 한 줄에 들어가게 */}
+                        {formatDayMarker(d.date).split(" ")[0]} – {formatDayMarker(trip.days[Math.min(idx + 6, trip.days.length - 1)].date).split(" ")[0]}
                       </span>
                       <span aria-hidden className="flex-1 h-px bg-[var(--color-line)]" />
                       {/* 주마다 얼마나 채웠는지 — 한 달 계획을 주 단위로 */}
                       {(() => {
                         const week = trip.days.slice(idx, idx + 7);
                         const n = week.reduce((a, x) => a + x.items.length, 0);
-                        const empty = week.filter((x) => x.items.length === 0).length;
                         // 예보 범위 안이면 맑은 날 수 — 야외·꽃구경 몰아 넣을 주
                         const sunny = week.filter((x) => isSunny(weather[x.date.slice(0, 10)])).length;
                         return (
-                          <span className="shrink-0 tabular-nums">
-                            {n === 0 ? "비어 있음" : `${n}곳${empty > 0 ? ` · 빈 날 ${empty}` : ""}`}
+                          <span className="shrink-0 whitespace-nowrap tabular-nums">
+                            {n === 0 ? "비어 있음" : `${n}곳`}
                             {sunny > 0 && ` · 맑음 ${sunny}`}
                           </span>
                         );

@@ -201,7 +201,7 @@ export function ChecklistTab({
         </div>
       </div>
 
-      <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2 md:max-w-3xl md:mx-auto md:w-full">
+      <div className="px-5 pt-4 pb-[calc(120px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2 md:max-w-3xl md:mx-auto md:w-full">
         {/* 빈 화면에서 첫 항목을 추가하면 목록 화면으로 바뀌며 입력칸이 새로 생김 → 포커스 이어받기 */}
         <QuickAdd tripId={tripId} category={list === "buy" ? BUY : null} autoFocus={keepTyping} />
         <CommonItems tripId={tripId} items={items} suggestions={list === "buy" ? buySuggestions : suggestions} category={list === "buy" ? BUY : null} />
