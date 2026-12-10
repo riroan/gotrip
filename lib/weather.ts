@@ -3,7 +3,8 @@
 // 예보 범위(오늘~16일) 밖 날짜는 표시 안 함.
 
 // sunset: 현지 "HH:MM" (Open-Meteo timezone=auto) — Today 에서 해 지기 전 일정 잡을 때
-export type DayWeather = { emoji: string; label: string; max: number; min: number; sunset?: string };
+// rain: 비 올 확률 60% 이상인 시간대 (7–22시 중 첫·마지막 시) — Today 에서 "비 15–19시"
+export type DayWeather = { emoji: string; label: string; max: number; min: number; sunset?: string; rain?: { from: number; to: number } };
 
 // WMO weather code → 이모지·이름
 export function weatherInfo(code: number): { emoji: string; label: string } {
@@ -44,6 +45,21 @@ export function parseDaily(daily: Daily): Record<string, DayWeather> {
   return out;
 }
 
+type Hourly = { time: string[]; precipitation_probability: (number | null)[] };
+
+/** 날짜별 비 시간대 — 낮(7–22시) 중 강수 확률 60% 이상인 첫 시·마지막 시 */
+export function rainWindows(h: Hourly): Record<string, { from: number; to: number }> {
+  const out: Record<string, { from: number; to: number }> = {};
+  h.time.forEach((t, i) => {
+    const hour = Number(t.slice(11, 13));
+    if (hour < 7 || hour > 22 || (h.precipitation_probability[i] ?? 0) < 60) return;
+    const date = t.slice(0, 10);
+    const w = out[date];
+    out[date] = w ? { from: w.from, to: hour } : { from: hour, to: hour };
+  });
+  return out;
+}
+
 export async function fetchForecast(
   lat: number,
   lng: number,
@@ -54,6 +70,7 @@ export async function fetchForecast(
     latitude: String(roundCoord(lat)),
     longitude: String(roundCoord(lng)),
     daily: "weather_code,temperature_2m_max,temperature_2m_min,sunset",
+    hourly: "precipitation_probability",
     timezone: "auto",
     start_date: start,
     end_date: end,
@@ -62,6 +79,8 @@ export async function fetchForecast(
     signal: AbortSignal.timeout(5000),
   });
   if (!res.ok) throw new Error(`forecast ${res.status}`);
-  const json = (await res.json()) as { daily?: Daily };
-  return json.daily ? parseDaily(json.daily) : {};
+  const json = (await res.json()) as { daily?: Daily; hourly?: Hourly };
+  const days = json.daily ? parseDaily(json.daily) : {};
+  if (json.hourly) for (const [d, w] of Object.entries(rainWindows(json.hourly))) if (days[d]) days[d].rain = w;
+  return days;
 }

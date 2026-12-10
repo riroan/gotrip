@@ -221,6 +221,10 @@ function DayBoxImpl({
             <span title={weather.label} aria-label={`${weather.label} 최고 ${weather.max}도 최저 ${weather.min}도`}>
               <WeatherIcon label={weather.label} />{" "}
               <span className="text-[var(--color-text-3)]">{weather.max}°</span>/{weather.min}°
+              {/* 하루 종일 오는 비가 아니면 시간대 — 비 오기 전·그친 뒤로 외출 */}
+              {isToday && weather.rain && !(weather.rain.from <= 8 && weather.rain.to >= 21) && (
+                <span className="text-[var(--color-cyan)]"> · 비 {weather.rain.from}–{weather.rain.to + 1}시</span>
+              )}
               {isToday && weather.sunset && <> · 일몰 {weather.sunset}</>}
               {day.items.length > 0 && " · "}
             </span>

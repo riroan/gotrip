@@ -383,7 +383,7 @@ describe("expenseSummaryText", () => {
   });
 });
 
-import { parseDaily, weatherInfo, roundCoord } from "@/lib/weather";
+import { parseDaily, rainWindows, weatherInfo, roundCoord } from "@/lib/weather";
 
 describe("weather", () => {
   it("maps codes and parses daily forecast", () => {
@@ -410,6 +410,12 @@ describe("weather", () => {
         sunset: ["2027-03-20T17:53"],
       })["2027-03-20"].sunset,
     ).toBe("17:53");
+    expect(
+      rainWindows({
+        time: ["2027-03-20T05:00", "2027-03-20T14:00", "2027-03-20T15:00", "2027-03-20T18:00", "2027-03-20T23:00", "2027-03-21T09:00"],
+        precipitation_probability: [90, 40, 70, 80, 90, null],
+      }),
+    ).toEqual({ "2027-03-20": { from: 15, to: 18 } });
   });
 });
 
