@@ -1064,3 +1064,10 @@ describe("computeItemTimeState with trip timezone", () => {
     expect(computeItemTimeState("16:00", 90, "2026-12-10T00:00:00.000Z", now, "Asia/Tokyo")).toBe("upcoming");
   });
 });
+
+describe("holidays 2028", () => {
+  it("covers Japanese 2028 holidays and the 2028 lunar new year", () => {
+    expect(holidayOn("Asia/Tokyo", "2028-07-17")?.name.includes("바다의 날")).toBe(true);
+    expect(holidayOn("Asia/Ho_Chi_Minh", "2028-01-26")?.name.includes("뗏")).toBe(true);
+  });
+});
