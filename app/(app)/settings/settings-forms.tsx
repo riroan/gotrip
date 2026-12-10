@@ -1,6 +1,6 @@
 "use client";
 
-import { safeAction } from "@/lib/safe-action";
+import { actionErrorMessage, safeAction } from "@/lib/safe-action";
 import { ThemePicker } from "@/components/theme-picker";
 import { useActionState, useState, useTransition } from "react";
 import { Button, buttonClass, Input, Label, useConfirm } from "@/components/ui";
@@ -56,7 +56,12 @@ export function SettingsForms({
     });
     if (!ok) return;
     startRevoke(async () => {
-      await logoutOtherDevicesAction();
+      try {
+        await logoutOtherDevicesAction();
+      } catch {
+        show({ variant: "error", title: "로그아웃 실패", description: actionErrorMessage() });
+        return;
+      }
       show({ variant: "success", title: "다른 기기에서 모두 로그아웃했어" });
     });
   }
@@ -215,13 +220,18 @@ function TwoFactor({ enabled: initial }: { enabled: boolean }) {
           onClick={() =>
             startBusy(async () => {
               setError(null);
-              setSetup(await startTotpSetupAction());
+              try {
+                setSetup(await startTotpSetupAction());
+              } catch {
+                setError(actionErrorMessage());
+              }
             })
           }
         >
           2단계 인증 켜기
         </Button>
       )}
+      {!enabled && !setup && error && <p role="alert" className="text-caption text-[var(--color-danger)]">{error}</p>}
 
       {!enabled && setup && (
         <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3">
@@ -242,7 +252,7 @@ function TwoFactor({ enabled: initial }: { enabled: boolean }) {
             disabled={busy || code.replace(/\s/g, "").length !== 6}
             onClick={() =>
               startBusy(async () => {
-                const r = await confirmTotpAction(code);
+                const r = await confirmTotpAction(code).catch(() => ({ error: actionErrorMessage() }));
                 if (r.error) return setError(r.error);
                 setEnabled(true);
                 setSetup(null);
@@ -266,7 +276,7 @@ function TwoFactor({ enabled: initial }: { enabled: boolean }) {
             disabled={busy || code.replace(/\s/g, "").length !== 6}
             onClick={() =>
               startBusy(async () => {
-                const r = await disableTotpAction(code);
+                const r = await disableTotpAction(code).catch(() => ({ error: actionErrorMessage() }));
                 if (r.error) return setError(r.error);
                 setEnabled(false);
                 setCode("");

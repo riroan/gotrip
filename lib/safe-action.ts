@@ -3,9 +3,14 @@
 const OFFLINE = "오프라인이라 저장 못 했어 — 인터넷이 연결되면 다시 눌러줘. 입력한 건 그대로 있어.";
 const FAILED = "저장하지 못했어 — 연결을 확인하고 다시 눌러줘. 입력한 건 그대로 있어.";
 
-function isNextControlFlow(e: unknown): boolean {
+export function isNextControlFlow(e: unknown): boolean {
   const digest = (e as { digest?: unknown } | null)?.digest;
   return typeof digest === "string" && digest.startsWith("NEXT_");
+}
+
+/** 버튼형 서버 액션이 실패했을 때 보여 줄 문구 (오프라인이면 그렇다고) */
+export function actionErrorMessage(): string {
+  return typeof navigator !== "undefined" && navigator.onLine === false ? OFFLINE.replace("저장 못 했어", "못 했어") : FAILED.replace("저장하지 못했어", "하지 못했어");
 }
 
 export async function safeAction<S extends { error: string | null }>(prev: S, run: () => Promise<S>): Promise<S> {

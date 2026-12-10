@@ -1,6 +1,7 @@
 "use client";
 
-import { safeAction } from "@/lib/safe-action";
+import { actionErrorMessage, isNextControlFlow, safeAction } from "@/lib/safe-action";
+import { useToast } from "@/lib/toast";
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -36,6 +37,7 @@ type Props = {
 export function EditTripForm({ trip }: Props) {
   const router = useRouter();
   const confirm = useConfirm();
+  const { show } = useToast();
   const [state, formAction, pending] = useActionState(
     (prev: TripUpdateState, fd: FormData) => safeAction(prev, () => updateTripAction(prev, fd)),
     initial,
@@ -65,8 +67,10 @@ export function EditTripForm({ trip }: Props) {
     setDuplicating(true);
     try {
       await duplicateTripAction(trip.id);
-    } catch {
+    } catch (e) {
+      if (isNextControlFlow(e)) throw e;
       setDuplicating(false);
+      show({ variant: "error", title: "복제 실패", description: actionErrorMessage() });
     }
   }
 
@@ -84,8 +88,10 @@ export function EditTripForm({ trip }: Props) {
     setDeleting(true);
     try {
       await deleteTripByIdAction(trip.id);
-    } catch {
+    } catch (e) {
+      if (isNextControlFlow(e)) throw e;
       setDeleting(false);
+      show({ variant: "error", title: "삭제 실패", description: actionErrorMessage() });
     }
   }
 
