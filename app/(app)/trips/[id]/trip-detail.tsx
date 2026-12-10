@@ -196,7 +196,10 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
             <b className="text-[var(--color-text)] font-semibold">{effective.days.length}</b>{" "}
             days
           </Stat>
-          <Stat>
+          <Stat
+            onClick={totalPlaces > 0 ? () => setMapDialogOpen(true) : undefined}
+            label={`장소 ${totalPlaces}곳 — 전체 지도 열기`}
+          >
             <b className="text-[var(--color-text)] font-semibold">{totalPlaces}</b>{" "}
             places
           </Stat>
@@ -408,10 +411,15 @@ function Stat({
   children,
   tone,
   className,
+  onClick,
+  label,
 }: {
   children: React.ReactNode;
   tone?: "live";
   className?: string;
+  /** 누를 수 있는 칩 (예: 장소 수 → 전체 지도) */
+  onClick?: () => void;
+  label?: string;
 }) {
   const style =
     tone === "live"
@@ -425,14 +433,20 @@ function Stat({
           // 헤더 배경과 같은 surface 이면 칩끼리 한 덩어리로 보여 — elevated + 보더 로 분리.
           boxShadow: "inset 0 0 0 1px var(--color-line)",
         };
+  const cls = cn(
+    "inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-sm)] whitespace-nowrap shrink-0",
+    onClick && "pressable tap-target uppercase hover:brightness-125",
+    className,
+  );
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} aria-label={label} className={cls} style={style}>
+        {children}
+      </button>
+    );
+  }
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-sm)] whitespace-nowrap shrink-0",
-        className,
-      )}
-      style={style}
-    >
+    <span className={cls} style={style}>
       {children}
     </span>
   );
