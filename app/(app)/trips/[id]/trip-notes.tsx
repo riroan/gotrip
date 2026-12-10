@@ -49,7 +49,7 @@ const TEMPLATES: { label: string; text: string }[] = [
   },
 ];
 
-export function TripNotes({ tripId, notes }: { tripId: number; notes: string | null }) {
+export function TripNotes({ tripId, notes, longStay = false }: { tripId: number; notes: string | null; longStay?: boolean }) {
   const mut = useUpdateTripNotes(tripId);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -101,6 +101,9 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
     if (saved != null && saved !== (notes ?? "")) {
       setDraft(saved);
       show({ variant: "info", title: "저장 안 한 메모를 되살렸어", description: "필요 없으면 취소를 눌러" });
+    } else if (!notes && longStay) {
+      // 한 달 살기 — 빈 메모면 틀부터 (쓰레기 요일·도어락 줄을 채우면 Today 가 그날 알려 줌)
+      setDraft(TEMPLATES[1].text);
     } else {
       setDraft(notes ?? "");
     }
@@ -125,7 +128,7 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
         onClick={startEdit}
         className="pressable tap-target mt-2 text-micro text-[var(--color-text-4)] hover:text-[var(--color-text-2)]"
       >
-        + 여행 메모 (와이파이·비상 연락처 등)
+        {longStay ? "+ 한 달 살기 메모 (도어락·쓰레기 요일 — 채우면 Today 가 알려 줘)" : "+ 여행 메모 (와이파이·비상 연락처 등)"}
       </button>
     );
   }
