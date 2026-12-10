@@ -7,7 +7,7 @@ import { bookingIsoToInput, formatBookingTime, wallClockToIso } from "@/lib/book
 import { guessTimeZone } from "@/lib/timezone";
 import { prepTimeline } from "@/lib/pretrip-timeline";
 import { holidayOn } from "@/lib/holidays";
-import { localGuideFor } from "@/lib/local-guide";
+import { localGuideFor, seasonTipsFor } from "@/lib/local-guide";
 import { rateLimitHit, rateLimitReset, rateLimitStatus } from "@/lib/rate-limit";
 
 describe("tripStatus", () => {
@@ -838,5 +838,13 @@ describe("nearest day for an unscheduled place", () => {
   it("ignores past days and far places", () => {
     expect(nearestDay({ lat: 35.66, lng: 139.70 }, days, byId, 1)).toBe(null); // 시부야 날은 지났고 아사쿠사는 멀다
     expect(nearestDay({ lat: null, lng: null }, days, byId)).toBe(null);
+  });
+});
+
+describe("seasonTipsFor", () => {
+  it("returns tips for the months a Japan trip spans, once each", () => {
+    const t = seasonTipsFor("Asia/Tokyo", [11, 12, 12, 1]);
+    expect(t.map((x) => x.month).join(",")).toBe("11,12,1");
+    expect(seasonTipsFor("Europe/Paris", [12]).length).toBe(0);
   });
 });

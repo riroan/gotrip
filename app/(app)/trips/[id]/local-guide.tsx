@@ -5,6 +5,7 @@
 import { useState } from "react";
 import {
   ArrowLeftRight,
+  CalendarDays,
   BookOpen,
   ChevronRight,
   Hand,
@@ -25,7 +26,7 @@ import { useKrwRates } from "@/lib/hooks/use-fx";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
-import { localGuideFor, type GuideIcon, type LocalGuide, type Phrase } from "@/lib/local-guide";
+import { localGuideFor, seasonTipsFor, type GuideIcon, type LocalGuide, type Phrase } from "@/lib/local-guide";
 import { AddressScreen } from "./show-address";
 
 const ICONS: Record<GuideIcon, LucideIcon> = {
@@ -43,9 +44,12 @@ export function LocalGuideCard({
   timezone,
   className,
   variant = "card",
+  months = [],
 }: {
   timezone: string;
   className?: string;
+  /** 여행이 걸친 달 (1–12) — 생활 정보 맨 위 '여행 시기' 팁 */
+  months?: number[];
   /** card: Today 탭 카드 / icon: 여행 헤더 아이콘 버튼 */
   variant?: "card" | "icon";
 }) {
@@ -82,7 +86,7 @@ export function LocalGuideCard({
           <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
         </button>
       )}
-      <LocalGuideSheet guide={guide} open={open} onOpenChange={setOpen} />
+      <LocalGuideSheet guide={guide} open={open} onOpenChange={setOpen} seasons={seasonTipsFor(timezone, months)} />
     </>
   );
 }
@@ -91,10 +95,12 @@ function LocalGuideSheet({
   guide,
   open,
   onOpenChange,
+  seasons,
 }: {
   guide: LocalGuide;
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  seasons: { month: number; text: string }[];
 }) {
   const [view, setView] = useState<"talk" | "fx" | "info">("talk");
   const [shown, setShown] = useState<Phrase | null>(null);
@@ -246,6 +252,22 @@ function LocalGuideSheet({
         </div>
       ) : (
         <ul className="flex flex-col gap-2.5 pb-4">
+          {seasons.length > 0 && (
+            <li className="px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-cyan)]/40 bg-[color-mix(in_oklab,var(--color-cyan)_8%,transparent)]">
+              <h3 className="flex items-center gap-1.5 text-body-s font-semibold">
+                <CalendarDays aria-hidden className="w-4 h-4 text-[var(--color-cyan)]" />
+                이 여행 시기 {guide.country}
+              </h3>
+              <ul className="mt-1.5 flex flex-col gap-1.5">
+                {seasons.map((t) => (
+                  <li key={t.month} className="flex gap-2 text-caption text-[var(--color-text-2)] leading-relaxed">
+                    <span className="shrink-0 w-8 font-mono font-semibold text-[var(--color-text)]">{t.month}월</span>
+                    <span>{t.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          )}
           {guide.info.map((it) => (
             <li
               key={it.title}

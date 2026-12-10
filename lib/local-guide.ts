@@ -368,6 +368,30 @@ export function nearbyKeywordsFor(timezone: string): string[] {
   return NEARBY_BY_TIMEZONE[timezone] ?? NEARBY_DEFAULT;
 }
 
+// 여행 시기별 현지 팁 (월 1–12). 매년 반복되는 큰 흐름만 — 날짜가 바뀌는 행사는 "보통"으로.
+const JP_SEASONS: Record<number, string> = {
+  1: "연초 첫 영업일 전후 백화점·쇼핑몰 '후쿠부쿠로(복주머니)' 세일. 1/1–3은 쉬는 가게가 많고, 신사 첫 참배(하츠모데)로 붐벼.",
+  2: "가장 추운 달. 홋카이도는 눈 축제 시즌(보통 2월 초), 숙소 난방·가습기 확인.",
+  3: "졸업·이사 철이라 역·이사 업체가 붐벼. 하순부터 남쪽부터 벚꽃 시작.",
+  4: "벚꽃 절정(도쿄는 보통 3월 말–4월 초). 말에 골든위크 시작 — 숙소·신칸센 일찍 예약.",
+  5: "골든위크(5/3–5/5 전후) 이후엔 한산하고 날씨 좋음 — 한 달 살기 좋은 때.",
+  6: "장마(츠유) — 접는 우산·빨래 실내 건조 대비. 수국 명소가 예뻐.",
+  7: "장마 끝나면 무더위·습도. 하순부터 불꽃놀이(하나비) 시즌, 유카타 차림 많음.",
+  8: "가장 더운 달 + 오봉(8/13–16 전후) 귀성 인파. 열사병 주의, 편의점 아이스·이온음료 상비.",
+  9: "태풍이 잦은 달 — 운행 중단 안내 확인. 늦더위 계속.",
+  10: "선선하고 맑은 날 많음. 할로윈(시부야 등) 혼잡, 산간 지역은 단풍 시작.",
+  11: "도시 단풍 절정(보통 11월 말–12월 초). 일루미네이션 시작.",
+  12: "일루미네이션·크리스마스 마켓. 12/29경부터 연말연시 휴무 — 장보기는 미리, 대청소 쓰레기 수거일 확인.",
+};
+const SEASONS_BY_TIMEZONE: Record<string, Record<number, string>> = { "Asia/Tokyo": JP_SEASONS };
+
+/** 여행이 걸친 달들의 시기 팁 (순서대로, 중복 없이) */
+export function seasonTipsFor(timezone: string, months: number[]): { month: number; text: string }[] {
+  const table = SEASONS_BY_TIMEZONE[timezone];
+  if (!table) return [];
+  return [...new Set(months)].filter((m) => table[m]).map((m) => ({ month: m, text: table[m] }));
+}
+
 export function localGuideFor(timezone: string): LocalGuide | null {
   return BY_TIMEZONE[timezone] ?? null;
 }

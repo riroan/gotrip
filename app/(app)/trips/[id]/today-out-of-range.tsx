@@ -158,7 +158,7 @@ function PreTrip({
         </button>
       )}
       {hydrated && <PrepTimeline trip={trip} daysUntil={daysUntil} />}
-      <LocalGuideCard timezone={trip.timezone} />
+      <LocalGuideCard timezone={trip.timezone}  months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
     </div>
   );
 }

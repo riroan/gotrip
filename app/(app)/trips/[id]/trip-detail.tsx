@@ -170,7 +170,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
           */}
 
           {/* 공유 — 글(카톡 등) / 읽기 전용 링크 / 링크 끄기 */}
-          <LocalGuideCard timezone={effective.timezone} variant="icon" className={iconButtonClass("md")} />
+          <LocalGuideCard timezone={effective.timezone} variant="icon" className={iconButtonClass("md")}  months={[...new Set(effective.days.map((d) => Number(d.date.slice(5, 7))))]} />
           <TripShareMenu trip={effective} />
 
           <Link href={`/trips/${effective.id}/edit`} aria-label="편집" className={iconButtonClass("md")}>

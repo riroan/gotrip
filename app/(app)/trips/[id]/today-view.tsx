@@ -121,7 +121,7 @@ export function TodayView({
         />
         <TomorrowPreview trip={trip} todayIdx={todayIdx} onGoPlan={onGoPlan} />
         {/* 회화·환율·긴급 번호 — 헤더 버튼으로도 열리니 Today 에선 일정 아래 */}
-        <LocalGuideCard timezone={trip.timezone} className="mt-4" />
+        <LocalGuideCard timezone={trip.timezone} className="mt-4"  months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
       </div>
     </div>
   );
