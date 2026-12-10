@@ -4,7 +4,7 @@
 // 홈 아이콘에서 진행 중 여행으로 바로 열림. iOS 는 설치 프롬프트 API 가 없어 방법을 직접 안내.
 import { useState } from "react";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
-import { ChevronRight, Share, SquarePlus, X } from "lucide-react";
+import { Share, SquarePlus, X } from "lucide-react";
 
 const KEY = "gotrip:install-hint-dismissed";
 
@@ -46,10 +46,9 @@ export function InstallHint() {
       <SquarePlus aria-hidden className="shrink-0 mt-0.5 w-5 h-5 text-[var(--color-cyan)]" />
       <p className="flex-1 min-w-0 text-caption text-[var(--color-text-2)] leading-relaxed">
         <b className="text-[var(--color-text)]">홈 화면에 추가</b>하면 앱처럼 전체 화면으로, 데이터가 끊겨도 일정이 열려.
-        아래{" "}
-        <Share aria-hidden className="inline w-4 h-4 align-[-0.2em] text-[var(--color-text)]" /> 공유
-        <ChevronRight aria-hidden className="inline w-3.5 h-3.5 align-[-0.15em]" />
-        &lsquo;홈 화면에 추가&rsquo;.
+        아래 공유 버튼(
+        <Share aria-hidden className="inline w-4 h-4 align-[-0.2em] text-[var(--color-text)]" />
+        )에서 &lsquo;홈 화면에 추가&rsquo;를 골라.
       </p>
       <button
         type="button"
