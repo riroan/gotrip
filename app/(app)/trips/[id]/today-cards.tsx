@@ -1207,7 +1207,9 @@ export function NoStayTonight({ trip, todayIdx, onGoBooking }: { trip: TripDetai
 // 평년값이라 해마다 1~2주 차이 → 예보 링크.
 export function SakuraSeason({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
   const day = trip.days[todayIdx];
-  const weather = useTripWeather(trip)[trip.days[todayIdx + 1]?.date.slice(0, 10) ?? ""];
+  const allWeather = useTripWeather(trip);
+  const weather = allWeather[trip.days[todayIdx + 1]?.date.slice(0, 10) ?? ""];
+  const sunset = allWeather[day?.date.slice(0, 10) ?? ""]?.sunset;
   if (!day || trip.timezone !== "Asia/Tokyo") return null;
   // 그날 있는 지역 (오늘 장소 → 없으면 앞날) — 당일치기·도쿄→교토 이동도 맞게
   const date = day.date.slice(0, 10);
@@ -1230,6 +1232,9 @@ export function SakuraSeason({ trip, todayIdx }: { trip: TripDetail; todayIdx: n
       <span className="flex-1 min-w-0 text-body-s">
         벚꽃 · <b>{line}</b>
         {rainTomorrow && <span className="block text-micro text-[var(--color-cyan)]">내일 비 소식 — 꽃이 질 수 있어, 꽃구경은 오늘</span>}
+        {s.phase === "full" && sunset && (
+          <span className="block text-micro text-[var(--color-text-3)]">일몰 {sunset} 뒤엔 밤 벚꽃(夜桜) 라이트업 하는 곳도</span>
+        )}
         <span className="block text-micro text-[var(--color-text-3)] tabular-nums">
           {s.city} 평년 개화 {s.bloom} · 만개 {s.full} — 해마다 1~2주 차이
         </span>
