@@ -272,7 +272,7 @@ export function toggleReservation(notes: string): string {
   if (!markedReservation(notes)) return notes.trim() ? `${notes.replace(/\n+$/, "")}\n예약 필요` : "예약 필요";
   return notes
     .split("\n")
-    .filter((l) => !NEEDS_RESERVATION.test(l) && !RESERVED.test(l))
+    .filter((l) => !NEEDS_RESERVATION.test(l) && !RESERVED.test(l) && !/^\s*예약\s*오픈\s*[:：]?\s*$/.test(l))
     .join("\n");
 }
 

@@ -380,6 +380,19 @@ export function DayItemDialog({
             >
               현금만
             </button>
+            {/* 예약 필요인 곳 — 판매 시작일(지브리는 전달 10일)을 적을 줄. 뒤에 2/10 만 치면 됨 */}
+            {markedReservation(notes) && !/예약\s*오픈|予約開始/.test(notes) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNotes(`${notes.replace(/\n+$/, "")}\n예약 오픈: `);
+                  document.getElementById("di-notes")?.focus();
+                }}
+                className={chipClass(false, "px-2")}
+              >
+                예약 오픈일
+              </button>
+            )}
             {/* '영업: ' 줄을 깔아 주고 커서를 메모로 — 뒤에 11-21 만 치면 됨 */}
             {!/영업|営業/.test(notes) && (
               <button
