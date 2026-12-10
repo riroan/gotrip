@@ -65,6 +65,8 @@ export async function proxy(req: NextRequest) {
     }
     const loginUrl = req.nextUrl.clone();
     loginUrl.pathname = "/login";
+    // 원래 주소의 ?tab= 같은 쿼리가 /login 에 그대로 붙던 것 — next= 안에만 담음
+    loginUrl.search = "";
     const fromPath = pathname + search;
     // 보호된 경로에서 왔을 때만 next= 달아 로그인 후 복귀
     if (fromPath !== "/") {

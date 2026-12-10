@@ -11,7 +11,7 @@ type SearchParams = Promise<{ next?: string; error?: string }>;
 // ?error= 는 정해진 코드만 — URL 의 글자를 그대로 띄우면 "계정 잠김, OO 로 연락" 같은
 // 피싱 문구를 앱 화면에 심는 링크를 만들 수 있음.
 const ERROR_MESSAGES: Record<string, string> = {
-  session: "로그인이 끝났어 (비밀번호 변경이나 다른 기기 로그아웃). 다시 로그인해줘.",
+  session: "로그인이 끝났어 (오래 안 썼거나, 비밀번호 변경·다른 기기에서 로그아웃). 다시 로그인하면 보던 화면으로 돌아가.",
 };
 
 export default async function LoginPage({
