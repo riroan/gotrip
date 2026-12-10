@@ -824,6 +824,20 @@ describe("museumMaybeClosed", () => {
 
 import { cashOnly, irregularClosed, toggleCashOnly } from "@/lib/weekday-notes";
 
+describe("closedOn — nth weekday", () => {
+  it("第2・第4火曜 closes only the 2nd and 4th Tuesday", () => {
+    // 2027-03 화요일: 2, 9, 16, 23, 30
+    for (const n of ["第2・第4火曜 定休", "定休日: 第2・4火曜日", "둘째·넷째 화요일 휴무", "휴무: 2·4째 주 화"]) {
+      expect(closedOn(n, "2027-03-02")).toBe(false);
+      expect(closedOn(n, "2027-03-09")).toBe(true);
+      expect(closedOn(n, "2027-03-16")).toBe(false);
+      expect(closedOn(n, "2027-03-23")).toBe(true);
+      expect(closedOn(n, "2027-03-30")).toBe(false);
+    }
+    expect(closedOn("휴무: 화", "2027-03-02")).toBe(true);
+  });
+});
+
 describe("irregularClosed", () => {
   it("detects 不定休 / 부정기 휴무", () => {
     expect(irregularClosed("不定休")).toBe(true);

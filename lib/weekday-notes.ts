@@ -87,16 +87,29 @@ export function closedDays(notes: string | null): number[] {
   return weekdaysIn(part.replace(new RegExp(CLOSED_KEY, "g"), ""));
 }
 
+// "第2・第4火曜 定休" / "둘째·넷째 화요일 휴무" / "2·4째 주 화 휴무" — 그 달의 몇 번째 요일만 쉬는 가게. 없으면 매주.
+const NTH: Record<string, number> = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 첫: 1, 둘: 2, 셋: 3, 넷: 4, 다섯: 5 };
+export function nthWeeks(line: string): number[] {
+  const out: number[] = [];
+  const N = "[1-5１-５一二三四五]";
+  for (const m of line.matchAll(new RegExp(`第\\s*(${N}(?:\\s*[・·,、]\\s*第?\\s*${N})*)`, "g")))
+    for (const c of m[1].match(new RegExp(N, "g"))!) out.push(NTH[c] ?? +c.normalize("NFKC"));
+  for (const m of line.matchAll(/(첫|둘|셋|넷|다섯)\s*째/g)) out.push(NTH[m[1]]);
+  for (const m of line.matchAll(/([1-5](?:\s*[·・,]\s*[1-5])*)\s*(?:번)?째/g)) for (const c of m[1].match(/[1-5]/g)!) out.push(+c);
+  return [...new Set(out)].sort();
+}
+
 export function closedOn(notes: string | null, date: string): boolean {
   const line = notes?.split("\n").find((l) => CLOSED_KEY.test(l));
   if (!line) return false;
-  const days = closedDays(line);
-  if (!hasHolidayShift(line)) return days.includes(weekdayOf(date));
+  const nth = nthWeeks(line);
+  const onDay = (d: string) => closedDays(line).includes(weekdayOf(d)) && (nth.length === 0 || nth.includes(Math.ceil(+d.slice(8, 10) / 7)));
+  if (!hasHolidayShift(line)) return onDay(date);
   if (isJpHoliday(date)) return false;
   // 쉬는 요일이 공휴일이었으면 다음 날로 (연휴면 연휴 끝난 다음 날)
   let d = date;
   do {
-    if (days.includes(weekdayOf(d))) return true;
+    if (onDay(d)) return true;
     d = new Date(new Date(`${d}T00:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
   } while (isJpHoliday(d));
   return false;
