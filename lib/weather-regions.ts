@@ -23,13 +23,23 @@ function medoid(points: Pt[]): { lat: number; lng: number } | null {
   return best;
 }
 
+// 좌표 있는 장소가 아직 없을 때 (숙소만 정한 한 달 살기 초반) — 시간대의 대표 도시 날씨라도
+const TZ_CITY: Record<string, { lat: number; lng: number }> = {
+  "Asia/Tokyo": { lat: 35.7, lng: 139.7 },
+  "Asia/Seoul": { lat: 37.6, lng: 127 },
+  "Asia/Taipei": { lat: 25, lng: 121.5 },
+  "Asia/Bangkok": { lat: 13.8, lng: 100.5 },
+  "Asia/Ho_Chi_Minh": { lat: 10.8, lng: 106.7 },
+};
+
 export function weatherRegions(trip: {
   places: (Pt & { id: number })[];
   days: { date: string; items: { placeId: number }[] }[];
+  timezone?: string;
 }): WeatherRegion[] {
   const byId = new Map(trip.places.map((p) => [p.id, p]));
   const centers = trip.days.map((d) => medoid(d.items.map((it) => byId.get(it.placeId) ?? { lat: null, lng: null })));
-  const fallback = centers.find((c) => c) ?? medoid(trip.places);
+  const fallback = centers.find((c) => c) ?? medoid(trip.places) ?? (trip.timezone ? TZ_CITY[trip.timezone] : undefined);
   if (!fallback) return [];
   const regions: WeatherRegion[] = [];
   let prev = fallback;
