@@ -22,7 +22,7 @@ import {
   type ItemTimeState,
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
-import { closedOn, museumMaybeClosed, outsideHours } from "@/lib/weekday-notes";
+import { closedOn, museumMaybeClosed, needsReservation, outsideHours } from "@/lib/weekday-notes";
 import { haversineKm, formatKm } from "@/lib/geo";
 import { outOfOrderIds, daySpan } from "@/lib/time-order";
 import { bookingEventsOn } from "@/lib/booking-time";
@@ -395,7 +395,8 @@ function DayBoxImpl({
                           ? "미술관·박물관은 월요일(공휴일이면 다음 날) 휴관 많음 — 확인"
                           : (() => {
                               const h = outsideHours(place.notes, it.startTime);
-                              return h ? `${it.startTime} 은 영업시간 밖 — 메모의 ${h}` : undefined;
+                              if (h) return `${it.startTime} 은 영업시간 밖 — 메모의 ${h}`;
+                              return !it.visitedAt && needsReservation(place.notes) ? "예약 필요 — 예약했으면 메모에 '예약 완료'" : undefined;
                             })()
                     }
                     closedGuess={!closedOn(place.notes, day.date.slice(0, 10))}
