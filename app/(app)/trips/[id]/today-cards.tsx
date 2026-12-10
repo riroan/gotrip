@@ -276,12 +276,12 @@ export function NextUp({
       {/* 메모의 영업시간 — 지금 닫혀 있거나 1시간 안에 닫으면 (일본은 20–21시 마감 많음) */}
       {(() => {
         const wall = wallClockNow(trip.timezone, now)?.slice(11, 16);
-        if (!wall || openHours(place.notes).length === 0) return null;
+        if (!wall || openHours(place.notes, day.date.slice(0, 10)).length === 0) return null;
         // 시작 시각이 아직이면 그 시각 기준, 아니면 지금 기준
         const st = foundItem.startTime;
         const at = st && st > wall ? st : wall;
-        const out = outsideHours(place.notes, at);
-        const left = minutesToClose(place.notes, at);
+        const out = outsideHours(place.notes, at, day.date.slice(0, 10));
+        const left = minutesToClose(place.notes, at, day.date.slice(0, 10));
         // 1시간 안에 닫거나, 머무는 시간을 다 못 채우면
         const stay = at === wall ? 0 : (foundItem.durationMin ?? 0); // 이미 도착 시각이 지났으면 남은 체류는 모름
         if (!out && (left == null || left > Math.max(60, stay))) return null;
@@ -661,9 +661,9 @@ export function TomorrowPreview({
                 const rainOut = !closed && wet && isOutdoor(p);
                 if (!closed && !rainOut) {
                   // 메모의 영업시간 밖에 잡힌 일정 — 전날 저녁에 시각 고치기
-                  const h = outsideHours(p.notes, it.startTime);
+                  const h = outsideHours(p.notes, it.startTime, date);
                   if (h) return <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">{h} 밖</span>;
-                  const left = closesBeforeEnd(p.notes, it.startTime, it.durationMin);
+                  const left = closesBeforeEnd(p.notes, it.startTime, it.durationMin, date);
                   if (left != null) return <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">{left}분 뒤 닫음</span>;
                   // 현금만 받는 곳 — 전날 ATM(세븐은행) 들를지 판단
                   if (cashOnly(p.notes)) return <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">현금만</span>;
@@ -1197,12 +1197,12 @@ export function NearbySaved({
                     )
                   )}
                   {/* 메모의 영업시간 밖 — 지금 가도 닫혀 있음 */}
-                  {wall && outsideHours(p.notes, wall) && (
+                  {wall && outsideHours(p.notes, wall, date) && (
                     <span className="ml-1.5 font-sans font-semibold text-[var(--color-amber)]">지금 닫힘</span>
                   )}
                   {/* 걸어가는 동안 닫힐 수도 — 1시간 안에 닫는 곳 */}
-                  {wall && (minutesToClose(p.notes, wall) ?? 99) <= 60 && (
-                    <span className="ml-1.5 font-sans font-semibold text-[var(--color-amber)]">{minutesToClose(p.notes, wall)}분 뒤 닫음</span>
+                  {wall && (minutesToClose(p.notes, wall, date) ?? 99) <= 60 && (
+                    <span className="ml-1.5 font-sans font-semibold text-[var(--color-amber)]">{minutesToClose(p.notes, wall, date)}분 뒤 닫음</span>
                   )}
                   {cashOnly(p.notes) && <span className="ml-1.5 font-sans font-semibold text-[var(--color-amber)]">현금만</span>}
                   {/* 비 오는 날 — 실내는 가기 좋고, 공원·정원은 다른 날로 */}

@@ -426,9 +426,9 @@ function DayBoxImpl({
                         : timeZone === "Asia/Tokyo" && museumMaybeClosed(place, day.date.slice(0, 10))
                           ? "미술관·박물관은 월요일(공휴일이면 다음 날) 휴관 많음 — 확인"
                           : (() => {
-                              const h = outsideHours(place.notes, it.startTime);
+                              const h = outsideHours(place.notes, it.startTime, day.date.slice(0, 10));
                               if (h) return `${it.startTime} 은 영업시간 밖 — 메모의 ${h}`;
-                              const left = closesBeforeEnd(place.notes, it.startTime, it.durationMin);
+                              const left = closesBeforeEnd(place.notes, it.startTime, it.durationMin, day.date.slice(0, 10));
                               if (left != null && !it.visitedAt) return `${left}분 뒤 닫아 — 머무는 ${it.durationMin}분보다 짧아`;
                               // 이 날 같은 이름의 식당·체험 예약이 있는데 일정 시각이 다르면 (예약 탭 기준이 맞음)
                               const ev = bookingEvents.find((e) => e.booking.kind === "activity" && reservedFor([e.booking], [place.name, place.alias]));

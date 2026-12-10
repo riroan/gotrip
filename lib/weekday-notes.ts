@@ -193,19 +193,30 @@ const to24h = (line: string) =>
   line
     .replace(/(오전|오후|午前|午後)\s*(\d{1,2})/g, (_, ap: string, h: string) => pm(ap, h))
     .replace(/(\d{1,2})((?:[:：]\d{2})?)\s*([ap])\.?m\b\.?/gi, (_, h: string, mm: string, ap: string) => pm(ap, h) + mm);
-export function openHours(notes: string | null): { open: number; close: number }[] {
+// 구글 지도 요일표 줄 — "수요일 오전 11:00~오후 9:00" / "水曜日 11:00～21:00" (영업 키워드 없이 요일로 시작)
+const WD_HOURS = /^\s*(?:[일월화수목금토]요일|[日月火水木金土]曜日?)[\s:：]*(?:오전|오후|午前|午後)?\s*\d{1,2}[:：시時]/;
+/** date(YYYY-MM-DD)를 주면 요일이 적힌 토막("토·일 10-22", "수요일 11:00~21:00")은 그 요일 것만 */
+export function openHours(notes: string | null, date?: string): { open: number; close: number }[] {
   // 구글 지도에서 옮겨 적으면 "ランチ 11:30-14:00" / "ディナー 17:30-22:00" 처럼 줄이 나뉨 — 영업 줄을 모두 읽음
   // (예전엔 첫 줄만 읽어 저녁 일정을 영업시간 밖으로 봤음)
-  const line = (notes?.split("\n") ?? []).filter((l) => HOURS_KEY.test(l)).join(" , ");
-  if (!line) return [];
+  const lines = (notes?.split("\n") ?? []).filter((l) => HOURS_KEY.test(l) || WD_HOURS.test(l));
+  if (lines.length === 0) return [];
   // "(L.O.21:30)" 같은 라스트 오더 괄호는 구간이 아님
+  const segs = lines.flatMap((l) => to24h(l.replace(/[(（][^)）]*[)）]/g, "")).split(/[,，、/]/));
+  const wd = date ? weekdayOf(date) : null;
   const out: { open: number; close: number }[] = [];
-  for (const m of to24h(line.replace(/[(（][^)）]*[)）]/g, "")).matchAll(RANGE_RE)) {
-    const open = +m[1] * 60 + +(m[2] ?? 0);
-    let close = +m[3] * 60 + +(m[4] ?? 0);
-    if (open >= 24 * 60 || close > 30 * 60) continue;
-    if (close <= open) close += 24 * 60;
-    out.push({ open, close });
+  for (const seg of segs) {
+    if (wd != null) {
+      const days = weekdaysIn(seg);
+      if (days.length > 0 && !days.includes(wd)) continue;
+    }
+    for (const m of seg.matchAll(RANGE_RE)) {
+      const open = +m[1] * 60 + +(m[2] ?? 0);
+      let close = +m[3] * 60 + +(m[4] ?? 0);
+      if (open >= 24 * 60 || close > 30 * 60) continue;
+      if (close <= open) close += 24 * 60;
+      out.push({ open, close });
+    }
   }
   // 마지막 입장·라스트 오더가 적혀 있으면 그 시각을 닫는 시각으로 — 그 뒤엔 가도 못 들어감
   const m = notes?.match(LAST_RE);
@@ -227,22 +238,22 @@ function rangeAt(ranges: { open: number; close: number }[], t: number) {
 }
 
 /** 일정 시각(HH:MM)이 영업시간 밖이면 "영업 11:00–15:00 · 17:00–22:00" 문구 */
-export function outsideHours(notes: string | null, startTime: string | null): string | null {
-  const ranges = openHours(notes);
+export function outsideHours(notes: string | null, startTime: string | null, date?: string): string | null {
+  const ranges = openHours(notes, date);
   if (ranges.length === 0 || !startTime || rangeAt(ranges, hhmmMin(startTime))) return null;
   const f = (x: number) => `${String(Math.floor(x / 60) % 24).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
   return `영업 ${ranges.map((r) => `${f(r.open)}–${f(r.close)}`).join(" · ")}`;
 }
 
 /** 영업 중이면 그 구간이 닫기까지 남은 분 (영업시간 메모가 없거나 영업 밖이면 null) */
-export function minutesToClose(notes: string | null, hhmm: string): number | null {
-  const hit = rangeAt(openHours(notes), hhmmMin(hhmm));
+export function minutesToClose(notes: string | null, hhmm: string, date?: string): number | null {
+  const hit = rangeAt(openHours(notes, date), hhmmMin(hhmm));
   return hit ? hit.r.close - hit.x : null;
 }
 
 /** 머무는 시간(분)을 다 채우기 전에 닫으면 — 시작 시각에서 닫기까지 남은 분 */
-export function closesBeforeEnd(notes: string | null, startTime: string | null, durationMin: number | null): number | null {
-  const left = startTime && durationMin ? minutesToClose(notes, startTime) : null;
+export function closesBeforeEnd(notes: string | null, startTime: string | null, durationMin: number | null, date?: string): number | null {
+  const left = startTime && durationMin ? minutesToClose(notes, startTime, date) : null;
   return left != null && left < durationMin! ? left : null;
 }
 

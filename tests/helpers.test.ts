@@ -906,6 +906,25 @@ describe("toggleClosedDay — several closed lines", () => {
   });
 });
 
+describe("openHours — per weekday", () => {
+  // 2027-03-03 수, 2027-03-06 토
+  it("uses the segment for that weekday", () => {
+    const n = "영업: 월~금 11:00-21:00, 토·일 10:00-22:00";
+    expect(openHours(n, "2027-03-03")).toEqual([{ open: 660, close: 1260 }]);
+    expect(openHours(n, "2027-03-06")).toEqual([{ open: 600, close: 1320 }]);
+    expect(outsideHours(n, "21:30", "2027-03-03") !== null).toBe(true);
+    expect(outsideHours(n, "21:30", "2027-03-06")).toBe(null);
+    expect(openHours(n).length).toBe(2); // 날짜 없이는 전부
+  });
+  it("reads a Google Maps weekday table", () => {
+    const n = "월요일 휴무일\n화요일 오전 11:00~오후 9:00\n수요일 오전 11:00~오후 3:00\n토요일 오전 10:00~오후 10:00";
+    expect(openHours(n, "2027-03-03")).toEqual([{ open: 660, close: 900 }]);
+    expect(openHours(n, "2027-03-06")).toEqual([{ open: 600, close: 1320 }]);
+    expect(closedOn(n, "2027-03-01")).toBe(true);
+    expect(openHours("営業時間 11:00〜21:00", "2027-03-03")).toEqual([{ open: 660, close: 1260 }]);
+  });
+});
+
 describe("irregularClosed", () => {
   it("detects 不定休 / 부정기 휴무", () => {
     expect(irregularClosed("不定休")).toBe(true);

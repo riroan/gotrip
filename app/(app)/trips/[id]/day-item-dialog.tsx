@@ -158,7 +158,9 @@ export function DayItemDialog({
     }
   }
 
-  const firstOpen = openHours(notes)[0]?.open;
+  // 요일별 영업시간("토·일 10-22")은 이 일정이 있는 날 기준
+  const dayIso = days?.find((d) => d.id === currentDayId)?.date.slice(0, 10);
+  const firstOpen = openHours(notes, dayIso)[0]?.open;
   const openAt =
     firstOpen == null ? null : `${String(Math.floor(firstOpen / 60)).padStart(2, "0")}:${String(firstOpen % 60).padStart(2, "0")}`;
   const pending = isBusy(updateItem) || isBusy(updatePlace);
@@ -262,7 +264,7 @@ export function DayItemDialog({
               </button>
             )}
             {/* 제안이 없거나 영업시간 밖이면 — 메모의 여는 시각 (오픈런) */}
-            {!startTime && openAt && (!suggestedStart || outsideHours(notes, suggestedStart)) && (
+            {!startTime && openAt && (!suggestedStart || outsideHours(notes, suggestedStart, dayIso)) && (
               <button
                 type="button"
                 onClick={() => setStartTime(openAt)}
@@ -272,7 +274,7 @@ export function DayItemDialog({
                 여는 시각 {openAt} 넣기
               </button>
             )}
-            {!startTime && suggestedStart && !outsideHours(notes, suggestedStart) && (
+            {!startTime && suggestedStart && !outsideHours(notes, suggestedStart, dayIso) && (
               <button
                 type="button"
                 onClick={() => setStartTime(suggestedStart)}
@@ -299,9 +301,9 @@ export function DayItemDialog({
         </div>
         {/* 메모에 적은 영업시간 밖이면 바로 알려 줌 */}
         {(() => {
-          const h = outsideHours(notes, startTime || null);
+          const h = outsideHours(notes, startTime || null, dayIso);
           if (h) return <p className="-mt-2 text-micro font-semibold text-[var(--color-amber)]">{startTime} 은 영업시간 밖 — 메모의 {h}</p>;
-          const left = closesBeforeEnd(notes, startTime || null, Number.parseInt(durationMin, 10) || null);
+          const left = closesBeforeEnd(notes, startTime || null, Number.parseInt(durationMin, 10) || null, dayIso);
           return left != null ? <p className="-mt-2 text-micro font-semibold text-[var(--color-amber)]">{left}분 뒤 닫아 — 머무는 {durationMin}분보다 짧아</p> : null;
         })()}
         {/* 자주 쓰는 소요 시간 — 숫자 키패드 대신 탭 한 번 */}
