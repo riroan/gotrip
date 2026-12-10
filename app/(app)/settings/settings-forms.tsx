@@ -99,6 +99,16 @@ export function SettingsForms({
       {sharedTrips.length > 0 && <SharedLinks trips={sharedTrips} />}
 
       <section>
+        <h2 className="text-title font-semibold mb-1.5">내 데이터</h2>
+        <p className="text-caption text-[var(--color-text-3)] mb-3">
+          모든 여행(일정·장소·예약·준비물·경비·메모)을 JSON 파일 하나로 받아 둬. 공유 링크는 빠져.
+        </p>
+        <a href="/api/export" download className={buttonClass({ variant: "tonal", full: true })}>
+          백업 파일 받기
+        </a>
+      </section>
+
+      <section>
         <h2 className="text-title font-semibold mb-1.5">로그인 관리</h2>
         <p className="text-caption text-[var(--color-text-3)] mb-3">
           폰을 잃어버렸거나 다른 기기에서 로그인한 게 걱정되면.

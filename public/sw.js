@@ -50,6 +50,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // 백업 내려받기·PDF 는 캐시에 남기지 않음 (전체 데이터 사본이 기기 캐시에 쌓이지 않게)
+  if (url.pathname === "/api/export" || url.pathname.endsWith("/pdf")) return;
+
   // API 요청: network-first
   if (url.pathname.startsWith("/api/")) {
     event.respondWith(networkFirst(API_CACHE, req));
