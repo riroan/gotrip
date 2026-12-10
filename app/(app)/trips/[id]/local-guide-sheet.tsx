@@ -264,6 +264,8 @@ function LocalGuideSheet({
         onOpenChange={(v) => !v && setShown(null)}
         name={shown?.local ?? ""}
         address={shown?.reading ?? null}
+        lang={guide.lang}
+        onSpeak={canSpeak && shown ? () => speak(shown) : undefined}
       />
     </DraggableSheet>
   );

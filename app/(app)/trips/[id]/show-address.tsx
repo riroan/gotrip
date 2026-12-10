@@ -1,6 +1,6 @@
 "use client";
 
-import { CarTaxiFront } from "lucide-react";
+import { CarTaxiFront, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
@@ -13,12 +13,18 @@ export function AddressScreen({
   name,
   address,
   children,
+  onSpeak,
+  lang,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   name: string;
   address: string | null;
   children?: React.ReactNode; // Trigger (선택)
+  /** 회화 화면: 크게 보여주면서 바로 소리로도 (가이드 시트) */
+  onSpeak?: () => void;
+  /** 제목 텍스트의 언어 (일본어 등) — 스크린리더 발음 */
+  lang?: string;
 }) {
   // 기사님이 읽는 동안 화면이 꺼지지 않게 (Wake Lock 지원 브라우저만, 실패는 무시)
   useEffect(() => {
@@ -56,8 +62,21 @@ export function AddressScreen({
             "select-text cursor-pointer",
           )}
         >
-          <Dialog.Title className="text-4xl font-extrabold leading-tight break-words">{name}</Dialog.Title>
+          <Dialog.Title lang={lang} className="text-4xl font-extrabold leading-tight break-words">{name}</Dialog.Title>
           {address && <p className="text-3xl font-semibold leading-snug break-words">{address}</p>}
+          {onSpeak && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSpeak();
+              }}
+              className="self-start inline-flex items-center gap-2 h-12 px-5 rounded-full bg-black text-white text-lg font-semibold"
+            >
+              <Volume2 aria-hidden className="w-5 h-5" />
+              소리로 들려주기
+            </button>
+          )}
           <p className="text-body text-neutral-500">화면을 누르면 닫혀</p>
         </Dialog.Content>
       </Dialog.Portal>
