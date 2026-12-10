@@ -888,3 +888,11 @@ describe("splitPastedList", () => {
     ]);
   });
 });
+
+describe("seasonTipsFor other countries", () => {
+  it("has tips for Taiwan, Thailand and Vietnam", () => {
+    expect(seasonTipsFor("Asia/Taipei", [8])[0]?.month).toBe(8);
+    expect(seasonTipsFor("Asia/Bangkok", [4])[0]?.text.includes("송끄란")).toBe(true);
+    expect(seasonTipsFor("Asia/Ho_Chi_Minh", [2])[0]?.text.includes("뗏")).toBe(true);
+  });
+});
