@@ -6,7 +6,7 @@
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
-import { cashOnly, closedDays, closedOn, closesBeforeEnd, hasHolidayShift, markedReservation, museumMaybeClosed, outsideHours, toggleClosedDay, toggleHolidayShift, toggleCashOnly, toggleReservation } from "@/lib/weekday-notes";
+import { cashOnly, closedDays, closedOn, closesBeforeEnd, hasHolidayShift, markedReservation, museumMaybeClosed, openHours, outsideHours, toggleClosedDay, toggleHolidayShift, toggleCashOnly, toggleReservation } from "@/lib/weekday-notes";
 import {
   useUpdateDayItem,
   useUpdatePlace,
@@ -155,6 +155,9 @@ export function DayItemDialog({
     }
   }
 
+  const firstOpen = openHours(notes)[0]?.open;
+  const openAt =
+    firstOpen == null ? null : `${String(Math.floor(firstOpen / 60)).padStart(2, "0")}:${String(firstOpen % 60).padStart(2, "0")}`;
   const pending = isBusy(updateItem) || isBusy(updatePlace);
   const unsaved = !!item && (item.id < 0 || (place?.id ?? 0) < 0);
 
@@ -221,7 +224,18 @@ export function DayItemDialog({
                 시간 지우기
               </button>
             )}
-            {!startTime && suggestedStart && (
+            {/* 제안이 없거나 영업시간 밖이면 — 메모의 여는 시각 (오픈런) */}
+            {!startTime && openAt && (!suggestedStart || outsideHours(notes, suggestedStart)) && (
+              <button
+                type="button"
+                onClick={() => setStartTime(openAt)}
+                className="pressable tap-target mt-1.5 text-micro text-[var(--color-cyan)]"
+                title="메모의 영업시간"
+              >
+                여는 시각 {openAt} 넣기
+              </button>
+            )}
+            {!startTime && suggestedStart && !outsideHours(notes, suggestedStart) && (
               <button
                 type="button"
                 onClick={() => setStartTime(suggestedStart)}
