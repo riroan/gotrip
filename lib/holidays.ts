@@ -151,5 +151,11 @@ export function holidayOn(timezone: string, date: string): Holiday | null {
   const name = JP_HOLIDAYS[date];
   if (name) return { name: `공휴일 · ${name}`, kind: "holiday" };
   const season = jpSeason(md);
-  return season ? { name: season, kind: "season" } : null;
+  if (season) return { name: season, kind: "season" };
+  // 월요일 공휴일(연휴) 바로 다음 날 — 월요일 휴관인 미술관·박물관이 대신 쉬는 날 (춘분 연휴 뒤 3/23 화)
+  const day = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  for (let d = day(date, -1); JP_HOLIDAYS[d]; d = day(d, -1)) {
+    if (new Date(`${d}T00:00:00Z`).getUTCDay() === 1) return { name: "연휴 다음 날 — 미술관·박물관 휴관 많음", kind: "season" };
+  }
+  return null;
 }

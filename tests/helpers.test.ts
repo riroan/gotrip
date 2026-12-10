@@ -695,6 +695,8 @@ describe("holidayOn", () => {
     expect(holidayOn("Asia/Tokyo", "2027-03-27")?.name).toContain("봄방학");
     expect(holidayOn("Asia/Tokyo", "2027-03-21")?.kind).toBe("holiday");
     expect(holidayOn("Asia/Tokyo", "2027-03-24")).toBe(null);
+    expect(holidayOn("Asia/Tokyo", "2027-03-23")?.name).toContain("미술관"); // 춘분 연휴(일·월) 다음 화요일
+    expect(holidayOn("Asia/Tokyo", "2027-02-12")).toBe(null); // 건국기념일(목) 다음 날은 아님
     expect(holidayOn("Europe/Paris", "2027-01-01")).toBe(null);
   });
 });
