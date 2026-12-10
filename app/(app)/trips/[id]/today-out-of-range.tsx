@@ -6,7 +6,7 @@ import { useShareText } from "@/lib/hooks/use-share-text";
 import { cn } from "@/lib/utils";
 import { prepTimeline } from "@/lib/pretrip-timeline";
 import { LocalGuideCard } from "./local-guide";
-import { Check, Share } from "lucide-react";
+import { CalendarX2, Check, Share } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
 import { Button, EmptyState } from "@/components/ui";
 import { type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -65,6 +65,7 @@ export function OutOfRangeView({
   if (range.kind === "after") return <PostTrip trip={trip} onGoPlan={onGoPlan} onGoExpense={onGoExpense} />;
   return (
     <EmptyState
+        icon={<CalendarX2 aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
       title="오늘은 일정 없어"
       description="Plan 탭에서 전체 일정 확인."
       action={onGoPlan && <Button onClick={onGoPlan}>Plan 보기</Button>}

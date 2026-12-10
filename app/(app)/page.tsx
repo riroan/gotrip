@@ -1,4 +1,5 @@
 import { listTripsForUser, getTodaySummary } from "./trips/actions";
+import { Luggage } from "lucide-react";
 import { TripCard } from "./trips/trip-card";
 import { buttonClass, EmptyState, Fab } from "@/components/ui";
 import Link from "next/link";
@@ -26,6 +27,7 @@ export default async function HomePage({
   if (trips.length === 0) {
     return (
       <EmptyState
+        icon={<Luggage aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
         title="아직 여행이 없어"
         description="첫 여행을 만들어봐. 날짜와 가고 싶은 곳부터. 드래그로 일자별 배치."
         action={

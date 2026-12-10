@@ -2,6 +2,7 @@
 
 // 보호 영역 런타임 에러 화면. Next 기본 에러 화면 대신 앱 톤으로 + 다시 시도 / 홈.
 // 오프라인이면 원인을 그쪽으로 안내.
+import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { Button, buttonClass, EmptyState } from "@/components/ui";
@@ -19,6 +20,7 @@ export default function AppError({
   const offline = typeof navigator !== "undefined" && !navigator.onLine;
   return (
     <EmptyState
+        icon={<TriangleAlert aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
       title={offline ? "오프라인이라 화면을 못 불러왔어" : "문제가 생겼어"}
       description={
         offline

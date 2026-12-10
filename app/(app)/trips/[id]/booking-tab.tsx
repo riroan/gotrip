@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarPlus, CarTaxiFront } from "lucide-react";
+import { CalendarPlus, CarTaxiFront, TicketsPlane } from "lucide-react";
 import { useState } from "react";
 import { type TripDetail, useDeleteBookingWithUndo } from "@/lib/hooks/use-trip-data";
 import { Button, EmptyState, SwipeRow } from "@/components/ui";
@@ -66,6 +66,7 @@ export function BookingTab({
     return (
       <>
         <EmptyState
+          icon={<TicketsPlane aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
           title="아직 예약이 없어"
           description="항공편이나 숙소를 추가하면 여기 모여."
           action={
