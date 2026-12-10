@@ -1020,3 +1020,14 @@ describe("dayShareText", () => {
     expect(t.includes("2. 동네 우동집\n   도쿄 어딘가")).toBe(true);
   });
 });
+
+import { isDomesticRoute } from "@/lib/airports";
+describe("isDomesticRoute", () => {
+  it("is domestic only for two known airports of the same country", () => {
+    expect(isDomesticRoute("KIX → CTS")).toBe(true);
+    expect(isDomesticRoute("GMP → CJU")).toBe(true);
+    expect(isDomesticRoute("ICN → KIX")).toBe(false);
+    expect(isDomesticRoute("ABC → XYZ")).toBe(false);
+    expect(isDomesticRoute("대한항공")).toBe(false);
+  });
+});

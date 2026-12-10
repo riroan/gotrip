@@ -1,6 +1,7 @@
 // 예약 → iCalendar(.ics). iPhone 에서 열면 "모든 이벤트 추가" 로 캘린더에 한 번에.
 // 시각: localTime(벽시계) 예약은 "floating time"(Z·TZID 없음)으로 — 티켓에 적힌 현지 시각이
 // 폰 시간대와 상관없이 그대로 보이게 (앱 표시 방식과 같음). 예전 데이터는 UTC 순간(Z).
+import { isDomesticRoute } from "@/lib/airports";
 
 export type IcsBooking = {
   id: number;
@@ -73,7 +74,7 @@ export function bookingsToIcs(tripTitle: string, bookings: IcsBooking[], now = n
     if (desc) lines.push(`DESCRIPTION:${escapeIcs(desc)}`);
     // 항공·교통은 출발 2시간/30분 전 알림
     if (b.kind !== "stay") {
-      lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escapeIcs(b.title)}`, `TRIGGER:${b.kind === "flight" ? "-PT2H" : "-PT30M"}`, "END:VALARM");
+      lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escapeIcs(b.title)}`, `TRIGGER:${b.kind === "flight" ? (isDomesticRoute(`${b.title} ${b.location ?? ""}`) ? "-PT1H" : "-PT2H") : "-PT30M"}`, "END:VALARM");
     }
     lines.push("END:VEVENT");
   }
