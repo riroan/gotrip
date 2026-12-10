@@ -438,6 +438,7 @@ export const PlanView = memo(function PlanView({
             fromIdx={Math.max(0, todayIdx)}
             onAssign={assignToDay}
             onDelete={deletePlace}
+            weather={weather}
           />
         )}
 

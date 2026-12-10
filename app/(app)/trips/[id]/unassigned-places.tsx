@@ -9,6 +9,8 @@ import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { formatKm, nearestDay } from "@/lib/geo";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import type { DayWeather } from "@/lib/weather";
+import { WeatherIcon } from "@/components/weather-icon";
 
 function UnassignedPlacesImpl({
   places,
@@ -17,6 +19,7 @@ function UnassignedPlacesImpl({
   fromIdx = 0,
   onAssign,
   onDelete,
+  weather,
 }: {
   places: TripDetail["places"];
   days: TripDetail["days"];
@@ -26,6 +29,8 @@ function UnassignedPlacesImpl({
   fromIdx?: number;
   onAssign: (placeId: number, dayId: number) => void;
   onDelete: (placeId: number, label: string) => void;
+  /** 날짜별 예보 — 메뉴에서 날 고를 때 날씨·이미 담긴 곳 수를 같이 */
+  weather?: Record<string, DayWeather>;
 }) {
   // 한 달 살기처럼 "가고 싶은 곳" 이 수십 개면 Day 들이 한참 아래로 밀림 → 처음엔 4곳만
   const [showAll, setShowAll] = useState(false);
@@ -83,6 +88,12 @@ function UnassignedPlacesImpl({
                     i < fromIdx ? null : (
                       <MenuItem key={d.id} onSelect={() => onAssign(p.id, d.id)}>
                         Day {i + 1} · {formatDayMarker(d.date)}
+                        {weather?.[d.date.slice(0, 10)] && (
+                          <WeatherIcon label={weather[d.date.slice(0, 10)].label} className="ml-1.5 w-3.5 h-3.5 text-[var(--color-text-3)]" />
+                        )}
+                        {d.items.length > 0 && (
+                          <span className="ml-1.5 text-micro text-[var(--color-text-4)] tabular-nums">{d.items.length}곳</span>
+                        )}
                         {i === fromIdx && fromIdx > 0 && (
                           <span className="ml-auto text-micro text-[var(--color-cyan)]">오늘</span>
                         )}
