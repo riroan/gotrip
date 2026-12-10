@@ -73,7 +73,12 @@ const CLOSED_KEY = /휴무일?|정기\s*휴일|쉬는\s*날|定休日?/;
 export function closedOn(notes: string | null, date: string): boolean {
   const line = notes?.split("\n").find((l) => CLOSED_KEY.test(l));
   if (!line) return false;
-  return weekdaysIn(line.replace(new RegExp(CLOSED_KEY, "g"), "")).includes(weekdayOf(date));
+  // "월~금 영업, 토·일 휴무" 처럼 한 줄에 영업일이 같이 있으면 휴무 키워드가 든 토막만 읽음
+  const part = line
+    .split(/[,，、()（）/|]/)
+    .filter((seg) => CLOSED_KEY.test(seg))
+    .join(" ");
+  return weekdaysIn(part.replace(new RegExp(CLOSED_KEY, "g"), "")).includes(weekdayOf(date));
 }
 
 // 메모의 '키: 값' 줄에서 값 — 키 패턴이 맞는 첫 줄 중 값이 있는 것. 줄 단위라 빈 '현관: ' 이 다음 줄을 잡지 않음.
