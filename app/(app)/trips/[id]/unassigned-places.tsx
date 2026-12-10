@@ -10,6 +10,7 @@ import { formatDayMarker } from "@/lib/trip-helpers";
 import { formatKm, nearestDay } from "@/lib/geo";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { isIndoor, isOutdoor, isSunny, isWet, type DayWeather } from "@/lib/weather";
+import { bookingIsoToInput, reservedFor } from "@/lib/booking-time";
 import { closedOn, museumMaybeClosed } from "@/lib/weekday-notes";
 import { holidayOn } from "@/lib/holidays";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ function UnassignedPlacesImpl({
   onEdit,
   weather,
   timezone,
+  bookings,
 }: {
   places: TripDetail["places"];
   days: TripDetail["days"];
@@ -38,6 +40,8 @@ function UnassignedPlacesImpl({
   onEdit?: (placeId: number) => void;
   /** 날짜별 예보 — 메뉴에서 날 고를 때 날씨·이미 담긴 곳 수를 같이 */
   weather?: Record<string, DayWeather>;
+  /** 같은 이름의 식당·체험 예약이 있으면 그 날을 맨 위에 추천 */
+  bookings?: TripDetail["bookings"];
   /** 공휴일·연휴 표시 (lib/holidays) */
   timezone?: string;
 }) {
@@ -92,9 +96,18 @@ function UnassignedPlacesImpl({
                     const sunnyIdx = isOutdoor(p) ? days.findIndex((d, i) => i >= fromIdx && isSunny(weather?.[d.date.slice(0, 10)]) && !closedOn(p.notes, d.date.slice(0, 10))) : -1;
                     // 미술관·수족관 같은 실내는 비 예보 첫날 (비 오는 날 할 거리)
                     const wetIdx = isIndoor(p) ? days.findIndex((d, i) => i >= fromIdx && isWet(weather?.[d.date.slice(0, 10)]) && !closedOn(p.notes, d.date.slice(0, 10))) : -1;
-                    if (!near && sunnyIdx < 0 && wetIdx < 0) return null;
+                    // 예약 탭에 이 장소의 식당·체험 예약이 있으면 그 날 (예약이 방문 날을 정함)
+                    const booked = bookings?.find((b) => b.kind === "activity" && reservedFor([b], [p.name, p.alias]));
+                    const bookedAt = booked ? bookingIsoToInput(booked.startAt, booked.localTime) : null;
+                    const bookedIdx = bookedAt ? days.findIndex((d) => d.date.slice(0, 10) === bookedAt.slice(0, 10)) : -1;
+                    if (!near && sunnyIdx < 0 && wetIdx < 0 && bookedIdx < 0) return null;
                     return (
                       <>
+                        {bookedIdx >= 0 && (
+                          <MenuItem onSelect={() => onAssign(p.id, days[bookedIdx].id)}>
+                            예약한 날 · Day {bookedIdx + 1} ({formatDayMarker(days[bookedIdx].date)} {bookedAt!.slice(11, 16)})
+                          </MenuItem>
+                        )}
                         {near && (
                           <MenuItem onSelect={() => onAssign(p.id, days[near.idx].id)}>
                             가까운 날 · Day {near.idx + 1} ({formatKm(near.km)})
