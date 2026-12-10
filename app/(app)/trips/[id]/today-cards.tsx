@@ -1,7 +1,7 @@
 "use client";
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
-import { wrapUpItems } from "@/lib/wrap-up";
+import { arrivalItems, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
@@ -918,12 +918,10 @@ export function WeekPlan({ trip, todayIdx, now, onGoPlan }: { trip: TripDetail; 
   );
 }
 
-// 떠나기 전 할 일 — 1주 넘는 여행의 마지막 사흘. 체크 상태는 이 기기에 (여행마다).
-export function WrapUp({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
-  const [raw, setRaw] = useLocalStorageString(`gotrip:wrapup:${trip.id}`);
+// 체크 카드 (떠나기 전 할 일 · 도착 후 할 일) — 체크 상태는 이 기기에 (여행·카드별).
+function TodoCard({ label, sub, storageKey, items }: { label: string; sub: string; storageKey: string; items: WrapUpItem[] }) {
+  const [raw, setRaw] = useLocalStorageString(storageKey);
   const done = new Set((raw ?? "").split(",").filter(Boolean));
-  if (trip.days.length < 7 || todayIdx < trip.days.length - 3 || todayIdx < 0) return null;
-  const items = wrapUpItems(trip.timezone);
   const left = items.filter((it) => !done.has(it.id)).length;
   const toggle = (id: string) => {
     const next = new Set(done);
@@ -931,12 +929,11 @@ export function WrapUp({ trip, todayIdx }: { trip: TripDetail; todayIdx: number 
     else next.add(id);
     setRaw([...next].join(","));
   };
-  const dLeft = trip.days.length - 1 - todayIdx;
   return (
-    <section aria-label="떠나기 전 할 일" className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
+    <section aria-label={label} className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
       <div className="flex items-baseline justify-between">
         <h3 className="text-body-s font-semibold">
-          떠나기 전 할 일 <span className="text-micro font-normal text-[var(--color-text-3)]">{dLeft === 0 ? "· 오늘 출발" : `· 출발 D-${dLeft}`}</span>
+          {label} <span className="text-micro font-normal text-[var(--color-text-3)]">· {sub}</span>
         </h3>
         <span className="text-micro text-[var(--color-text-3)] tabular-nums">{left === 0 ? "다 했어" : `${left}개 남음`}</span>
       </div>
@@ -971,5 +968,32 @@ export function WrapUp({ trip, todayIdx }: { trip: TripDetail; todayIdx: number 
         })}
       </ul>
     </section>
+  );
+}
+
+// 떠나기 전 할 일 — 1주 넘는 여행의 마지막 사흘.
+export function WrapUp({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  if (trip.days.length < 7 || todayIdx < 0 || todayIdx < trip.days.length - 3) return null;
+  const dLeft = trip.days.length - 1 - todayIdx;
+  return (
+    <TodoCard
+      label="떠나기 전 할 일"
+      sub={dLeft === 0 ? "오늘 출발" : `출발 D-${dLeft}`}
+      storageKey={`gotrip:wrapup:${trip.id}`}
+      items={wrapUpItems(trip.timezone)}
+    />
+  );
+}
+
+// 도착 후 할 일 — 1주 넘는 여행의 첫 이틀.
+export function Arrival({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  if (trip.days.length < 7 || todayIdx < 0 || todayIdx > 1) return null;
+  return (
+    <TodoCard
+      label="도착 후 할 일"
+      sub={todayIdx === 0 ? "첫날" : "둘째 날"}
+      storageKey={`gotrip:arrival:${trip.id}`}
+      items={arrivalItems(trip.timezone)}
+    />
   );
 }

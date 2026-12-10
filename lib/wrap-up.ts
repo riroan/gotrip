@@ -25,3 +25,26 @@ const BY_TIMEZONE: Record<string, WrapUpItem[]> = {
 export function wrapUpItems(timezone: string): WrapUpItem[] {
   return [...(BY_TIMEZONE[timezone] ?? []), ...COMMON];
 }
+
+// 도착 후 할 일 — 1주 넘는 여행의 첫 이틀. 동네에 '사는' 준비.
+const ARRIVAL_COMMON: WrapUpItem[] = [
+  { id: "sim", text: "eSIM·유심 켜고 데이터 확인", hint: "여행 eSIM 은 보통 그 회선의 데이터 로밍을 켜야 돼 — 한국 회선은 로밍 꺼 두기" },
+  { id: "neighborhood", text: "숙소 근처 슈퍼·약국·코인세탁 저장", hint: "장소 추가 → '근처에서 찾기' 칩, 날짜 미정으로 모아 두기" },
+  { id: "notes", text: "여행 메모에 와이파이·도어락·집주인 연락처", hint: "오프라인에서도 바로 꺼내 보게" },
+];
+const ARRIVAL_BY_TIMEZONE: Record<string, WrapUpItem[]> = {
+  "Asia/Tokyo": [
+    { id: "ic", text: "IC카드 준비 (아이폰 지갑 Suica·ICOCA)", hint: "역·편의점에서 충전" },
+    { id: "garbage", text: "쓰레기 요일·분류 메모하기", hint: "여행 메모의 '쓰레기 — 타는 쓰레기: 월·목' 줄을 채우면 Today 가 전날 알려 줘" },
+  ],
+  "Asia/Taipei": [
+    { id: "ic", text: "이지카드 사서 충전 (편의점·MRT역)" },
+    { id: "garbage", text: "쓰레기차 시간·장소 확인", hint: "대만은 정해진 시간에 오는 차에 직접 버려" },
+  ],
+  "Asia/Bangkok": [{ id: "grab", text: "그랩(Grab) 결제 수단 등록" }],
+  "Asia/Ho_Chi_Minh": [{ id: "grab", text: "그랩(Grab) 결제 수단 등록" }],
+};
+
+export function arrivalItems(timezone: string): WrapUpItem[] {
+  return [...(ARRIVAL_BY_TIMEZONE[timezone] ?? []), ...ARRIVAL_COMMON];
+}

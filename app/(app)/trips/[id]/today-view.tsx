@@ -13,7 +13,7 @@ import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { PlanView } from "./plan-view";
 import { OutOfRangeView } from "./today-out-of-range";
 import { CarryOver, DayDone, GarbageDay, HomeBase, LocationNotice, NearbySaved, NextUp, TaxRefundReminder,
-  WrapUp, TodayBookings, TodayRoutines, TodaySpend, TomorrowPreview, WeekPlan, WeekRecap } from "./today-cards";
+  WrapUp, Arrival, TodayBookings, TodayRoutines, TodaySpend, TomorrowPreview, WeekPlan, WeekRecap } from "./today-cards";
 import { LazyMapView } from "./map-view-lazy";
 import { useGeolocation } from "@/lib/hooks/use-geolocation";
 import { type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -133,6 +133,7 @@ export function TodayView({
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} onRecordExpense={onRecordExpense} />
         <TaxRefundReminder trip={trip} todayIdx={todayIdx} />
         <WrapUp trip={trip} todayIdx={todayIdx} />
+        <Arrival trip={trip} todayIdx={todayIdx} />
         <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />
         <PlanView
           trip={trip}

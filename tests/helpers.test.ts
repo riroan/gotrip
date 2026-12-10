@@ -945,3 +945,12 @@ describe("wrapUpItems", () => {
     expect(wrapUpItems("Europe/Paris").some((i) => i.id === "checkin")).toBe(true);
   });
 });
+
+import { arrivalItems } from "@/lib/wrap-up";
+describe("arrivalItems", () => {
+  it("starts with country items and has unique ids", () => {
+    const jp = arrivalItems("Asia/Tokyo");
+    expect(jp[0].id).toBe("ic");
+    expect(new Set(jp.map((i) => i.id)).size).toBe(jp.length);
+  });
+});
