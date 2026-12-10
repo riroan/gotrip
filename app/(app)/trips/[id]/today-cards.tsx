@@ -415,7 +415,7 @@ export function TomorrowPreview({
         )}
       </div>
       {sakuraSunny && (
-        <div className="mb-2 flex items-center gap-1.5 text-micro text-[var(--color-danger)]">
+        <div className={cn("mb-2 flex items-center gap-1.5 text-micro text-[var(--color-danger)]", day.items.length === 0 && "mt-1.5")}>
           <Flower2 aria-hidden className="w-3.5 h-3.5" />
           맑고 평년 벚꽃 만개 무렵 — 꽃구경하기 좋은 날
         </div>
