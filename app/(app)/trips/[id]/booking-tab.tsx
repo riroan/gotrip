@@ -44,10 +44,13 @@ export function BookingTab({
   tripId,
   bookings,
   timezone,
+  tripEnd,
 }: {
   tripId: number;
   bookings: Booking[];
   timezone: string;
+  /** 여행 마지막 날 (YYYY-MM-DD…) — 마지막 숙소 체크아웃이 그보다 이르면 알림 */
+  tripEnd?: string;
 }) {
   const [mode, setMode] = useState<Mode | null>(null);
   const deleteWithUndo = useDeleteBookingWithUndo(tripId);
@@ -61,6 +64,15 @@ export function BookingTab({
   const pastCount = sortedAll.filter((b) => isBookingPast(b, timezone)).length;
   const foldPast = pastCount >= 3 && !showPast;
   const sorted = foldPast ? sortedAll.filter((b) => !isBookingPast(b, timezone)) : sortedAll;
+  // 마지막 숙소의 체크아웃이 여행 마지막 날보다 이르면 (기간을 늘리고 숙소는 안 고친 경우) 그 카드에 표시
+  const lastStay = [...bookings]
+    .filter((b) => b.kind === "stay" && b.endAt)
+    .sort((a, b) => bookingIsoToInput(a.endAt!, a.localTime).localeCompare(bookingIsoToInput(b.endAt!, b.localTime)))
+    .pop();
+  const stayGapId =
+    lastStay && tripEnd && bookingIsoToInput(lastStay.endAt!, lastStay.localTime).slice(0, 10) < tripEnd.slice(0, 10)
+      ? lastStay.id
+      : null;
   // 여행지 기준 오늘 날짜 — 숙박 중 표시용 (서버 렌더에선 null)
   const nowMin = useNowMinute();
   let todayISO: string | null = null;
@@ -167,6 +179,7 @@ export function BookingTab({
                   booking={b}
                   past={isBookingPast(b, timezone)}
                   todayISO={todayISO}
+                  stayGapUntil={b.id === stayGapId ? tripEnd : undefined}
                   onClick={() => setMode({ kind: "edit", item: b })}
                 />
               </SwipeRow>
@@ -189,10 +202,12 @@ function BookingRow({
   booking,
   past,
   todayISO,
+  stayGapUntil,
   onClick,
 }: {
   booking: Booking;
   todayISO?: string | null;
+  stayGapUntil?: string;
   // 이미 끝난 예약 — 흐리게 (다가오는 예약이 눈에 띄게)
   past: boolean;
   onClick: () => void;
@@ -272,6 +287,11 @@ function BookingRow({
             </>
           )}
         </div>
+        {stayGapUntil && (
+          <div className="text-micro font-semibold text-[var(--color-amber)]">
+            여행은 {Number(stayGapUntil.slice(5, 7))}.{Number(stayGapUntil.slice(8, 10))}까지 — 그 뒤 묵을 곳이나 연장한 체크아웃을 확인해줘
+          </div>
+        )}
         {stayProgress && (
           <div className="text-micro font-semibold text-[var(--color-cyan)]">{stayProgress}</div>
         )}

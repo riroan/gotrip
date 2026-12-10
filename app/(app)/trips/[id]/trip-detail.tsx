@@ -393,7 +393,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
           />
         )}
         {tab === "booking" && (
-          <BookingTab tripId={effective.id} bookings={effective.bookings} timezone={effective.timezone} />
+          <BookingTab tripId={effective.id} bookings={effective.bookings} timezone={effective.timezone} tripEnd={effective.endDate} />
         )}
         {tab === "checklist" && (
           <ChecklistTab
