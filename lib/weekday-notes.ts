@@ -152,3 +152,29 @@ export function toggleHolidayShift(notes: string): string {
   lines[i] = hasHolidayShift(lines[i]) ? lines[i].replace(SHIFT_TAIL, "") : `${lines[i]} (공휴일이면 다음 날)`;
   return lines.join("\n");
 }
+
+// 4) 장소 메모의 영업시간 — "영업: 11:00-21:00" / "営業時間 11:00〜21:00" / "영업 11시~21시".
+// 일본 가게는 20–21시에 닫는 곳이 많아, 일정 시각이 영업시간 밖이면 경고. 분 단위 [open, close] (자정 넘기면 close+24h).
+const HOURS_KEY = /영업|営業|오픈|open/i;
+export function openHours(notes: string | null): { open: number; close: number } | null {
+  const line = notes?.split("\n").find((l) => HOURS_KEY.test(l));
+  const m = line?.match(/(\d{1,2})(?::(\d{2})|시)?\s*[~〜～\-–]\s*(\d{1,2})(?::(\d{2})|시)?/);
+  if (!m) return null;
+  const open = +m[1] * 60 + +(m[2] ?? 0);
+  let close = +m[3] * 60 + +(m[4] ?? 0);
+  if (open >= 24 * 60 || close > 30 * 60) return null;
+  if (close <= open) close += 24 * 60;
+  return { open, close };
+}
+
+/** 일정 시각(HH:MM)이 영업시간 밖이면 "영업 11:00–21:00" 문구 */
+export function outsideHours(notes: string | null, startTime: string | null): string | null {
+  const h = openHours(notes);
+  if (!h || !startTime) return null;
+  const [hh, mm] = startTime.split(":").map(Number);
+  let t = hh * 60 + mm;
+  if (t < h.open && t + 24 * 60 < h.close) t += 24 * 60; // 새벽 1시 일정 — 전날 밤 영업에 포함
+  if (t >= h.open && t < h.close) return null;
+  const f = (x: number) => `${String(Math.floor(x / 60) % 24).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+  return `영업 ${f(h.open)}–${f(h.close)}`;
+}

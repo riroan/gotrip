@@ -9,7 +9,7 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
-import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, closedOn, garbageOn, museumMaybeClosed, noteValue, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
+import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, closedOn, garbageOn, museumMaybeClosed, noteValue, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
@@ -573,7 +573,11 @@ export function TomorrowPreview({
                   closedOn(p.notes, iso) || (trip.timezone === "Asia/Tokyo" && museumMaybeClosed(p, iso));
                 const closed = shut(date);
                 const rainOut = !closed && wet && isOutdoor(p);
-                if (!closed && !rainOut) return null;
+                if (!closed && !rainOut) {
+                  // 메모의 영업시간 밖에 잡힌 일정 — 전날 저녁에 시각 고치기
+                  const h = outsideHours(p.notes, it.startTime);
+                  return h ? <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">{h} 밖</span> : null;
+                }
                 const to = trip.days.findIndex(
                   (d, i) =>
                     i > todayIdx + 1 &&
