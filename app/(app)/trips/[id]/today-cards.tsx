@@ -1072,6 +1072,7 @@ export function NearbySaved({
   if (!day) return null;
   const date = day.date.slice(0, 10);
   const wet = isWet(allWeather[date]);
+  const wall = wallClockNow(trip.timezone, new Date())?.slice(11, 16);
   // 위치를 못 쓰면(권한 꺼짐) 오늘 있는 지역의 숙소 기준 — 아침에 '오늘 동네에서 뭐 하지'
   const stay = nearestWithin(regionOn(trip, date), trip.places.filter((p) => p.category === "stay"), 80);
   const origin = userLocation ?? (stay ? { lat: stay.lat!, lng: stay.lng! } : null);
@@ -1119,6 +1120,10 @@ export function NearbySaved({
                     museumMaybeClosed(p, date) && (
                       <span className="ml-1.5 font-sans font-semibold text-[var(--color-amber)]">휴관일 듯</span>
                     )
+                  )}
+                  {/* 메모의 영업시간 밖 — 지금 가도 닫혀 있음 */}
+                  {wall && outsideHours(p.notes, wall) && (
+                    <span className="ml-1.5 font-sans font-semibold text-[var(--color-amber)]">지금 닫힘</span>
                   )}
                   {/* 비 오는 날 — 실내는 가기 좋고, 공원·정원은 다른 날로 */}
                   {wet && (isIndoor(p) || isOutdoor(p)) && (
