@@ -1218,3 +1218,13 @@ describe("sakuraTrip", () => {
     expect(sakuraTrip(["2027-03-25"], () => null)?.spots.length).toBe(4);
   });
 });
+
+import { isMovingDay } from "@/lib/booking-time";
+describe("isMovingDay", () => {
+  it("needs a stay check-out and a stay check-in on the same day", () => {
+    const ev = (kind: string, label: string) => ({ booking: { kind }, label });
+    expect(isMovingDay([ev("stay", "체크아웃"), ev("stay", "체크인")])).toBe(true);
+    expect(isMovingDay([ev("stay", "체크아웃"), ev("flight", "출발")])).toBe(false);
+    expect(isMovingDay([ev("stay", "체크인")])).toBe(false);
+  });
+});

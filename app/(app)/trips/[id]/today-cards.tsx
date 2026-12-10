@@ -26,7 +26,7 @@ import { isOutdoor, isSunny, isWet } from "@/lib/weather";
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
-import { bookingEventsOn, bookingIsoToInput, tripHour } from "@/lib/booking-time";
+import { bookingEventsOn, bookingIsoToInput, isMovingDay, tripHour } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
@@ -42,9 +42,7 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
   if (!date) return null;
   const events = bookingEventsOn(trip.bookings, date);
   if (events.length === 0) return null;
-  const moving =
-    events.some((e) => e.booking.kind === "stay" && e.label === "체크아웃") &&
-    events.some((e) => e.booking.kind === "stay" && e.label === "체크인");
+  const moving = isMovingDay(events);
   return (
     <ul className="mb-4 grid gap-2" aria-label="오늘의 예약">
       {events.map(({ booking, label, time }) => {
@@ -396,9 +394,7 @@ export function TomorrowPreview({
   // 내일 예약 (항공 출발·도착, 체크인·아웃) — 전날 저녁에 공항 갈 시각까지 미리
   const events = bookingEventsOn(trip.bookings, date);
   // 내일 숙소를 옮기면(체크아웃 + 다른 숙소 체크인) — 일본은 편의점·프런트에서 오늘 택배로 보내면 내일 다음 숙소에 도착
-  const moving =
-    events.some((e) => e.booking.kind === "stay" && e.label === "체크아웃") &&
-    events.some((e) => e.booking.kind === "stay" && e.label === "체크인");
+  const moving = isMovingDay(events);
   // 벚꽃 만개 무렵인데 내일 맑음 — 전날 밤에 '내일 꽃구경' 을 정하게
   const sakuraSunny =
     trip.timezone === "Asia/Tokyo" &&

@@ -60,6 +60,12 @@ export function bookingEventsOn<B extends BookingLike>(
   return out.sort((a, b) => a.time.localeCompare(b.time));
 }
 
+/** 숙소를 옮기는 날 — 같은 날 한 숙소 체크아웃 + 다른 숙소 체크인 (짐 맡기기·택배 안내) */
+export function isMovingDay(events: { booking: { kind: string }; label: string }[]): boolean {
+  const stay = (l: string) => events.some((e) => e.booking.kind === "stay" && e.label === l);
+  return stay("체크아웃") && stay("체크인");
+}
+
 // 이미 끝난 예약인지 (종료 시각, 없으면 시작 시각 기준). 벽시계 시각은 여행지 시간대의 현재
 // 벽시계와 비교, 예전 데이터(localTime=false)는 실제 시각끼리 비교.
 export function isBookingPast(b: BookingLike, tripTimeZone: string, now: Date = new Date()): boolean {
