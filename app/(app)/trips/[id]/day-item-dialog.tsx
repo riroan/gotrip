@@ -6,7 +6,7 @@
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
-import { closedDays, hasHolidayShift, toggleClosedDay, toggleHolidayShift } from "@/lib/weekday-notes";
+import { closedDays, closedOn, hasHolidayShift, museumMaybeClosed, toggleClosedDay, toggleHolidayShift } from "@/lib/weekday-notes";
 import {
   useUpdateDayItem,
   useUpdatePlace,
@@ -380,6 +380,9 @@ export function DayItemDialog({
               {days.map((d, i) => {
                 const current = d.id === currentDayId;
                 const dt = new Date(d.date);
+                // 이 장소가 쉬는 날 (메모의 휴무 요일·일본 미술관 월요일) — 그날로 옮기지 않게
+                const iso = d.date.slice(0, 10);
+                const shut = !!place && (closedOn(place.notes, iso) || (!!japan && museumMaybeClosed(place, iso)));
                 return (
                   <button
                     key={d.id}
@@ -389,7 +392,7 @@ export function DayItemDialog({
                       onMoveToDay(item.id, d.id);
                       onOpenChange(false);
                     }}
-                    aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} 로 옮기기`}
+                    aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} 로 옮기기${shut ? " (휴무)" : ""}`}
                     className={cn(
                       "pressable h-11 flex flex-col items-center justify-center rounded-[var(--radius-sm)] leading-tight",
                       current
@@ -397,7 +400,7 @@ export function DayItemDialog({
                         : "border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:bg-[var(--color-elevated)]",
                     )}
                   >
-                    <span className="text-caption tabular-nums">
+                    <span className={cn("text-caption tabular-nums", shut && !current && "text-[var(--color-danger)] line-through")}>
                       {dt.getUTCDate() === 1 || i === 0 ? `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}` : dt.getUTCDate()}
                     </span>
                     <span className={cn("text-[10px] font-mono", current ? "" : "text-[var(--color-text-4)]")}>D{i + 1}</span>
