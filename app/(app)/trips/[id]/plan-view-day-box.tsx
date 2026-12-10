@@ -22,7 +22,7 @@ import {
   type ItemTimeState,
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
-import { closedOn } from "@/lib/weekday-notes";
+import { closedOn, museumMaybeClosed } from "@/lib/weekday-notes";
 import { haversineKm, formatKm } from "@/lib/geo";
 import { outOfOrderIds, daySpan } from "@/lib/time-order";
 import { bookingEventsOn } from "@/lib/booking-time";
@@ -386,7 +386,13 @@ function DayBoxImpl({
                     index={i}
                     legKm={legs[i]}
                     timeWarning={timeWarnIds.has(it.id) && timeOrderSig !== timeOrderOk}
-                    closed={closedOn(place.notes, day.date.slice(0, 10))}
+                    closed={
+                      closedOn(place.notes, day.date.slice(0, 10))
+                        ? "이 날은 정기휴일 — 메모의 휴무 요일"
+                        : timeZone === "Asia/Tokyo" && museumMaybeClosed(place, day.date.slice(0, 10))
+                          ? "미술관·박물관은 월요일(공휴일이면 다음 날) 휴관 많음 — 확인"
+                          : undefined
+                    }
                     accent={accent}
                     place={place}
                     selected={selectedPlaceId === place.id}

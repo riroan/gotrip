@@ -9,7 +9,7 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
-import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, closedOn, garbageOn, noteValue, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
+import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, closedOn, garbageOn, museumMaybeClosed, noteValue, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
 import { holidayOn } from "@/lib/holidays";
@@ -492,20 +492,23 @@ export function TomorrowPreview({
               <span className="truncate">{placeLabel(p)}</span>
               {(() => {
                 // 휴무면 문 여는 첫날로, 비 오는데 공원·정원 같은 야외면 예보상 맑은 첫날로 미루기 (한 달 살기는 날이 넉넉함)
-                const closed = closedOn(p.notes, date);
+                // 메모에 휴무 요일이 없는 일본 미술관·박물관은 월요일(공휴일이면 다음 날) 휴관으로 봄
+                const shut = (iso: string) =>
+                  closedOn(p.notes, iso) || (trip.timezone === "Asia/Tokyo" && museumMaybeClosed(p, iso));
+                const closed = shut(date);
                 const rainOut = !closed && wet && isOutdoor(p);
                 if (!closed && !rainOut) return null;
                 const to = trip.days.findIndex(
                   (d, i) =>
                     i > todayIdx + 1 &&
-                    !closedOn(p.notes, d.date.slice(0, 10)) &&
+                    !shut(d.date.slice(0, 10)) &&
                     (!rainOut || isSunny(allWeather[d.date.slice(0, 10)])),
                 );
                 if (rainOut && to < 0) return null; // 예보에 맑은 날이 없으면 조용히
                 return (
                   <>
                     <span className={cn("shrink-0 text-micro font-semibold", closed ? "text-[var(--color-danger)]" : "text-[var(--color-cyan)]")}>
-                      {closed ? "휴무" : "야외"}
+                      {closed ? (closedOn(p.notes, date) ? "휴무" : "휴관일 듯") : "야외"}
                     </span>
                     {to > 0 && (
                       <button
