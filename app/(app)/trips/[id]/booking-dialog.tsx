@@ -241,10 +241,10 @@ export function BookingDialog({
             onChange={(e) => setTitle(e.target.value)}
             placeholder={
               kind === "flight"
-                ? "ICN → NRT"
+                ? "예: ICN → NRT"
                 : kind === "stay"
-                  ? "신주쿠 호텔"
-                  : "공항철도"
+                  ? "예: 신주쿠 호텔"
+                  : "예: 공항철도"
             }
           />
         </div>
@@ -301,7 +301,7 @@ export function BookingDialog({
             onChange={(e) => setLocation(e.target.value)}
             placeholder={
               kind === "flight"
-                ? "터미널 1"
+                ? "예: 터미널 1"
                 : kind === "stay"
                   ? "주소 또는 지역"
                   : "정류장"
@@ -318,7 +318,7 @@ export function BookingDialog({
             maxLength={60}
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder={kind === "flight" ? "OZ102" : "ABC1234"}
+            placeholder={kind === "flight" ? "예: OZ102" : "예: ABC1234"}
           />
         </div>
 
