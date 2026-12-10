@@ -1154,6 +1154,27 @@ describe("backupSchema hardening", () => {
 });
 
 import { computeItemTimeState } from "@/app/(app)/trips/[id]/plan-view-helpers";
+import { sunnySwapTargets } from "@/app/(app)/trips/[id]/plan-view-helpers";
+
+describe("sunnySwapTargets", () => {
+  it("pairs a rainy day with outdoor plans to the first sunny day without outdoor plans", () => {
+    const places = new Map([
+      [1, { name: "우에노 공원" }],
+      [2, { name: "라멘집" }],
+    ]);
+    const w = (label: string) => ({ label, max: 10, min: 5, code: 0 }) as never;
+    const days = [
+      { id: 10, date: "2027-03-01", items: [{ placeId: 1, visitedAt: null }] },
+      { id: 11, date: "2027-03-02", items: [{ placeId: 1, visitedAt: null }] }, // 맑지만 야외 있음
+      { id: 12, date: "2027-03-03", items: [{ placeId: 2, visitedAt: null }] },
+    ];
+    const weather = { "2027-03-01": w("비"), "2027-03-02": w("맑음"), "2027-03-03": w("구름 조금") };
+    expect([...sunnySwapTargets(days, weather, places, 0)]).toEqual([[10, { id: 12, n: 3 }]]);
+    // 다녀온 곳 있는 날은 제외
+    const visited = [{ ...days[0], items: [{ placeId: 1, visitedAt: "2027-03-01T10:00:00Z" }] }, ...days.slice(1)];
+    expect(sunnySwapTargets(visited, weather, places, 0).size).toBe(0);
+  });
+});
 describe("computeItemTimeState with trip timezone", () => {
   it("judges now/past by the trip's wall clock, whatever the device timezone", () => {
     // 2026-12-10 13:30 Asia/Tokyo == 04:30Z

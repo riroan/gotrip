@@ -2,6 +2,7 @@
 // 컴포넌트와 분리해 단위 테스트 가능하게 두고, 메인 plan-view.tsx 가독성 회복.
 import { wallClockNow } from "@/lib/booking-time";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import { isOutdoor, isSunny, isWet, type DayWeather } from "@/lib/weather";
 
 export type Category = "food" | "sight" | "cafe" | "stay" | "etc" | null;
 
@@ -128,3 +129,28 @@ export const DROP_ANIMATION = {
   duration: 180,
   easing: "cubic-bezier(0.2, 0, 0, 1)",
 } as const;
+
+// 비 예보 + 야외 일정인 날 → 통째로 바꿀 맑은 날 (from 이후, 야외 일정 없는 첫 날).
+// 다녀온 곳이 있는 날은 옮기면 기록이 엉뚱한 날로 가서 양쪽 다 제외.
+export function sunnySwapTargets(
+  days: { id: number; date: string; items: { placeId: number; visitedAt: string | null }[] }[],
+  weather: Record<string, DayWeather>,
+  placeById: Map<number, { name: string; alias?: string | null }>,
+  from: number,
+): Map<number, { id: number; n: number }> {
+  const outdoor = (d: (typeof days)[number]) =>
+    d.items.some((it) => {
+      const p = placeById.get(it.placeId);
+      return p && !it.visitedAt && isOutdoor(p);
+    });
+  const visited = (d: (typeof days)[number]) => d.items.some((it) => it.visitedAt);
+  const m = new Map<number, { id: number; n: number }>();
+  days.forEach((d, i) => {
+    if (i < from || visited(d) || !isWet(weather[d.date.slice(0, 10)]) || !outdoor(d)) return;
+    const j = days.findIndex(
+      (o, k) => k >= from && k !== i && !visited(o) && isSunny(weather[o.date.slice(0, 10)]) && !outdoor(o),
+    );
+    if (j >= 0) m.set(d.id, { id: days[j].id, n: j + 1 });
+  });
+  return m;
+}

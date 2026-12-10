@@ -46,6 +46,7 @@ import {
   findOriginalItem,
   makeParseOver,
   parseDraggable,
+  sunnySwapTargets,
   type DragSource,
 } from "./plan-view-helpers";
 import { DayBox } from "./plan-view-day-box";
@@ -54,7 +55,7 @@ import { PlaceSearch } from "./place-search";
 import { MonthCalendar } from "./plan-view-calendar";
 import { haptic } from "@/lib/haptic";
 import { useTripWeather } from "@/lib/hooks/use-weather";
-import { isOutdoor, isSunny, isWet } from "@/lib/weather";
+import { isSunny } from "@/lib/weather";
 import { weatherRegions } from "@/lib/weather-regions";
 import { sakuraOn } from "@/lib/sakura";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
@@ -246,25 +247,10 @@ export const PlanView = memo(function PlanView({
   // 달력·Day 벚꽃: 그날 있는 지역 (도쿄→교토 이동하는 여행)
   const weatherRegionList = weatherRegions(trip);
   // 비 예보 + 야외 일정인 날 → 바꿀 맑은 날 (오늘 이후, 야외 일정 없는 첫 날)
-  const sunnySwap = useMemo(() => {
-    const outdoor = (d: TripDetail["days"][number]) =>
-      d.items.some((it) => {
-        const p = placeById.get(it.placeId);
-        return p && !it.visitedAt && isOutdoor(p);
-      });
-    const from = Math.max(todayIdx, 0);
-    const m = new Map<number, { id: number; n: number }>();
-    trip.days.forEach((d, i) => {
-      // 다녀온 곳이 있는 날은 통째로 옮기면 기록이 엉뚱한 날로 감 — 제외
-      const visited = (o: TripDetail["days"][number]) => o.items.some((it) => it.visitedAt);
-      if (i < from || visited(d) || !isWet(weather[d.date.slice(0, 10)]) || !outdoor(d)) return;
-      const j = trip.days.findIndex(
-        (o, k) => k >= from && k !== i && !visited(o) && isSunny(weather[o.date.slice(0, 10)]) && !outdoor(o),
-      );
-      if (j >= 0) m.set(d.id, { id: trip.days[j].id, n: j + 1 });
-    });
-    return m;
-  }, [trip.days, weather, placeById, todayIdx]);
+  const sunnySwap = useMemo(
+    () => sunnySwapTargets(trip.days, weather, placeById, Math.max(todayIdx, 0)),
+    [trip.days, weather, placeById, todayIdx],
+  );
 
   const parseOver = useMemo(() => makeParseOver(itemIndex), [itemIndex]);
 
