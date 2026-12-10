@@ -390,6 +390,8 @@ export function TomorrowPreview({
             </span>
           )}
           {wet && <span className="ml-1.5 font-normal text-[var(--color-cyan)]">· 우산 챙겨</span>}
+          {/* 3월처럼 낮 15°·아침 4° 인 날 — 아침 기준으로 입고 나가면 낮엔 덥고, 반대면 밤에 추움 */}
+          {weather && weather.max - weather.min >= 10 && <span className="ml-1.5 font-normal">· 일교차 커 — 겉옷</span>}
           {holiday && (
             <span className={cn("ml-1.5 font-normal", holiday.kind === "holiday" ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]")}>
               · {holiday.name}
