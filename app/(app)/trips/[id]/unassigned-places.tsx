@@ -9,7 +9,7 @@ import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { formatKm, nearestDay } from "@/lib/geo";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
-import type { DayWeather } from "@/lib/weather";
+import { isOutdoor, isSunny, type DayWeather } from "@/lib/weather";
 import { WeatherIcon } from "@/components/weather-icon";
 
 function UnassignedPlacesImpl({
@@ -73,12 +73,21 @@ function UnassignedPlacesImpl({
                 <MenuContent>
                   {(() => {
                     const near = placeById ? nearestDay(p, days, placeById, fromIdx) : null;
-                    if (!near) return null;
+                    // 공원·정원 같은 야외는 예보상 맑은 첫날도 (꽃구경 명소 담아 둔 것)
+                    const sunnyIdx = isOutdoor(p) ? days.findIndex((d, i) => i >= fromIdx && isSunny(weather?.[d.date.slice(0, 10)])) : -1;
+                    if (!near && sunnyIdx < 0) return null;
                     return (
                       <>
-                        <MenuItem onSelect={() => onAssign(p.id, days[near.idx].id)}>
-                          가까운 날 · Day {near.idx + 1} ({formatKm(near.km)})
-                        </MenuItem>
+                        {near && (
+                          <MenuItem onSelect={() => onAssign(p.id, days[near.idx].id)}>
+                            가까운 날 · Day {near.idx + 1} ({formatKm(near.km)})
+                          </MenuItem>
+                        )}
+                        {sunnyIdx >= 0 && (
+                          <MenuItem onSelect={() => onAssign(p.id, days[sunnyIdx].id)}>
+                            맑은 날 · Day {sunnyIdx + 1} ({formatDayMarker(days[sunnyIdx].date)})
+                          </MenuItem>
+                        )}
                         <MenuSeparator />
                       </>
                     );
