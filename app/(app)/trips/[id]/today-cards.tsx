@@ -1,6 +1,7 @@
 "use client";
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
+import { useState } from "react";
 import { arrivalItems, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
@@ -923,7 +924,12 @@ function TodoCard({ label, sub, storageKey, items }: { label: string; sub: strin
   const [raw, setRaw] = useLocalStorageString(storageKey);
   const done = new Set((raw ?? "").split(",").filter(Boolean));
   const left = items.filter((it) => !done.has(it.id)).length;
+  // 접힘: 안 한 것 3개만 (Today 가 길어져 오늘 일정이 화면 아래로 밀리지 않게). 펼치면 한 것까지 전부.
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? items : items.filter((it) => !done.has(it.id)).slice(0, 3);
+  const hiddenCount = items.length - shown.length;
   const toggle = (id: string) => {
+    haptic();
     const next = new Set(done);
     if (next.has(id)) next.delete(id);
     else next.add(id);
@@ -938,7 +944,7 @@ function TodoCard({ label, sub, storageKey, items }: { label: string; sub: strin
         <span className="text-micro text-[var(--color-text-3)] tabular-nums">{left === 0 ? "다 했어" : `${left}개 남음`}</span>
       </div>
       <ul className="mt-2 space-y-0.5">
-        {items.map((it) => {
+        {shown.map((it) => {
           const checked = done.has(it.id);
           return (
             <li key={it.id}>
@@ -967,6 +973,16 @@ function TodoCard({ label, sub, storageKey, items }: { label: string; sub: strin
           );
         })}
       </ul>
+      {(hiddenCount > 0 || expanded) && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="pressable tap-target mt-1 text-micro text-[var(--color-cyan)]"
+        >
+          {expanded ? "접기" : `${hiddenCount}개 더 보기 (한 것 포함)`}
+        </button>
+      )}
     </section>
   );
 }
