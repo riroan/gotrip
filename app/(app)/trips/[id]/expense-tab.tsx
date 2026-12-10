@@ -234,7 +234,11 @@ export function ExpenseTab({
     const recency = (id: number) => (id < 0 ? Number.MAX_SAFE_INTEGER + id : id);
     const src = trip.expenses.filter(
       (e) =>
-        (!catFilter || (e.category ?? "etc") === catFilter) && (!memoKey || !!e.memo?.toLowerCase().includes(memoKey)),
+        (!catFilter || (e.category ?? "etc") === catFilter) &&
+        (!memoKey ||
+          !!e.memo?.toLowerCase().includes(memoKey) ||
+          // 숫자로 찾으면 금액으로도 ('1200' · '1,200' → 1,200엔 기록)
+          (/^[\d,.]+$/.test(memoKey) && String(e.amount) === memoKey.replace(/,/g, ""))),
     );
     for (const e of [...src].sort(
       (a, b) => b.spentOn.localeCompare(a.spentOn) || recency(b.id) - recency(a.id),
@@ -638,7 +642,7 @@ export function ExpenseTab({
           type="search"
           value={memoQ}
           onChange={(e) => setMemoQ(e.target.value)}
-          placeholder="메모로 찾기 (예: Suica, 라멘)"
+          placeholder="메모·금액으로 찾기 (예: Suica, 1200)"
           aria-label="경비 메모 검색"
           enterKeyHint="search"
           className="h-10 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-body-s outline-none focus:border-[var(--color-cyan)]"
