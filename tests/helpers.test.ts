@@ -1031,3 +1031,15 @@ describe("isDomesticRoute", () => {
     expect(isDomesticRoute("대한항공")).toBe(false);
   });
 });
+
+describe("expenseSummaryText long trips", () => {
+  it("groups by week when there are more than 10 days of records", () => {
+    const ex = Array.from({ length: 15 }, (_, i) => ({ amount: 1000, currency: "JPY", spentOn: `2026-12-${String(5 + i).padStart(2, "0")}T00:00:00.000Z` }));
+    const t = expenseSummaryText("오사카", ex, 1, (d) => d.slice(5));
+    expect(t.includes("1주차 12-05–12-11")).toBe(true);
+    expect(t.includes("3주차")).toBe(true);
+    expect(t.split("\n").length).toBe(6);
+    const short = expenseSummaryText("도쿄", ex.slice(0, 3), 1, (d) => d.slice(5));
+    expect(short.includes("12-06")).toBe(true);
+  });
+});

@@ -61,11 +61,24 @@ export function expenseSummaryText(
     byDay.set(k, [...(byDay.get(k) ?? []), e]);
   }
   const days = [...byDay.keys()].sort();
-  if (days.length > 1) {
+  const sum = (list: typeof expenses) => totalsByCurrency(list).map(([c, s]) => formatMoney(s, c)).join(" · ");
+  if (days.length > 10) {
+    // 한 달 살기 — 날짜 30줄은 카톡에서 너무 길어 첫 기록일부터 7일씩 묶음
     lines.push("");
+    const t0 = Date.parse(`${days[0]}T00:00:00Z`);
+    const weeks = new Map<number, typeof expenses>();
     for (const d of days) {
-      lines.push(`${dayLabel(d)}  ${totalsByCurrency(byDay.get(d)!).map(([c, s]) => formatMoney(s, c)).join(" · ")}`);
+      const w = Math.floor((Date.parse(`${d}T00:00:00Z`) - t0) / (7 * 86_400_000));
+      weeks.set(w, [...(weeks.get(w) ?? []), ...byDay.get(d)!]);
     }
+    for (const [w, list] of [...weeks.entries()].sort((a, b) => a[0] - b[0])) {
+      const from = new Date(t0 + w * 7 * 86_400_000).toISOString().slice(0, 10);
+      const to = new Date(t0 + (w * 7 + 6) * 86_400_000).toISOString().slice(0, 10);
+      lines.push(`${w + 1}주차 ${dayLabel(from)}–${dayLabel(to)}  ${sum(list)}`);
+    }
+  } else if (days.length > 1) {
+    lines.push("");
+    for (const d of days) lines.push(`${dayLabel(d)}  ${sum(byDay.get(d)!)}`);
   }
   return lines.join("\n");
 }
