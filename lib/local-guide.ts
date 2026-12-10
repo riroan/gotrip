@@ -127,6 +127,10 @@ const JAPAN: LocalGuide = {
         { local: "女性専用車両", reading: "조세이 센요 샤료", ko: "여성 전용 칸 (출퇴근 시간대)" },
         { local: "押す / 引く", reading: "오스 / 히쿠", ko: "미세요 / 당기세요" },
         { local: "故障中", reading: "코쇼추", ko: "고장" },
+        // 벚꽃 예보(tenki.jp 등)·공원 안내판
+        { local: "開花 · 満開", reading: "카이카 · 만카이", ko: "개화 · 만개" },
+        { local: "見頃 · 散り始め", reading: "미고로 · 치리하지메", ko: "보기 좋은 때 · 지기 시작" },
+        { local: "花粉 · 飛散", reading: "카훈 · 히산", ko: "꽃가루 · 날림 (꽃가루 예보: 多い = 많음)" },
       ],
     },
     {
