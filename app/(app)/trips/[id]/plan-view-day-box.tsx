@@ -40,7 +40,8 @@ function DayBoxImpl({
   isToday,
   holiday,
   sakuraFull,
-  moveNoTransport,
+  moveTo,
+  moveBooked,
   tripTitle,
   spent,
   timeZone,
@@ -78,8 +79,10 @@ function DayBoxImpl({
   holiday?: { name: string; kind: "holiday" | "season" } | null;
   /** 일본: 평년 벚꽃 만개 무렵 (lib/sakura) */
   sakuraFull?: boolean;
-  /** 전날과 다른 지역(80km+)인데 그날 교통편 예약이 없음 */
-  moveNoTransport?: string;
+  /** 전날과 다른 지역(80km+)으로 옮기는 날 — '교토로 이동' */
+  moveTo?: string;
+  /** 그날 교통편(열차·항공) 예약이 있는지 — 없으면 경고 */
+  moveBooked?: boolean;
   /** '이 날 일정 보내기' 글 머리 */
   tripTitle?: string;
   /** 그날 쓴 돈 (요약 줄에) */
@@ -219,10 +222,16 @@ function DayBoxImpl({
           {holiday.name}
         </div>
       )}
-      {moveNoTransport && (
-        <div className="px-1 -mt-1 pb-1.5 flex items-center gap-1 text-micro font-semibold text-[var(--color-amber)]">
+      {moveTo && (
+        <div
+          className={cn(
+            "px-1 -mt-1 pb-1.5 flex items-center gap-1 text-micro font-semibold",
+            moveBooked ? "text-[var(--color-cyan)]" : "text-[var(--color-amber)]",
+          )}
+        >
           <TrainFront aria-hidden className="w-3.5 h-3.5" />
-          {moveNoTransport}
+          {moveTo}
+          {!moveBooked && " — 교통편 예약 없음"}
         </div>
       )}
       {sakuraFull && (
