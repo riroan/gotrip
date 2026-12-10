@@ -781,6 +781,17 @@ describe("closedOn (place regular holiday)", () => {
   });
 });
 
+import { isIndoor } from "@/lib/weather";
+
+describe("isIndoor", () => {
+  it("matches museums, aquariums and department stores by name", () => {
+    expect(isIndoor({ name: "国立西洋美術館" })).toBe(true);
+    expect(isIndoor({ name: "Sumida Aquarium" })).toBe(true);
+    expect(isIndoor({ name: "이세탄 백화점" })).toBe(true);
+    expect(isIndoor({ name: "우에노 공원" })).toBe(false);
+  });
+});
+
 import { museumMaybeClosed } from "@/lib/weekday-notes";
 
 describe("museumMaybeClosed", () => {

@@ -22,7 +22,7 @@ import { toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { nearestWithin, regionOn } from "@/lib/weather-regions";
-import { isOutdoor, isSunny, isWet } from "@/lib/weather";
+import { isIndoor, isOutdoor, isSunny, isWet } from "@/lib/weather";
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
@@ -450,15 +450,16 @@ export function TomorrowPreview({
           내일 숙소 이동 — {trip.timezone === "Asia/Tokyo" ? "큰 짐은 오늘 택배(宅急便)로 다음 숙소에 보내면 몸만 이동 (숙소에 미리 말해 두기)" : "체크아웃 뒤 짐은 숙소·역 보관함에"}
         </div>
       )}
-      {/* 빈 내일이 맑으면 — 날짜 미정으로 모아 둔 야외(공원·정원) 중 하나 넣기 */}
-      {day.items.length === 0 && isSunny(weather) && (() => {
+      {/* 빈 내일이 맑으면 날짜 미정 야외(공원·정원), 비면 실내(미술관·수족관) 중 하나 넣기 */}
+      {day.items.length === 0 && (isSunny(weather) || isWet(weather)) && (() => {
+        const sunny = isSunny(weather);
         const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
-        const outdoor = trip.places.filter((p) => !assigned.has(p.id) && isOutdoor(p));
-        if (outdoor.length === 0) return null;
+        const fit = trip.places.filter((p) => !assigned.has(p.id) && (sunny ? isOutdoor(p) : isIndoor(p)));
+        if (fit.length === 0) return null;
         return (
           <div className="mt-1.5 mb-2 text-micro text-[var(--color-text-2)] truncate">
-            내일 맑음 — 날짜 미정 야외 {outdoor.length}곳 ({outdoor.slice(0, 2).map((p) => placeLabel(p)).join(" · ")}
-            {outdoor.length > 2 ? " …" : ""}) 넣어 볼까
+            내일 {sunny ? "맑음" : "비"} — 날짜 미정 {sunny ? "야외" : "실내"} {fit.length}곳 ({fit.slice(0, 2).map((p) => placeLabel(p)).join(" · ")}
+            {fit.length > 2 ? " …" : ""}) 넣어 볼까
           </div>
         );
       })()}
