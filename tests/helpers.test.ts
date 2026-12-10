@@ -841,13 +841,13 @@ import { minutesToClose, openHours, outsideHours } from "@/lib/weekday-notes";
 
 describe("openHours / outsideHours", () => {
   it("parses common formats", () => {
-    expect(openHours("영업: 11:00-21:00")).toEqual({ open: 660, close: 1260 });
-    expect(openHours("営業時間 11:30〜20:00\n定休日：水")).toEqual({ open: 690, close: 1200 });
-    expect(openHours("영업 18시~2시")).toEqual({ open: 1080, close: 1560 });
-    expect(openHours("営業時間 11時～21時")).toEqual({ open: 660, close: 1260 });
-    expect(openHours("営業時間 11:00～22:00 (L.O.21:30)")).toEqual({ open: 660, close: 1320 });
-    expect(openHours("휴무: 화")).toBe(null);
-    expect(openHours(null)).toBe(null);
+    expect(openHours("영업: 11:00-21:00")).toEqual([{ open: 660, close: 1260 }]);
+    expect(openHours("営業時間 11:30〜20:00\n定休日：水")).toEqual([{ open: 690, close: 1200 }]);
+    expect(openHours("영업 18시~2시")).toEqual([{ open: 1080, close: 1560 }]);
+    expect(openHours("営業時間 11時～21時")).toEqual([{ open: 660, close: 1260 }]);
+    expect(openHours("営業時間 11:00～22:00 (L.O.21:30)")).toEqual([{ open: 660, close: 1320 }]);
+    expect(openHours("휴무: 화")).toEqual([]);
+    expect(openHours(null)).toEqual([]);
   });
   it("flags start times outside the hours", () => {
     expect(outsideHours("영업: 11:00-21:00", "21:30")).toBe("영업 11:00–21:00");
@@ -859,6 +859,11 @@ describe("openHours / outsideHours", () => {
     expect(minutesToClose("영업: 11:00-21:00", "20:30")).toBe(30);
     expect(minutesToClose("영업 18시~2시", "01:00")).toBe(60);
     expect(minutesToClose("영업: 11:00-21:00", "22:00")).toBe(null);
+    // 점심·저녁 사이 쉬는 가게
+    const split = "영업 11:00~15:00, 17:00~22:00";
+    expect(outsideHours(split, "19:00")).toBe(null);
+    expect(outsideHours(split, "16:00")).toBe("영업 11:00–15:00 · 17:00–22:00");
+    expect(minutesToClose(split, "14:30")).toBe(30);
   });
 });
 

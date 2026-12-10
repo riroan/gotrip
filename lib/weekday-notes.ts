@@ -154,39 +154,47 @@ export function toggleHolidayShift(notes: string): string {
 }
 
 // 4) 장소 메모의 영업시간 — "영업: 11:00-21:00" / "営業時間 11:00〜21:00" / "영업 11시~21시".
-// 일본 가게는 20–21시에 닫는 곳이 많아, 일정 시각이 영업시간 밖이면 경고. 분 단위 [open, close] (자정 넘기면 close+24h).
+// 점심·저녁 사이 쉬는 가게는 "11:00~15:00, 17:00~22:00" 처럼 여러 구간. 일본 가게는 20–21시에 닫는 곳이 많아,
+// 일정 시각이 영업시간 밖이면 경고. 분 단위 [open, close] 구간들 (자정 넘기면 close+24h).
 const HOURS_KEY = /영업|営業|오픈|open/i;
-export function openHours(notes: string | null): { open: number; close: number } | null {
+const RANGE_RE = /(\d{1,2})(?:[:：](\d{2})|[시時])?\s*[~〜～\-–]\s*(\d{1,2})(?:[:：](\d{2})|[시時])?/g;
+export function openHours(notes: string | null): { open: number; close: number }[] {
   const line = notes?.split("\n").find((l) => HOURS_KEY.test(l));
-  const m = line?.match(/(\d{1,2})(?:[:：](\d{2})|[시時])?\s*[~〜～\-–]\s*(\d{1,2})(?:[:：](\d{2})|[시時])?/);
-  if (!m) return null;
-  const open = +m[1] * 60 + +(m[2] ?? 0);
-  let close = +m[3] * 60 + +(m[4] ?? 0);
-  if (open >= 24 * 60 || close > 30 * 60) return null;
-  if (close <= open) close += 24 * 60;
-  return { open, close };
+  if (!line) return [];
+  // "(L.O.21:30)" 같은 라스트 오더 괄호는 구간이 아님
+  const out: { open: number; close: number }[] = [];
+  for (const m of line.replace(/[(（][^)）]*[)）]/g, "").matchAll(RANGE_RE)) {
+    const open = +m[1] * 60 + +(m[2] ?? 0);
+    let close = +m[3] * 60 + +(m[4] ?? 0);
+    if (open >= 24 * 60 || close > 30 * 60) continue;
+    if (close <= open) close += 24 * 60;
+    out.push({ open, close });
+  }
+  return out;
 }
 
-/** 일정 시각(HH:MM)이 영업시간 밖이면 "영업 11:00–21:00" 문구 */
-export function outsideHours(notes: string | null, startTime: string | null): string | null {
-  const h = openHours(notes);
-  if (!h || !startTime) return null;
-  const [hh, mm] = startTime.split(":").map(Number);
-  let t = hh * 60 + mm;
-  if (t < h.open && t + 24 * 60 < h.close) t += 24 * 60; // 새벽 1시 일정 — 전날 밤 영업에 포함
-  if (t >= h.open && t < h.close) return null;
-  const f = (x: number) => `${String(Math.floor(x / 60) % 24).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
-  return `영업 ${f(h.open)}–${f(h.close)}`;
-}
-
-/** 영업 중이면 닫기까지 남은 분 (영업시간 메모가 없거나 영업 밖이면 null) */
-export function minutesToClose(notes: string | null, hhmm: string): number | null {
-  const h = openHours(notes);
-  if (!h || outsideHours(notes, hhmm)) return null;
+const hhmmMin = (hhmm: string) => {
   const [hh, mm] = hhmm.split(":").map(Number);
-  let t = hh * 60 + mm;
-  if (t < h.open) t += 24 * 60;
-  return h.close - t;
+  return hh * 60 + mm;
+};
+// t 가 들어 있는 구간 (새벽 1시는 전날 밤 영업 구간에도 맞춰 봄)
+function rangeAt(ranges: { open: number; close: number }[], t: number) {
+  for (const r of ranges) for (const x of [t, t + 24 * 60]) if (x >= r.open && x < r.close) return { r, x };
+  return null;
+}
+
+/** 일정 시각(HH:MM)이 영업시간 밖이면 "영업 11:00–15:00 · 17:00–22:00" 문구 */
+export function outsideHours(notes: string | null, startTime: string | null): string | null {
+  const ranges = openHours(notes);
+  if (ranges.length === 0 || !startTime || rangeAt(ranges, hhmmMin(startTime))) return null;
+  const f = (x: number) => `${String(Math.floor(x / 60) % 24).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+  return `영업 ${ranges.map((r) => `${f(r.open)}–${f(r.close)}`).join(" · ")}`;
+}
+
+/** 영업 중이면 그 구간이 닫기까지 남은 분 (영업시간 메모가 없거나 영업 밖이면 null) */
+export function minutesToClose(notes: string | null, hhmm: string): number | null {
+  const hit = rangeAt(openHours(notes), hhmmMin(hhmm));
+  return hit ? hit.r.close - hit.x : null;
 }
 
 // 5) "예약 필요" 메모 — 인기 식당·전망대·팀랩은 며칠 전에 차서, 일정이 가까워지면 Today 가 물어봄.

@@ -229,7 +229,7 @@ export function NextUp({
       {/* 메모의 영업시간 — 지금 닫혀 있거나 1시간 안에 닫으면 (일본은 20–21시 마감 많음) */}
       {(() => {
         const wall = wallClockNow(trip.timezone, now)?.slice(11, 16);
-        if (!wall || !openHours(place.notes)) return null;
+        if (!wall || openHours(place.notes).length === 0) return null;
         // 시작 시각이 아직이면 그 시각 기준, 아니면 지금 기준
         const st = foundItem.startTime;
         const at = st && st > wall ? st : wall;
