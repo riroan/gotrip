@@ -137,7 +137,7 @@ function LocalGuideSheet({
         </div>
         {view === "talk" && (
           // 상황별 바로가기 — 50문장 가까이 돼서 스크롤로 찾기 힘듦
-          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] -mx-1 px-1" role="group" aria-label="상황 바로가기">
+          <div className="scroll-fade-x flex gap-1.5 overflow-x-auto [scrollbar-width:none] -mx-1 pl-1" role="group" aria-label="상황 바로가기">
             {guide.groups.map((g, i) => {
               const Icon = ICONS[g.icon];
               return (

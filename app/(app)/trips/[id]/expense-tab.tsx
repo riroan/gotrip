@@ -335,7 +335,7 @@ export function ExpenseTab({
           </p>
         )}
         {frequent.length > 0 && editingId == null && (
-          <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] -mx-0.5 px-0.5" role="group" aria-label="자주 쓴 메모">
+          <div className="scroll-fade-x flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] -mx-0.5 pl-0.5" role="group" aria-label="자주 쓴 메모">
             {/* 분류 칩과 헷갈리지 않게 — 라벨 + 점선 (누르면 메모·분류를 한 번에 채움) */}
             <span aria-hidden className="shrink-0 text-micro text-[var(--color-text-3)]">자주</span>
             {frequent.map((f) => {

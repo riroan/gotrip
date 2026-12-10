@@ -184,6 +184,13 @@ body {
   --color-text-4: #939cb0;
 }
 
+/* 가로로 넘치는 칩 줄 — 오른쪽 끝을 흐리게 해 '옆으로 더 있음'을 보여 줌 */
+.scroll-fade-x {
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  padding-right: 20px;
+}
+
 /* 모바일 선택 컬러 */
 ::selection {
   background: color-mix(in oklab, var(--color-cyan) 30%, transparent);
