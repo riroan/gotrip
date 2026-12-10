@@ -4,6 +4,8 @@
 import { useState } from "react";
 import { arrivalItems, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
 import { hasStayTonight } from "@/lib/stay-gaps";
+import { isDomesticRoute } from "@/lib/airports";
+import { addMinutes } from "@/lib/time-order";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
@@ -319,8 +321,10 @@ export function TomorrowPreview({
   const wet = weather && /비|눈|뇌우|이슬비/.test(weather.label);
   const date = day.date.slice(0, 10);
   const holiday = holidayOn(trip.timezone, date);
-  // 일정 없는 날(한 달 살기엔 흔함)도 날씨·공휴일만은 — 내일 뭐 할지 정할 때 필요
-  if (day.items.length === 0 && !weather && !holiday) return null;
+  // 내일 예약 (항공 출발·도착, 체크인·아웃) — 전날 저녁에 공항 갈 시각까지 미리
+  const events = bookingEventsOn(trip.bookings, date);
+  // 일정 없는 날(한 달 살기엔 흔함)도 날씨·공휴일·예약만은 — 내일 뭐 할지 정할 때 필요
+  if (day.items.length === 0 && !weather && !holiday && events.length === 0) return null;
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   const shown = day.items.slice(0, 3);
   return (
@@ -350,6 +354,24 @@ export function TomorrowPreview({
           </button>
         )}
       </div>
+      {events.length > 0 && (
+        <ul className="mb-2 space-y-1" aria-label="내일 예약">
+          {events.map(({ booking, label, time }) => {
+            const flightOut = booking.kind === "flight" && label === "출발";
+            const domestic = flightOut && isDomesticRoute(`${booking.title} ${booking.location ?? ""}`);
+            const by = flightOut ? addMinutes(time, domestic ? -60 : -120) : null;
+            return (
+              <li key={`${booking.id}-${label}`} className="flex items-baseline gap-2 text-body-s min-w-0">
+                <span className="w-11 shrink-0 font-mono tabular-nums text-[var(--color-amber)]">{time}</span>
+                <span className="min-w-0 truncate">
+                  {booking.title} <span className="text-micro text-[var(--color-text-3)]">{label}</span>
+                </span>
+                {by && <span className="shrink-0 text-micro text-[var(--color-amber)]">공항 {by}까지</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <ol className="space-y-1">
         {shown.map((it) => {
           const p = placeById.get(it.placeId);
