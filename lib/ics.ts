@@ -72,9 +72,9 @@ export function bookingsToIcs(tripTitle: string, bookings: IcsBooking[], now = n
     );
     if (b.location) lines.push(`LOCATION:${escapeIcs(b.location)}`);
     if (desc) lines.push(`DESCRIPTION:${escapeIcs(desc)}`);
-    // 항공·교통은 출발 2시간/30분 전 알림
+    // 항공·교통은 출발 2시간/30분 전, 식당·체험 예약은 1시간 전(이동 시간) 알림
     if (b.kind !== "stay") {
-      lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escapeIcs(b.title)}`, `TRIGGER:${b.kind === "flight" ? (isDomesticRoute(`${b.title} ${b.location ?? ""}`) ? "-PT1H" : "-PT2H") : "-PT30M"}`, "END:VALARM");
+      lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escapeIcs(b.title)}`, `TRIGGER:${b.kind === "flight" ? (isDomesticRoute(`${b.title} ${b.location ?? ""}`) ? "-PT1H" : "-PT2H") : b.kind === "activity" ? "-PT1H" : "-PT30M"}`, "END:VALARM");
     }
     lines.push("END:VEVENT");
   }
