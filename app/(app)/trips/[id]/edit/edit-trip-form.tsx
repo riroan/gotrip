@@ -8,7 +8,7 @@ import {
   duplicateTripAction,
   type TripUpdateState,
 } from "../../actions";
-import { dayCountInclusive } from "@/lib/schemas/trip";
+import { dayCountInclusive } from "@/lib/day-count";
 import { Button, Input, Label, DateRangePreview, useConfirm } from "@/components/ui";
 import { CoverColorPicker, TimezoneField } from "../../trip-form-fields";
 import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";

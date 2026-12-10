@@ -55,19 +55,9 @@ export const tripUpdateSchema = z
 export type TripCreateInput = z.infer<typeof tripCreateSchema>;
 export type TripUpdateInput = z.infer<typeof tripUpdateSchema>;
 
-// YYYY-MM-DD 문자열을 UTC 자정 Date 로.
-export function parseDateUtc(s: string): Date {
-  return new Date(`${s}T00:00:00.000Z`);
-}
-
-// 시작·종료(포함)로 Day 0-based 개수 계산.
-// ex) 2026-04-28 ~ 2026-05-01 → 4일 (4박 3일이 아니라 4개 Day)
-export function dayCountInclusive(startISO: string, endISO: string): number {
-  const start = parseDateUtc(startISO).getTime();
-  const end = parseDateUtc(endISO).getTime();
-  const diff = Math.round((end - start) / (1000 * 60 * 60 * 24));
-  return diff + 1;
-}
+// 날짜 계산은 zod 없는 lib/day-count 에 (클라이언트 번들용) — 서버 코드 호환을 위해 다시 내보냄
+import { parseDateUtc, dayCountInclusive } from "@/lib/day-count";
+export { parseDateUtc, dayCountInclusive };
 
 // 최대 계획 가능 일수 (Day 행 생성 상한)
 export const MAX_TRIP_DAYS = 365;

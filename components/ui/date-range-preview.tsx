@@ -1,4 +1,4 @@
-import { dayCountInclusive } from "@/lib/schemas/trip";
+import { dayCountInclusive } from "@/lib/day-count";
 
 // 폼에서 시작/종료 찍는 즉시 "몇 박 몇 일" 피드백 주는 인라인 컴포넌트.
 // Day 1 ~ Day N 범위도 같이.

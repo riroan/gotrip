@@ -8,9 +8,7 @@ import Link from "next/link";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { useTripData, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { PlanView } from "./plan-view";
-import { BookingTab } from "./booking-tab";
-import { ChecklistTab } from "./checklist-tab";
-import { ExpenseTab } from "./expense-tab";
+import dynamic from "next/dynamic";
 import { TripNotes } from "./trip-notes";
 import { TodayView } from "./today-view";
 import { TripTabBar, type TripTabValue } from "./trip-tab-bar";
@@ -29,6 +27,16 @@ type Props = {
   flash?: "created" | "updated" | null;
   initialTab?: TripTabValue;
 };
+
+// 예약·준비물·경비 탭은 처음 화면(대개 Today·Plan)엔 필요 없으니 따로 — 첫 로딩 JS 를 줄이고,
+// 화면이 뜬 뒤 잠깐 쉬는 틈에 미리 받아 둠 (탭을 눌렀을 때 빈 화면이 안 보이게).
+const loadBooking = () => import("./booking-tab").then((m) => m.BookingTab);
+const loadChecklist = () => import("./checklist-tab").then((m) => m.ChecklistTab);
+const loadExpense = () => import("./expense-tab").then((m) => m.ExpenseTab);
+const TabLoading = () => <div className="flex-1 min-h-[60vh]" aria-busy="true" />;
+const BookingTab = dynamic(loadBooking, { loading: TabLoading });
+const ChecklistTab = dynamic(loadChecklist, { loading: TabLoading });
+const ExpenseTab = dynamic(loadExpense, { loading: TabLoading });
 
 export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props) {
   const { data: trip } = useTripData(initial.id, initial);
@@ -53,6 +61,14 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
     url.searchParams.delete("created");
     url.searchParams.delete("updated");
     window.history.replaceState(null, "", url);
+  }, []);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      void loadExpense();
+      void loadChecklist();
+      void loadBooking();
+    }, 1500);
+    return () => window.clearTimeout(t);
   }, []);
   const [selectedPlaceId, setSelectedPlaceId] = useState<number | null>(null);
   // Plan 탭 상단의 작은 지도 strip 접기/펼치기. 기본 펼침. 사용자 토글로만 변경 —
