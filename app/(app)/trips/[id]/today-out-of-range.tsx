@@ -90,7 +90,9 @@ function PreTrip({
 }) {
   // describeOutOfRange 가 기기 날짜로 계산 → 서버/기기 날짜가 다를 수 있어 hydration 후에만 숫자 표시
   const hydrated = useHydrated();
-  const left = trip.checklists.filter((c) => !c.done);
+  // '살 것'(현지 쇼핑 메모)은 빼고 짐 준비물만 — 살 것 하나만 있어도 '다 챙겼어'로 보이던 것
+  const packing = trip.checklists.filter((c) => c.category !== "buy");
+  const left = packing.filter((c) => !c.done);
   const firstBooking = [...trip.bookings].sort((a, b) =>
     bookingIsoToInput(a.startAt, a.localTime).localeCompare(bookingIsoToInput(b.startAt, b.localTime)),
   )[0];
@@ -104,7 +106,7 @@ function PreTrip({
 
       <button type="button" onClick={onGoChecklist} className={card}>
         <span className="text-caption font-semibold text-[var(--color-text-3)]">준비물</span>
-        {trip.checklists.length === 0 ? (
+        {packing.length === 0 ? (
           <span>아직 목록이 없어 — 여권부터 적어보자</span>
         ) : left.length === 0 ? (
           <span className="text-[var(--color-cyan)] font-semibold">다 챙겼어 <Check aria-hidden className="inline w-4 h-4 align-[-0.15em]" /></span>
