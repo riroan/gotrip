@@ -10,7 +10,7 @@ import { formatDayMarker } from "@/lib/trip-helpers";
 import { formatKm, nearestDay } from "@/lib/geo";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { isIndoor, isOutdoor, isSunny, isWet, type DayWeather } from "@/lib/weather";
-import { closedOn } from "@/lib/weekday-notes";
+import { closedOn, museumMaybeClosed } from "@/lib/weekday-notes";
 import { holidayOn } from "@/lib/holidays";
 import { cn } from "@/lib/utils";
 import { WeatherIcon } from "@/components/weather-icon";
@@ -117,8 +117,13 @@ function UnassignedPlacesImpl({
                         {d.items.length > 0 && (
                           <span className="ml-1.5 text-micro text-[var(--color-text-4)] tabular-nums">{d.items.length}곳</span>
                         )}
-                        {closedOn(p.notes, d.date.slice(0, 10)) && (
+                        {closedOn(p.notes, d.date.slice(0, 10)) ? (
                           <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">휴무</span>
+                        ) : (
+                          timezone === "Asia/Tokyo" &&
+                          museumMaybeClosed(p, d.date.slice(0, 10)) && (
+                            <span className="ml-1.5 text-micro font-semibold text-[var(--color-amber)]">휴관일 듯</span>
+                          )
                         )}
                         {(() => {
                           const h = timezone ? holidayOn(timezone, d.date.slice(0, 10)) : null;
