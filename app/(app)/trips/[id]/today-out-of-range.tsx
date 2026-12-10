@@ -17,6 +17,10 @@ import { formatMoney, totalsByCurrency } from "@/lib/money";
 import { bookingIsoToInput, formatBookingTime } from "@/lib/booking-time";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { placeLabel } from "@/lib/place-label";
+import { sakuraTrip } from "@/lib/sakura";
+import { weatherRegions } from "@/lib/weather-regions";
+import { useCreatePlace } from "@/lib/hooks/trip-data/places";
+import { useToast } from "@/lib/toast";
 
 // 탭하면 해당 탭으로 가는 요약 카드
 const card =
@@ -178,6 +182,7 @@ function PreTrip({
           </span>
         </button>
       )}
+      {trip.timezone === "Asia/Tokyo" && <SakuraSpots trip={trip} />}
       {hydrated && <PrepTimeline trip={trip} daysUntil={daysUntil} />}
       <LocalGuideCard timezone={trip.timezone}  months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
     </div>
@@ -363,5 +368,52 @@ function PostTrip({
         여행 요약 공유
       </button>
     </div>
+  );
+}
+
+// 여행이 평년 벚꽃 시기와 겹치면 — 그 도시 대표 꽃구경 명소를 탭 한 번에 '날짜 미정' 으로 담기
+// (준비 타임라인의 '꽃구경 명소 정리'). 담은 곳은 Plan 에서 날을 정하면 됨.
+function SakuraSpots({ trip }: { trip: TripDetail }) {
+  const create = useCreatePlace(trip.id);
+  const { show } = useToast();
+  const regions = weatherRegions(trip);
+  const sakura = sakuraTrip(
+    trip.days.map((d) => d.date.slice(0, 10)),
+    (iso) => regions.find((r) => r.dates.includes(iso)) ?? null,
+  );
+  if (!sakura) return null;
+  const have = new Set(trip.places.map((p) => p.name));
+  return (
+    <section aria-label="벚꽃 명소" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4">
+      <div className="text-caption font-semibold text-[var(--color-text-3)]">{sakura.city} 꽃구경 명소 — 날짜 미정으로 담아 두기</div>
+      <ul className="mt-1.5">
+        {sakura.spots.map(([name, ja, lat, lng]) => (
+          <li key={name} className="flex items-center gap-2 py-1 border-t border-[var(--color-line)] first:border-t-0">
+            <span className="flex-1 min-w-0 text-body-s truncate">
+              {name} <span className="text-micro text-[var(--color-text-4)]">{ja}</span>
+            </span>
+            {have.has(name) ? (
+              <span className="shrink-0 inline-flex items-center gap-1 px-2 text-micro text-[var(--color-text-3)]">
+                <Check aria-hidden className="w-3.5 h-3.5" />
+                담음
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  create.mutate({ name, address: ja, lat, lng, category: "sight" });
+                  haptic();
+                  show({ variant: "success", title: `${name} — 날짜 미정에 담았어` });
+                }}
+                aria-label={`${name} 날짜 미정에 담기`}
+                className="pressable tap-target shrink-0 px-2 text-caption font-semibold text-[var(--color-cyan)]"
+              >
+                + 담기
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

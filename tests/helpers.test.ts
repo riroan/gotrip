@@ -1186,3 +1186,14 @@ describe("weatherRegions", () => {
     expect(weatherRegions({ places: [], days: [day("2027-03-01", [])] })).toEqual([]);
   });
 });
+
+import { sakuraTrip } from "@/lib/sakura";
+
+describe("sakuraTrip", () => {
+  it("finds the city when the trip overlaps sakura season", () => {
+    const kyoto = () => ({ lat: 35.01, lng: 135.77 });
+    expect(sakuraTrip(["2027-03-01", "2027-03-20"], kyoto)?.city).toBe("교토");
+    expect(sakuraTrip(["2027-03-01", "2027-03-05"], kyoto)).toBe(null);
+    expect(sakuraTrip(["2027-03-25"], () => null)?.spots.length).toBe(4);
+  });
+});

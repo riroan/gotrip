@@ -3,13 +3,14 @@
 // ponytail: 대도시 4곳만, 숙소·장소 좌표로 가장 가까운 도시 (홋카이도·도호쿠는 4–5월이라 3월 체류엔 해당 없음).
 import { haversineKm } from "./geo";
 
-// spots: [표시 이름, 구글 지도 검색어(일본어)] — 대표 꽃구경 명소 몇 곳
-type City = { name: string; lat: number; lng: number; bloom: string; full: string; spots: [string, string][] };
+// spots: [표시 이름, 일본어 이름(지도 검색·택시), 위도, 경도] — 대표 꽃구경 명소 몇 곳 (좌표는 공원 중심 근처)
+export type SakuraSpot = [string, string, number, number];
+type City = { name: string; lat: number; lng: number; bloom: string; full: string; spots: SakuraSpot[] };
 const CITIES: City[] = [
-  { name: "도쿄", lat: 35.6812, lng: 139.7671, bloom: "03-24", full: "04-01", spots: [["우에노 공원", "上野恩賜公園"], ["메구로강", "目黒川 桜並木"], ["치도리가후치", "千鳥ヶ淵緑道"], ["신주쿠 교엔", "新宿御苑"]] },
-  { name: "교토", lat: 35.0116, lng: 135.7681, bloom: "03-26", full: "04-04", spots: [["철학의 길", "哲学の道"], ["마루야마 공원", "円山公園 京都"], ["아라시야마", "嵐山"], ["헤이안 신궁", "平安神宮"]] },
-  { name: "오사카", lat: 34.6937, lng: 135.5023, bloom: "03-27", full: "04-05", spots: [["오사카성 공원", "大阪城公園"], ["케마사쿠라노미야 공원", "毛馬桜之宮公園"], ["반파쿠 기념공원", "万博記念公園"]] },
-  { name: "후쿠오카", lat: 33.5902, lng: 130.4017, bloom: "03-22", full: "04-01", spots: [["마이즈루 공원", "舞鶴公園 福岡"], ["니시 공원", "西公園 福岡"]] },
+  { name: "도쿄", lat: 35.6812, lng: 139.7671, bloom: "03-24", full: "04-01", spots: [["우에노 공원", "上野恩賜公園", 35.7148, 139.7745], ["메구로강", "目黒川 桜並木", 35.644, 139.6989], ["치도리가후치", "千鳥ヶ淵緑道", 35.6905, 139.7449], ["신주쿠 교엔", "新宿御苑", 35.6852, 139.7101]] },
+  { name: "교토", lat: 35.0116, lng: 135.7681, bloom: "03-26", full: "04-04", spots: [["철학의 길", "哲学の道", 35.0237, 135.7944], ["마루야마 공원", "円山公園 京都", 35.0035, 135.781], ["아라시야마", "嵐山 渡月橋", 35.0127, 135.6778], ["헤이안 신궁", "平安神宮", 35.016, 135.7824]] },
+  { name: "오사카", lat: 34.6937, lng: 135.5023, bloom: "03-27", full: "04-05", spots: [["오사카성 공원", "大阪城公園", 34.6873, 135.5262], ["케마사쿠라노미야 공원", "毛馬桜之宮公園", 34.702, 135.518], ["반파쿠 기념공원", "万博記念公園", 34.8094, 135.5324]] },
+  { name: "후쿠오카", lat: 33.5902, lng: 130.4017, bloom: "03-22", full: "04-01", spots: [["마이즈루 공원", "舞鶴公園 福岡", 33.5853, 130.383], ["니시 공원", "西公園 福岡", 33.597, 130.377]] },
 ];
 export const SAKURA_FORECAST_URL = "https://tenki.jp/sakura/expectation/";
 
@@ -21,7 +22,7 @@ const dayNum = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
 export function sakuraOn(
   date: string,
   near: { lat: number | null; lng: number | null } | null,
-): { city: string; bloom: string; full: string; phase: SakuraPhase; days: number; spots: [string, string][] } | null {
+): { city: string; bloom: string; full: string; phase: SakuraPhase; days: number; spots: SakuraSpot[] } | null {
   let city = CITIES[0];
   if (near?.lat != null && near.lng != null) {
     let best = Infinity;
@@ -43,4 +44,13 @@ export function sakuraOn(
   else phase = "falling";
   const md = (s: string) => `${Number(s.slice(0, 2))}/${Number(s.slice(3))}`;
   return { city: city.name, bloom: md(city.bloom), full: md(city.full), phase, days: Math.round(bloom - d), spots: city.spots };
+}
+
+/** 여행 기간이 평년 벚꽃 시기(개화 2주 전~만개 열흘 뒤)와 겹치면 그 도시·명소 (출발 전 '명소 담기'용) */
+export function sakuraTrip(dates: string[], near: (iso: string) => { lat: number; lng: number } | null) {
+  for (const d of dates) {
+    const s = sakuraOn(d, near(d));
+    if (s) return { city: s.city, spots: s.spots };
+  }
+  return null;
 }
