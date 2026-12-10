@@ -241,6 +241,9 @@ export function openHours(notes: string | null, date?: string): { open: number; 
   return out;
 }
 
+/** 영업시간은 적혀 있는데 그 요일 것이 없음 ("화~일 11-21" 의 월요일) — 쉬는 날일 가능성 */
+export const noHoursThatDay = (notes: string | null, date: string) => openHours(notes).length > 0 && openHours(notes, date).length === 0;
+
 const hhmmMin = (hhmm: string) => {
   const [hh, mm] = hhmm.split(":").map(Number);
   return hh * 60 + mm;

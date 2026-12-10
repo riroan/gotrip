@@ -22,7 +22,7 @@ import {
   type ItemTimeState,
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
-import { cashOnly, closedOn, irregularClosed, closesBeforeEnd, minutesToClose, museumMaybeClosed, needsReservation, openHours, outsideHours } from "@/lib/weekday-notes";
+import { cashOnly, closedOn, irregularClosed, closesBeforeEnd, minutesToClose, museumMaybeClosed, noHoursThatDay, needsReservation, openHours, outsideHours } from "@/lib/weekday-notes";
 import { haversineKm, formatKm } from "@/lib/geo";
 import { outOfOrderIds, daySpan } from "@/lib/time-order";
 import { bookingEventsOn, reservedFor, wallClockNow } from "@/lib/booking-time";
@@ -426,6 +426,8 @@ function DayBoxImpl({
                         : timeZone === "Asia/Tokyo" && museumMaybeClosed(place, day.date.slice(0, 10))
                           ? "미술관·박물관은 월요일(공휴일이면 다음 날) 휴관 많음 — 확인"
                           : (() => {
+                              // 영업시간에 이 요일이 없음 ("화~일 11-21" 의 월요일) — 쉬는 날일 듯
+                              if (!it.visitedAt && noHoursThatDay(place.notes, day.date.slice(0, 10))) return "이 요일엔 영업시간이 없어 — 쉬는 날일 수 있어, 확인";
                               const h = outsideHours(place.notes, it.startTime, day.date.slice(0, 10));
                               if (h) return `${it.startTime} 은 영업시간 밖 — 메모의 ${h}`;
                               const left = closesBeforeEnd(place.notes, it.startTime, it.durationMin, day.date.slice(0, 10));

@@ -926,6 +926,11 @@ describe("openHours — per weekday", () => {
     expect(openHours(ko, "2027-03-03")).toEqual([{ open: 660, close: 1260 }]);
     expect(openHours(ko, "2027-03-07")).toEqual([{ open: 600, close: 1320 }]);
     expect(openHours("営業日 11:00-20:00", "2027-03-03")).toEqual([{ open: 660, close: 1200 }]);
+    // 2027-03-01 월 — 화~일만 영업
+    expect(noHoursThatDay("영업: 화~일 11:00-21:00", "2027-03-01")).toBe(true);
+    expect(noHoursThatDay("영업: 화~일 11:00-21:00", "2027-03-02")).toBe(false);
+    expect(noHoursThatDay("영업: 11:00-21:00", "2027-03-01")).toBe(false);
+    expect(noHoursThatDay(null, "2027-03-01")).toBe(false);
   });
   it("reads a Google Maps weekday table", () => {
     const n = "월요일 휴무일\n화요일 오전 11:00~오후 9:00\n수요일 오전 11:00~오후 3:00\n토요일 오전 10:00~오후 10:00";
@@ -1008,7 +1013,7 @@ describe("needsReservation", () => {
   });
 });
 
-import { closesBeforeEnd, minutesToClose, openHours, outsideHours } from "@/lib/weekday-notes";
+import { closesBeforeEnd, minutesToClose, noHoursThatDay, openHours, outsideHours } from "@/lib/weekday-notes";
 
 describe("openHours / outsideHours", () => {
   it("parses common formats", () => {
