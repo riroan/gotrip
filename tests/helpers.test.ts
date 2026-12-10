@@ -6,7 +6,7 @@ import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { bookingIsoToInput, formatBookingTime, wallClockToIso } from "@/lib/booking-time";
 import { guessTimeZone } from "@/lib/timezone";
 import { prepTimeline } from "@/lib/pretrip-timeline";
-import { holidayOn } from "@/lib/holidays";
+import { holidayOn, holidaysIn } from "@/lib/holidays";
 import { localGuideFor, seasonTipsFor } from "@/lib/local-guide";
 import { rateLimitHit, rateLimitReset, rateLimitStatus } from "@/lib/rate-limit";
 
@@ -697,6 +697,16 @@ describe("holidayOn", () => {
     expect(holidayOn("Asia/Tokyo", "2027-03-24")).toBe(null);
     expect(holidayOn("Asia/Tokyo", "2027-03-23")?.name).toContain("미술관"); // 춘분 연휴(일·월) 다음 화요일
     expect(holidayOn("Asia/Tokyo", "2027-02-12")).toBe(null); // 건국기념일(목) 다음 날은 아님
+  });
+
+  it("lists trip holidays with consecutive seasons merged", () => {
+    const dates = Array.from({ length: 30 }, (_, i) => `2027-03-${String(i + 1).padStart(2, "0")}`);
+    expect(holidaysIn("Asia/Tokyo", dates).map((h) => `${h.from}~${h.to.slice(8)} ${h.kind}`)).toEqual([
+      "2027-03-21~21 holiday",
+      "2027-03-22~22 holiday",
+      "2027-03-23~23 season",
+      "2027-03-25~30 season",
+    ]);
     expect(holidayOn("Europe/Paris", "2027-01-01")).toBe(null);
   });
 });

@@ -159,3 +159,16 @@ export function holidayOn(timezone: string, date: string): Holiday | null {
   }
   return null;
 }
+
+/** 여행 날짜들 중 공휴일·시즌 — 이어지는 같은 이름은 한 줄로 (출발 전 '알아 둘 날') */
+export function holidaysIn(timezone: string, dates: string[]): (Holiday & { from: string; to: string })[] {
+  const out: (Holiday & { from: string; to: string })[] = [];
+  for (const date of dates) {
+    const h = holidayOn(timezone, date);
+    if (!h) continue;
+    const last = out[out.length - 1];
+    if (last && last.name === h.name && dates.indexOf(last.to) === dates.indexOf(date) - 1) last.to = date;
+    else out.push({ ...h, from: date, to: date });
+  }
+  return out;
+}

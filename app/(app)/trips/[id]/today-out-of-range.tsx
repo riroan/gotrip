@@ -18,6 +18,7 @@ import { bookingIsoToInput, formatBookingTime } from "@/lib/booking-time";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { placeLabel } from "@/lib/place-label";
 import { sakuraTrip } from "@/lib/sakura";
+import { holidaysIn } from "@/lib/holidays";
 import { weatherRegions } from "@/lib/weather-regions";
 import { useCreatePlace } from "@/lib/hooks/trip-data/places";
 import { useToast } from "@/lib/toast";
@@ -182,10 +183,35 @@ function PreTrip({
           </span>
         </button>
       )}
+      {trip.days.length >= 7 && <SpecialDays trip={trip} />}
       {trip.timezone === "Asia/Tokyo" && <SakuraSpots trip={trip} />}
       {hydrated && <PrepTimeline trip={trip} daysUntil={daysUntil} />}
       <LocalGuideCard timezone={trip.timezone}  months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
     </div>
+  );
+}
+
+// 여행 중 공휴일·연휴 — 가게 휴무·붐빔·미술관 휴관을 몇 달 전 계획 때 미리 (춘분 3/21·대체휴일 3/22·봄방학)
+function SpecialDays({ trip }: { trip: TripDetail }) {
+  const list = holidaysIn(trip.timezone, trip.days.map((d) => d.date.slice(0, 10)));
+  if (list.length === 0) return null;
+  return (
+    <section className={card}>
+      <span className="text-caption font-semibold text-[var(--color-text-3)]">여행 중 알아 둘 날</span>
+      <ul className="space-y-0.5">
+        {list.slice(0, 6).map((h) => (
+          <li key={h.from} className="flex items-baseline gap-2 text-body-s">
+            <span className="shrink-0 font-mono tabular-nums text-[var(--color-text-3)]">
+              {formatDayMarker(h.from)}
+              {h.to !== h.from && `–${formatDayMarker(h.to).split(" ")[0]}`}
+            </span>
+            <span className={cn("min-w-0", h.kind === "holiday" ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]")}>
+              {h.name}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
