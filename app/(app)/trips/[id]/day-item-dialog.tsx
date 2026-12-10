@@ -24,6 +24,7 @@ import {
 } from "@/components/ui";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { formatDayMarker } from "@/lib/trip-helpers";
+import { holidayOn } from "@/lib/holidays";
 import { catColor, type Category } from "./plan-view-helpers";
 
 const CATEGORY_OPTIONS: ReadonlyArray<{ value: Exclude<Category, null>; label: string }> = [
@@ -383,6 +384,7 @@ export function DayItemDialog({
                 // 이 장소가 쉬는 날 (메모의 휴무 요일·일본 미술관 월요일) — 그날로 옮기지 않게
                 const iso = d.date.slice(0, 10);
                 const shut = !!place && (closedOn(place.notes, iso) || (!!japan && museumMaybeClosed(place, iso)));
+                const hol = japan ? holidayOn("Asia/Tokyo", iso)?.kind : undefined;
                 return (
                   <button
                     key={d.id}
@@ -400,7 +402,14 @@ export function DayItemDialog({
                         : "border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:bg-[var(--color-elevated)]",
                     )}
                   >
-                    <span className={cn("text-caption tabular-nums", shut && !current && "text-[var(--color-danger)] line-through")}>
+                    <span
+                      className={cn(
+                        "text-caption tabular-nums",
+                        !current && hol === "holiday" && "text-[var(--color-danger)]",
+                        !current && hol === "season" && "text-[var(--color-amber)]",
+                        shut && !current && "text-[var(--color-danger)] line-through",
+                      )}
+                    >
                       {dt.getUTCDate() === 1 || i === 0 ? `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}` : dt.getUTCDate()}
                     </span>
                     <span className={cn("text-[10px] font-mono", current ? "" : "text-[var(--color-text-4)]")}>D{i + 1}</span>
