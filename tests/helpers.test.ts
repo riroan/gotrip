@@ -383,7 +383,7 @@ describe("expenseSummaryText", () => {
   });
 });
 
-import { isOutdoor, parseDaily, rainWindows, weatherInfo, roundCoord } from "@/lib/weather";
+import { isOutdoor, isSunny, isWet, parseDaily, rainWindows, weatherInfo, roundCoord } from "@/lib/weather";
 
 describe("weather", () => {
   it("maps codes and parses daily forecast", () => {
@@ -416,6 +416,9 @@ describe("weather", () => {
         precipitation_probability: [90, 40, 70, 80, 90, null],
       }),
     ).toEqual({ "2027-03-20": { from: 15, to: 18 } });
+    expect(isWet({ ...weatherInfo(53), max: 9, min: 5 })).toBe(true);
+    expect(isSunny({ ...weatherInfo(1), max: 15, min: 6 })).toBe(true);
+    expect(isWet(undefined)).toBe(false);
     expect(isOutdoor({ name: "요요기 공원" })).toBe(true);
     expect(isOutdoor({ name: "메구로강" })).toBe(true);
     expect(isOutdoor({ name: "千鳥ヶ淵緑道" })).toBe(true);
