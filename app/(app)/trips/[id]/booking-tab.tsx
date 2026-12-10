@@ -327,8 +327,8 @@ function BookingRow({
             )}
           </div>
         )}
-        {/* 숙소: 택시 기사에게 보여줄 주소 화면 */}
-        {booking.kind === "stay" && booking.location && (
+        {/* 숙소·식당: 택시 기사에게 보여줄 주소 화면 */}
+        {(booking.kind === "stay" || booking.kind === "activity") && booking.location && (
           <ShowAddressButton
             name={booking.title}
             address={booking.location}
