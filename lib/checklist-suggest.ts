@@ -67,6 +67,9 @@ const BUY_BY_TIMEZONE: Record<string, string[]> = {
 };
 const BUY_DEFAULT = ["기념품", "간식", "생필품"];
 
-export function suggestedBuyList(timezone: string): string[] {
-  return BUY_BY_TIMEZONE[timezone] ?? BUY_DEFAULT;
+export function suggestedBuyList(timezone: string, months: number[] = []): string[] {
+  const list = BUY_BY_TIMEZONE[timezone] ?? BUY_DEFAULT;
+  // 2월 말–4월 초 편의점·과자 코너가 벚꽃(사쿠라) 한정 맛·패키지로 바뀜
+  if (timezone === "Asia/Tokyo" && months.some((m) => m === 3 || m === 4)) return ["벚꽃 한정(사쿠라) 과자·음료", ...list];
+  return list;
 }

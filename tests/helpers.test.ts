@@ -651,7 +651,7 @@ describe("budget projection warm-up", () => {
   });
 });
 
-import { suggestedChecklist } from "@/lib/checklist-suggest";
+import { suggestedBuyList, suggestedChecklist } from "@/lib/checklist-suggest";
 
 describe("checklist suggestions", () => {
   it("adds Japan and long-stay items", () => {
@@ -1011,6 +1011,8 @@ describe("suggestedChecklist seasons", () => {
     expect(winter.includes("핫팩(카이로)")).toBe(true);
     expect(winter.filter((x) => x === "히트텍·내복").length).toBe(1);
     expect(suggestedChecklist("Asia/Tokyo", 3).includes("핫팩(카이로)")).toBe(false);
+    expect(suggestedBuyList("Asia/Tokyo", [3])[0]).toContain("벚꽃");
+    expect(suggestedBuyList("Asia/Tokyo", [6]).some((x) => x.includes("벚꽃"))).toBe(false);
   });
 });
 

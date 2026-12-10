@@ -45,7 +45,7 @@ export function ChecklistTab({
   const unsavedNotice = () =>
     show({ variant: "info", title: "아직 저장 전인 항목이야", description: "인터넷이 연결돼 저장되면 체크·수정할 수 있어" });
   const suggestions = suggestedChecklist(timezone, days, months);
-  const buySuggestions = suggestedBuyList(timezone);
+  const buySuggestions = suggestedBuyList(timezone, months);
   // 목록 두 개: 출발 전 챙길 것(준비물) / 현지에서 살 것 — 한 달 살기면 장보기·드럭스토어·기념품 메모가 많음.
   // 구분은 checklist.category 로 ("buy" = 살 것, 그 외 = 준비물).
   const [list, setList] = useState<"pack" | "buy">(traveling ? "buy" : "pack");
