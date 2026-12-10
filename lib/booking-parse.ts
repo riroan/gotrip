@@ -76,7 +76,7 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   const r: ParsedBooking = {};
   const t = text.replace(/\r/g, "");
 
-  const isStay = /호텔|숙소|체크인|체크아웃|check[- ]?in|check[- ]?out|hotel|resort|inn\b|hostel|airbnb|에어비앤비|료칸|ryokan/i.test(t);
+  const isStay = /호텔|숙소|체크인|체크아웃|check[- ]?in|check[- ]?out|hotel|resort|inn\b|hostel|airbnb|에어비앤비|료칸|ryokan|チェックイン|チェックアウト|宿泊|ホテル|旅館|宿名|施設名/i.test(t);
   const trainName = /(のぞみ|ひかり|こだま|みずほ|さくら|はやぶさ|かがやき|はるか|ラピート|KTX|SRT)\s?(\d{1,4})\s?(?:号|호)?/i.exec(t);
   const isTrain = !!trainName || /ktx|srt|신칸센|新幹線|shinkansen|열차|기차|train|jr\b|号車/i.test(t);
   const flightNo = /\b((?:[A-Z]{2}|[A-Z]\d|\d[A-Z]))\s?(\d{2,4})\b/.exec(t);
@@ -89,7 +89,7 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   else if (isStay) r.kind = "stay";
   else if (isTrain) r.kind = "transport";
 
-  const ref = /(?:예약\s?번호|확인\s?번호|예약\s?코드|확인\s?코드|予約番号|confirmation(?:\s?(?:number|no\.?|code))?|booking\s?(?:ref(?:erence)?|number|no\.?|code)|reservation\s?(?:number|no\.?|code)|pnr)[ \t]*[:：#]?[ \t]*((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{4,15})/i.exec(t)?.[1];
+  const ref = /(?:예약\s?번호|확인\s?번호|예약\s?코드|확인\s?코드|予約番号|confirmation(?:\s?(?:number|no\.?|code))?|booking\s?(?:ref(?:erence)?|number|no\.?|code)|reservation\s?(?:number|no\.?|code)|pnr)[ \t]*[:：#]?[ \t]*((?=[A-Z0-9.-]*\d)[A-Z0-9][A-Z0-9.-]{4,20})/i.exec(t)?.[1]?.replace(/\.$/, "");
 
   if (r.kind === "flight") {
     if (route) r.title = `${route[1]} → ${route[2]}`;
@@ -106,9 +106,14 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
       if (seat) r.notes = `${seat[1]}호차 ${seat[2]}${seat[3]}`;
     }
     if (r.kind === "stay") {
-      const line = t.split("\n").map((l) => l.trim()).find((l) => /호텔|hotel|resort|inn\b|hostel|료칸|ryokan/i.test(l) && l.length <= 60 && !/체크|check/i.test(l));
-      if (line) r.title = line.replace(/^(숙소|호텔명?|hotel(?: name)?)\s*[:：]\s*/i, "");
-      const addr = /(?:주소|address)\s*[:：]\s*(.+)/i.exec(t)?.[1]?.trim();
+      // '宿泊施設名：…' 처럼 이름 칸이 있으면 그걸, 없으면 숙소 단어가 든 짧은 줄
+      const labeled = /(?:宿泊施設名|施設名|宿名|ホテル名|숙소명|호텔명|property|hotel name)\s*[:：]?\s*(.+)/i.exec(t)?.[1]?.trim();
+      const line =
+        labeled ??
+        t.split("\n").map((l) => l.trim()).find((l) => /호텔|hotel|resort|inn\b|hostel|료칸|ryokan|ホテル|旅館/i.test(l) && l.length <= 80 && !/체크|check|チェック/i.test(l));
+      // "Your booking is confirmed! Hotel …" 같은 인사말 앞부분은 떼기
+      if (line) r.title = line.replace(/^(숙소|호텔명?|hotel(?: name)?)\s*[:：]\s*/i, "").replace(/^.*?[!！]\s+/, "").slice(0, 100);
+      const addr = /(?:주소|address|住所|所在地)\s*[:：]?\s*(.+)/i.exec(t)?.[1]?.trim();
       if (addr) r.location = addr.slice(0, 200);
     }
   }
@@ -130,5 +135,12 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   const uniq = [...new Set(stamps)];
   if (uniq[0]) r.start = uniq[0];
   if (uniq[1] && uniq[1] > uniq[0]) r.end = uniq[1];
+  // 체크아웃 날짜 없이 '2泊·2박·2 nights' 만 있으면 체크인 + n일 (체크아웃 시각은 보통 11:00 — 확인 전제)
+  const nights = /(\d{1,2})\s*(?:泊|박|nights?)/i.exec(t);
+  if (r.kind === "stay" && r.start && !r.end && nights) {
+    const d = new Date(`${r.start.slice(0, 10)}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + Number(nights[1]));
+    r.end = `${d.toISOString().slice(0, 10)}T11:00`;
+  }
   return r;
 }

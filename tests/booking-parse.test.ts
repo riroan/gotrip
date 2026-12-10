@@ -48,3 +48,24 @@ describe("parseBookingText anchor", () => {
     expect(r.start).toBe("2026-12-05T08:00");
   });
 });
+
+describe("parseBookingText Japanese & OTA hotel mails", () => {
+  it("reads a Rakuten Travel confirmation", () => {
+    const r = parseBookingText("予約番号：RY1234567\n宿泊施設名：ホテル京阪 なんば\n住所：大阪府大阪市浪速区難波中2-2-2\nチェックイン：2026年12月20日(日) 15:00\nチェックアウト：2026年12月22日(火) 10:00", 2026);
+    expect(r.kind).toBe("stay");
+    expect(r.title).toBe("ホテル京阪 なんば");
+    expect(r.location).toBe("大阪府大阪市浪速区難波中2-2-2");
+    expect(r.end).toBe("2026-12-22T10:00");
+  });
+  it("turns 'n泊' into a checkout date", () => {
+    const r = parseBookingText("宿名 京の宿 嵐山旅館\n宿泊日 2026/12/24 から 2泊\nチェックイン 16:00～\n予約番号 0X1Y2Z3", 2026);
+    expect(r.title).toBe("京の宿 嵐山旅館");
+    expect(r.start).toBe("2026-12-24T16:00");
+    expect(r.end).toBe("2026-12-26T11:00");
+  });
+  it("drops greeting text from the title and keeps dotted confirmation numbers", () => {
+    const r = parseBookingText("Your booking is confirmed! Hotel Gracery Shinjuku\nCheck-in Sat 5 Dec 2026 from 15:00\nCheck-out Sun 3 Jan 2027 until 11:00\nConfirmation number: 4567.890.123", 2026);
+    expect(r.title).toBe("Hotel Gracery Shinjuku");
+    expect(r.code).toBe("4567.890.123");
+  });
+});
