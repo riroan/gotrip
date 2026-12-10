@@ -2,7 +2,8 @@
 // 외부로 나가는 정보 최소화: 여행 장소들의 중심 좌표를 소수 1자리(약 10km)로 반올림해 도시 수준만.
 // 예보 범위(오늘~16일) 밖 날짜는 표시 안 함.
 
-export type DayWeather = { emoji: string; label: string; max: number; min: number };
+// sunset: 현지 "HH:MM" (Open-Meteo timezone=auto) — Today 에서 해 지기 전 일정 잡을 때
+export type DayWeather = { emoji: string; label: string; max: number; min: number; sunset?: string };
 
 // WMO weather code → 이모지·이름
 export function weatherInfo(code: number): { emoji: string; label: string } {
@@ -26,6 +27,7 @@ type Daily = {
   weather_code: number[];
   temperature_2m_max: number[];
   temperature_2m_min: number[];
+  sunset?: string[];
 };
 
 export function parseDaily(daily: Daily): Record<string, DayWeather> {
@@ -36,6 +38,8 @@ export function parseDaily(daily: Daily): Record<string, DayWeather> {
     const min = daily.temperature_2m_min[i];
     if (code == null || max == null || min == null) return;
     out[date] = { ...weatherInfo(code), max: Math.round(max), min: Math.round(min) };
+    const sunset = daily.sunset?.[i]?.slice(11, 16);
+    if (sunset) out[date].sunset = sunset;
   });
   return out;
 }
@@ -49,7 +53,7 @@ export async function fetchForecast(
   const params = new URLSearchParams({
     latitude: String(roundCoord(lat)),
     longitude: String(roundCoord(lng)),
-    daily: "weather_code,temperature_2m_max,temperature_2m_min",
+    daily: "weather_code,temperature_2m_max,temperature_2m_min,sunset",
     timezone: "auto",
     start_date: start,
     end_date: end,

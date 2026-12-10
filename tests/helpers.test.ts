@@ -401,6 +401,15 @@ describe("weather", () => {
       "2026-12-09": { emoji: "☀️", label: "맑음", max: 12, min: 4 },
       "2026-12-10": { emoji: "🌧️", label: "비", max: 10, min: 5 },
     });
+    expect(
+      parseDaily({
+        time: ["2027-03-20"],
+        weather_code: [0],
+        temperature_2m_max: [15],
+        temperature_2m_min: [6],
+        sunset: ["2027-03-20T17:53"],
+      })["2027-03-20"].sunset,
+    ).toBe("17:53");
   });
 });
 
