@@ -160,7 +160,7 @@ export function NewTripForm() {
         {/* 시작일만 고르면 자주 쓰는 기간으로 종료일 한 번에 */}
         {startDate && (
           <div className="flex flex-wrap gap-1.5" aria-label="기간 빠른 선택">
-            {[1, 2, 3, 4, 6].map((nights) => {
+            {[1, 2, 3, 4, 6, 13, 29].map((nights) => {
               const end = addDaysIso(startDate, nights);
               const active = endDate === end;
               return (
@@ -171,7 +171,8 @@ export function NewTripForm() {
                   aria-pressed={active}
                   className={chipClass(active)}
                 >
-                  {nights}박 {nights + 1}일
+                  {/* 긴 체류(한 달 살기)는 '2주'·'한 달'로 */}
+                  {nights === 13 ? "2주" : nights === 29 ? "한 달 (30일)" : `${nights}박 ${nights + 1}일`}
                 </button>
               );
             })}
