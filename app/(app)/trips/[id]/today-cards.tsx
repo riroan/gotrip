@@ -1510,27 +1510,27 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
     for (const p of trip.places) if (!assigned.has(p.id) && needsReservation(p.notes) && !reservedFor(trip.bookings, [p.name, p.alias])) due.push({ place: p, dayIdx: -2 });
   }
   if (due.length === 0) return null;
+  // 메모의 '예약 오픈: 2/10' — 판매 시작일 (지브리는 전달 10일). 날짜가 있는 곳을 이른 순으로 위에
+  const today = wallClockNow(trip.timezone, new Date())?.slice(0, 10);
+  const rows = due
+    .map((d) => ({ ...d, opens: reservationOpens(d.place.notes, (d.dayIdx >= 0 ? trip.days[d.dayIdx] : trip.days[0]).date.slice(0, 10)) }))
+    .sort((a, b) => (a.opens ?? "9999").localeCompare(b.opens ?? "9999"));
   return (
     <section aria-label="예약 확인" className={cn(className, "rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-amber)_45%,var(--color-line))] bg-[var(--color-surface)] px-3 py-2.5")}>
       <div className="text-caption font-semibold text-[var(--color-amber)]">{"예약했어? — 메모에 '예약 필요'"}</div>
       <ul className="mt-1 space-y-1">
-        {due.slice(0, todayIdx < 0 ? 8 : 4).map(({ place, dayIdx }) => (
+        {rows.slice(0, todayIdx < 0 ? 8 : 4).map(({ place, dayIdx, opens }) => (
           <li key={place.id} className="flex items-center gap-2 text-body-s min-w-0">
             <span className="shrink-0 font-mono text-micro tabular-nums text-[var(--color-text-3)]">
               {dayIdx === -2 ? "미정" : dayIdx === todayIdx ? "오늘" : `D${dayIdx + 1}`}
             </span>
             <span className="truncate">{placeLabel(place)}</span>
-            {/* 메모의 '예약 오픈: 2/10' — 판매 시작일 (지브리는 전달 10일). 당일은 빨강으로 */}
-            {(() => {
-              const opens = reservationOpens(place.notes, (dayIdx >= 0 ? trip.days[dayIdx] : trip.days[0]).date.slice(0, 10));
-              const today = wallClockNow(trip.timezone, new Date())?.slice(0, 10);
-              if (!opens || !today) return null;
-              return (
-                <span className={cn("shrink-0 text-micro font-semibold tabular-nums", opens === today ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]")}>
-                  {opens === today ? "오늘 예약 오픈" : opens < today ? "예약 열림" : `${+opens.slice(5, 7)}.${+opens.slice(8, 10)} 오픈`}
-                </span>
-              );
-            })()}
+            {/* 판매 시작일 — 당일은 빨강으로 */}
+            {opens && today && (
+              <span className={cn("shrink-0 text-micro font-semibold tabular-nums", opens === today ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]")}>
+                {opens === today ? "오늘 예약 오픈" : opens < today ? "예약 열림" : `${+opens.slice(5, 7)}.${+opens.slice(8, 10)} 오픈`}
+              </span>
+            )}
             <button
               type="button"
               onClick={() =>
