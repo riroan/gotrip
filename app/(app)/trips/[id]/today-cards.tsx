@@ -9,7 +9,7 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
-import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, garbageOn, minutesToClose, museumMaybeClosed, needsReservation, noteValue, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
+import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, garbageOn, minutesToClose, museumMaybeClosed, needsReservation, noteValue, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, nearCity, sakuraOn } from "@/lib/sakura";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
@@ -613,6 +613,8 @@ export function TomorrowPreview({
                   // 메모의 영업시간 밖에 잡힌 일정 — 전날 저녁에 시각 고치기
                   const h = outsideHours(p.notes, it.startTime);
                   if (h) return <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">{h} 밖</span>;
+                  const left = closesBeforeEnd(p.notes, it.startTime, it.durationMin);
+                  if (left != null) return <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">{left}분 뒤 닫음</span>;
                   // 현금만 받는 곳 — 전날 ATM(세븐은행) 들를지 판단
                   return cashOnly(p.notes) ? <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">현금만</span> : null;
                 }
