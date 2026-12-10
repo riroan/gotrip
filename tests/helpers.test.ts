@@ -1086,3 +1086,10 @@ describe("airportBy", () => {
     expect(computeItemTimeState("23:00", 120, "2026-12-10T00:00:00.000Z", later, "Asia/Tokyo")).toBe("past");
   });
 });
+
+describe("dayShareText with bookings", () => {
+  it("puts the day's bookings on top", () => {
+    const t = dayShareText({ tripTitle: "도쿄", dayNumber: 1, dateLabel: "5.10 일", placeById: new Map(), items: [], events: [{ time: "09:10", label: "출발", title: "ICN → NRT" }] });
+    expect(t).toBe("도쿄 · Day 1 5.10 일\n\n[출발] 09:10 ICN → NRT");
+  });
+});

@@ -11,8 +11,12 @@ export function dayShareText(opts: {
   dateLabel: string;
   items: Item[];
   placeById: Map<number, Place>;
+  /** 그날 예약 (항공 출발·도착, 체크인·아웃) — 맨 위에 */
+  events?: { time: string; label: string; title: string }[];
 }): string {
   const lines = [`${opts.tripTitle} · Day ${opts.dayNumber} ${opts.dateLabel}`, ""];
+  for (const e of opts.events ?? []) lines.push(`[${e.label}] ${e.time} ${e.title}`);
+  if (opts.events?.length) lines.push("");
   opts.items.forEach((it, i) => {
     const p = opts.placeById.get(it.placeId);
     if (!p) return;

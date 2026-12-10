@@ -205,7 +205,7 @@ function DayBoxImpl({
           {holiday.name}
         </div>
       )}
-      {(day.items.length > 0 || weather || spent) && (
+      {(day.items.length > 0 || weather || spent || (tripTitle && bookingEvents.length > 0)) && (
         <div className="px-1 -mt-1.5 pb-2 flex items-center gap-2 text-micro font-mono text-[var(--color-text-4)] tracking-wider tabular-nums">
           <span className="flex-1 min-w-0">
           {weather && (
@@ -233,13 +233,20 @@ function DayBoxImpl({
           )}
           </span>
           {/* 이 날 일정을 카톡·메시지로 — 동행·가족에게 "오늘 여기 가" (헤더에 두면 좁은 폰에서 TODAY 와 겹쳐 요약 줄 끝에) */}
-          {tripTitle && day.items.length > 0 && !isCollapsed && (
+          {tripTitle && (day.items.length > 0 || bookingEvents.length > 0) && !isCollapsed && (
             <button
               type="button"
               onClick={() =>
                 void shareText({
                   title: `Day ${dayNumber} 일정`,
-                  text: dayShareText({ tripTitle, dayNumber, dateLabel: dayMarker(day.date), items: day.items, placeById }),
+                  text: dayShareText({
+                    tripTitle,
+                    dayNumber,
+                    dateLabel: dayMarker(day.date),
+                    items: day.items,
+                    placeById,
+                    events: bookingEvents.map((e) => ({ time: e.time, label: e.label, title: e.booking.title })),
+                  }),
                   copied: `Day ${dayNumber} 일정을 복사했어`,
                   copiedDescription: "카톡·메시지에 붙여 넣어",
                 })
