@@ -11,6 +11,8 @@ import { formatKm, nearestDay } from "@/lib/geo";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { isIndoor, isOutdoor, isSunny, isWet, type DayWeather } from "@/lib/weather";
 import { closedOn } from "@/lib/weekday-notes";
+import { holidayOn } from "@/lib/holidays";
+import { cn } from "@/lib/utils";
 import { WeatherIcon } from "@/components/weather-icon";
 
 function UnassignedPlacesImpl({
@@ -21,6 +23,7 @@ function UnassignedPlacesImpl({
   onAssign,
   onDelete,
   weather,
+  timezone,
 }: {
   places: TripDetail["places"];
   days: TripDetail["days"];
@@ -32,6 +35,8 @@ function UnassignedPlacesImpl({
   onDelete: (placeId: number, label: string) => void;
   /** 날짜별 예보 — 메뉴에서 날 고를 때 날씨·이미 담긴 곳 수를 같이 */
   weather?: Record<string, DayWeather>;
+  /** 공휴일·연휴 표시 (lib/holidays) */
+  timezone?: string;
 }) {
   // 한 달 살기처럼 "가고 싶은 곳" 이 수십 개면 Day 들이 한참 아래로 밀림 → 처음엔 4곳만
   const [showAll, setShowAll] = useState(false);
@@ -115,6 +120,15 @@ function UnassignedPlacesImpl({
                         {closedOn(p.notes, d.date.slice(0, 10)) && (
                           <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">휴무</span>
                         )}
+                        {(() => {
+                          const h = timezone ? holidayOn(timezone, d.date.slice(0, 10)) : null;
+                          if (!h) return null;
+                          return (
+                            <span className={cn("ml-1.5 text-micro", h.kind === "holiday" ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]")}>
+                              {h.kind === "holiday" ? "공휴일" : h.name.split(" — ")[0]}
+                            </span>
+                          );
+                        })()}
                         {i === fromIdx && fromIdx > 0 && (
                           <span className="ml-auto text-micro text-[var(--color-cyan)]">오늘</span>
                         )}

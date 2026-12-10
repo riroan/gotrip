@@ -451,6 +451,7 @@ export const PlanView = memo(function PlanView({
             onAssign={assignToDay}
             onDelete={deletePlace}
             weather={weather}
+            timezone={trip.timezone}
           />
         )}
 
