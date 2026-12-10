@@ -21,6 +21,7 @@ import { useToast } from "@/lib/toast";
 import { toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
+import { weatherRegions } from "@/lib/weather-regions";
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
@@ -1161,14 +1162,9 @@ export function SakuraSeason({ trip, todayIdx }: { trip: TripDetail; todayIdx: n
   const day = trip.days[todayIdx];
   const weather = useTripWeather(trip)[trip.days[todayIdx + 1]?.date.slice(0, 10) ?? ""];
   if (!day || trip.timezone !== "Asia/Tokyo") return null;
-  const withCoords = trip.places.filter((p) => p.lat != null && p.lng != null);
-  // 오늘 Day 에 넣은 곳(당일치기로 교토 등) → 숙소 → 아무 장소
-  const todayIds = new Set(day.items.map((it) => it.placeId));
-  const near =
-    withCoords.find((p) => todayIds.has(p.id) && p.category !== "stay") ??
-    withCoords.find((p) => p.category === "stay") ??
-    withCoords[0] ??
-    null;
+  // 그날 있는 지역 (오늘 장소 → 없으면 앞날) — 당일치기·도쿄→교토 이동도 맞게
+  const date = day.date.slice(0, 10);
+  const near = weatherRegions(trip).find((r) => r.dates.includes(date)) ?? null;
   const s = sakuraOn(day.date.slice(0, 10), near);
   if (!s) return null;
   const line =
