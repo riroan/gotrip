@@ -463,7 +463,7 @@ export function PlanView({
                       onClick={() => setAllCollapsed(weekIds, !weekCollapsed)}
                       aria-expanded={!weekCollapsed}
                       aria-label={`WEEK ${idx / 7 + 1} ${weekCollapsed ? "펼치기" : "접기"}`}
-                      className="pressable w-full flex items-center gap-2 mb-2 min-h-8 text-micro font-mono tracking-wider text-[var(--color-text-3)] hover:text-[var(--color-text-2)]"
+                      className="pressable w-full flex items-center gap-2 mb-1 min-h-10 text-micro font-mono tracking-wider text-[var(--color-text-3)] hover:text-[var(--color-text-2)]"
                     >
                       <ChevronDown
                         aria-hidden
