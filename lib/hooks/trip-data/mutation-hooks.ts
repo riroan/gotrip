@@ -24,7 +24,7 @@ export function useTripMutation<K extends MutName>(
   const qc = useQueryClient();
   const { show } = useToast();
   const key = tripKey(tripId);
-  return useMutation<MutData<K>, Error, MutVars<K>, { prev: TripDetail | undefined }>({
+  const m = useMutation<MutData<K>, Error, MutVars<K>, { prev: TripDetail | undefined }>({
     ...mutOpts(name, tripId),
     onMutate: async (vars: MutVars<K>) => {
       if (!opts.optimistic) return { prev: undefined };
@@ -39,6 +39,38 @@ export function useTripMutation<K extends MutName>(
     },
     onSettled: () => (opts.refetch === false ? undefined : qc.invalidateQueries({ queryKey: key })),
   });
+  // 오프라인에서 막 만든(음수 임시 id) 항목을 고치거나 지우거나 옮기면 서버에 보낼 대상이 없음 —
+  // 예전엔 연결된 뒤 '실패' 토스트로 되돌아가거나 조용히 버려졌음. 저장될 때까지 막고 알림.
+  const guard = (vars: MutVars<K>) => {
+    if (!targetsUnsaved(name, vars)) return false;
+    show({ variant: "info", title: "아직 저장 전인 항목이야", description: "인터넷이 연결돼 저장되면 고칠 수 있어" });
+    return true;
+  };
+  return {
+    ...m,
+    mutate: ((vars: MutVars<K>, o?: Parameters<typeof m.mutate>[1]) => {
+      if (guard(vars)) return;
+      m.mutate(vars, o);
+    }) as typeof m.mutate,
+    mutateAsync: ((vars: MutVars<K>, o?: Parameters<typeof m.mutateAsync>[1]) =>
+      guard(vars) ? Promise.reject(new Error("unsaved")) : m.mutateAsync(vars, o)) as typeof m.mutateAsync,
+  };
+}
+
+const ID_TARGETED = new Set<string>([
+  "updatePlace", "deletePlace", "updateDayItem", "deleteDayItem", "updateChecklist", "deleteChecklist",
+  "updateBooking", "deleteBooking", "updateExpense", "deleteExpense",
+]);
+export function targetsUnsaved(name: string, vars: unknown): boolean {
+  if (vars == null) return false;
+  if (ID_TARGETED.has(name)) {
+    if (typeof vars === "number") return vars < 0;
+    if (typeof vars === "object" && "id" in vars && typeof (vars as { id: unknown }).id === "number") return (vars as { id: number }).id < 0;
+    return false;
+  }
+  // 일정 배치(드래그·옮기기·동선 정리): 임시 장소가 끼어 있으면 서버가 거절
+  if (name === "layout") return /"placeId":-\d/.test(JSON.stringify(vars));
+  return false;
 }
 
 export function useUndoDelete<T extends { id: number }>(

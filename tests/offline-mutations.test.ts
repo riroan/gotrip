@@ -60,3 +60,15 @@ describe("offline mutation queue", () => {
     ]);
   });
 });
+
+import { targetsUnsaved } from "@/lib/hooks/trip-data/mutation-hooks";
+describe("targetsUnsaved", () => {
+  it("flags edits/deletes of temp (negative) ids and layouts holding temp places", () => {
+    expect(targetsUnsaved("updateExpense", { id: -3, amount: 1 })).toBe(true);
+    expect(targetsUnsaved("deleteChecklist", -7)).toBe(true);
+    expect(targetsUnsaved("updateDayItem", { id: 12, startTime: "10:00" })).toBe(false);
+    expect(targetsUnsaved("layout", { days: [{ dayId: 1, items: [{ placeId: -4 }] }] })).toBe(true);
+    expect(targetsUnsaved("layout", { days: [{ dayId: 1, items: [{ placeId: 4 }] }] })).toBe(false);
+    expect(targetsUnsaved("createExpense", { amount: 1 })).toBe(false);
+  });
+});
