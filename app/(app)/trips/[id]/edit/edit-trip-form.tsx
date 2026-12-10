@@ -28,6 +28,7 @@ type Props = {
     dayCount: number;
     assignedDayItemCount: number;
     itemsPerDay: number[];
+    stayCheckout: string | null;
   };
 };
 
@@ -196,6 +197,13 @@ export function EditTripForm({ trip }: Props) {
             )}
           </div>
         </div>
+      )}
+
+      {/* 체류를 늘렸는데 숙소 예약은 예전 체크아웃 그대로 — 한 달 살기 연장에서 잊기 쉬움 */}
+      {trip.stayCheckout && endDate > trip.stayCheckout && endDate > trip.endDate && (
+        <p role="status" className="-mt-2 text-caption text-[var(--color-text-2)] leading-relaxed">
+          숙소 예약 체크아웃은 {Number(trip.stayCheckout.slice(5, 7))}.{Number(trip.stayCheckout.slice(8, 10))} 이야 — 숙소도 연장했으면 예약 탭에서 체크아웃을 고쳐줘.
+        </p>
       )}
 
       <section>

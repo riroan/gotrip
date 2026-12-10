@@ -27,6 +27,12 @@ export default async function EditTripPage({
 
   const assignedDayItemCount = trip.days.reduce((n, d) => n + d.items.length, 0);
   // Day 순서별 일정 수 — 기간을 줄일 때 잘리는 일정이 몇 곳인지
+  // 숙소 예약의 마지막 체크아웃 날짜 — 기간을 늘렸는데 숙소 예약은 그대로인지 알려 주려고
+  const stayCheckout = trip.bookings
+    .filter((b) => b.kind === "stay" && b.endAt && b.localTime)
+    .map((b) => b.endAt!.toISOString().slice(0, 10))
+    .sort()
+    .pop() ?? null;
   const itemsPerDay = [...trip.days].sort((a, b) => a.order - b.order).map((d) => d.items.length);
 
   return (
@@ -68,6 +74,7 @@ export default async function EditTripPage({
           dayCount: trip.days.length,
           assignedDayItemCount,
           itemsPerDay,
+          stayCheckout,
         }}
       />
     </div>
