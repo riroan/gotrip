@@ -6,7 +6,6 @@
 
 import { holidayOn } from "@/lib/holidays";
 
-
 const WEEKDAYS: Record<string, number> = {
   일: 0, 월: 1, 화: 2, 수: 3, 목: 4, 금: 5, 토: 6,
   日: 0, 月: 1, 火: 2, 水: 3, 木: 4, 金: 5, 土: 6,
@@ -76,15 +75,22 @@ export function garbageOn(rules: GarbageRule[], date: string): string[] {
 // 일본 관례대로 공휴일엔 열고 그다음 평일에 쉼 (춘분 3/21·대체휴일 3/22 월 → 3/23 화 휴관).
 const CLOSED_KEY = /휴무일?|휴관일?|정기\s*휴일|쉬는\s*날|定休日?|休館日?/;
 const isJpHoliday = (date: string) => holidayOn("Asia/Tokyo", date)?.kind === "holiday";
-export function closedOn(notes: string | null, date: string): boolean {
+// 메모의 휴무 줄에서 쉬는 요일 (0=일)
+export function closedDays(notes: string | null): number[] {
   const line = notes?.split("\n").find((l) => CLOSED_KEY.test(l));
-  if (!line) return false;
+  if (!line) return [];
   // "월~금 영업, 토·일 휴무" 처럼 한 줄에 영업일이 같이 있으면 휴무 키워드가 든 토막만 읽음
   const part = line
     .split(/[,，、()（）/|]/)
     .filter((seg) => CLOSED_KEY.test(seg))
     .join(" ");
-  const days = weekdaysIn(part.replace(new RegExp(CLOSED_KEY, "g"), ""));
+  return weekdaysIn(part.replace(new RegExp(CLOSED_KEY, "g"), ""));
+}
+
+export function closedOn(notes: string | null, date: string): boolean {
+  const line = notes?.split("\n").find((l) => CLOSED_KEY.test(l));
+  if (!line) return false;
+  const days = closedDays(line);
   if (!(/祝日|공휴일/.test(line) && /翌|다음/.test(line))) return days.includes(weekdayOf(date));
   if (isJpHoliday(date)) return false;
   // 쉬는 요일이 공휴일이었으면 다음 날로 (연휴면 연휴 끝난 다음 날)
@@ -106,4 +112,23 @@ export function noteValue(notes: string | null, key: RegExp): string | undefined
     const m = re.exec(line);
     if (m) return m[1].trim();
   }
+}
+
+
+// 휴무 요일 칩 토글 — 휴무 줄을 "휴무: 월·화" 로 다시 씀 (공휴일 규칙 꼬리는 유지), 요일이 없어지면 줄 삭제.
+// ponytail: "월~금 영업, 토·일 휴무" 같은 한 줄 혼합형은 휴무 요일만 남기고 다시 씀.
+export function toggleClosedDay(notes: string, wd: number): string {
+  const lines = notes.split("\n");
+  const i = lines.findIndex((l) => CLOSED_KEY.test(l));
+  const old = i >= 0 ? lines[i] : "";
+  const cur = closedDays(old);
+  const days = cur.includes(wd) ? cur.filter((d) => d !== wd) : [...cur, wd].sort();
+  const tail = /祝日|공휴일/.test(old) && /翌|다음/.test(old) ? " (공휴일이면 다음 날)" : "";
+  const line = days.length ? `휴무: ${days.map((d) => "일월화수목금토"[d]).join("·")}${tail}` : null;
+  if (i >= 0) {
+    if (line) lines[i] = line;
+    else lines.splice(i, 1);
+    return lines.join("\n");
+  }
+  return line ? (notes.trim() ? `${notes.replace(/\n+$/, "")}\n${line}` : line) : notes;
 }

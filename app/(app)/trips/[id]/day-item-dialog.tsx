@@ -6,6 +6,7 @@
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
+import { closedDays, toggleClosedDay } from "@/lib/weekday-notes";
 import {
   useUpdateDayItem,
   useUpdatePlace,
@@ -265,6 +266,24 @@ export function DayItemDialog({
             // '휴무: 화' 줄이 있으면 그 요일 일정에 정기휴일 경고 (lib/weekday-notes)
             placeholder={"추천 메뉴, 예약 정보…\n휴무: 화  ← 적어 두면 그 요일 일정에 경고"}
           />
+          {/* 정기휴일(定休日) 탭으로 — 메모에 '휴무: 월·화' 줄을 써 줌 */}
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="휴무 요일">
+            <span className="text-micro text-[var(--color-text-3)] mr-0.5">휴무</span>
+            {[1, 2, 3, 4, 5, 6, 0].map((wd) => {
+              const on = closedDays(notes).includes(wd);
+              return (
+                <button
+                  key={wd}
+                  type="button"
+                  onClick={() => setNotes(toggleClosedDay(notes, wd))}
+                  aria-pressed={on}
+                  className={chipClass(on, "px-2")}
+                >
+                  {"일월화수목금토"[wd]}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* 종류 — 추가할 때 자동 추정이라 틀릴 수 있음 (행 왼쪽 색 막대·지도 구분에 쓰임) */}

@@ -781,6 +781,19 @@ describe("closedOn (place regular holiday)", () => {
   });
 });
 
+import { toggleClosedDay } from "@/lib/weekday-notes";
+
+describe("toggleClosedDay", () => {
+  it("adds, extends and removes the closed-day line", () => {
+    expect(toggleClosedDay("", 2)).toBe("휴무: 화");
+    expect(toggleClosedDay("돈코츠 추천\n", 1)).toBe("돈코츠 추천\n휴무: 월");
+    expect(toggleClosedDay("메모\n휴무: 화\n예약 필수", 1)).toBe("메모\n휴무: 월·화\n예약 필수");
+    expect(toggleClosedDay("메모\n휴무: 화", 2)).toBe("메모");
+    expect(toggleClosedDay("定休日：水曜日", 4)).toBe("휴무: 수·목");
+    expect(toggleClosedDay("月曜休館（祝日の場合は翌日）", 2)).toBe("휴무: 월·화 (공휴일이면 다음 날)");
+  });
+});
+
 import { isTaxFreeCandidate } from "@/lib/money";
 
 describe("isTaxFreeCandidate", () => {
