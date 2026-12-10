@@ -185,6 +185,7 @@ export function NextUp({
   onRecordExpense?: (memo: string, category: string) => void;
 }) {
   const updateItem = useUpdateDayItem(trip.id);
+  const moveItem = useMoveItem(trip);
   const { show } = useToast();
   const day = trip.days[todayIdx];
   const rain = useTripWeather(trip)[day?.date.slice(0, 10) ?? ""]?.rain;
@@ -217,8 +218,24 @@ export function NextUp({
       </div>
       <div className="mt-1 text-title font-bold truncate">{placeLabel(place)}</div>
       {closedOn(place.notes, day.date.slice(0, 10)) ? (
-        <div role="status" className="mt-0.5 text-caption font-semibold text-[var(--color-danger)]">
-          오늘은 정기휴일일 수 있어 — 메모의 휴무 요일
+        <div role="status" className="mt-0.5 flex items-center gap-2 text-caption font-semibold text-[var(--color-danger)]">
+          <span className="flex-1 min-w-0">오늘은 정기휴일일 수 있어 — 메모의 휴무 요일</span>
+          {/* 문 여는 가장 가까운 뒷날로 — 헛걸음하기 전에 */}
+          {(() => {
+            const to = trip.days.findIndex((d, i) => {
+              const iso = d.date.slice(0, 10);
+              return i > todayIdx && !closedOn(place.notes, iso) && !(trip.timezone === "Asia/Tokyo" && museumMaybeClosed(place, iso));
+            });
+            return to > 0 ? (
+              <button
+                type="button"
+                onClick={() => moveItem(foundItem.id, todayIdx, to, `${placeLabel(place)} — 휴무라 Day ${to + 1} 로 미뤘어`)}
+                className="pressable tap-target shrink-0 px-1 text-micro text-[var(--color-cyan)]"
+              >
+                Day {to + 1} 로 미루기
+              </button>
+            ) : null;
+          })()}
         </div>
       ) : (
         trip.timezone === "Asia/Tokyo" &&
