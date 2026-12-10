@@ -36,6 +36,8 @@
   --color-sight: #6dd39b;
   --color-cafe: #f5b041;
   --color-stay: #a78bfa;
+  /* 경비 '생활' 분류 — 관광(초록)과 구분되는 파랑 */
+  --color-living: #7cb4ff;
 
   /* ─── semantic ────────────────────────────────────── */
   --color-danger: #ff7a99;
@@ -100,6 +102,7 @@
   --color-sight: #1a7a45;
   --color-cafe: #9a5b00;
   --color-stay: #6d4fd8;
+  --color-living: #2f62c9;
   --color-danger: #c62a4f;
   --color-warn: #9a5b00;
   --color-ok: #1a7a45;
@@ -128,6 +131,7 @@
     --color-sight: #1a7a45;
     --color-cafe: #9a5b00;
     --color-stay: #6d4fd8;
+    --color-living: #2f62c9;
     --color-danger: #c62a4f;
     --color-warn: #9a5b00;
     --color-ok: #1a7a45;

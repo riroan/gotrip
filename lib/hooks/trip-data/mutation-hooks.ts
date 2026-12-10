@@ -65,6 +65,19 @@ export function useUndoDelete<T extends { id: number }>(
       if (!prev || !removed) return;
       qc.setQueryData<TripDetail>(key, remove(prev, id));
       let undone = false;
+      let committed = false;
+      const commitOnce = () => {
+        if (undone || committed) return;
+        committed = true;
+        document.removeEventListener("visibilitychange", onHide);
+        commit(id);
+      };
+      // 되돌리기 토스트(5초)가 닫히기 전에 앱을 내리거나 닫으면 삭제가 서버로 안 가서
+      // 다음에 열면 지운 게 되살아났음 → 화면이 숨겨지는 순간 바로 보냄
+      function onHide() {
+        if (document.visibilityState === "hidden") commitOnce();
+      }
+      document.addEventListener("visibilitychange", onHide);
       show({
         variant: "info",
         title: title(label),
@@ -72,15 +85,19 @@ export function useUndoDelete<T extends { id: number }>(
         action: {
           label: "되돌리기",
           onClick: () => {
+            // 이미 서버로 보냈으면(앱을 잠깐 내렸다 옴) 되살릴 수 없음 — 화면을 서버 상태와 맞춤
+            if (committed) {
+              void qc.invalidateQueries({ queryKey: key });
+              return;
+            }
             undone = true;
+            document.removeEventListener("visibilitychange", onHide);
             const cur = qc.getQueryData<TripDetail>(key);
             if (cur) qc.setQueryData<TripDetail>(key, restore(cur, removed, prev));
             if (refetchOnUndo) void qc.invalidateQueries({ queryKey: key });
           },
         },
-        onClose: () => {
-          if (!undone) commit(id);
-        },
+        onClose: commitOnce,
       });
     },
     [qc, tripId, show, find, remove, restore, commit, title, refetchOnUndo],

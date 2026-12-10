@@ -52,7 +52,7 @@ const CAT_COLORS = [
   "var(--color-amber)",
   "var(--color-sight)",
   "var(--color-violet)",
-  "var(--color-ok)",
+  "var(--color-living)",
   "var(--color-text-4)",
 ];
 
