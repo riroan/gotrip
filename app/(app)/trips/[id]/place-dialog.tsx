@@ -3,6 +3,7 @@
 // 새 장소를 target Day 에 추가하는 시트.
 // 검색 결과 탭 → 즉시 저장 (단일 경로). 카테고리/메모 등 세부 편집은 추가된 row 를
 // 다시 탭해 통합 편집 시트(DayItemDialog) 로 진입.
+import { nearestWithin, regionOn } from "@/lib/weather-regions";
 import { nearbyKeywordsFor } from "@/lib/local-guide";
 import { ClipboardPaste, House, Link2, LocateFixed, Plus, Star, UtensilsCrossed } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -199,7 +200,11 @@ export function PlaceDialog({
   } | null>(null);
   const [kwLoading, setKwLoading] = useState(false);
   // 숙소(종류 '숙소', 좌표 있음) — 한 달 살기처럼 한곳에 오래 머물면 "숙소 주변" 검색이 가장 자주 씀
-  const stayPlace = cachedTrip?.places.find((p) => p.category === "stay" && p.lat != null && p.lng != null) ?? null;
+  // 도쿄+교토처럼 숙소가 여럿이면 이 날 있는 지역의 숙소
+  const stays = cachedTrip?.places.filter((p) => p.category === "stay" && p.lat != null && p.lng != null) ?? [];
+  const dayDate = cachedTrip?.days.find((d) => d.id === dayId)?.date.slice(0, 10);
+  const stayRef = dayCenter ?? (cachedTrip && dayDate ? regionOn(cachedTrip, dayDate) : null);
+  const stayPlace = nearestWithin(stayRef, stays, 80) ?? stays[0] ?? null;
   async function runKeywordSearch(where: "area" | "me" | "stay") {
     const q = query.trim();
     if (!q) return;
