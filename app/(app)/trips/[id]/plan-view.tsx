@@ -517,6 +517,17 @@ export const PlanView = memo(function PlanView({
                         {formatDayMarker(d.date)} – {formatDayMarker(trip.days[Math.min(idx + 6, trip.days.length - 1)].date)}
                       </span>
                       <span aria-hidden className="flex-1 h-px bg-[var(--color-line)]" />
+                      {/* 주마다 얼마나 채웠는지 — 한 달 계획을 주 단위로 */}
+                      {(() => {
+                        const week = trip.days.slice(idx, idx + 7);
+                        const n = week.reduce((a, x) => a + x.items.length, 0);
+                        const empty = week.filter((x) => x.items.length === 0).length;
+                        return (
+                          <span className="shrink-0 tabular-nums">
+                            {n === 0 ? "비어 있음" : `${n}곳${empty > 0 ? ` · 빈 날 ${empty}` : ""}`}
+                          </span>
+                        );
+                      })()}
                     </button>
                   );
                 })()}
