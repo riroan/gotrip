@@ -1208,3 +1208,29 @@ export function SakuraSeason({ trip, todayIdx }: { trip: TripDetail; todayIdx: n
     </div>
   );
 }
+
+// 꽃가루 — 일본 2–4월은 삼나무·편백 꽃가루 철. 맑은 날(바람·기온 오르는 날)에 가장 많이 날려서 그날만 한 줄.
+export function PollenDay({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  const day = trip.days[todayIdx];
+  const weather = useTripWeather(trip)[day?.date.slice(0, 10) ?? ""];
+  const month = Number(day?.date.slice(5, 7));
+  if (!day || trip.timezone !== "Asia/Tokyo" || month < 2 || month > 4) return null;
+  if (!weather || !/맑음|구름 조금/.test(weather.label)) return null;
+  return (
+    <div className="mb-4 flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--color-line)]">
+      <span className="flex-1 min-w-0 text-body-s">
+        맑은 날 — 꽃가루 많이 날려
+        <span className="block text-micro text-[var(--color-text-3)]">마스크·안약, 들어오기 전에 겉옷 털기</span>
+      </span>
+      <a
+        href="https://tenki.jp/pollen/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="pressable tap-target shrink-0 inline-flex items-center text-micro text-[var(--color-cyan)]"
+      >
+        꽃가루 예보
+        <ChevronRight aria-hidden className="w-3.5 h-3.5" />
+      </a>
+    </div>
+  );
+}
