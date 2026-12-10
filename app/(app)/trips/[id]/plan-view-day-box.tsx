@@ -6,7 +6,9 @@
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
-import { CalendarDays, ChevronDown, Route } from "lucide-react";
+import { CalendarDays, ChevronDown, Route, Share } from "lucide-react";
+import { useShareText } from "@/lib/hooks/use-share-text";
+import { dayShareText } from "@/lib/day-share";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { WeatherIcon } from "@/components/weather-icon";
 import { memo } from "react";
@@ -37,6 +39,7 @@ function DayBoxImpl({
   accent,
   isToday,
   holiday,
+  tripTitle,
   isCollapsed,
   onToggleCollapse,
   placeById,
@@ -66,6 +69,8 @@ function DayBoxImpl({
   isToday: boolean;
   /** 여행지 공휴일·연휴 (lib/holidays) */
   holiday?: { name: string; kind: "holiday" | "season" } | null;
+  /** '이 날 일정 보내기' 글 머리 */
+  tripTitle?: string;
   /** 2주+ 여행: 빈 Day 의 '장소 추가' 를 낮게 — 한 달 치 빈 날이 화면을 다 차지하지 않게 */
   compactEmpty?: boolean;
   isCollapsed: boolean;
@@ -97,6 +102,7 @@ function DayBoxImpl({
   unassignedPlaces?: TripDetail["places"];
   onAssignPlace?: (placeId: number, dayId: number) => void;
 }) {
+  const shareText = useShareText();
   const { isOver, setNodeRef } = useDroppable({ id: `day-${day.id}` });
   // 이전 장소 → 이 장소 직선거리 (index i 의 leg = items[i-1] → items[i]). 좌표 없으면 null.
   const legs = day.items.map((it, i) => {
@@ -194,7 +200,8 @@ function DayBoxImpl({
         </div>
       )}
       {(day.items.length > 0 || weather) && (
-        <div className="px-1 -mt-1.5 pb-2 text-micro font-mono text-[var(--color-text-4)] tracking-wider tabular-nums">
+        <div className="px-1 -mt-1.5 pb-2 flex items-center gap-2 text-micro font-mono text-[var(--color-text-4)] tracking-wider tabular-nums">
+          <span className="flex-1 min-w-0">
           {weather && (
             <span title={weather.label} aria-label={`${weather.label} 최고 ${weather.max}도 최저 ${weather.min}도`}>
               <WeatherIcon label={weather.label} />{" "}
@@ -208,6 +215,26 @@ function DayBoxImpl({
               {day.items.length}곳
               {totalKm >= 0.05 && <> · {formatKm(totalKm)}</>}
             </>
+          )}
+          </span>
+          {/* 이 날 일정을 카톡·메시지로 — 동행·가족에게 "오늘 여기 가" (헤더에 두면 좁은 폰에서 TODAY 와 겹쳐 요약 줄 끝에) */}
+          {tripTitle && day.items.length > 0 && !isCollapsed && (
+            <button
+              type="button"
+              onClick={() =>
+                void shareText({
+                  title: `Day ${dayNumber} 일정`,
+                  text: dayShareText({ tripTitle, dayNumber, dateLabel: dayMarker(day.date), items: day.items, placeById }),
+                  copied: `Day ${dayNumber} 일정을 복사했어`,
+                  copiedDescription: "카톡·메시지에 붙여 넣어",
+                })
+              }
+              aria-label={`Day ${dayNumber} 일정 보내기`}
+              className="pressable tap-target shrink-0 inline-flex items-center gap-1 font-sans tracking-normal text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+            >
+              <Share aria-hidden className="w-3.5 h-3.5" />
+              보내기
+            </button>
           )}
         </div>
       )}

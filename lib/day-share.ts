@@ -1,0 +1,30 @@
+// 하루 일정을 카톡·메시지로 보낼 글 — 동행·가족에게 "오늘 여기 가". 장소마다 지도 링크(좌표 있으면).
+import { placeLabel } from "@/lib/place-label";
+import { addMinutes } from "@/lib/time-order";
+
+type Item = { placeId: number; startTime: string | null; durationMin: number | null; memo: string | null };
+type Place = { id: number; name: string; alias: string | null; address: string | null; lat: number | null; lng: number | null; googlePlaceId: string | null };
+
+export function dayShareText(opts: {
+  tripTitle: string;
+  dayNumber: number;
+  dateLabel: string;
+  items: Item[];
+  placeById: Map<number, Place>;
+}): string {
+  const lines = [`${opts.tripTitle} · Day ${opts.dayNumber} ${opts.dateLabel}`, ""];
+  opts.items.forEach((it, i) => {
+    const p = opts.placeById.get(it.placeId);
+    if (!p) return;
+    const end = it.startTime && it.durationMin ? addMinutes(it.startTime, it.durationMin) : null;
+    const time = it.startTime ? `${it.startTime}${end ? `–${end}` : ""} ` : "";
+    lines.push(`${i + 1}. ${time}${placeLabel(p)}`);
+    if (it.memo?.trim()) lines.push(`   ${it.memo.trim()}`);
+    if (p.lat != null && p.lng != null) {
+      const q = new URLSearchParams({ api: "1", query: `${p.lat},${p.lng}` });
+      if (p.googlePlaceId) q.set("query_place_id", p.googlePlaceId);
+      lines.push(`   https://www.google.com/maps/search/?${q.toString()}`);
+    } else if (p.address) lines.push(`   ${p.address}`);
+  });
+  return lines.join("\n").trim();
+}

@@ -1002,3 +1002,21 @@ describe("stayGaps", () => {
     expect(hasStayTonight("2026-12-05", "2026-12-10", [], "2026-12-08")).toBe(null);
   });
 });
+
+import { dayShareText } from "@/lib/day-share";
+describe("dayShareText", () => {
+  it("lists times, names, memos and map links", () => {
+    const placeById = new Map([
+      [1, { id: 1, name: "센소지", alias: null, address: null, lat: 35.7, lng: 139.79, googlePlaceId: null }],
+      [2, { id: 2, name: "동네 우동집", alias: null, address: "도쿄 어딘가", lat: null, lng: null, googlePlaceId: null }],
+    ]);
+    const t = dayShareText({ tripTitle: "도쿄", dayNumber: 2, dateLabel: "5.11 월", placeById, items: [
+      { placeId: 1, startTime: "10:00", durationMin: 90, memo: "아침 일찍" },
+      { placeId: 2, startTime: null, durationMin: null, memo: null },
+    ] });
+    expect(t.split("\n")[0]).toBe("도쿄 · Day 2 5.11 월");
+    expect(t.includes("1. 10:00–11:30 센소지")).toBe(true);
+    expect(t.includes("query=35.7%2C139.79")).toBe(true);
+    expect(t.includes("2. 동네 우동집\n   도쿄 어딘가")).toBe(true);
+  });
+});

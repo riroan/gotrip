@@ -504,6 +504,7 @@ export const PlanView = memo(function PlanView({
                 })()}
                 <DayBox
                   day={d}
+                  tripTitle={trip.title}
                   compactEmpty={trip.days.length >= 14}
                   dayNumber={idx + 1}
                   accent={accent}
