@@ -1147,6 +1147,11 @@ export function NearbySaved({
                   {wall && outsideHours(p.notes, wall) && (
                     <span className="ml-1.5 font-sans font-semibold text-[var(--color-amber)]">지금 닫힘</span>
                   )}
+                  {/* 걸어가는 동안 닫힐 수도 — 1시간 안에 닫는 곳 */}
+                  {wall && (minutesToClose(p.notes, wall) ?? 99) <= 60 && (
+                    <span className="ml-1.5 font-sans font-semibold text-[var(--color-amber)]">{minutesToClose(p.notes, wall)}분 뒤 닫음</span>
+                  )}
+                  {cashOnly(p.notes) && <span className="ml-1.5 font-sans font-semibold text-[var(--color-amber)]">현금만</span>}
                   {/* 비 오는 날 — 실내는 가기 좋고, 공원·정원은 다른 날로 */}
                   {wet && (isIndoor(p) || isOutdoor(p)) && (
                     <span className="ml-1.5 font-sans text-[var(--color-cyan)]">{isIndoor(p) ? "실내" : "비 · 야외"}</span>
