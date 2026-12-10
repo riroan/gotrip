@@ -114,6 +114,8 @@ export function SettingsForms({
         <ThemePicker />
       </section>
 
+      <Shortcuts />
+
       <section>
         <h2 className="text-title font-semibold mb-1.5">내 데이터</h2>
         <p className="text-caption text-[var(--color-text-3)] mb-3">
@@ -346,5 +348,45 @@ function RestoreBackup() {
       </Button>
       <p className="mt-1.5 text-micro text-[var(--color-text-3)]">지금 있는 여행은 그대로 두고 새 여행으로 추가돼.</p>
     </>
+  );
+}
+
+// 바로가기 주소 — 아이폰 단축어 앱('URL 열기')·위젯·NFC 태그에 넣으면 진행 중 여행의 그 화면이 바로 열림.
+// 안드로이드는 홈 화면 아이콘을 길게 누르면 같은 메뉴가 나옴 (manifest shortcuts).
+function Shortcuts() {
+  const { show } = useToast();
+  const items = [
+    { label: "경비 기록", path: "/go/record" },
+    { label: "오늘 일정", path: "/go/today" },
+    { label: "살 것", path: "/go/buy" },
+  ];
+  async function copy(path: string) {
+    const url = `${location.origin}${path}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      show({ variant: "success", title: "주소를 복사했어", description: url });
+    } catch {
+      show({ variant: "error", title: "복사 실패", description: url });
+    }
+  }
+  return (
+    <section>
+      <h2 className="text-title font-semibold mb-1.5">바로가기</h2>
+      <p className="text-caption text-[var(--color-text-3)] mb-3">
+        아이폰 단축어 앱의 &lsquo;URL 열기&rsquo;에 넣으면 진행 중인 여행의 그 화면이 바로 열려. 안드로이드는 홈 화면 아이콘을 길게 눌러.
+      </p>
+      <ul className="flex flex-col gap-1.5">
+        {items.map((it) => (
+          <li key={it.path} className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-line)] px-3 min-h-11">
+            <span className="flex-1 min-w-0 text-body-s">
+              {it.label} <span className="font-mono text-micro text-[var(--color-text-3)]">{it.path}</span>
+            </span>
+            <button type="button" onClick={() => void copy(it.path)} className="pressable tap-target text-caption text-[var(--color-cyan)]">
+              주소 복사
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

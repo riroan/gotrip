@@ -16,6 +16,12 @@ export default function manifest(): MetadataRoute.Manifest {
     // 본문 --color-app 과 동일. 다른 값을 쓰면 iOS PWA 진입 splash → 첫 페인트 사이에 색차 flash.
     background_color: "#0a111e",
     theme_color: "#0a111e",
+    // 홈 화면 아이콘 길게 누르기 메뉴 (안드로이드·데스크톱 크롬). 아이폰은 단축어 앱에서 같은 주소를 열면 됨.
+    shortcuts: [
+      { name: "경비 기록", short_name: "경비", url: "/go/record" },
+      { name: "오늘 일정", short_name: "오늘", url: "/go/today" },
+      { name: "살 것", short_name: "살 것", url: "/go/buy" },
+    ],
     icons: [
       { src: "/icon", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icon", sizes: "512x512", type: "image/png", purpose: "maskable" },
