@@ -886,6 +886,14 @@ describe("openHours — lunch/dinner on separate lines", () => {
     expect(outsideHours(n, "15:30") !== null).toBe(true);
     expect(openHours("영업: 11:00-15:00\n저녁 영업: 17:00-21:00").length).toBe(2);
   });
+  it("reads am/pm hours copied from Google Maps", () => {
+    const want = [{ open: 660, close: 1260 }];
+    expect(openHours("영업: 오전 11:00~오후 9:00")).toEqual(want);
+    expect(openHours("Open 11:00 AM – 9:00 PM")).toEqual(want);
+    expect(openHours("営業時間 午前11時～午後9時")).toEqual(want);
+    expect(openHours("영업: 오후 6:00~오전 2:00")).toEqual([{ open: 1080, close: 1560 }]);
+    expect(openHours("영업: 11:00-21:00")).toEqual(want);
+  });
 });
 
 describe("irregularClosed", () => {

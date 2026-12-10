@@ -180,6 +180,15 @@ const HOURS_KEY = /영업|営業|오픈|open|운영|관람|開館|開園|拝観|
 // 앞뒤로 숫자가 이어지면 시각이 아님 ("관람료 500-1000엔")
 const RANGE_RE = /(?<!\d)(\d{1,2})(?:[:：](\d{2})|[시時])?\s*[~〜～\-–]\s*(\d{1,2})(?!\d)(?:[:：](\d{2})|[시時])?/g;
 const LAST_RE = /(?:最終(?:入[館場園]|受付)|入[館場園]は|입장\s*마감|마지막\s*입장|라스트\s*오더|ラストオーダー|\bL\.?O\.?(?![a-z]))[^\d\n]{0,3}(\d{1,2})(?:[:：](\d{2})|[시時])/i;
+// 구글 지도식 "오전 11:00~오후 9:00" / "11:00 AM – 9:00 PM" / "午後9時" → 24시간 표기
+const pm = (ap: string, h: string) => {
+  const p = /오후|午後|p/i.test(ap);
+  return String(p && +h < 12 ? +h + 12 : !p && +h === 12 ? 0 : +h);
+};
+const to24h = (line: string) =>
+  line
+    .replace(/(오전|오후|午前|午後)\s*(\d{1,2})/g, (_, ap: string, h: string) => pm(ap, h))
+    .replace(/(\d{1,2})((?:[:：]\d{2})?)\s*([ap])\.?m\b\.?/gi, (_, h: string, mm: string, ap: string) => pm(ap, h) + mm);
 export function openHours(notes: string | null): { open: number; close: number }[] {
   // 구글 지도에서 옮겨 적으면 "ランチ 11:30-14:00" / "ディナー 17:30-22:00" 처럼 줄이 나뉨 — 영업 줄을 모두 읽음
   // (예전엔 첫 줄만 읽어 저녁 일정을 영업시간 밖으로 봤음)
@@ -187,7 +196,7 @@ export function openHours(notes: string | null): { open: number; close: number }
   if (!line) return [];
   // "(L.O.21:30)" 같은 라스트 오더 괄호는 구간이 아님
   const out: { open: number; close: number }[] = [];
-  for (const m of line.replace(/[(（][^)）]*[)）]/g, "").matchAll(RANGE_RE)) {
+  for (const m of to24h(line.replace(/[(（][^)）]*[)）]/g, "")).matchAll(RANGE_RE)) {
     const open = +m[1] * 60 + +(m[2] ?? 0);
     let close = +m[3] * 60 + +(m[4] ?? 0);
     if (open >= 24 * 60 || close > 30 * 60) continue;
