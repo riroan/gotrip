@@ -461,6 +461,10 @@ describe("ics", () => {
     expect(ics).toContain("TRIGGER:-PT2H");
     expect(ics).toContain("DESCRIPTION:예약번호: AB12");
     expect(ics.split("BEGIN:VALARM").length).toBe(2);
+    const withOpens = bookingsToIcs("도쿄", [], new Date("2026-12-01T00:00:00Z"), [{ id: 7, title: "지브리 미술관", date: "2027-02-28" }]);
+    expect(withOpens).toContain("DTSTART;VALUE=DATE:20270228\r\n");
+    expect(withOpens).toContain("DTEND;VALUE=DATE:20270301\r\n");
+    expect(withOpens).toContain("TRIGGER:PT9H");
     expect(escapeIcs("a,b;c\nd")).toBe("a\\,b\;c\\nd");
     const folded = foldLine("SUMMARY:" + "가".repeat(40));
     expect(folded.split("\r\n ").every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);

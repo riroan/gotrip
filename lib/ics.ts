@@ -48,7 +48,13 @@ export function foldLine(line: string): string {
 
 const KIND_LABEL: Record<string, string> = { flight: "✈️", stay: "🏨", transport: "🚆", activity: "🎟️" };
 
-export function bookingsToIcs(tripTitle: string, bookings: IcsBooking[], now = new Date()): string {
+/** opens: 메모의 '예약 오픈: 2/10' — 종일 일정 + 그날 09:00 알림 (앱을 안 열어도 캘린더가 알려 줌) */
+export function bookingsToIcs(
+  tripTitle: string,
+  bookings: IcsBooking[],
+  now = new Date(),
+  opens: { id: number; title: string; date: string }[] = [],
+): string {
   const dtstamp = `${stamp(now.toISOString())}Z`;
   const lines = [
     "BEGIN:VCALENDAR",
@@ -77,6 +83,23 @@ export function bookingsToIcs(tripTitle: string, bookings: IcsBooking[], now = n
       lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escapeIcs(b.title)}`, `TRIGGER:${b.kind === "flight" ? (isDomesticRoute(`${b.title} ${b.location ?? ""}`) ? "-PT1H" : "-PT2H") : b.kind === "activity" ? "-PT1H" : "-PT30M"}`, "END:VALARM");
     }
     lines.push("END:VEVENT");
+  }
+  for (const o of opens) {
+    const next = new Date(Date.parse(`${o.date}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:gotrip-opens-${o.id}@gotrip`,
+      `DTSTAMP:${dtstamp}`,
+      `DTSTART;VALUE=DATE:${o.date.replace(/-/g, "")}`,
+      `DTEND;VALUE=DATE:${next.replace(/-/g, "")}`,
+      `SUMMARY:${escapeIcs(`🎟️ ${o.title} 예약 오픈`)}`,
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      `DESCRIPTION:${escapeIcs(`${o.title} 예약 오픈`)}`,
+      "TRIGGER:PT9H",
+      "END:VALARM",
+      "END:VEVENT",
+    );
   }
   lines.push("END:VCALENDAR");
   return lines.map(foldLine).join("\r\n") + "\r\n";
