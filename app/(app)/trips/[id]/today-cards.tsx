@@ -207,6 +207,21 @@ export function NextUp({
   const walk = km != null ? walkMinutes(km) : null;
   const linkClass =
     "pressable flex-1 h-10 inline-flex items-center justify-center rounded-[var(--radius-md)] text-caption font-semibold";
+  // 휴무(메모)·휴관일 듯(미술관 월요일)일 때 — 문 여는 가장 가까운 뒷날로 미루기 (헛걸음하기 전에)
+  const openIdx = trip.days.findIndex((d, i) => {
+    const iso = d.date.slice(0, 10);
+    return i > todayIdx && !closedOn(place.notes, iso) && !(trip.timezone === "Asia/Tokyo" && museumMaybeClosed(place, iso));
+  });
+  const postpone =
+    openIdx > 0 ? (
+      <button
+        type="button"
+        onClick={() => moveItem(foundItem.id, todayIdx, openIdx, `${placeLabel(place)} — 휴무라 Day ${openIdx + 1} 로 미뤘어`)}
+        className="pressable tap-target shrink-0 px-1 text-micro text-[var(--color-cyan)]"
+      >
+        Day {openIdx + 1} 로 미루기
+      </button>
+    ) : null;
   return (
     <section
       aria-label="다음 일정"
@@ -232,28 +247,14 @@ export function NextUp({
       {closedOn(place.notes, day.date.slice(0, 10)) ? (
         <div role="status" className="mt-0.5 flex items-center gap-2 text-caption font-semibold text-[var(--color-danger)]">
           <span className="flex-1 min-w-0">오늘은 정기휴일일 수 있어 — 메모의 휴무 요일</span>
-          {/* 문 여는 가장 가까운 뒷날로 — 헛걸음하기 전에 */}
-          {(() => {
-            const to = trip.days.findIndex((d, i) => {
-              const iso = d.date.slice(0, 10);
-              return i > todayIdx && !closedOn(place.notes, iso) && !(trip.timezone === "Asia/Tokyo" && museumMaybeClosed(place, iso));
-            });
-            return to > 0 ? (
-              <button
-                type="button"
-                onClick={() => moveItem(foundItem.id, todayIdx, to, `${placeLabel(place)} — 휴무라 Day ${to + 1} 로 미뤘어`)}
-                className="pressable tap-target shrink-0 px-1 text-micro text-[var(--color-cyan)]"
-              >
-                Day {to + 1} 로 미루기
-              </button>
-            ) : null;
-          })()}
+          {postpone}
         </div>
       ) : (
         trip.timezone === "Asia/Tokyo" &&
         museumMaybeClosed(place, day.date.slice(0, 10)) && (
-          <div role="status" className="mt-0.5 text-caption font-semibold text-[var(--color-amber)]">
-            미술관·박물관은 오늘 휴관일 수 있어 — 가기 전에 확인
+          <div role="status" className="mt-0.5 flex items-center gap-2 text-caption font-semibold text-[var(--color-amber)]">
+            <span className="flex-1 min-w-0">미술관·박물관은 오늘 휴관일 수 있어 — 가기 전에 확인</span>
+            {postpone}
           </div>
         )
       )}
