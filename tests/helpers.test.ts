@@ -967,3 +967,21 @@ describe("longStayTemplate", () => {
     expect(longStayTemplate("Asia/Bangkok").includes("그랩 집 주소(영문)")).toBe(true);
   });
 });
+
+import { backupSchema } from "@/lib/schemas/backup";
+describe("backupSchema", () => {
+  const trip = {
+    id: 1, title: "도쿄", startDate: "2026-05-10T00:00:00.000Z", endDate: "2026-05-11T00:00:00.000Z", timezone: "Asia/Tokyo",
+    coverColor: null, shareToken: null, budgetAmount: null, budgetCurrency: null, walletCashIn: null, notes: null,
+    days: [{ id: 9, date: "2026-05-10T00:00:00.000Z", order: 0, notes: null, items: [{ id: 3, placeId: 7, order: 0, startTime: "10:00", durationMin: 60, memo: null, visitedAt: null, rating: null }] }],
+    places: [{ id: 7, name: "센소지", alias: null, address: null, lat: 35.7, lng: 139.8, category: "sight", link: null, notes: null, googlePlaceId: null }],
+    checklists: [{ id: 1, text: "여권", category: null, done: false, order: 0 }],
+    bookings: [{ id: 1, kind: "stay", title: "호텔", startAt: "2026-05-10T15:00:00.000Z", endAt: null, localTime: true, location: null, code: null, notes: null }],
+    expenses: [{ id: 1, amount: 1200, currency: "JPY", category: "food", memo: "라멘", cash: true, spentOn: "2026-05-10T00:00:00.000Z" }],
+  };
+  it("accepts an export file and rejects other JSON", () => {
+    expect(backupSchema.safeParse({ app: "gotrip", version: 1, exportedAt: "x", trips: [trip] }).success).toBe(true);
+    expect(backupSchema.safeParse({ hello: 1 }).success).toBe(false);
+    expect(backupSchema.safeParse({ app: "gotrip", version: 1, trips: [{ ...trip, bookings: [{ ...trip.bookings[0], kind: "rocket" }] }] }).success).toBe(false);
+  });
+});

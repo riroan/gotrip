@@ -2,7 +2,8 @@
 
 import { actionErrorMessage, safeAction } from "@/lib/safe-action";
 import { ThemePicker } from "@/components/theme-picker";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Button, buttonClass, Input, Label, useConfirm } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { logoutAction } from "../actions";
@@ -121,6 +122,7 @@ export function SettingsForms({
         <a href="/api/export" download className={buttonClass({ variant: "tonal", full: true })}>
           백업 파일 받기
         </a>
+        <RestoreBackup />
       </section>
 
       <section>
@@ -290,5 +292,59 @@ function TwoFactor({ enabled: initial }: { enabled: boolean }) {
         </div>
       )}
     </section>
+  );
+}
+
+// 백업 파일에서 되살리기 — 항상 새 여행으로 추가 (지금 있는 여행은 그대로). 실수로 지운 여행·서버 이전용.
+function RestoreBackup() {
+  const { show } = useToast();
+  const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  async function onFile(file: File) {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/import", { method: "POST", headers: { "content-type": "application/json" }, body: await file.text() });
+      const data = (await res.json().catch(() => null)) as { restored?: number; error?: string } | null;
+      if (!res.ok) {
+        const why =
+          data?.error === "not_backup" || data?.error === "not_json"
+            ? "gotrip 백업 파일이 아니거나 내용이 깨졌어"
+            : data?.error === "too_large"
+              ? "파일이 너무 커 (5MB까지)"
+              : data?.error === "rate_limited"
+                ? "잠시 뒤에 다시 해줘"
+                : actionErrorMessage();
+        show({ variant: "error", title: "되살리지 못했어", description: why });
+        return;
+      }
+      show({ variant: "success", title: `여행 ${data?.restored ?? 0}개를 되살렸어`, description: "홈에 새 여행으로 추가됐어" });
+      router.refresh();
+    } catch {
+      show({ variant: "error", title: "되살리지 못했어", description: actionErrorMessage() });
+    } finally {
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  }
+  return (
+    <>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="application/json,.json"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void onFile(f);
+        }}
+      />
+      <Button variant="ghost" full className="mt-2" disabled={busy} onClick={() => inputRef.current?.click()}>
+        {busy ? "되살리는 중…" : "백업 파일에서 되살리기"}
+      </Button>
+      <p className="mt-1.5 text-micro text-[var(--color-text-3)]">지금 있는 여행은 그대로 두고 새 여행으로 추가돼.</p>
+    </>
   );
 }
