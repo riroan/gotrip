@@ -1494,7 +1494,7 @@ export function PollenDay({ trip, todayIdx }: { trip: TripDetail; todayIdx: numb
 export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: TripDetail; todayIdx: number; className?: string }) {
   const updatePlace = useUpdatePlace(trip.id);
   // '예약 넣기' — 예약 탭으로 안 가고 여기서 식당·체험 예약을 (시각·예약번호까지 남기려면)
-  const [reserving, setReserving] = useState<{ title: string; date?: string; location?: string } | null>(null);
+  const [reserving, setReserving] = useState<{ title: string; date?: string; time?: string; location?: string } | null>(null);
   const { show } = useToast();
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   const due: { place: TripDetail["places"][number]; dayIdx: number }[] = [];
@@ -1551,6 +1551,8 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
                 setReserving({
                   title: placeLabel(place),
                   date: dayIdx >= 0 ? trip.days[dayIdx].date.slice(0, 10) : undefined,
+                  // 일정에 시각을 정해 뒀으면 그 시각으로
+                  time: (dayIdx >= 0 && trip.days[dayIdx].items.find((it) => it.placeId === place.id)?.startTime) || undefined,
                   location: place.address ?? undefined,
                 })
               }
