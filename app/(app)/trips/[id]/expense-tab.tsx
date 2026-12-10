@@ -314,7 +314,7 @@ export function ExpenseTab({
             현금
           </button>
         </div>
-        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]" aria-label="분류">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="분류">
           {CATEGORIES.map((c) => (
             <button
               key={c.value}
@@ -335,7 +335,9 @@ export function ExpenseTab({
           </p>
         )}
         {frequent.length > 0 && editingId == null && (
-          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] -mx-0.5 px-0.5" role="group" aria-label="자주 쓴 메모">
+          <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] -mx-0.5 px-0.5" role="group" aria-label="자주 쓴 메모">
+            {/* 분류 칩과 헷갈리지 않게 — 라벨 + 점선 (누르면 메모·분류를 한 번에 채움) */}
+            <span aria-hidden className="shrink-0 text-micro text-[var(--color-text-3)]">자주</span>
             {frequent.map((f) => {
               const C = catOf(f.category)?.Icon;
               return (
@@ -347,7 +349,7 @@ export function ExpenseTab({
                     if (f.category) setCategory(f.category);
                   }}
                   aria-pressed={memo === f.memo}
-                  className={cn(chip(memo === f.memo), "inline-flex items-center max-w-[10rem]")}
+                  className={cn(chip(memo === f.memo), "shrink-0 inline-flex items-center max-w-[10rem]", memo !== f.memo && "border-dashed")}
                 >
                   {C && <C aria-hidden className="w-3.5 h-3.5 mr-1 shrink-0" />}
                   <span className="truncate">{f.memo}</span>
