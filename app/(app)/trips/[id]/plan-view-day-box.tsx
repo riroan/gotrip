@@ -260,7 +260,7 @@ function DayBoxImpl({
                             e.stopPropagation();
                             onSwapDays(day.id, swapWith.id);
                           }}
-                          className="font-semibold underline underline-offset-2"
+                          className="pressable tap-target font-semibold underline underline-offset-2"
                         >
                           ↔ Day {swapWith.n}(맑음) 바꾸기
                         </button>
