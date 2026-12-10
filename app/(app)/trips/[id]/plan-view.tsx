@@ -542,9 +542,12 @@ export const PlanView = memo(function PlanView({
                         const week = trip.days.slice(idx, idx + 7);
                         const n = week.reduce((a, x) => a + x.items.length, 0);
                         const empty = week.filter((x) => x.items.length === 0).length;
+                        // 예보 범위 안이면 맑은 날 수 — 야외·꽃구경 몰아 넣을 주
+                        const sunny = week.filter((x) => isSunny(weather[x.date.slice(0, 10)])).length;
                         return (
                           <span className="shrink-0 tabular-nums">
                             {n === 0 ? "비어 있음" : `${n}곳${empty > 0 ? ` · 빈 날 ${empty}` : ""}`}
+                            {sunny > 0 && ` · 맑음 ${sunny}`}
                           </span>
                         );
                       })()}
