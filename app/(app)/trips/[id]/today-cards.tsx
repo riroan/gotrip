@@ -917,6 +917,10 @@ export function TodayRoutines({ trip, todayIdx, onGoChecklist }: { trip: TripDet
         {pollenLaundry && (
           <span className="block text-micro text-[var(--color-text-3)]">꽃가루 철 — 밖에 널면 붙어 들어와, 실내 건조 추천</span>
         )}
+        {/* 일본 슈퍼는 저녁부터 도시락·반찬에 할인 스티커 — 한 달 식비를 가장 크게 줄이는 때 */}
+        {trip.timezone === "Asia/Tokyo" && todo.some((t) => /장보기|슈퍼|마트/.test(t)) && (
+          <span className="block text-micro text-[var(--color-text-3)]">저녁 7시 전후부터 도시락·반찬에 할인(割引·半額) 스티커</span>
+        )}
       </span>
       {buy > 0 && onGoChecklist && (
         <button type="button" onClick={onGoChecklist} className="pressable tap-target shrink-0 inline-flex items-center text-micro text-[var(--color-cyan)]">
