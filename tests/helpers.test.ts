@@ -869,3 +869,13 @@ describe("weekdaysIn ranges", () => {
     expect(weekdaysIn("월요일~수요일").join(",")).toBe("1,2,3");
   });
 });
+
+import { GUIDE_COUNTRY } from "@/lib/local-guide-meta";
+
+describe("GUIDE_COUNTRY", () => {
+  it("matches the guides in lib/local-guide", () => {
+    for (const tz of ["Asia/Tokyo", "Asia/Taipei", "Asia/Bangkok", "Asia/Ho_Chi_Minh", "Asia/Seoul", "Europe/Paris"]) {
+      expect(GUIDE_COUNTRY[tz] ?? "").toBe(localGuideFor(tz)?.country ?? "");
+    }
+  });
+});
