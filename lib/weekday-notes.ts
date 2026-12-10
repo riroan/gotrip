@@ -159,6 +159,7 @@ export function toggleHolidayShift(notes: string): string {
 // 미술관·정원·절은 営業 대신 開館·開園·拝観 時間 이라고 씀
 const HOURS_KEY = /영업|営業|오픈|open|운영|관람|開館|開園|拝観/i;
 const RANGE_RE = /(\d{1,2})(?:[:：](\d{2})|[시時])?\s*[~〜～\-–]\s*(\d{1,2})(?:[:：](\d{2})|[시時])?/g;
+const LAST_RE = /(?:最終(?:入[館場園]|受付)|入[館場園]は|입장\s*마감|마지막\s*입장|라스트\s*오더|ラストオーダー|\bL\.?O\.?(?![a-z]))[^\d\n]{0,3}(\d{1,2})(?:[:：](\d{2})|[시時])/i;
 export function openHours(notes: string | null): { open: number; close: number }[] {
   const line = notes?.split("\n").find((l) => HOURS_KEY.test(l));
   if (!line) return [];
@@ -170,6 +171,12 @@ export function openHours(notes: string | null): { open: number; close: number }
     if (open >= 24 * 60 || close > 30 * 60) continue;
     if (close <= open) close += 24 * 60;
     out.push({ open, close });
+  }
+  // 마지막 입장·라스트 오더가 적혀 있으면 그 시각을 닫는 시각으로 — 그 뒤엔 가도 못 들어감
+  const m = notes?.match(LAST_RE);
+  if (m) {
+    const last = +m[1] * 60 + +(m[2] ?? 0);
+    for (const r of out) for (const x of [last, last + 24 * 60]) if (x > r.open && x < r.close) r.close = x;
   }
   return out;
 }
