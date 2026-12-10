@@ -10,7 +10,7 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
-import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
+import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noHoursThatDay, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, nearCity, sakuraOn } from "@/lib/sakura";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
@@ -258,6 +258,12 @@ export function NextUp({
             {postpone}
           </div>
         )
+      )}
+      {/* 영업시간에 오늘 요일이 없음 ("화~일 11-21" 의 월요일) */}
+      {noHoursThatDay(place.notes, day.date.slice(0, 10)) && !closedOn(place.notes, day.date.slice(0, 10)) && (
+        <div role="status" className="mt-0.5 flex items-center gap-2 text-caption font-semibold text-[var(--color-amber)]">
+          <span className="flex-1 min-w-0">오늘 요일엔 영업시간이 없어 — 쉬는 날일 수 있어</span>
+        </div>
       )}
       {irregularClosed(place.notes) && (
         <div role="status" className="mt-0.5 text-caption font-semibold text-[var(--color-amber)]">
@@ -672,6 +678,8 @@ export function TomorrowPreview({
                   if (h) return <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">{h} 밖</span>;
                   const left = closesBeforeEnd(p.notes, it.startTime, it.durationMin, date);
                   if (left != null) return <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">{left}분 뒤 닫음</span>;
+                  // 영업시간에 내일 요일이 없음 ("화~일 11-21" 의 월요일)
+                  if (noHoursThatDay(p.notes, date)) return <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">쉬는 날?</span>;
                   // 현금만 받는 곳 — 전날 ATM(세븐은행) 들를지 판단
                   if (cashOnly(p.notes)) return <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">현금만</span>;
                   return irregularClosed(p.notes) ? <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">휴무 확인</span> : null;
