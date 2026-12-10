@@ -278,7 +278,7 @@ export function DayItemDialog({
             placeholder={"추천 메뉴, 예약 정보…\n휴무: 화 · 영업: 11:00-21:00  ← 적어 두면 그날·그 시각 일정에 경고"}
           />
           {/* 정기휴일(定休日) 탭으로 — 메모에 '휴무: 월·화' 줄을 써 줌 */}
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="휴무 요일·예약">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="휴무 요일·예약·현금·영업시간">
             <span className="text-micro text-[var(--color-text-3)] mr-0.5">휴무</span>
             {[1, 2, 3, 4, 5, 6, 0].map((wd) => {
               const on = closedDays(notes).includes(wd);
