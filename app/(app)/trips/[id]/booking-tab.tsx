@@ -61,6 +61,14 @@ export function BookingTab({
   const pastCount = sortedAll.filter((b) => isBookingPast(b, timezone)).length;
   const foldPast = pastCount >= 3 && !showPast;
   const sorted = foldPast ? sortedAll.filter((b) => !isBookingPast(b, timezone)) : sortedAll;
+  // 여행지 기준 오늘 날짜 — 숙박 중 표시용 (서버 렌더에선 null)
+  const nowMin = useNowMinute();
+  let todayISO: string | null = null;
+  try {
+    todayISO = nowMin ? new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(nowMin) : null;
+  } catch {
+    /* 잘못된 시간대 */
+  }
 
   if (bookings.length === 0) {
     return (
@@ -158,6 +166,7 @@ export function BookingTab({
                 <BookingRow
                   booking={b}
                   past={isBookingPast(b, timezone)}
+                  todayISO={todayISO}
                   onClick={() => setMode({ kind: "edit", item: b })}
                 />
               </SwipeRow>
@@ -179,9 +188,11 @@ export function BookingTab({
 function BookingRow({
   booking,
   past,
+  todayISO,
   onClick,
 }: {
   booking: Booking;
+  todayISO?: string | null;
   // 이미 끝난 예약 — 흐리게 (다가오는 예약이 눈에 띄게)
   past: boolean;
   onClick: () => void;
@@ -195,6 +206,20 @@ function BookingRow({
       ? addMinutes(bookingIsoToInput(booking.startAt, booking.localTime).slice(11, 16), -120)
       : null;
   const endStr = booking.endAt ? formatBookingTime(booking.endAt, booking.localTime) : null;
+  // 숙박 중 — "6/29박 · 체크아웃까지 24일" (한 달 살기에서 지금 몇 밤째인지)
+  let stayProgress: string | null = null;
+  if (booking.kind === "stay" && booking.endAt && todayISO) {
+    const inD = bookingIsoToInput(booking.startAt, booking.localTime).slice(0, 10);
+    const outD = bookingIsoToInput(booking.endAt, booking.localTime).slice(0, 10);
+    const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
+    const total = day(outD) - day(inD);
+    if (total > 1 && todayISO >= inD && todayISO < outD) {
+      const left = day(outD) - day(todayISO);
+      stayProgress = `숙박 중 · ${day(todayISO) - day(inD) + 1}/${total}박 · ${left === 1 ? "내일 체크아웃" : `체크아웃까지 ${left}일`}`;
+    } else if (total > 1 && todayISO === outD) {
+      stayProgress = "오늘 체크아웃";
+    }
+  }
 
   return (
     // 카드 전체 탭 = 편집 (터치용). 키보드·스크린리더는 제목 버튼으로 — 카드에 role=button 을 주면
@@ -247,6 +272,9 @@ function BookingRow({
             </>
           )}
         </div>
+        {stayProgress && (
+          <div className="text-micro font-semibold text-[var(--color-cyan)]">{stayProgress}</div>
+        )}
         {airportBy && (
           <div className="text-micro text-[var(--color-text-3)]">
             공항 도착 권장 <span className="font-mono tabular-nums text-[var(--color-text-2)]">{airportBy}</span>
