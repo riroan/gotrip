@@ -506,7 +506,13 @@ export function TomorrowPreview({
       {day.items.length === 0 && (isSunny(weather) || isWet(weather)) && (() => {
         const sunny = isSunny(weather);
         const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
-        const fit = trip.places.filter((p) => !assigned.has(p.id) && (sunny ? isOutdoor(p) : isIndoor(p)));
+        const fit = trip.places.filter(
+          (p) =>
+            !assigned.has(p.id) &&
+            (sunny ? isOutdoor(p) : isIndoor(p)) &&
+            !closedOn(p.notes, date) &&
+            !(trip.timezone === "Asia/Tokyo" && museumMaybeClosed(p, date)),
+        );
         if (fit.length === 0) return null;
         const first = fit[0];
         return (
