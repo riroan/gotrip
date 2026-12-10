@@ -16,11 +16,12 @@ import { MapFullscreenDialog } from "./map-fullscreen";
 import { LazyMapView } from "./map-view-lazy";
 import { LocalClock } from "./local-clock";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
+import { useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
 import { TripShareMenu } from "./trip-share-menu";
 import { iconButtonClass } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { formatDayMarker, todayDayIndex, timezoneCity } from "@/lib/trip-helpers";
+import { formatDayMarker, timezoneCity } from "@/lib/trip-helpers";
 
 type Props = {
   initial: TripDetail;
@@ -133,7 +134,9 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
   }, [flash]);
 
   const totalPlaces = effective.places.length;
-  const todayIdx = todayDayIndex(effective.days, effective.timezone);
+  // 날짜가 바뀌면(자정·밤새 백그라운드 후 복귀) 다시 그림 — todayDayIndex 를 쓰는 하위 화면도 함께
+  const localDate = useTripLocalDate(effective.timezone);
+  const todayIdx = effective.days.findIndex((d) => d.date.slice(0, 10) === localDate);
   // Google Maps API key. APIProvider 는 페이지에 단 하나만 — 탭 전환으로
   // 인스턴스가 unmount/remount 되면 google.maps.importLibrary 가 깨짐
   // ("google.maps.Map is not a constructor"). 그래서 여기 한 곳에서만 mount.
