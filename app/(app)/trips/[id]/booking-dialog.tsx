@@ -29,7 +29,8 @@ import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 
 type Booking = TripDetail["bookings"][number];
 
-type Mode = { kind: "create" } | { kind: "edit"; item: Booking };
+// gap: 숙소 없는 밤 구간에서 열면 숙소·체크인/아웃을 미리 채움
+type Mode = { kind: "create"; gap?: { from: string; to: string } } | { kind: "edit"; item: Booking };
 
 const KIND_OPTIONS: ReadonlyArray<{
   key: BookingKind;
@@ -100,10 +101,17 @@ export function BookingDialog({
     if (!open) {
       // 닫힘 — 아무것도 안 함
     } else if (mode.kind === "create") {
-      setKind("flight");
+      setKind(mode.gap ? "stay" : "flight");
       setTitle("");
-      setStartLocal(defaultStartLocal(qc.getQueryData<TripDetail>(tripKey(tripId))));
-      setEndLocal("");
+      if (mode.gap) {
+        const out = new Date(`${mode.gap.to}T00:00:00Z`);
+        out.setUTCDate(out.getUTCDate() + 1);
+        setStartLocal(`${mode.gap.from}T15:00`);
+        setEndLocal(`${out.toISOString().slice(0, 10)}T10:00`);
+      } else {
+        setStartLocal(defaultStartLocal(qc.getQueryData<TripDetail>(tripKey(tripId))));
+        setEndLocal("");
+      }
       setLocation("");
       setCode("");
       setNotes("");
@@ -215,6 +223,7 @@ export function BookingDialog({
                 <button
                   key={key}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => {
                     setKind(key);
                     // 새 숙소: 체크인은 보통 오후 3시 — 시각을 안 건드렸으면(정오 기본값) 15:00 으로

@@ -15,6 +15,7 @@ import {
 } from "@/lib/booking-time";
 import { Fragment } from "react";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
+import { stayGaps } from "@/lib/stay-gaps";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 import { addMinutes } from "@/lib/time-order";
@@ -23,7 +24,8 @@ import { ShowAddressButton } from "./show-address";
 
 type Booking = TripDetail["bookings"][number];
 
-type Mode = { kind: "create" } | { kind: "edit"; item: Booking };
+// gap: 숙소 없는 밤 구간에서 열면 숙소·체크인/아웃을 미리 채움
+type Mode = { kind: "create"; gap?: { from: string; to: string } } | { kind: "edit"; item: Booking };
 
 type KindMeta = {
   Icon: React.ComponentType<{ className?: string }>;
@@ -44,12 +46,14 @@ export function BookingTab({
   tripId,
   bookings,
   timezone,
+  tripStart,
   tripEnd,
 }: {
   tripId: number;
   bookings: Booking[];
   timezone: string;
-  /** 여행 마지막 날 (YYYY-MM-DD…) — 마지막 숙소 체크아웃이 그보다 이르면 알림 */
+  /** 여행 첫날·마지막 날 (YYYY-MM-DD…) — 숙소 없는 밤 계산 */
+  tripStart?: string;
   tripEnd?: string;
 }) {
   const [mode, setMode] = useState<Mode | null>(null);
@@ -64,15 +68,8 @@ export function BookingTab({
   const pastCount = sortedAll.filter((b) => isBookingPast(b, timezone)).length;
   const foldPast = pastCount >= 3 && !showPast;
   const sorted = foldPast ? sortedAll.filter((b) => !isBookingPast(b, timezone)) : sortedAll;
-  // 마지막 숙소의 체크아웃이 여행 마지막 날보다 이르면 (기간을 늘리고 숙소는 안 고친 경우) 그 카드에 표시
-  const lastStay = [...bookings]
-    .filter((b) => b.kind === "stay" && b.endAt)
-    .sort((a, b) => bookingIsoToInput(a.endAt!, a.localTime).localeCompare(bookingIsoToInput(b.endAt!, b.localTime)))
-    .pop();
-  const stayGapId =
-    lastStay && tripEnd && bookingIsoToInput(lastStay.endAt!, lastStay.localTime).slice(0, 10) < tripEnd.slice(0, 10)
-      ? lastStay.id
-      : null;
+  // 숙소 예약이 없는 밤 (숙소를 하나라도 넣었을 때만) — 기간을 늘리거나 도시를 옮기는 여행에서 빈 밤을 놓치지 않게
+  const gaps = tripStart && tripEnd ? stayGaps(tripStart, tripEnd, bookings) : [];
   // 여행지 기준 오늘 날짜 — 숙박 중 표시용 (서버 렌더에선 null)
   const nowMin = useNowMinute();
   let todayISO: string | null = null;
@@ -131,6 +128,24 @@ export function BookingTab({
 
       <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2.5 md:max-w-3xl md:mx-auto md:w-full">
         <NextBookingCountdown bookings={bookings} timezone={timezone} />
+        {gaps.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setMode({ kind: "create", gap: { from: gaps[0].from, to: gaps[0].to } })}
+            className="pressable text-left rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-amber)_45%,var(--color-line))] bg-[var(--color-surface)] px-3 py-2.5"
+          >
+            <span className="block text-body-s font-semibold">숙소 예약이 없는 밤</span>
+            <span className="block text-caption text-[var(--color-text-2)] tabular-nums">
+              {gaps
+                .map((g) => {
+                  const md = (iso: string) => `${Number(iso.slice(5, 7))}.${Number(iso.slice(8, 10))}`;
+                  return g.nights === 1 ? `${md(g.from)} (1박)` : `${md(g.from)}–${md(g.to)} (${g.nights}박)`;
+                })
+                .join(" · ")}
+            </span>
+            <span className="block text-micro text-[var(--color-cyan)]">숙소 추가하기</span>
+          </button>
+        )}
         {pastCount >= 3 && (
           <button
             type="button"
@@ -179,7 +194,6 @@ export function BookingTab({
                   booking={b}
                   past={isBookingPast(b, timezone)}
                   todayISO={todayISO}
-                  stayGapUntil={b.id === stayGapId ? tripEnd : undefined}
                   onClick={() => setMode({ kind: "edit", item: b })}
                 />
               </SwipeRow>
@@ -202,12 +216,10 @@ function BookingRow({
   booking,
   past,
   todayISO,
-  stayGapUntil,
   onClick,
 }: {
   booking: Booking;
   todayISO?: string | null;
-  stayGapUntil?: string;
   // 이미 끝난 예약 — 흐리게 (다가오는 예약이 눈에 띄게)
   past: boolean;
   onClick: () => void;
@@ -287,11 +299,6 @@ function BookingRow({
             </>
           )}
         </div>
-        {stayGapUntil && (
-          <div className="text-micro font-semibold text-[var(--color-amber)]">
-            여행은 {Number(stayGapUntil.slice(5, 7))}.{Number(stayGapUntil.slice(8, 10))}까지 — 그 뒤 묵을 곳이나 연장한 체크아웃을 확인해줘
-          </div>
-        )}
         {stayProgress && (
           <div className="text-micro font-semibold text-[var(--color-cyan)]">{stayProgress}</div>
         )}

@@ -3,6 +3,7 @@
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
 import { useState } from "react";
 import { arrivalItems, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
+import { hasStayTonight } from "@/lib/stay-gaps";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
@@ -1011,5 +1012,26 @@ export function Arrival({ trip, todayIdx }: { trip: TripDetail; todayIdx: number
       storageKey={`gotrip:arrival:${trip.id}`}
       items={arrivalItems(trip.timezone)}
     />
+  );
+}
+
+// 오늘 밤 묵을 숙소 예약이 없음 — 숙소를 넣어 두는 사람에게만 (도시를 옮기는 날·연장한 기간)
+export function NoStayTonight({ trip, todayIdx, onGoBooking }: { trip: TripDetail; todayIdx: number; onGoBooking?: () => void }) {
+  const day = trip.days[todayIdx];
+  if (!day) return null;
+  if (hasStayTonight(trip.startDate, trip.endDate, trip.bookings, day.date.slice(0, 10)) !== false) return null;
+  return (
+    <button
+      type="button"
+      onClick={onGoBooking}
+      className="pressable mb-4 w-full flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-amber)_45%,var(--color-line))] bg-[var(--color-surface)] text-left"
+    >
+      <House aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-amber)]" />
+      <span className="flex-1 min-w-0 text-body-s">
+        오늘 밤 숙소 예약이 없어
+        <span className="block text-micro text-[var(--color-text-3)]">예약했으면 예약 탭에 넣어 둬 — 체크인·주소가 여기 떠</span>
+      </span>
+      <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
+    </button>
   );
 }

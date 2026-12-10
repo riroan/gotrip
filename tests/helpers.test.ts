@@ -985,3 +985,20 @@ describe("backupSchema", () => {
     expect(backupSchema.safeParse({ app: "gotrip", version: 1, trips: [{ ...trip, bookings: [{ ...trip.bookings[0], kind: "rocket" }] }] }).success).toBe(false);
   });
 });
+
+import { stayGaps, hasStayTonight } from "@/lib/stay-gaps";
+describe("stayGaps", () => {
+  const stay = (a: string, b: string) => ({ kind: "stay", startAt: `${a}T15:00:00.000Z`, endAt: `${b}T10:00:00.000Z`, localTime: true });
+  it("finds nights without a stay booking, merged into ranges", () => {
+    expect(stayGaps("2026-12-05", "2027-01-10", [stay("2026-12-05", "2027-01-03")])).toEqual([{ from: "2027-01-03", to: "2027-01-09", nights: 7 }]);
+    expect(stayGaps("2026-12-05", "2026-12-10", [stay("2026-12-05", "2026-12-07"), stay("2026-12-08", "2026-12-10")])).toEqual([{ from: "2026-12-07", to: "2026-12-07", nights: 1 }]);
+    expect(stayGaps("2026-12-05", "2026-12-10", [])).toEqual([]);
+  });
+  it("answers for tonight", () => {
+    const b = [stay("2026-12-05", "2026-12-07")];
+    expect(hasStayTonight("2026-12-05", "2026-12-10", b, "2026-12-06")).toBe(true);
+    expect(hasStayTonight("2026-12-05", "2026-12-10", b, "2026-12-08")).toBe(false);
+    expect(hasStayTonight("2026-12-05", "2026-12-10", b, "2026-12-10")).toBe(null);
+    expect(hasStayTonight("2026-12-05", "2026-12-10", [], "2026-12-08")).toBe(null);
+  });
+});
