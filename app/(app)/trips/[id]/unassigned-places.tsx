@@ -78,11 +78,17 @@ function UnassignedPlacesImpl({
                       </>
                     );
                   })()}
-                  {days.map((d, i) => (
-                    <MenuItem key={d.id} onSelect={() => onAssign(p.id, d.id)}>
-                      Day {i + 1} · {formatDayMarker(d.date)}
-                    </MenuItem>
-                  ))}
+                  {/* 여행 중이면 지난 날은 빼고 오늘부터 (한 달 여행에서 30줄 넘게 스크롤하던 것) */}
+                  {days.map((d, i) =>
+                    i < fromIdx ? null : (
+                      <MenuItem key={d.id} onSelect={() => onAssign(p.id, d.id)}>
+                        Day {i + 1} · {formatDayMarker(d.date)}
+                        {i === fromIdx && fromIdx > 0 && (
+                          <span className="ml-auto text-micro text-[var(--color-cyan)]">오늘</span>
+                        )}
+                      </MenuItem>
+                    ),
+                  )}
                   <MenuSeparator />
                   <MenuItem tone="danger" onSelect={() => onDelete(p.id, label)}>
                     장소 삭제

@@ -27,7 +27,8 @@ export function MenuContent({
           // 항목이 많으면(한 달 여행의 Day 30개 등) 화면을 넘지 않게 스크롤
           "z-50 min-w-[180px] max-h-[min(60dvh,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto rounded-[var(--radius-md)] p-1",
           "on-overlay bg-[var(--color-overlay)] border border-[var(--color-line-2)]",
-          "shadow-[var(--shadow-float)]",
+          // 메뉴 자체가 포커스를 받아도 전역 포커스 링(두꺼운 청록 테두리) 대신 원래 그림자 — 항목은 강조색으로 표시
+          "outline-none shadow-[var(--shadow-float)]!",
           "origin-[var(--radix-dropdown-menu-content-transform-origin)]",
           "data-[state=open]:opacity-100 data-[state=closed]:opacity-0",
           "data-[state=open]:scale-100 data-[state=closed]:scale-95",
