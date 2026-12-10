@@ -58,7 +58,7 @@ import { useTripWeather } from "@/lib/hooks/use-weather";
 import { bookingEventsOn } from "@/lib/booking-time";
 import { isSunny } from "@/lib/weather";
 import { weatherRegions } from "@/lib/weather-regions";
-import { sakuraOn } from "@/lib/sakura";
+import { nearCity, sakuraOn } from "@/lib/sakura";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
 type Props = {
@@ -557,12 +557,14 @@ export const PlanView = memo(function PlanView({
                     trip.timezone === "Asia/Tokyo" &&
                     sakuraOn(d.date.slice(0, 10), weatherRegionList.find((r) => r.dates.includes(d.date.slice(0, 10))) ?? null)?.phase === "full"
                   }
-                  moveNoTransport={
-                    idx > 0 &&
-                    weatherRegionList.findIndex((r) => r.dates.includes(d.date.slice(0, 10))) !==
-                      weatherRegionList.findIndex((r) => r.dates.includes(trip.days[idx - 1].date.slice(0, 10))) &&
-                    !bookingEventsOn(trip.bookings, d.date.slice(0, 10)).some((e) => e.booking.kind === "transport" || e.booking.kind === "flight")
-                  }
+                  moveNoTransport={(() => {
+                    const iso = d.date.slice(0, 10);
+                    const here = weatherRegionList.find((r) => r.dates.includes(iso));
+                    if (idx === 0 || here === weatherRegionList.find((r) => r.dates.includes(trip.days[idx - 1].date.slice(0, 10)))) return undefined;
+                    if (bookingEventsOn(trip.bookings, iso).some((e) => e.booking.kind === "transport" || e.booking.kind === "flight")) return undefined;
+                    const city = nearCity(here);
+                    return `${city ? `${city}로` : "다른 지역으로"} 이동 — 교통편 예약 없음`;
+                  })()}
                   isCollapsed={!!collapsed[d.id]}
                   onToggleCollapse={toggleCollapse}
                   placeById={placeById}
