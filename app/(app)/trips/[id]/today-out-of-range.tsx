@@ -295,6 +295,9 @@ function PostTrip({
       const p = placeById.get(id);
       return p ? [`${placeLabel(p)} ${n}번`] : [];
     });
+  const diary = trip.days
+    .filter((d) => d.notes?.trim())
+    .map((d) => ({ date: formatDayMarker(d.date), text: d.notes!.trim() }));
   const main = totals[0]?.[0];
   const living = main
     ? trip.expenses.filter((e) => e.currency === main && e.category !== "stay").reduce((a, e) => a + e.amount, 0)
@@ -338,6 +341,35 @@ function PostTrip({
           </span>
         )}
       </button>
+
+      {/* 한 달 동안 쓴 일기 — 날짜별 첫 줄, 전체는 글로 내보내 간직 */}
+      {diary.length > 0 && (
+        <section aria-label="일기" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 flex flex-col gap-1">
+          <span className="text-caption font-semibold text-[var(--color-text-3)]">일기 {diary.length}일</span>
+          <ul className="max-h-48 overflow-y-auto space-y-0.5">
+            {diary.map((d) => (
+              <li key={d.date} className="text-body-s text-[var(--color-text-2)] truncate">
+                <span className="font-mono text-micro tabular-nums text-[var(--color-text-4)]">{d.date}</span> {d.text.split("\n")[0]}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() =>
+              void shareText({
+                title: `${trip.title} 일기`,
+                text: [trip.title, "", ...diary.map((d) => `${d.date}\n${d.text}\n`)].join("\n").trim(),
+                copied: "일기를 복사했어",
+                copiedDescription: "메모 앱에 붙여 넣어 간직해",
+              })
+            }
+            className="pressable tap-target self-start mt-1 inline-flex items-center gap-1 text-caption font-semibold text-[var(--color-cyan)]"
+          >
+            <Share aria-hidden className="w-3.5 h-3.5" />
+            일기 전체 내보내기
+          </button>
+        </section>
+      )}
 
       {/* 같이 간 사람·가족에게 한 번에 — 기간·다녀온 곳·별점 높은 곳·단골·쓴 돈 */}
       <button
