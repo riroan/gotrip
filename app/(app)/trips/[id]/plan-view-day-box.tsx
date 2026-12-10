@@ -6,7 +6,7 @@
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
-import { CalendarDays, ChevronDown, Route, Share, Wallet } from "lucide-react";
+import { CalendarDays, ChevronDown, Flower2, Route, Share, Wallet } from "lucide-react";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { dayShareText } from "@/lib/day-share";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
@@ -39,6 +39,7 @@ function DayBoxImpl({
   accent,
   isToday,
   holiday,
+  sakuraFull,
   tripTitle,
   spent,
   timeZone,
@@ -71,6 +72,8 @@ function DayBoxImpl({
   isToday: boolean;
   /** 여행지 공휴일·연휴 (lib/holidays) */
   holiday?: { name: string; kind: "holiday" | "season" } | null;
+  /** 일본: 평년 벚꽃 만개 무렵 (lib/sakura) */
+  sakuraFull?: boolean;
   /** '이 날 일정 보내기' 글 머리 */
   tripTitle?: string;
   /** 그날 쓴 돈 (요약 줄에) */
@@ -203,6 +206,12 @@ function DayBoxImpl({
         >
           <CalendarDays aria-hidden className="w-3.5 h-3.5" />
           {holiday.name}
+        </div>
+      )}
+      {sakuraFull && (
+        <div className="px-1 -mt-1 pb-1.5 flex items-center gap-1 text-micro font-semibold text-[var(--color-danger)]">
+          <Flower2 aria-hidden className="w-3.5 h-3.5" />
+          평년 벚꽃 만개 무렵
         </div>
       )}
       {(day.items.length > 0 || weather || spent || (tripTitle && bookingEvents.length > 0)) && (
