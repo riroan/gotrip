@@ -69,7 +69,7 @@ export function PlaceSearch({ trip, onPick }: { trip: TripDetail; onPick: (place
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
-            if (e.key === "Enter" && results[0]) {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing && results[0]) {
               onPick(results[0].id);
               setOpen(false);
               setQ("");
