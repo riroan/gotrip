@@ -281,7 +281,11 @@ export async function updateTripAction(
       // 없어 사실상 데이터 손실이었음. 사용자는 옮겨진 일정을 원하는 날로 다시 드래그.
       const daysToDrop = current.days.filter((d) => d.order >= newDayCount).map((d) => d.id);
       const keepDay = current.days.find((d) => d.order === newDayCount - 1);
-      if (keepDay && daysToDrop.length > 0) {
+      // 날짜 미정으로 빼기: 그 Day 들의 일정(DayItem)만 지움 — 장소(Place)는 남아 '날짜 미정' 목록에 뜸
+      const toUnassigned = formData.get("shrinkMode") === "unassigned";
+      if (toUnassigned && daysToDrop.length > 0) {
+        await tx.dayItem.deleteMany({ where: { dayId: { in: daysToDrop } } });
+      } else if (keepDay && daysToDrop.length > 0) {
         const moving = await tx.dayItem.findMany({
           where: { dayId: { in: daysToDrop } },
           orderBy: [{ day: { order: "asc" } }, { order: "asc" }],

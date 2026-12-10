@@ -26,6 +26,8 @@ export default async function EditTripPage({
   if (!trip) notFound();
 
   const assignedDayItemCount = trip.days.reduce((n, d) => n + d.items.length, 0);
+  // Day 순서별 일정 수 — 기간을 줄일 때 잘리는 일정이 몇 곳인지
+  const itemsPerDay = [...trip.days].sort((a, b) => a.order - b.order).map((d) => d.items.length);
 
   return (
     <div className="flex-1 px-5 pt-4 pb-28 max-w-md mx-auto w-full">
@@ -65,6 +67,7 @@ export default async function EditTripPage({
           coverColor: trip.coverColor,
           dayCount: trip.days.length,
           assignedDayItemCount,
+          itemsPerDay,
         }}
       />
     </div>
