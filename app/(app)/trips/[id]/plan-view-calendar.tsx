@@ -17,6 +17,7 @@ export function MonthCalendar({
   onJump,
   sakuraNear,
   weather,
+  closedDay,
 }: {
   days: TripDetail["days"];
   timezone: string;
@@ -26,6 +27,8 @@ export function MonthCalendar({
   sakuraNear?: (iso: string) => { lat: number; lng: number } | null;
   /** 예보(오늘~2주) — 비·눈 오는 날은 파란 점 (꽃구경·야외 날 고르기) */
   weather?: Record<string, DayWeather>;
+  /** 메모의 휴무 요일에 걸린 장소가 낀 날 — 빨간 점 (한 달 일정에서 고칠 날 찾기) */
+  closedDay?: (day: TripDetail["days"][number]) => boolean;
 }) {
   const lead = new Date(days[0].date).getUTCDay();
   const bloom = (iso: string) => {
@@ -35,6 +38,7 @@ export function MonthCalendar({
   const anyBloom = days.some((d) => bloom(d.date.slice(0, 10)));
   const wetOn = (iso: string) => isWet(weather?.[iso]);
   const anyWet = days.some((d) => wetOn(d.date.slice(0, 10)));
+  const shut = days.map((d) => !!closedDay?.(d));
   const hol = days.map((d) => holidayOn(timezone, d.date.slice(0, 10))?.kind);
   return (
     <div role="group" aria-label="날짜로 이동" className="mb-3 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-2">
@@ -58,7 +62,7 @@ export function MonthCalendar({
               key={d.id}
               type="button"
               onClick={() => onJump(idx)}
-              aria-label={`Day ${idx + 1} ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일${holiday ? ` ${holiday.name}` : ""}${n ? ` 장소 ${n}곳` : ""}${sakura === "full" ? " 벚꽃 만개 무렵(평년)" : sakura === "blooming" ? " 벚꽃 피기 시작(평년)" : ""}${wet ? ` ${weather![d.date.slice(0, 10)].label} 예보` : ""}`}
+              aria-label={`Day ${idx + 1} ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일${holiday ? ` ${holiday.name}` : ""}${n ? ` 장소 ${n}곳` : ""}${sakura === "full" ? " 벚꽃 만개 무렵(평년)" : sakura === "blooming" ? " 벚꽃 피기 시작(평년)" : ""}${wet ? ` ${weather![d.date.slice(0, 10)].label} 예보` : ""}${shut[idx] ? " 휴무인 곳 있음" : ""}`}
               aria-current={idx === todayIdx ? "date" : undefined}
               className={cn(
                 "pressable h-10 flex flex-col items-center justify-center rounded-[var(--radius-sm)] tabular-nums text-caption",
@@ -75,12 +79,13 @@ export function MonthCalendar({
               <span aria-hidden className="flex gap-0.5 mt-0.5">
                 <span className={cn("w-1 h-1 rounded-full", n ? "bg-[var(--color-violet)]" : "bg-transparent")} />
                 {wet && <span className="w-1 h-1 rounded-full bg-[var(--color-cyan)]" />}
+                {shut[idx] && <span className="w-1 h-1 rounded-full bg-[var(--color-danger)]" />}
               </span>
             </button>
           );
         })}
       </div>
-      {(anyBloom || anyWet || hol.some(Boolean)) && (
+      {(anyBloom || anyWet || hol.some(Boolean) || shut.includes(true)) && (
         <p className="mt-1.5 px-1 text-micro text-[var(--color-text-4)]">
           {[
             hol.includes("holiday") && <span key="h"><span className="text-[var(--color-danger)]">빨강</span> 공휴일</span>,
@@ -90,6 +95,11 @@ export function MonthCalendar({
               <span key="w">
                 <span className="inline-block w-1 h-1 rounded-full bg-[var(--color-cyan)] align-middle" /> 비 예보 ·{" "}
                 <span className="inline-block w-1 h-1 rounded-full bg-[var(--color-violet)] align-middle" /> 장소 있는 날
+              </span>
+            ),
+            shut.includes(true) && (
+              <span key="c">
+                <span className="inline-block w-1 h-1 rounded-full bg-[var(--color-danger)] align-middle" /> 휴무인 곳이 낀 날
               </span>
             ),
           ]

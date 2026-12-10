@@ -9,6 +9,7 @@
 import { cn } from "@/lib/utils";
 import { ChevronDown, Plus } from "lucide-react";
 import { holidayOn } from "@/lib/holidays";
+import { closedOn } from "@/lib/weekday-notes";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { totalsByCurrency, formatMoney } from "@/lib/money";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -478,6 +479,9 @@ export const PlanView = memo(function PlanView({
             days={trip.days}
             timezone={trip.timezone}
             weather={weather}
+            closedDay={(d) =>
+              d.items.some((it) => !it.visitedAt && closedOn(placeById.get(it.placeId)?.notes ?? null, d.date.slice(0, 10)))
+            }
             sakuraNear={(iso) => weatherRegionList.find((r) => r.dates.includes(iso)) ?? null}
             todayIdx={todayIdx}
             onJump={(idx) => {
