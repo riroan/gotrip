@@ -819,7 +819,7 @@ export function TodayRoutines({ trip, todayIdx, onGoChecklist }: { trip: TripDet
   );
 }
 
-// 근처에 저장해 둔 곳 — 한 달 살기는 '언젠가 가 볼 곳' 을 날짜 없이 잔뜩 모아 두고 동네를 걷다 들름.
+// 근처에 저장해 둔 곳 (나중 날에 넣어 둔 곳 포함) — 한 달 살기는 '언젠가 가 볼 곳' 을 날짜 없이 잔뜩 모아 두고 동네를 걷다 들름.
 // 날짜 미정 장소 중 지금 위치에서 1.5km 안, 가까운 순 3곳. 탭하면 오늘 일정 끝에 넣음 (되돌리기 가능).
 const NEARBY_KM = 1.5;
 export function NearbySaved({
@@ -838,13 +838,55 @@ export function NearbySaved({
   if (!day || !userLocation) return null;
   const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
   const date = day.date.slice(0, 10);
+  // 나중 날에 넣어 둔 곳도 — 마침 근처면 오늘로 당기기 (가장 이른 날 것, 안 다녀온 것만)
+  const later = new Map<number, { itemId: number; dayIdx: number }>();
+  for (let i = trip.days.length - 1; i > todayIdx; i--) {
+    for (const it of trip.days[i].items) if (!it.visitedAt) later.set(it.placeId, { itemId: it.id, dayIdx: i });
+  }
   const near = trip.places
-    .filter((p) => !assigned.has(p.id) && p.category !== "stay")
-    .map((p) => ({ p, km: haversineKm(userLocation, p) }))
-    .filter((x): x is { p: (typeof trip.places)[number]; km: number } => x.km != null && x.km <= NEARBY_KM)
+    .filter((p) => (!assigned.has(p.id) || later.has(p.id)) && p.category !== "stay")
+    .filter((p) => !day.items.some((it) => it.placeId === p.id))
+    .map((p) => ({ p, km: haversineKm(userLocation, p), later: later.get(p.id) }))
+    .filter((x): x is { p: (typeof trip.places)[number]; km: number; later: { itemId: number; dayIdx: number } | undefined } => x.km != null && x.km <= NEARBY_KM)
     .sort((a, b) => a.km - b.km)
     .slice(0, 3);
   if (near.length === 0) return null;
+
+  // 나중 날 항목을 오늘 끝으로 옮김 — 기존 항목(id 있음)이라 layout 으로 바로 저장하고 되돌리기도 layout
+  function moveToday(itemId: number, fromIdx: number, name: string) {
+    const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+    const item = prev.days[fromIdx]?.items.find((it) => it.id === itemId);
+    if (!item) return;
+    const apply = (next: TripDetail) => {
+      qc.setQueryData(tripKey(trip.id), next);
+      layoutMut.mutate(toLayout(next));
+    };
+    apply({
+      ...prev,
+      days: prev.days.map((d, i) =>
+        i === fromIdx
+          ? { ...d, items: d.items.filter((it) => it.id !== itemId).map((it, j) => ({ ...it, order: j })) }
+          : i === todayIdx
+            ? { ...d, items: [...d.items, { ...item, order: d.items.length }] }
+            : d,
+      ),
+    });
+    haptic();
+    show({
+      variant: "success",
+      title: `${name} — Day ${fromIdx + 1} 에서 오늘로 옮겼어`,
+      action: {
+        label: "되돌리기",
+        onClick: () => {
+          const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+          apply({
+            ...cur,
+            days: cur.days.map((d, i) => (i === fromIdx || i === todayIdx ? { ...d, items: prev.days[i].items } : d)),
+          });
+        },
+      },
+    });
+  }
 
   // 서버의 layout 은 항목을 지우지 않음 → 되돌리기는 저장을 보류했다가 토스트가 닫힐 때 저장
   // (Plan 의 removeFromDay 와 같은 방식).
@@ -895,7 +937,7 @@ export function NearbySaved({
     <section aria-label="근처에 저장해 둔 곳" className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
       <div className="text-caption font-semibold text-[var(--color-text-2)]">근처에 저장해 둔 곳</div>
       <ul className="mt-1.5 flex flex-col">
-        {near.map(({ p, km }) => {
+        {near.map(({ p, km, later: at }) => {
           const walk = walkMinutes(km);
           const label = placeLabel(p);
           return (
@@ -905,6 +947,7 @@ export function NearbySaved({
                 <div className="text-micro text-[var(--color-text-3)] font-mono tabular-nums">
                   {formatKm(km)}
                   {walk != null && <> · 도보 {walk}분</>}
+                  {at && <span className="ml-1.5 font-sans">Day {at.dayIdx + 1} 에 넣어 둠</span>}
                   {closedOn(p.notes, date) && <span className="ml-1.5 font-sans font-semibold text-[var(--color-danger)]">오늘 휴무</span>}
                 </div>
               </div>
@@ -921,11 +964,11 @@ export function NearbySaved({
               )}
               <button
                 type="button"
-                onClick={() => addToday(p.id, label)}
-                aria-label={`${label} 오늘 일정에 넣기`}
+                onClick={() => (at ? moveToday(at.itemId, at.dayIdx, label) : addToday(p.id, label))}
+                aria-label={at ? `${label} Day ${at.dayIdx + 1} 에서 오늘로 옮기기` : `${label} 오늘 일정에 넣기`}
                 className="pressable tap-target shrink-0 px-2 text-caption font-semibold text-[var(--color-text-2)]"
               >
-                + 오늘
+                {at ? "오늘로" : "+ 오늘"}
               </button>
             </li>
           );
