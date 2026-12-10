@@ -87,7 +87,10 @@ function closedPart(line: string): string {
     .join(" ");
 }
 // 구글 지도 요일표를 옮겨 적으면 "월요일 휴무일" / "화요일 휴무일" 처럼 줄이 나뉨 — 휴무 줄을 모두 읽음
-const closedLine = (notes: string | null) => (notes?.split("\n") ?? []).filter((l) => CLOSED_KEY.test(l)).join(" , ");
+// 표에서 복사하면 요일과 시간이 다른 줄로 떨어짐 ("월요일" ↵ "휴무일") — 요일만 있는 줄은 다음 줄과 붙임
+const joinWeekdayRows = (notes: string | null) =>
+  (notes ?? "").replace(/^([ \t]*(?:[일월화수목금토]요일|[日月火水木金土]曜日))[ \t]*\n[ \t]*(?=\S)/gm, "$1 ");
+const closedLine = (notes: string | null) => joinWeekdayRows(notes).split("\n").filter((l) => CLOSED_KEY.test(l)).join(" , ");
 export function closedDays(notes: string | null): number[] {
   const line = closedLine(notes);
   if (!line) return [];
@@ -200,7 +203,7 @@ const WD_HOURS = /^\s*(?:[일월화수목금토]요일|[日月火水木金土]�
 export function openHours(notes: string | null, date?: string): { open: number; close: number }[] {
   // 구글 지도에서 옮겨 적으면 "ランチ 11:30-14:00" / "ディナー 17:30-22:00" 처럼 줄이 나뉨 — 영업 줄을 모두 읽음
   // (예전엔 첫 줄만 읽어 저녁 일정을 영업시간 밖으로 봤음)
-  const lines = (notes?.split("\n") ?? []).filter((l) => HOURS_KEY.test(l) || WD_HOURS.test(l));
+  const lines = joinWeekdayRows(notes).split("\n").filter((l) => HOURS_KEY.test(l) || WD_HOURS.test(l));
   if (lines.length === 0) return [];
   // "(L.O.21:30)" 같은 라스트 오더 괄호는 구간이 아님
   const segs = lines.flatMap((l) => to24h(l.replace(/[(（][^)）]*[)）]/g, "")).split(/[,，、/]/));

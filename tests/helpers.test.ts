@@ -922,6 +922,12 @@ describe("openHours — per weekday", () => {
     expect(openHours(n, "2027-03-06")).toEqual([{ open: 600, close: 1320 }]);
     expect(closedOn(n, "2027-03-01")).toBe(true);
     expect(openHours("営業時間 11:00〜21:00", "2027-03-03")).toEqual([{ open: 660, close: 1260 }]);
+    // 표에서 복사 — 요일과 시간이 다른 줄
+    const rows = "월요일\n휴무일\n화요일\n오전 11:00~오후 9:00\n수요일\t오전 11:00~오후 3:00";
+    expect(closedOn(rows, "2027-03-01")).toBe(true);
+    expect(closedOn(rows, "2027-03-02")).toBe(false);
+    expect(openHours(rows, "2027-03-02")).toEqual([{ open: 660, close: 1260 }]);
+    expect(openHours(rows, "2027-03-03")).toEqual([{ open: 660, close: 900 }]);
     const jp = "月曜日 定休日\n水曜日 11時30分～21時00分\n土曜日 10時00分～22時00分";
     expect(openHours(jp, "2027-03-03")).toEqual([{ open: 690, close: 1260 }]);
     expect(closedOn(jp, "2027-03-01")).toBe(true);
