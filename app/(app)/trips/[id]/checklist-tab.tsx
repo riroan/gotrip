@@ -316,6 +316,16 @@ function CommonItems({
           {t}
         </button>
       ))}
+      {/* 한 달 살기 + 3월이면 추천이 스무 개 넘음 — 하나씩 누르지 않고 한 번에 (필요 없는 건 목록에서 지우기) */}
+      {left.length >= 4 && (
+        <button
+          type="button"
+          onClick={() => left.forEach((t) => createMut.mutate({ text: t, category }))}
+          className="pressable tap-target inline-flex items-center gap-1 px-2.5 h-8 rounded-[var(--radius-pill)] text-caption font-semibold border border-[var(--color-cyan)] text-[var(--color-cyan)]"
+        >
+          전부 담기 ({left.length})
+        </button>
+      )}
     </div>
   );
 }
