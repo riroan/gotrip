@@ -386,6 +386,7 @@ function SakuraSpots({ trip }: { trip: TripDetail }) {
   return (
     <section aria-label="벚꽃 명소" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4">
       <div className="text-caption font-semibold text-[var(--color-text-3)]">{sakura.city} 꽃구경 명소 — 날짜 미정으로 담아 두기</div>
+      <div className="text-micro text-[var(--color-text-4)] tabular-nums">평년 개화 {sakura.bloom} · 만개 {sakura.full} — 해마다 1~2주 차이</div>
       <ul className="mt-1.5">
         {sakura.spots.map(([name, ja, lat, lng]) => (
           <li key={name} className="flex items-center gap-2 py-1 border-t border-[var(--color-line)] first:border-t-0">

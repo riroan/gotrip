@@ -50,7 +50,7 @@ export function sakuraOn(
 export function sakuraTrip(dates: string[], near: (iso: string) => { lat: number; lng: number } | null) {
   for (const d of dates) {
     const s = sakuraOn(d, near(d));
-    if (s) return { city: s.city, spots: s.spots };
+    if (s) return { city: s.city, bloom: s.bloom, full: s.full, spots: s.spots };
   }
   return null;
 }
