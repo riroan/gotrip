@@ -1163,3 +1163,26 @@ describe("extract several maps links", () => {
     expect(extractMapsUrls("https://maps.app.goo.gl/aaa https://maps.app.goo.gl/aaa").length).toBe(1);
   });
 });
+
+import { weatherRegions } from "@/lib/weather-regions";
+
+describe("weatherRegions", () => {
+  it("splits Tokyo and Kyoto legs and fills empty days from the previous day", () => {
+    const places = [
+      { id: 1, lat: 35.68, lng: 139.77 }, // 도쿄
+      { id: 2, lat: 35.66, lng: 139.7 }, // 시부야
+      { id: 3, lat: 35.01, lng: 135.77 }, // 교토
+      { id: 4, lat: 34.69, lng: 135.5 }, // 오사카 (교토에서 ~45km)
+    ];
+    const day = (date: string, ids: number[]) => ({ date: `${date}T00:00:00.000Z`, items: ids.map((placeId) => ({ placeId })) });
+    const r = weatherRegions({
+      places,
+      days: [day("2027-03-01", []), day("2027-03-02", [1, 2]), day("2027-03-03", []), day("2027-03-04", [3]), day("2027-03-05", [4]), day("2027-03-06", [])],
+    });
+    expect(r.length).toBe(2);
+    expect(r[0].dates).toEqual(["2027-03-01", "2027-03-02", "2027-03-03"]);
+    expect(r[1].dates).toEqual(["2027-03-04", "2027-03-05", "2027-03-06"]);
+    expect(r[1].lat).toBe(35);
+    expect(weatherRegions({ places: [], days: [day("2027-03-01", [])] })).toEqual([]);
+  });
+});

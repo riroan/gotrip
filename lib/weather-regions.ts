@@ -1,0 +1,45 @@
+// 날씨 지역 나누기 — 여행 장소 전체의 중심 하나로 예보하면 도쿄 2주 + 교토 2주 여행에서
+// 위도·경도 중앙값이 따로 뽑혀 엉뚱한 중간 지점 날씨가 나옴. 날마다 그날 장소의 중심을 잡고
+// (장소 없는 날은 앞날 — 한 달 살기의 빈 날은 보통 숙소 근처), 80km 안쪽 날끼리 한 지역으로 묶음.
+// ponytail: 지역 수 제한 없음 (지역마다 요청 1번 — 여행에서 5곳 넘는 일은 드묾).
+import { haversineKm } from "./geo";
+
+type Pt = { lat: number | null; lng: number | null };
+export type WeatherRegion = { lat: number; lng: number; dates: string[] };
+
+const REGION_KM = 80;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+function medoid(points: Pt[]): { lat: number; lng: number } | null {
+  const ok = points.filter((p): p is { lat: number; lng: number } => p.lat != null && p.lng != null);
+  if (ok.length === 0) return null;
+  // 좌표 하나를 고름 (위도·경도를 따로 고르면 두 도시 사이 엉뚱한 곳이 됨) — 다른 곳들과 거리 합이 가장 작은 장소
+  let best = ok[0];
+  let bestSum = Infinity;
+  for (const a of ok) {
+    const sum = ok.reduce((acc, b) => acc + (haversineKm(a, b) ?? 0), 0);
+    if (sum < bestSum) [best, bestSum] = [a, sum];
+  }
+  return best;
+}
+
+export function weatherRegions(trip: {
+  places: (Pt & { id: number })[];
+  days: { date: string; items: { placeId: number }[] }[];
+}): WeatherRegion[] {
+  const byId = new Map(trip.places.map((p) => [p.id, p]));
+  const centers = trip.days.map((d) => medoid(d.items.map((it) => byId.get(it.placeId) ?? { lat: null, lng: null })));
+  const fallback = centers.find((c) => c) ?? medoid(trip.places);
+  if (!fallback) return [];
+  const regions: WeatherRegion[] = [];
+  let prev = fallback;
+  trip.days.forEach((d, i) => {
+    const c = centers[i] ?? prev;
+    prev = c;
+    const date = d.date.slice(0, 10);
+    const near = regions.find((r) => (haversineKm(r, c) ?? Infinity) <= REGION_KM);
+    if (near) near.dates.push(date);
+    else regions.push({ lat: r1(c.lat), lng: r1(c.lng), dates: [date] });
+  });
+  return regions;
+}

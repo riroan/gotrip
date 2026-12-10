@@ -1,49 +1,35 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
+import { weatherRegions } from "@/lib/weather-regions";
 import type { DayWeather } from "@/lib/weather";
 
 type Pt = { lat: number | null; lng: number | null };
 
-// 장소 좌표들의 중심 — 여행지 도시 수준 날씨면 충분. 좌표가 없으면 null (요청 안 함).
-export function centerOf(points: Pt[]): { lat: number; lng: number } | null {
-  const ok = points.filter((p): p is { lat: number; lng: number } => p.lat != null && p.lng != null);
-  if (ok.length === 0) return null;
-  // 중앙값 — 한두 곳 멀리 떨어진 장소(공항 등)에 끌려가지 않도록
-  const med = (xs: number[]) => {
-    const s = [...xs].sort((a, b) => a - b);
-    return s[Math.floor(s.length / 2)];
-  };
-  return { lat: med(ok.map((p) => p.lat)), lng: med(ok.map((p) => p.lng)) };
-}
-
-export function useDayWeather(points: Pt[], start: string | undefined, end: string | undefined) {
-  const c = centerOf(points);
-  const lat = c ? Math.round(c.lat * 10) / 10 : null;
-  const lng = c ? Math.round(c.lng * 10) / 10 : null;
-  const { data } = useQuery({
-    queryKey: ["weather", lat, lng, start, end],
-    enabled: lat != null && lng != null && !!start && !!end,
-    staleTime: 60 * 60 * 1000,
-    gcTime: 6 * 60 * 60 * 1000,
-    retry: false,
-    queryFn: async () => {
-      const res = await fetch(`/api/weather?lat=${lat}&lng=${lng}&start=${start}&end=${end}`);
-      if (!res.ok) return {} as Record<string, DayWeather>;
-      return ((await res.json()) as { days: Record<string, DayWeather> }).days;
-    },
-  });
-  return data ?? {};
-}
-
-// 여행 전체 기간 예보 (장소 좌표 중심). PlanView·Today 카드들이 같은 queryKey 를 써서 요청은 1번.
+// 여행 전체 기간 예보. 도쿄 2주 + 교토 2주처럼 지역이 나뉘면 날마다 그날 장소 쪽 날씨 (weatherRegions).
+// PlanView·Today 카드들이 같은 queryKey 를 써서 지역마다 요청은 1번.
 export function useTripWeather(trip: {
-  places: Pt[];
-  days: { date: string }[];
+  places: (Pt & { id: number })[];
+  days: { date: string; items: { placeId: number }[] }[];
 }): Record<string, DayWeather> {
-  return useDayWeather(
-    trip.places,
-    trip.days[0]?.date.slice(0, 10),
-    trip.days[trip.days.length - 1]?.date.slice(0, 10),
-  );
+  const regions = weatherRegions(trip);
+  const results = useQueries({
+    queries: regions.map((r) => ({
+      queryKey: ["weather", r.lat, r.lng, r.dates[0], r.dates[r.dates.length - 1]],
+      staleTime: 60 * 60 * 1000,
+      gcTime: 6 * 60 * 60 * 1000,
+      retry: false,
+      queryFn: async () => {
+        const res = await fetch(`/api/weather?lat=${r.lat}&lng=${r.lng}&start=${r.dates[0]}&end=${r.dates[r.dates.length - 1]}`);
+        if (!res.ok) return {} as Record<string, DayWeather>;
+        return ((await res.json()) as { days: Record<string, DayWeather> }).days;
+      },
+    })),
+  });
+  const out: Record<string, DayWeather> = {};
+  regions.forEach((r, i) => {
+    const data = results[i]?.data;
+    if (data) for (const d of r.dates) if (data[d]) out[d] = data[d];
+  });
+  return out;
 }
