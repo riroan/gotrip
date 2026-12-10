@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, ShoppingBasket, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useTransition } from "react";
 import { SwipeRow, useConfirm } from "@/components/ui";
@@ -170,6 +170,26 @@ export function TripCard({ trip, status, today }: TripCardProps) {
           </div>
         </Link>
       </SwipeRow>
+      {/* 여행 중: 앱을 열자마자 자주 하는 두 가지 (카드 자체는 Today) — 카드 전체가 링크라 그 안에 못 넣어 아래 줄로.
+          체크리스트 탭은 여행 중이면 '살 것' 목록부터 열림 */}
+      {ongoing && (
+        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+          <Link
+            href={`/trips/${trip.id}?record=1`}
+            className="pressable h-11 inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] text-caption font-semibold text-[var(--color-text)]"
+          >
+            <Wallet aria-hidden className="w-4 h-4 text-[var(--color-cyan)]" />
+            경비 기록
+          </Link>
+          <Link
+            href={`/trips/${trip.id}?tab=checklist`}
+            className="pressable h-11 inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] text-caption font-semibold text-[var(--color-text)]"
+          >
+            <ShoppingBasket aria-hidden className="w-4 h-4 text-[var(--color-cyan)]" />
+            살 것
+          </Link>
+        </div>
+      )}
     </li>
   );
 }

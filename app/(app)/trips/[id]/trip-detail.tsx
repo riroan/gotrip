@@ -29,6 +29,8 @@ type Props = {
   renderedAt?: number;
   flash?: "created" | "updated" | null;
   initialTab?: TripTabValue;
+  /** 홈 '경비 기록' 바로가기로 열림 — 금액 칸에 커서 */
+  record?: boolean;
 };
 
 // 예약·준비물·경비 탭은 처음 화면(대개 Today·Plan)엔 필요 없으니 따로 — 첫 로딩 JS 를 줄이고,
@@ -41,7 +43,7 @@ const BookingTab = dynamic(loadBooking, { loading: TabLoading });
 const ChecklistTab = dynamic(loadChecklist, { loading: TabLoading });
 const ExpenseTab = dynamic(loadExpense, { loading: TabLoading });
 
-export function TripDetailClient({ initial, renderedAt, flash, initialTab = "plan" }: Props) {
+export function TripDetailClient({ initial, renderedAt, flash, initialTab = "plan", record = false }: Props) {
   const { data: trip } = useTripData(initial.id, initial, renderedAt);
   const [tab, setTabState] = useState<TripTabValue>(initialTab);
   const tabRef = useRef(tab);
@@ -49,7 +51,9 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   // replaceState 는 Next app router 가 지원(서버 왕복 없음). 생성/수정 flash 파라미터는
   // 함께 제거해 새로고침 시 토스트가 다시 뜨지 않게.
   // 체크리스트 '살 것' → 경비 탭으로 넘길 메모
-  const [expensePrefill, setExpensePrefill] = useState<{ memo: string; category: string; key: number; dayIdx?: number } | null>(null);
+  const [expensePrefill, setExpensePrefill] = useState<{ memo: string; category: string; key: number; dayIdx?: number } | null>(
+    () => (record ? { memo: "", category: "food", key: 1 } : null),
+  );
   const setTab = useCallback((next: TripTabValue) => {
     // 지금 탭을 다시 누르면 맨 위로 (iOS 탭바 관례)
     if (next === tabRef.current) {
@@ -116,6 +120,15 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   const effective = hydrated
     ? loaded
     : { ...loaded, bookings: loaded.bookings.filter((b) => b.localTime) };
+
+  // ?record=1 은 한 번만 — 새로고침하면 다시 커서가 튀지 않게 주소에서 지움 (tab=expense 로 남김)
+  useEffect(() => {
+    if (!record) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("record");
+    url.searchParams.set("tab", "expense");
+    window.history.replaceState(null, "", url);
+  }, [record]);
 
   // 생성/수정 직후 한 번만 토스트
   useEffect(() => {
