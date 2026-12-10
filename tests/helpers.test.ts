@@ -1093,3 +1093,23 @@ describe("dayShareText with bookings", () => {
     expect(t).toBe("도쿄 · Day 1 5.10 일\n\n[출발] 09:10 ICN → NRT");
   });
 });
+
+import { sakuraOn } from "@/lib/sakura";
+
+describe("sakura season (평년)", () => {
+  const tokyo = { lat: 35.66, lng: 139.7 };
+  it("tracks the phase around Tokyo's average bloom (3/24) and full bloom (4/1)", () => {
+    expect(sakuraOn("2027-03-01", tokyo)).toBe(null);
+    expect(sakuraOn("2027-03-14", tokyo)?.phase).toBe("soon");
+    expect(sakuraOn("2027-03-14", tokyo)?.days).toBe(10);
+    expect(sakuraOn("2027-03-25", tokyo)?.phase).toBe("blooming");
+    expect(sakuraOn("2027-04-01", tokyo)?.phase).toBe("full");
+    expect(sakuraOn("2027-04-08", tokyo)?.phase).toBe("falling");
+    expect(sakuraOn("2027-04-15", tokyo)).toBe(null);
+  });
+  it("picks the nearest city and skips far regions", () => {
+    expect(sakuraOn("2027-03-25", { lat: 34.67, lng: 135.5 })?.city).toBe("오사카");
+    expect(sakuraOn("2027-03-25", { lat: 43.06, lng: 141.35 })).toBe(null); // 삿포로
+    expect(sakuraOn("2027-03-25", null)?.city).toBe("도쿄");
+  });
+});

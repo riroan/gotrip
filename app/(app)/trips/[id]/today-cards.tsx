@@ -8,9 +8,10 @@ import { airportBy, isDomesticRoute } from "@/lib/airports";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
-import { CarTaxiFront, Check, ChevronRight, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
+import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
 import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, closedOn, garbageOn, noteValue, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
+import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
 import { holidayOn } from "@/lib/holidays";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
@@ -1075,5 +1076,44 @@ export function NoStayTonight({ trip, todayIdx, onGoBooking }: { trip: TripDetai
       </span>
       <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
     </button>
+  );
+}
+
+// 벚꽃 시기 — 일본 3월 체류. 숙소(없으면 아무 장소) 좌표로 가까운 대도시의 평년 개화·만개, 오늘이 어느 단계인지.
+// 평년값이라 해마다 1~2주 차이 → 예보 링크.
+export function SakuraSeason({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  const day = trip.days[todayIdx];
+  if (!day || trip.timezone !== "Asia/Tokyo") return null;
+  const withCoords = trip.places.filter((p) => p.lat != null && p.lng != null);
+  const near = withCoords.find((p) => p.category === "stay") ?? withCoords[0] ?? null;
+  const s = sakuraOn(day.date.slice(0, 10), near);
+  if (!s) return null;
+  const line =
+    s.phase === "soon"
+      ? `평년이면 개화까지 ${s.days}일`
+      : s.phase === "blooming"
+        ? "평년이면 피기 시작할 때"
+        : s.phase === "full"
+          ? "평년 만개 무렵 — 꽃구경 가기 좋은 때"
+          : "평년이면 지기 시작 — 꽃잎 흩날리는 때";
+  return (
+    <div className="mb-4 flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)]">
+      <Flower2 aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-danger)]" />
+      <span className="flex-1 min-w-0 text-body-s">
+        벚꽃 · <b>{line}</b>
+        <span className="block text-micro text-[var(--color-text-3)] tabular-nums">
+          {s.city} 평년 개화 {s.bloom} · 만개 {s.full} — 해마다 1~2주 차이
+        </span>
+      </span>
+      <a
+        href={SAKURA_FORECAST_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="pressable tap-target shrink-0 inline-flex items-center text-micro text-[var(--color-cyan)]"
+      >
+        올해 예보
+        <ChevronRight aria-hidden className="w-3.5 h-3.5" />
+      </a>
+    </div>
   );
 }
