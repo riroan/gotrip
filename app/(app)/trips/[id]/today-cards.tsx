@@ -9,14 +9,14 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
-import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, closedOn, garbageOn, minutesToClose, museumMaybeClosed, noteValue, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
+import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, closedOn, garbageOn, minutesToClose, museumMaybeClosed, needsReservation, noteValue, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { useQueryClient } from "@tanstack/react-query";
-import { tripKey, useLayoutMutation, useUpdateDayItem, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { tripKey, useLayoutMutation, useUpdateDayItem, useUpdatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useToast } from "@/lib/toast";
 import { toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
@@ -1400,5 +1400,45 @@ export function PollenDay({ trip, todayIdx }: { trip: TripDetail; todayIdx: numb
         <ChevronRight aria-hidden className="w-3.5 h-3.5" />
       </a>
     </div>
+  );
+}
+
+// 메모에 '예약 필요' 인 곳이 7일 안 일정에 있으면 — 인기 식당·전망대는 며칠 전에 참. '예약했어' 는 메모에 '예약 완료' 줄 추가.
+export function ReservationDue({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  const updatePlace = useUpdatePlace(trip.id);
+  const placeById = new Map(trip.places.map((p) => [p.id, p]));
+  const due: { place: TripDetail["places"][number]; dayIdx: number }[] = [];
+  const seen = new Set<number>();
+  trip.days.slice(Math.max(todayIdx, 0), Math.max(todayIdx, 0) + 8).forEach((d, k) => {
+    for (const it of d.items) {
+      const p = placeById.get(it.placeId);
+      if (p && !it.visitedAt && !seen.has(p.id) && needsReservation(p.notes)) {
+        seen.add(p.id);
+        due.push({ place: p, dayIdx: Math.max(todayIdx, 0) + k });
+      }
+    }
+  });
+  if (due.length === 0) return null;
+  return (
+    <section aria-label="예약 확인" className="mb-4 rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-amber)_45%,var(--color-line))] bg-[var(--color-surface)] px-3 py-2.5">
+      <div className="text-caption font-semibold text-[var(--color-amber)]">{"예약했어? — 메모에 '예약 필요'"}</div>
+      <ul className="mt-1 space-y-1">
+        {due.slice(0, 4).map(({ place, dayIdx }) => (
+          <li key={place.id} className="flex items-center gap-2 text-body-s min-w-0">
+            <span className="shrink-0 font-mono text-micro tabular-nums text-[var(--color-text-3)]">
+              {dayIdx === todayIdx ? "오늘" : `D${dayIdx + 1}`}
+            </span>
+            <span className="truncate">{placeLabel(place)}</span>
+            <button
+              type="button"
+              onClick={() => updatePlace.mutate({ id: place.id, notes: `${place.notes ?? ""}\n예약 완료` })}
+              className="pressable tap-target shrink-0 ml-auto px-1 text-micro font-semibold text-[var(--color-cyan)]"
+            >
+              예약했어
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

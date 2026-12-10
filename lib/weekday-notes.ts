@@ -188,3 +188,9 @@ export function minutesToClose(notes: string | null, hhmm: string): number | nul
   if (t < h.open) t += 24 * 60;
   return h.close - t;
 }
+
+// 5) "예약 필요" 메모 — 인기 식당·전망대·팀랩은 며칠 전에 차서, 일정이 가까워지면 Today 가 물어봄.
+// "예약 완료"·"予約済" 줄이 있으면 끝난 것.
+const NEEDS_RESERVATION = /예약\s*(?:필요|필수|해야)|要予約|予約(?:必須|制|が必要)/;
+const RESERVED = /예약\s*(?:완료|했|함|됨)|予約済/;
+export const needsReservation = (notes: string | null) => !!notes && NEEDS_RESERVATION.test(notes) && !RESERVED.test(notes);

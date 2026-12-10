@@ -822,6 +822,18 @@ describe("museumMaybeClosed", () => {
   });
 });
 
+import { needsReservation } from "@/lib/weekday-notes";
+
+describe("needsReservation", () => {
+  it("is true until a done line is added", () => {
+    expect(needsReservation("예약 필수 — 2주 전 오픈")).toBe(true);
+    expect(needsReservation("要予約")).toBe(true);
+    expect(needsReservation("예약 필요\n예약 완료")).toBe(false);
+    expect(needsReservation("예약 정보: 19시 2명")).toBe(false);
+    expect(needsReservation(null)).toBe(false);
+  });
+});
+
 import { minutesToClose, openHours, outsideHours } from "@/lib/weekday-notes";
 
 describe("openHours / outsideHours", () => {

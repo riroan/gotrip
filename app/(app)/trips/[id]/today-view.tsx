@@ -13,7 +13,7 @@ import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { PlanView } from "./plan-view";
 import { OutOfRangeView } from "./today-out-of-range";
 import { CarryOver, DayDone, GarbageDay, HomeBase, LocationNotice, NearbySaved, NextUp, TaxRefundReminder,
-  WrapUp, Arrival, NoStayTonight, TodayBookings, TodayRoutines, SakuraSeason,
+  WrapUp, Arrival, NoStayTonight, TodayBookings, ReservationDue, TodayRoutines, SakuraSeason,
   PollenDay, TodaySpend, TomorrowPreview, WeekPlan, WeekRecap } from "./today-cards";
 import { LazyMapView } from "./map-view-lazy";
 import { useGeolocation } from "@/lib/hooks/use-geolocation";
@@ -128,6 +128,7 @@ export function TodayView({
         {now && <WeekPlan trip={trip} todayIdx={todayIdx} now={now} onGoPlan={onGoPlan} />}
         {now && <CarryOver trip={trip} todayIdx={todayIdx} now={now} />}
         <TodayBookings trip={trip} todayIdx={todayIdx} />
+        <ReservationDue trip={trip} todayIdx={todayIdx} />
         <NearbySaved trip={trip} todayIdx={todayIdx} userLocation={userLocation} />
         {now && <GarbageDay trip={trip} todayIdx={todayIdx} now={now} />}
         <TodayRoutines trip={trip} todayIdx={todayIdx} onGoChecklist={onGoChecklist} />
