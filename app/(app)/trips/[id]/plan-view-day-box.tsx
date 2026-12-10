@@ -222,6 +222,18 @@ function DayBoxImpl({
           {holiday.name}
         </div>
       )}
+      {/* 접힌 Day — 휴무일에 걸린 곳이 있으면 펼치지 않아도 보이게 (한 달 일정은 대부분 접어 둠) */}
+      {isCollapsed &&
+        (() => {
+          const iso = day.date.slice(0, 10);
+          const shut = day.items.filter((it) => !it.visitedAt && closedOn(placeById.get(it.placeId)?.notes ?? null, iso));
+          if (shut.length === 0) return null;
+          return (
+            <div className="px-1 -mt-1 pb-1.5 text-micro font-semibold text-[var(--color-danger)] truncate">
+              휴무일에 걸린 곳 {shut.length} — {shut.map((it) => placeLabel(placeById.get(it.placeId)!)).join(" · ")}
+            </div>
+          );
+        })()}
       {moveTo && (
         <div
           className={cn(
