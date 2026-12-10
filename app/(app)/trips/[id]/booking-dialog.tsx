@@ -30,7 +30,10 @@ import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 type Booking = TripDetail["bookings"][number];
 
 // gap: 숙소 없는 밤 구간에서 열면 숙소·체크인/아웃을 미리 채움
-type Mode = { kind: "create"; gap?: { from: string; to: string } } | { kind: "edit"; item: Booking };
+type Mode =
+  // preset: Today '예약했어?' 에서 — 식당·체험 예약을 장소 이름·그날 날짜로 미리 채움
+  | { kind: "create"; gap?: { from: string; to: string }; preset?: { title: string; date?: string; location?: string } }
+  | { kind: "edit"; item: Booking };
 
 const KIND_OPTIONS: ReadonlyArray<{
   key: BookingKind;
@@ -116,6 +119,12 @@ export function BookingDialog({
       setLocation("");
       setCode("");
       setNotes("");
+      if (mode.preset) {
+        setKind("activity");
+        setTitle(mode.preset.title);
+        setLocation(mode.preset.location ?? "");
+        if (mode.preset.date) setStartLocal(`${mode.preset.date}T12:00`);
+      }
     } else {
       const b = mode.item;
       setKind(((b.kind as BookingKind) || "flight"));

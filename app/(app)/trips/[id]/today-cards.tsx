@@ -2,6 +2,7 @@
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
 import { useState } from "react";
+import { BookingDialog } from "./booking-dialog";
 import { arrivalItems, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
 import { hasStayTonight } from "@/lib/stay-gaps";
 import { airportBy, isDomesticRoute } from "@/lib/airports";
@@ -1486,6 +1487,8 @@ export function PollenDay({ trip, todayIdx }: { trip: TripDetail; todayIdx: numb
 // 메모에 '예약 필요' 인 곳이 7일 안 일정에 있으면 (출발 전엔 여행 전체) — 인기 식당·전망대는 며칠 전에 참. '예약했어' 는 메모에 '예약 완료' 줄 추가.
 export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: TripDetail; todayIdx: number; className?: string }) {
   const updatePlace = useUpdatePlace(trip.id);
+  // '예약 넣기' — 예약 탭으로 안 가고 여기서 식당·체험 예약을 (시각·예약번호까지 남기려면)
+  const [reserving, setReserving] = useState<{ title: string; date?: string; location?: string } | null>(null);
   const { show } = useToast();
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   const due: { place: TripDetail["places"][number]; dayIdx: number }[] = [];
@@ -1519,6 +1522,19 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
             <span className="truncate">{placeLabel(place)}</span>
             <button
               type="button"
+              onClick={() =>
+                setReserving({
+                  title: placeLabel(place),
+                  date: dayIdx >= 0 ? trip.days[dayIdx].date.slice(0, 10) : undefined,
+                  location: place.address ?? undefined,
+                })
+              }
+              className="pressable tap-target shrink-0 ml-auto px-1 text-micro text-[var(--color-cyan)]"
+            >
+              예약 넣기
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 const before = place.notes;
                 updatePlace.mutate({ id: place.id, notes: `${before ?? ""}\n예약 완료` });
@@ -1529,13 +1545,19 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
                   action: { label: "되돌리기", onClick: () => updatePlace.mutate({ id: place.id, notes: before }) },
                 });
               }}
-              className="pressable tap-target shrink-0 ml-auto px-1 text-micro font-semibold text-[var(--color-cyan)]"
+              className="pressable tap-target shrink-0 px-1 text-micro font-semibold text-[var(--color-cyan)]"
             >
               예약했어
             </button>
           </li>
         ))}
       </ul>
+      <BookingDialog
+        tripId={trip.id}
+        open={!!reserving}
+        onOpenChange={(v) => !v && setReserving(null)}
+        mode={{ kind: "create", preset: reserving ?? undefined }}
+      />
     </section>
   );
 }
