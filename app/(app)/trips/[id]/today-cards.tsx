@@ -376,6 +376,11 @@ export function TomorrowPreview({
   const holiday = holidayOn(trip.timezone, date);
   // 내일 예약 (항공 출발·도착, 체크인·아웃) — 전날 저녁에 공항 갈 시각까지 미리
   const events = bookingEventsOn(trip.bookings, date);
+  // 벚꽃 만개 무렵인데 내일 맑음 — 전날 밤에 '내일 꽃구경' 을 정하게
+  const sakuraSunny =
+    trip.timezone === "Asia/Tokyo" &&
+    !!weather && /맑음|구름 조금/.test(weather.label) &&
+    sakuraOn(date, weatherRegions(trip).find((r) => r.dates.includes(date)) ?? null)?.phase === "full";
   // 일정 없는 날(한 달 살기엔 흔함)도 날씨·공휴일·예약만은 — 내일 뭐 할지 정할 때 필요
   if (day.items.length === 0 && !weather && !holiday && events.length === 0) return null;
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
@@ -409,6 +414,12 @@ export function TomorrowPreview({
           </button>
         )}
       </div>
+      {sakuraSunny && (
+        <div className="mb-2 flex items-center gap-1.5 text-micro text-[var(--color-danger)]">
+          <Flower2 aria-hidden className="w-3.5 h-3.5" />
+          맑고 평년 벚꽃 만개 무렵 — 꽃구경하기 좋은 날
+        </div>
+      )}
       {events.length > 0 && (
         <ul className="mb-2 space-y-1" aria-label="내일 예약">
           {events.map(({ booking, label, time }) => {
