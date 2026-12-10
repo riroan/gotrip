@@ -411,7 +411,8 @@ export function TodaySpend({
     <div className="mb-4">
       <button
         type="button"
-        onClick={onGoExpense}
+        // '기록 >' — 경비 탭으로 가면서 금액 칸에 바로 커서 (한 번 더 누르지 않게)
+        onClick={onRecordExpense ? () => onRecordExpense("", "food", todayIdx) : onGoExpense}
         className="pressable w-full flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] text-left"
       >
         <Wallet aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
