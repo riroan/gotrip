@@ -54,6 +54,7 @@ import { PlaceSearch } from "./place-search";
 import { MonthCalendar } from "./plan-view-calendar";
 import { haptic } from "@/lib/haptic";
 import { useTripWeather } from "@/lib/hooks/use-weather";
+import { weatherRegions } from "@/lib/weather-regions";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
 type Props = {
@@ -240,6 +241,8 @@ export const PlanView = memo(function PlanView({
   }, [trip.places]);
   // Day 헤더 날씨 (예보 범위 안의 날짜만 채워짐)
   const weather = useTripWeather(trip);
+  // 달력 벚꽃: 그날 있는 지역 (도쿄→교토 이동하는 여행)
+  const weatherRegionList = weatherRegions(trip);
 
   const parseOver = useMemo(() => makeParseOver(itemIndex), [itemIndex]);
 
@@ -464,11 +467,7 @@ export const PlanView = memo(function PlanView({
             days={trip.days}
             timezone={trip.timezone}
             weather={weather}
-            sakuraNear={
-              trip.places.find((p) => p.category === "stay" && p.lat != null && p.lng != null) ??
-              trip.places.find((p) => p.lat != null && p.lng != null) ??
-              null
-            }
+            sakuraNear={(iso) => weatherRegionList.find((r) => r.dates.includes(iso)) ?? null}
             todayIdx={todayIdx}
             onJump={(idx) => {
               const d = trip.days[idx];

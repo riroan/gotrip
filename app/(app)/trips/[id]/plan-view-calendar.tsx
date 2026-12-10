@@ -22,14 +22,14 @@ export function MonthCalendar({
   timezone: string;
   todayIdx: number;
   onJump: (idx: number) => void;
-  /** 일본 봄 여행: 평년 벚꽃 만개 무렵을 분홍 배경으로 (숙소·장소 좌표 기준 가까운 대도시) */
-  sakuraNear?: { lat: number | null; lng: number | null } | null;
+  /** 일본 봄 여행: 평년 벚꽃 만개 무렵을 분홍 배경으로 — 그날 있는 곳(지역) 기준 가까운 대도시 */
+  sakuraNear?: (iso: string) => { lat: number; lng: number } | null;
   /** 예보(오늘~2주) — 비·눈 오는 날은 파란 점 (꽃구경·야외 날 고르기) */
   weather?: Record<string, DayWeather>;
 }) {
   const lead = new Date(days[0].date).getUTCDay();
   const bloom = (iso: string) => {
-    const p = timezone === "Asia/Tokyo" ? sakuraOn(iso, sakuraNear ?? null)?.phase : undefined;
+    const p = timezone === "Asia/Tokyo" ? sakuraOn(iso, sakuraNear?.(iso) ?? null)?.phase : undefined;
     return p === "full" ? "full" : p === "blooming" ? "blooming" : null;
   };
   const anyBloom = days.some((d) => bloom(d.date.slice(0, 10)));
