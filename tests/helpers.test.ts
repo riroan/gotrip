@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import { expect } from "./expect";
 import { tripStatus, todayDayIndex, parseTripTab } from "@/lib/trip-helpers";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
+import { footprint } from "@/lib/footprint";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { bookingIsoToInput, formatBookingTime, wallClockToIso } from "@/lib/booking-time";
 import { guessTimeZone } from "@/lib/timezone";
@@ -1567,5 +1568,30 @@ describe("isMovingDay", () => {
     expect(isMovingDay([ev("stay", "체크아웃"), ev("stay", "체크인")])).toBe(true);
     expect(isMovingDay([ev("stay", "체크아웃"), ev("flight", "출발")])).toBe(false);
     expect(isMovingDay([ev("stay", "체크인")])).toBe(false);
+  });
+});
+
+describe("footprint", () => {
+  it("다녀온 곳만, Day 별 거리 합 — 체크가 없으면 계획 전부", () => {
+  const places = [
+    { id: 1, name: "A", lat: 35, lng: 139 },
+    { id: 2, name: "B", alias: "비", lat: 35, lng: 139.1 },
+    { id: 3, name: "C", lat: null, lng: null },
+  ];
+  const it = (placeId: number, visited: boolean, rating: number | null = null) => ({ placeId, visitedAt: visited ? "x" : null, rating });
+  const days = [
+    { date: "2027-03-01T00:00:00Z", items: [it(1, true), it(2, true, 5), it(3, false)] },
+    { date: "2027-03-02T00:00:00Z", items: [it(3, false)] },
+  ];
+  const fp = footprint({ days, places });
+  expect(fp.visitedOnly).toBe(true);
+  expect(fp.days.length).toBe(1);
+  expect(fp.days[0].stops.map((s) => s.label)).toEqual(["A", "비"]);
+  expect(fp.km > 8 && fp.km < 10).toBe(true);
+  expect(fp.places).toBe(2);
+  // 체크를 안 쓴 여행 — 계획 전부
+  const none = footprint({ days: days.map((d) => ({ ...d, items: d.items.map((i) => ({ ...i, visitedAt: null })) })), places });
+  expect(none.visitedOnly).toBe(false);
+  expect(none.days.length).toBe(2);
   });
 });

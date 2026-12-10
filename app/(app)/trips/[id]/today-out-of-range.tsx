@@ -8,6 +8,7 @@ import { prepTimeline, type PrepStatus, type PrepStep } from "@/lib/pretrip-time
 import { useCreateChecklist, useUpdateChecklist } from "@/lib/hooks/trip-data/checklist";
 import { haptic } from "@/lib/haptic";
 import { LocalGuideCard } from "./local-guide";
+import { Footprint } from "./footprint";
 import { ReservationDue } from "./today-cards";
 import { CalendarX2, Check, Share } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
@@ -398,6 +399,8 @@ function PostTrip({
           </span>
         )}
       </button>
+
+      <Footprint trip={trip} />
 
       {/* 같이 간 사람·가족에게 한 번에 — 기간·다녀온 곳·별점 높은 곳·단골·쓴 돈 */}
       <button
