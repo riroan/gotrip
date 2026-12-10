@@ -9,8 +9,27 @@ const WEEKDAYS: Record<string, number> = {
   日: 0, 月: 1, 火: 2, 水: 3, 木: 4, 金: 5, 土: 6,
 };
 
-export function weekdaysIn(text: string): number[] {
+// "월~금"·"월요일~금요일"·"月〜金" 범위, "평일"·"주말"·"平日"·"土日" 묶음 → 각 요일로 펼침
+const RANGE = /([일월화수목금토日月火水木金土])(?:요일|曜日?)?\s*[~〜～\-–]\s*([일월화수목금토日月火水木金土])(?:요일|曜日?)?/g;
+function expandRanges(text: string): { text: string; days: number[] } {
   const days: number[] = [];
+  let t = text.replace(RANGE, (_, a: string, b: string) => {
+    const from = WEEKDAYS[a];
+    const to = WEEKDAYS[b];
+    for (let d = from, n = 0; n < 7; d = (d + 1) % 7, n++) {
+      days.push(d);
+      if (d === to) break;
+    }
+    return " ";
+  });
+  if (/평일|平日/.test(t)) days.push(1, 2, 3, 4, 5);
+  if (/주말|土日/.test(t)) days.push(6, 0);
+  t = t.replace(/평일|平日|주말|土日/g, " ");
+  return { text: t, days };
+}
+
+export function weekdaysIn(input: string): number[] {
+  const { text, days } = expandRanges(input);
   // 한글: 요일 글자 묶음이 다른 한글과 붙어 있지 않을 때만 ("월·목", "월목", "수요일" O / "수거"·"공휴일"·"매일" X)
   for (const m of text.matchAll(/(?<![가-힣])([일월화수목금토]+)(?=요일|[^가-힣]|$)/g)) {
     for (const c of m[1]) days.push(WEEKDAYS[c]);

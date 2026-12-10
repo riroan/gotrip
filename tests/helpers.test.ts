@@ -696,7 +696,7 @@ describe("guessTimeZone", () => {
   });
 });
 
-import { garbageOn, parseGarbage } from "@/lib/weekday-notes";
+import { garbageOn, parseGarbage, weekdaysIn } from "@/lib/weekday-notes";
 
 describe("garbage schedule from notes", () => {
   const notes = [
@@ -846,5 +846,18 @@ describe("seasonTipsFor", () => {
     const t = seasonTipsFor("Asia/Tokyo", [11, 12, 12, 1]);
     expect(t.map((x) => x.month).join(",")).toBe("11,12,1");
     expect(seasonTipsFor("Europe/Paris", [12]).length).toBe(0);
+  });
+});
+
+describe("weekdaysIn ranges", () => {
+  it("expands 월~금 / 月〜金 / 평일 / 주말 / 금~월 (wraps)", () => {
+    expect(weekdaysIn("월~금").join(",")).toBe("1,2,3,4,5");
+    expect(weekdaysIn("月〜水").join(",")).toBe("1,2,3");
+    expect(weekdaysIn("평일").join(",")).toBe("1,2,3,4,5");
+    expect(weekdaysIn("주말").join(",")).toBe("0,6");
+    expect(weekdaysIn("금~월").join(",")).toBe("0,1,5,6");
+    expect(weekdaysIn("월·목").join(",")).toBe("1,4");
+    expect(weekdaysIn("매일").join(",")).toBe("");
+    expect(weekdaysIn("월요일~수요일").join(",")).toBe("1,2,3");
   });
 });
