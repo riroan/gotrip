@@ -277,6 +277,19 @@ export function toggleReservation(notes: string): string {
 }
 
 // 6) "현금만" 메모 — 일본 라멘집·작은 식당은 현금만 받는 곳이 아직 많음
+// 6-2) "예약 오픈: 2/10" / "예약 시작 2월 10일" / "予約開始 2/10" — 지브리(전달 10일)·팀랩·전망대처럼 판매 시작일이 정해진 곳.
+// 연도는 안 적으니 방문일(없으면 여행 시작일) 이전의 가장 가까운 그 날짜로. YYYY-MM-DD 또는 null.
+export function reservationOpens(notes: string | null, before: string): string | null {
+  const m = notes?.match(/(?:예약|예매|판매|티켓)\s*(?:오픈|시작|개시)[^\d\n]{0,6}(\d{1,2})\s*[/.월]\s*(\d{1,2})|(?:予約|販売|発売)(?:開始|受付)[^\d\n]{0,6}(\d{1,2})\s*[/.月]\s*(\d{1,2})/);
+  if (!m) return null;
+  const mm = +(m[1] ?? m[3]);
+  const dd = +(m[2] ?? m[4]);
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
+  const md = `${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+  const y = +before.slice(0, 4);
+  return `${md <= before.slice(5, 10) ? y : y - 1}-${md}`;
+}
+
 // 7) 不定休 — 쉬는 날이 정해져 있지 않은 가게 (개인 식당·카페에 흔함). 요일로 못 잡으니 가기 전 확인만.
 export const irregularClosed = (notes: string | null) => !!notes && /[부비]정기\s*휴[무일]|不定休/.test(notes);
 

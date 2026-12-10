@@ -10,7 +10,7 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
-import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noteValue, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
+import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, nearCity, sakuraOn } from "@/lib/sakura";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
@@ -1520,6 +1520,17 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
               {dayIdx === -2 ? "미정" : dayIdx === todayIdx ? "오늘" : `D${dayIdx + 1}`}
             </span>
             <span className="truncate">{placeLabel(place)}</span>
+            {/* 메모의 '예약 오픈: 2/10' — 판매 시작일 (지브리는 전달 10일). 당일은 빨강으로 */}
+            {(() => {
+              const opens = reservationOpens(place.notes, (dayIdx >= 0 ? trip.days[dayIdx] : trip.days[0]).date.slice(0, 10));
+              const today = wallClockNow(trip.timezone, new Date())?.slice(0, 10);
+              if (!opens || !today) return null;
+              return (
+                <span className={cn("shrink-0 text-micro font-semibold tabular-nums", opens === today ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]")}>
+                  {opens === today ? "오늘 예약 오픈" : opens < today ? "예약 열림" : `${+opens.slice(5, 7)}.${+opens.slice(8, 10)} 오픈`}
+                </span>
+              );
+            })()}
             <button
               type="button"
               onClick={() =>

@@ -838,7 +838,7 @@ describe("museumMaybeClosed", () => {
   });
 });
 
-import { cashOnly, irregularClosed, toggleCashOnly } from "@/lib/weekday-notes";
+import { cashOnly, irregularClosed, reservationOpens, toggleCashOnly } from "@/lib/weekday-notes";
 
 describe("closedOn — nth weekday", () => {
   it("第2・第4火曜 closes only the 2nd and 4th Tuesday", () => {
@@ -932,6 +932,15 @@ describe("openHours — per weekday", () => {
     expect(openHours(jp, "2027-03-03")).toEqual([{ open: 690, close: 1260 }]);
     expect(closedOn(jp, "2027-03-01")).toBe(true);
     expect(openHours("영업: 11시 30분 ~ 21시", "2027-03-03")).toEqual([{ open: 690, close: 1260 }]);
+  });
+});
+
+describe("reservationOpens", () => {
+  it("reads the sale start date and picks the year before the visit", () => {
+    expect(reservationOpens("예약 필요\n예약 오픈: 2/10 10시", "2027-03-15")).toBe("2027-02-10");
+    expect(reservationOpens("予約開始 2月10日", "2027-03-15")).toBe("2027-02-10");
+    expect(reservationOpens("티켓 판매 시작 12월 10일", "2027-01-05")).toBe("2026-12-10");
+    expect(reservationOpens("예약 필요", "2027-03-15")).toBe(null);
   });
 });
 
