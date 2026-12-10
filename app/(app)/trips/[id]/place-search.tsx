@@ -2,6 +2,7 @@
 
 // Plan 탭 장소 찾기 — 장소가 많은 긴 여행에서 "그 라멘집 며칠째였지?" 를 바로.
 // 이름·별명·주소·메모로 거르고 ("라멘" 메모만 달아 둔 곳도), 고르면 그 행으로 스크롤 + 잠깐 강조 (onPick).
+import { Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
@@ -27,8 +28,20 @@ export function PlaceSearch({ trip, onPick }: { trip: TripDetail; onPick: (place
   const results = useMemo(() => {
     const k = q.trim().toLowerCase();
     if (!k) return [];
+    // 정확히 같은 이름 → 이름이 그걸로 시작 → 이름에 포함 → 주소·메모에만 있음 순.
+    // 예전엔 저장 순서라 '가게 4'를 치면 가게 41·42·43 뒤에 나왔고, Enter 는 첫 결과로 갔음.
+    const rank = (p: TripDetail["places"][number]) => {
+      const names = [p.alias, p.name].filter(Boolean).map((v) => v!.toLowerCase());
+      if (names.some((n) => n === k)) return 0;
+      if (names.some((n) => n.startsWith(k))) return 1;
+      if (names.some((n) => n.includes(k))) return 2;
+      return [p.address, p.notes].some((v) => v?.toLowerCase().includes(k)) ? 3 : -1;
+    };
     return trip.places
-      .filter((p) => [p.name, p.alias, p.address, p.notes].some((v) => v?.toLowerCase().includes(k)))
+      .map((p) => ({ p, r: rank(p) }))
+      .filter((x) => x.r >= 0)
+      .sort((a, b) => a.r - b.r || (a.p.alias ?? a.p.name).length - (b.p.alias ?? b.p.name).length)
+      .map((x) => x.p)
       .slice(0, 8);
   }, [q, trip.places]);
 
@@ -40,9 +53,10 @@ export function PlaceSearch({ trip, onPick }: { trip: TripDetail; onPick: (place
           setOpen(true);
           requestAnimationFrame(() => inputRef.current?.focus());
         }}
-        className="pressable tap-target text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)] px-1"
+        className="pressable tap-target inline-flex items-center gap-1 text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)] px-1"
       >
-        찾기
+        <Search aria-hidden className="w-3.5 h-3.5" />
+        장소 찾기
       </button>
     );
   }
@@ -81,7 +95,7 @@ export function PlaceSearch({ trip, onPick }: { trip: TripDetail; onPick: (place
       {q.trim() && (
         <ul
           aria-label="찾은 장소"
-          className="absolute z-20 left-0 right-0 mt-1 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-overlay)] on-overlay shadow-[var(--shadow-float)] overflow-hidden"
+          className="absolute z-40 left-0 right-0 mt-1 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-overlay)] on-overlay shadow-[var(--shadow-float)] overflow-hidden"
         >
           {results.length === 0 ? (
             <li className="px-3 py-2.5 text-caption text-[var(--color-text-3)]">없어</li>
