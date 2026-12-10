@@ -378,6 +378,20 @@ export function ExpenseTab({
             ))}
           </select>
         </div>
+        {editingId != null && (
+          // 스와이프를 모르거나 데스크탑이면 지울 방법이 없었음 — 수정 중에 바로 삭제(되돌리기 토스트)
+          <button
+            type="button"
+            onClick={() => {
+              const e = trip.expenses.find((x) => x.id === editingId);
+              if (e) deleteWithUndo(e.id, `${e.memo ?? catOf(e.category)?.label ?? "경비"} ${formatMoney(e.amount, e.currency)}`);
+              cancelEdit();
+            }}
+            className="pressable tap-target self-start text-caption text-[var(--color-danger)]"
+          >
+            이 기록 삭제
+          </button>
+        )}
       </form>
 
       {/* 예산 — 긴 여행(한 달 살기)에서 페이스 확인 */}
