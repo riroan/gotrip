@@ -403,7 +403,12 @@ export function TomorrowPreview({
               <WeatherIcon label={weather.label} /> {weather.max}°/{weather.min}°
             </span>
           )}
-          {wet && <span className="ml-1.5 font-normal text-[var(--color-cyan)]">· 우산 챙겨</span>}
+          {wet && (
+            <span className="ml-1.5 font-normal text-[var(--color-cyan)]">
+              · 우산 챙겨
+              {weather.rain && !(weather.rain.from <= 8 && weather.rain.to >= 21) && ` (${weather.rain.from}–${weather.rain.to + 1}시)`}
+            </span>
+          )}
           {/* 3월처럼 낮 15°·아침 4° 인 날 — 아침 기준으로 입고 나가면 낮엔 덥고, 반대면 밤에 추움 */}
           {weather && weather.max - weather.min >= 10 && <span className="ml-1.5 font-normal">· 일교차 커 — 겉옷</span>}
           {holiday && (
