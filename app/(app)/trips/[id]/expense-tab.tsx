@@ -17,6 +17,7 @@ import { defaultCurrency, expenseSummaryText, expensesToCsv, formatMoney, isTaxF
 import { totalInKrw } from "@/lib/fx";
 import { BudgetCard } from "./budget-card";
 import { WalletCard } from "./wallet-card";
+import { ReceiptDialog } from "./receipt";
 import { useKrwRates } from "@/lib/hooks/use-fx";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { formatDayMarker, todayDayIndex } from "@/lib/trip-helpers";
@@ -158,6 +159,7 @@ export function ExpenseTab({
   const people = Math.max(1, Number.parseInt(peopleRaw ?? "1", 10) || 1);
   const setPeople = (n: number) => setPeopleRaw(String(n));
   const shareText = useShareText();
+  const [receiptOpen, setReceiptOpen] = useState(false);
   async function exportCsv() {
     const csv = expensesToCsv(trip.expenses, (c) => catOf(c)?.label ?? "기타", (cur) => rates?.[cur]);
     const file = new File([csv], `${trip.title} 경비.csv`, { type: "text/csv" });
@@ -495,6 +497,17 @@ export function ExpenseTab({
       {/* 지갑 현금 — ATM 인출 − 현금 경비 */}
       <WalletCard trip={trip} />
 
+      {receiptOpen && (
+        <ReceiptDialog
+          open
+          onOpenChange={setReceiptOpen}
+          trip={trip}
+          catLabel={(c) => catOf(c)?.label ?? "기타"}
+          krwTotal={rates ? totalInKrw(totals, rates) : null}
+          people={people}
+        />
+      )}
+
       {/* 합계 — 통화별 */}
       <section aria-label="경비 합계" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
         <div className="flex items-baseline justify-between">
@@ -502,6 +515,13 @@ export function ExpenseTab({
           {totals.length > 0 && (
             <div className="flex items-baseline gap-3">
               {/* 표 계산앱(Numbers·엑셀)으로 — iPhone 은 공유 시트(파일에 저장·카톡), 그 외는 다운로드 */}
+              <button
+                type="button"
+                onClick={() => setReceiptOpen(true)}
+                className="pressable tap-target text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+              >
+                영수증
+              </button>
               <button
                 type="button"
                 onClick={exportCsv}
