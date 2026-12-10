@@ -18,6 +18,7 @@ import { formatMoney, totalsByCurrency } from "@/lib/money";
 import { bookingEventsOn, bookingIsoToInput, formatBookingTime } from "@/lib/booking-time";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { placeLabel } from "@/lib/place-label";
+import { closedOn } from "@/lib/weekday-notes";
 import { nearCity, sakuraTrip } from "@/lib/sakura";
 import { holidaysIn } from "@/lib/holidays";
 import { regionChangesOn, weatherRegions } from "@/lib/weather-regions";
@@ -205,14 +206,23 @@ function SpecialDays({ trip }: { trip: TripDetail }) {
       const booked = bookingEventsOn(trip.bookings, iso).some((e) => e.booking.kind === "transport" || e.booking.kind === "flight");
       return { from: iso, to: iso, kind: "move" as const, name: `${city ? `${city}로` : "다른 지역으로"} 이동${booked ? "" : " — 교통편 예약 없음"}` };
     });
-  const list = [...holidaysIn(trip.timezone, trip.days.map((d) => d.date.slice(0, 10))), ...moves].sort((a, b) => a.from.localeCompare(b.from));
+  // 메모의 휴무 요일에 걸린 일정 — 출발 전에 다른 날로 옮기기
+  const placeById = new Map(trip.places.map((p) => [p.id, p]));
+  const shut = trip.days.flatMap((d) => {
+    const iso = d.date.slice(0, 10);
+    return d.items
+      .map((it) => placeById.get(it.placeId))
+      .filter((p) => p && closedOn(p.notes, iso))
+      .map((p) => ({ from: iso, to: iso, kind: "closed" as const, name: `${placeLabel(p!)} 휴무일 — 다른 날로 옮기기` }));
+  });
+  const list = [...holidaysIn(trip.timezone, trip.days.map((d) => d.date.slice(0, 10))), ...moves, ...shut].sort((a, b) => a.from.localeCompare(b.from));
   if (list.length === 0) return null;
   return (
     <section className={card}>
       <span className="text-caption font-semibold text-[var(--color-text-3)]">여행 중 알아 둘 날</span>
       <ul className="space-y-0.5">
         {list.slice(0, 8).map((h) => (
-          <li key={`${h.kind}${h.from}`} className="flex items-baseline gap-2 text-body-s">
+          <li key={`${h.kind}${h.from}${h.name}`} className="flex items-baseline gap-2 text-body-s">
             <span className="shrink-0 font-mono tabular-nums text-[var(--color-text-3)]">
               {formatDayMarker(h.from)}
               {h.to !== h.from && `–${formatDayMarker(h.to).split(" ")[0]}`}
@@ -220,7 +230,7 @@ function SpecialDays({ trip }: { trip: TripDetail }) {
             <span
               className={cn(
                 "min-w-0",
-                h.kind === "holiday" ? "text-[var(--color-danger)]" : h.kind === "move" ? "text-[var(--color-cyan)]" : "text-[var(--color-amber)]",
+                h.kind === "holiday" || h.kind === "closed" ? "text-[var(--color-danger)]" : h.kind === "move" ? "text-[var(--color-cyan)]" : "text-[var(--color-amber)]",
               )}
             >
               {h.name}
