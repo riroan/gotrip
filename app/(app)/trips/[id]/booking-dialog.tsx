@@ -395,10 +395,16 @@ export function BookingDialog({
               size="md"
               onClick={() => {
                 setAsCopy(true);
-                // 항공·교통은 구간을 뒤집어 귀국편 초안으로 ("ICN → NRT" → "NRT → ICN")
+                // 항공·교통은 구간을 뒤집어 귀국편 초안으로 ("ICN → NRT" → "NRT → ICN") — 붙여넣기는
+                // 구간을 제목에 넣으므로 제목·위치 둘 다. 항공 코드는 편명이라 귀국편과 달라 비움.
                 if (kind !== "stay") {
-                  const parts = location.split(/\s*(?:→|->)\s*/);
-                  if (parts.length === 2 && parts[0] && parts[1]) setLocation(`${parts[1]} → ${parts[0]}`);
+                  const flip = (v: string) => {
+                    const parts = v.split(/\s*(?:→|->)\s*/);
+                    return parts.length === 2 && parts[0] && parts[1] ? `${parts[1]} → ${parts[0]}` : v;
+                  };
+                  setLocation(flip(location));
+                  setTitle(flip(title));
+                  if (kind === "flight") setCode("");
                 }
               }}
               disabled={pending}
