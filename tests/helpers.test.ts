@@ -920,6 +920,10 @@ describe("cashOnly", () => {
     expect(cashOnly("현금만 — 식권기")).toBe(true);
     expect(cashOnly("現金のみ")).toBe(true);
     expect(cashOnly("카드 불가")).toBe(true);
+    expect(cashOnly("現金払いのみ")).toBe(true);
+    expect(cashOnly("カード不可")).toBe(true);
+    expect(cashOnly("현금 결제만 가능")).toBe(true);
+    expect(cashOnly("Cash-only")).toBe(true);
     expect(cashOnly("카드 OK")).toBe(false);
     expect(cashOnly(null)).toBe(false);
   });

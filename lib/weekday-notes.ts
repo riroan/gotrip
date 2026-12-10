@@ -265,7 +265,7 @@ export function toggleReservation(notes: string): string {
 // 7) 不定休 — 쉬는 날이 정해져 있지 않은 가게 (개인 식당·카페에 흔함). 요일로 못 잡으니 가기 전 확인만.
 export const irregularClosed = (notes: string | null) => !!notes && /[부비]정기\s*휴[무일]|不定休/.test(notes);
 
-const CASH_ONLY = /현금\s*만|카드\s*(?:안\s*됨|불가|X)|現金のみ|キャッシュのみ|cash\s*only/i;
+const CASH_ONLY = /현금\s*(?:결제|으로)?\s*만|카드\s*(?:안\s*됨|불가|X)|現金(?:払い|決済|支払い?)?のみ|カード不可|キャッシュのみ|cash[\s-]*only/i;
 export const cashOnly = (notes: string | null) => !!notes && CASH_ONLY.test(notes);
 export function toggleCashOnly(notes: string): string {
   if (!cashOnly(notes)) return notes.trim() ? `${notes.replace(/\n+$/, "")}\n현금만` : "현금만";
