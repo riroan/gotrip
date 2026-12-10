@@ -2,6 +2,7 @@
 
 // 화면 테마 — 다크(기본) / 라이트(햇빛 아래 가독성) / 자동(기기 설정 따름). 이 기기에 저장.
 // 첫 페인트 전 적용은 app/layout.tsx 의 THEME_SCRIPT 가 같은 키로 함.
+import { useSyncExternalStore } from "react";
 import { Moon, Sun, SunMoon } from "lucide-react";
 import { chipClass } from "@/components/ui";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
@@ -46,10 +47,20 @@ export function ThemePicker() {
   );
 }
 
-// 지금 라이트로 보이는지 — 지도처럼 CSS 변수로 못 바꾸는 곳(Google 지도 colorScheme)이 따라오게
+// 지금 라이트로 보이는지 — 지도처럼 CSS 변수로 못 바꾸는 곳(Google 지도 colorScheme)이 따라오게.
+// '자동'이면 아이폰이 다크↔라이트로 바뀌는 순간도 구독.
+const MQ = "(prefers-color-scheme: light)";
+function subscribeScheme(cb: () => void) {
+  const m = window.matchMedia(MQ);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+}
 export function useLightTheme(): boolean {
   const [raw] = useLocalStorageString("gotrip:theme");
-  if (raw === "light") return true;
-  if (raw === "auto" && typeof window !== "undefined") return window.matchMedia("(prefers-color-scheme: light)").matches;
-  return false;
+  const systemLight = useSyncExternalStore(
+    subscribeScheme,
+    () => window.matchMedia(MQ).matches,
+    () => false,
+  );
+  return raw === "light" || (raw === "auto" && systemLight);
 }
