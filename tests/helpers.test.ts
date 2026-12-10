@@ -917,3 +917,13 @@ describe("suggestedChecklist seasons", () => {
     expect(suggestedChecklist("Asia/Tokyo", 3).includes("핫팩(카이로)")).toBe(false);
   });
 });
+
+import { dailyPhrase } from "@/lib/daily-phrase";
+describe("dailyPhrase", () => {
+  it("rotates by trip day, none outside the trip or for unsupported countries", () => {
+    expect(dailyPhrase("Asia/Tokyo", 0)?.local).toBe("すみません");
+    expect(dailyPhrase("Asia/Tokyo", 30)?.local).toBe("すみません");
+    expect(dailyPhrase("Asia/Tokyo", -1)).toBe(null);
+    expect(dailyPhrase("Europe/Paris", 3)).toBe(null);
+  });
+});

@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { BookOpen, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { GUIDE_COUNTRY } from "@/lib/local-guide-meta";
+import { dailyPhrase } from "@/lib/daily-phrase";
 
 const loadSheet = () => import("./local-guide-sheet");
 const LocalGuideSheet = dynamic(loadSheet, { ssr: false });
@@ -15,11 +16,14 @@ export function LocalGuideCard({
   className,
   variant = "card",
   months = [],
+  dayIdx = -1,
 }: {
   timezone: string;
   className?: string;
   /** 여행이 걸친 달 (1–12) — 생활 정보 맨 위 '여행 시기' 팁 */
   months?: number[];
+  /** 여행 중 Day (0부터) — 카드에 '오늘의 한마디' */
+  dayIdx?: number;
   /** card: Today 탭 카드 / icon: 여행 헤더 아이콘 버튼 */
   variant?: "card" | "icon";
 }) {
@@ -37,6 +41,7 @@ export function LocalGuideCard({
     else setTimeout(run, 2000);
   }, [country]);
   if (!country) return null;
+  const phrase = dailyPhrase(timezone, dayIdx);
   const openSheet = () => {
     setLoaded(true);
     setOpen(true);
@@ -64,9 +69,19 @@ export function LocalGuideCard({
           <BookOpen aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-cyan)]" />
           <span className="flex-1 min-w-0">
             <span className="block text-body-s">{country} 회화 · 생활 정보</span>
-            <span className="block text-micro text-[var(--color-text-3)] truncate">
-              식당·쇼핑·택시 한마디, 환율 계산, 긴급 전화
-            </span>
+            {phrase ? (
+              // 여행 중엔 Day 마다 바뀌는 한마디 — 한 달이면 30개를 자연스럽게
+              <span className="block text-micro text-[var(--color-text-3)]">
+                <span className="text-[var(--color-cyan)] font-semibold">오늘의 한마디</span> {phrase.ko}
+                <span className="block text-caption text-[var(--color-text)]" lang="ja">
+                  {phrase.local} <span className="text-micro text-[var(--color-text-3)]">{phrase.reading}</span>
+                </span>
+              </span>
+            ) : (
+              <span className="block text-micro text-[var(--color-text-3)] truncate">
+                식당·쇼핑·택시 한마디, 환율 계산, 긴급 전화
+              </span>
+            )}
           </span>
           <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
         </button>
