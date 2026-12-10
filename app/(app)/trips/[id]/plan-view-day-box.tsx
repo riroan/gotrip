@@ -62,6 +62,8 @@ function DayBoxImpl({
   unassignedPlaces,
   onAssignPlace,
   weather,
+  swapWith,
+  onSwapDays,
   compactEmpty,
   // 숨김 처리된 DayJournal 이 사용 (아래 주석 블록). 다시 켜면 _ 떼기.
   tripId: _tripId,
@@ -82,6 +84,9 @@ function DayBoxImpl({
   timeZone?: string;
   /** 2주+ 여행: 빈 Day 의 '장소 추가' 를 낮게 — 한 달 치 빈 날이 화면을 다 차지하지 않게 */
   compactEmpty?: boolean;
+  /** 비 예보 + 야외 일정: 통째로 바꿀 맑은 날 (plan-view 계산) */
+  swapWith?: { id: number; n: number };
+  onSwapDays?: (a: number, b: number) => void;
   isCollapsed: boolean;
   onToggleCollapse: (dayId: number) => void;
   placeById: Map<number, TripDetail["places"][number]>;
@@ -242,7 +247,27 @@ function DayBoxImpl({
                   const p = placeById.get(it.placeId);
                   return p && !it.visitedAt && isOutdoor(p);
                 }).length;
-                return n > 0 ? <span className="text-[var(--color-cyan)]"> · 비 예보에 야외 {n}곳</span> : null;
+                if (n === 0) return null;
+                return (
+                  <span className="text-[var(--color-cyan)]">
+                    {" "}· 비 예보에 야외 {n}곳
+                    {swapWith && onSwapDays && (
+                      <>
+                        {" "}·{" "}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSwapDays(day.id, swapWith.id);
+                          }}
+                          className="font-semibold underline underline-offset-2"
+                        >
+                          ↔ Day {swapWith.n}(맑음) 바꾸기
+                        </button>
+                      </>
+                    )}
+                  </span>
+                );
               })()}
             </>
           )}

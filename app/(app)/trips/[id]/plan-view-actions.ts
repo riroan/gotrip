@@ -86,6 +86,29 @@ export function usePlanActions(
     [trip, qc, layoutMut, show, restoreDays],
   );
 
+  // 두 Day 의 일정을 통째로 맞바꿈 — 비 예보 날의 야외 일정을 맑은 날로 (되돌리기).
+  const swapDays = useCallback(
+    (aId: number, bId: number) => {
+      const next = structuredClone(trip) as TripDetail;
+      const a = next.days.find((d) => d.id === aId);
+      const b = next.days.find((d) => d.id === bId);
+      if (!a || !b || a.id === b.id) return;
+      const snapshot = trip.days.filter((d) => d.id === aId || d.id === bId);
+      [a.items, b.items] = [b.items, a.items];
+      a.items.forEach((it, i) => (it.order = i));
+      b.items.forEach((it, i) => (it.order = i));
+      qc.setQueryData(tripKey(trip.id), next);
+      layoutMut.mutate(toLayout(next));
+      haptic();
+      show({
+        variant: "success",
+        title: `Day ${next.days.indexOf(a) + 1} ↔ Day ${next.days.indexOf(b) + 1} 일정 바꿨어`,
+        action: { label: "되돌리기", onClick: () => restoreDays(snapshot) },
+      });
+    },
+    [trip, qc, layoutMut, show, restoreDays],
+  );
+
   // "일정에서 빼기" — 바로 숨기고 되돌리기 토스트, 닫힐 때 서버 삭제 (다른 삭제와 같은 패턴).
   const removeDayItemMut = useRemoveDayItem(trip.id);
   const removeMutate = removeDayItemMut.mutate;
@@ -243,6 +266,7 @@ export function usePlanActions(
     onToggleVisited,
     onSetRating,
     moveItemToDay,
+    swapDays,
     removeFromDay,
     optimizeDay,
     sortDayByTime,

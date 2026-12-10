@@ -54,6 +54,7 @@ import { PlaceSearch } from "./place-search";
 import { MonthCalendar } from "./plan-view-calendar";
 import { haptic } from "@/lib/haptic";
 import { useTripWeather } from "@/lib/hooks/use-weather";
+import { isOutdoor, isSunny, isWet } from "@/lib/weather";
 import { weatherRegions } from "@/lib/weather-regions";
 import { sakuraOn } from "@/lib/sakura";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
@@ -244,6 +245,24 @@ export const PlanView = memo(function PlanView({
   const weather = useTripWeather(trip);
   // 달력·Day 벚꽃: 그날 있는 지역 (도쿄→교토 이동하는 여행)
   const weatherRegionList = weatherRegions(trip);
+  // 비 예보 + 야외 일정인 날 → 바꿀 맑은 날 (오늘 이후, 야외 일정 없는 첫 날)
+  const sunnySwap = useMemo(() => {
+    const outdoor = (d: TripDetail["days"][number]) =>
+      d.items.some((it) => {
+        const p = placeById.get(it.placeId);
+        return p && !it.visitedAt && isOutdoor(p);
+      });
+    const from = Math.max(todayIdx, 0);
+    const m = new Map<number, { id: number; n: number }>();
+    trip.days.forEach((d, i) => {
+      if (i < from || !isWet(weather[d.date.slice(0, 10)]) || !outdoor(d)) return;
+      const j = trip.days.findIndex(
+        (o, k) => k >= from && k !== i && isSunny(weather[o.date.slice(0, 10)]) && !outdoor(o),
+      );
+      if (j >= 0) m.set(d.id, { id: trip.days[j].id, n: j + 1 });
+    });
+    return m;
+  }, [trip.days, weather, placeById, todayIdx]);
 
   const parseOver = useMemo(() => makeParseOver(itemIndex), [itemIndex]);
 
@@ -340,6 +359,7 @@ export const PlanView = memo(function PlanView({
     onToggleVisited,
     onSetRating,
     moveItemToDay,
+    swapDays,
     removeFromDay,
     optimizeDay,
     sortDayByTime,
@@ -549,6 +569,8 @@ export const PlanView = memo(function PlanView({
                   placeById={placeById}
                   now={now ?? null}
                   weather={weather[d.date.slice(0, 10)]}
+                  swapWith={sunnySwap.get(d.id)}
+                  onSwapDays={swapDays}
                   selectedPlaceId={selectedPlaceId}
                   onRegisterRowRef={onRegisterRowRef}
                   onFocusMap={onFocusMap}
