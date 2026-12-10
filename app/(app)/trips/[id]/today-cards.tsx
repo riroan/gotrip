@@ -1053,7 +1053,14 @@ export function NearbySaved({
                   {formatKm(km)}
                   {walk != null && <> · 도보 {walk}분</>}
                   {at && <span className="ml-1.5 font-sans">Day {at.dayIdx + 1} 에 넣어 둠</span>}
-                  {closedOn(p.notes, date) && <span className="ml-1.5 font-sans font-semibold text-[var(--color-danger)]">오늘 휴무</span>}
+                  {closedOn(p.notes, date) ? (
+                    <span className="ml-1.5 font-sans font-semibold text-[var(--color-danger)]">오늘 휴무</span>
+                  ) : (
+                    trip.timezone === "Asia/Tokyo" &&
+                    museumMaybeClosed(p, date) && (
+                      <span className="ml-1.5 font-sans font-semibold text-[var(--color-danger)]">휴관일 듯</span>
+                    )
+                  )}
                 </div>
               </div>
               {canNavigate(p) && (
