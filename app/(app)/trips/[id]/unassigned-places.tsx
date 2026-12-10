@@ -22,6 +22,7 @@ function UnassignedPlacesImpl({
   fromIdx = 0,
   onAssign,
   onDelete,
+  onEdit,
   weather,
   timezone,
 }: {
@@ -33,6 +34,8 @@ function UnassignedPlacesImpl({
   fromIdx?: number;
   onAssign: (placeId: number, dayId: number) => void;
   onDelete: (placeId: number, label: string) => void;
+  /** 이름을 눌러 메모(휴무·영업시간·예약 필요·현금만)·별명·링크 편집 — 날을 정하기 전에 적어 두기 */
+  onEdit?: (placeId: number) => void;
   /** 날짜별 예보 — 메뉴에서 날 고를 때 날씨·이미 담긴 곳 수를 같이 */
   weather?: Record<string, DayWeather>;
   /** 공휴일·연휴 표시 (lib/holidays) */
@@ -60,12 +63,18 @@ function UnassignedPlacesImpl({
               key={p.id}
               className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] bg-[var(--color-app)] border border-[var(--color-line)]"
             >
-              <div className="flex-1 min-w-0">
+              <button
+                type="button"
+                onClick={() => onEdit?.(p.id)}
+                disabled={!onEdit}
+                aria-label={`${label} 메모 편집`}
+                className="pressable flex-1 min-w-0 text-left"
+              >
                 <div className="text-body-s font-medium truncate">{label}</div>
-                {sub && (
-                  <div className="text-micro text-[var(--color-text-3)] truncate">{sub}</div>
+                {(sub || p.notes) && (
+                  <div className="text-micro text-[var(--color-text-3)] truncate">{[sub, p.notes?.split("\n").join(" · ")].filter(Boolean).join(" — ")}</div>
                 )}
-              </div>
+              </button>
               <Menu>
                 <MenuTrigger asChild>
                   <button

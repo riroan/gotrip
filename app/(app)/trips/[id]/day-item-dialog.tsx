@@ -91,7 +91,7 @@ export function DayItemDialog({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!item || !place) return;
+    if (!place) return;
     const dur = durationMin.trim() ? Number.parseInt(durationMin, 10) : null;
     const nextNotes = notes.trim() || null;
     const nextAlias = alias.trim() || null;
@@ -126,11 +126,12 @@ export function DayItemDialog({
       const nextStart = startTime.trim() || null;
       const nextDur = dur != null && Number.isFinite(dur) ? dur : null;
       // 바뀐 것만 전송 — 같은 여행의 저장은 순서대로 하나씩 나가므로 불필요한 요청이 뒤 저장을 늦춤
+      // 날짜 미정 장소는 item 없이 열림 — 메모·별명·종류·링크만
       const itemChanged =
-        nextStart !== (item.startTime ?? null) || nextDur !== (item.durationMin ?? null);
+        !!item && (nextStart !== (item.startTime ?? null) || nextDur !== (item.durationMin ?? null));
       const save = Promise.all([
         itemChanged
-          ? updateItem.mutateAsync({ id: item.id, startTime: nextStart, durationMin: nextDur })
+          ? updateItem.mutateAsync({ id: item!.id, startTime: nextStart, durationMin: nextDur })
           : Promise.resolve(),
         placeChanged
           ? updatePlace.mutateAsync({
@@ -197,6 +198,9 @@ export function DayItemDialog({
           />
         </div>
 
+        {/* 날짜 미정 장소(item 없음)는 시간·소요 없이 */}
+        {item && (
+        <>
         {/* type=time / number 외관을 globals.css 에서 normalize 했으므로
             모바일에서도 2열 배치 가능. */}
         <div className="grid grid-cols-2 gap-3">
@@ -264,6 +268,8 @@ export function DayItemDialog({
             </button>
           ))}
         </div>
+        </>
+        )}
 
         <div>
           <Label htmlFor="di-notes" optional>

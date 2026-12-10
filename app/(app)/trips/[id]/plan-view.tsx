@@ -452,6 +452,7 @@ export const PlanView = memo(function PlanView({
             fromIdx={Math.max(0, todayIdx)}
             onAssign={assignToDay}
             onDelete={deletePlace}
+            onEdit={(placeId) => setItemDialog({ open: true, itemId: 0, placeId })}
             weather={weather}
             timezone={trip.timezone}
           />
