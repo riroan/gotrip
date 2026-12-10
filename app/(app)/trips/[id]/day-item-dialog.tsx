@@ -186,6 +186,31 @@ export function DayItemDialog({
             아직 서버에 저장 전이야 — 인터넷이 연결돼 저장되면 시간·메모를 고칠 수 있어.
           </p>
         )}
+        {/* 이 날이 휴무(메모의 휴무 요일)면 — 문 여는 가장 가까운 뒷날로 한 번에 */}
+        {(() => {
+          if (!item || !days || !onMoveToDay || unsaved) return null;
+          const cur = days.findIndex((d) => d.id === currentDayId);
+          if (cur < 0 || !closedOn(notes, days[cur].date.slice(0, 10))) return null;
+          const shut = (iso: string) => closedOn(notes, iso) || (!!japan && !!place && museumMaybeClosed(place, iso));
+          const to = days.findIndex((d, i) => i > cur && !shut(d.date.slice(0, 10)));
+          return (
+            <p role="status" className="flex items-center gap-2 text-caption font-semibold text-[var(--color-danger)]">
+              <span className="flex-1 min-w-0">이 날은 정기휴일이야</span>
+              {to >= 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onMoveToDay(item.id, days[to].id);
+                    onOpenChange(false);
+                  }}
+                  className="pressable tap-target shrink-0 px-2.5 h-8 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-micro"
+                >
+                  Day {to + 1} · {formatDayMarker(days[to].date)} 로 옮기기
+                </button>
+              )}
+            </p>
+          );
+        })()}
         <div>
           <Label htmlFor="di-alias" optional>
             별명
