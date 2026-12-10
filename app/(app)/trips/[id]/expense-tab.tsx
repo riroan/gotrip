@@ -38,6 +38,44 @@ const CATEGORIES: ReadonlyArray<{ value: string; label: string; Icon: LucideIcon
   { value: "etc", label: "기타", Icon: Ellipsis },
 ];
 const RECENT_DATES = 7;
+// '자주' 칩의 시작 값 — 기록이 없을 때 나라별로 흔한 지출 (분류도 같이 채움)
+const STARTER_MEMOS: Record<string, { memo: string; category: string }[]> = {
+  "Asia/Tokyo": [
+    { memo: "편의점", category: "food" },
+    { memo: "슈퍼", category: "living" },
+    { memo: "전철", category: "transport" },
+    { memo: "카페", category: "food" },
+    { memo: "드럭스토어", category: "living" },
+    { memo: "코인세탁", category: "living" },
+  ],
+  "Asia/Taipei": [
+    { memo: "편의점", category: "food" },
+    { memo: "버블티", category: "food" },
+    { memo: "MRT", category: "transport" },
+    { memo: "야시장", category: "food" },
+    { memo: "까르푸", category: "living" },
+  ],
+  "Asia/Bangkok": [
+    { memo: "세븐일레븐", category: "food" },
+    { memo: "그랩", category: "transport" },
+    { memo: "BTS·MRT", category: "transport" },
+    { memo: "마사지", category: "etc" },
+    { memo: "길거리 음식", category: "food" },
+  ],
+  "Asia/Ho_Chi_Minh": [
+    { memo: "그랩", category: "transport" },
+    { memo: "커피", category: "food" },
+    { memo: "쌀국수", category: "food" },
+    { memo: "편의점", category: "food" },
+    { memo: "마사지", category: "etc" },
+  ],
+};
+const STARTER_DEFAULT = [
+  { memo: "식사", category: "food" },
+  { memo: "카페", category: "food" },
+  { memo: "교통", category: "transport" },
+  { memo: "장보기", category: "living" },
+];
 // 소수점 없는 통화 — 금액 칸을 숫자 키패드로
 const NO_DECIMAL = new Set(["JPY", "KRW", "TWD", "VND"]);
 // 막대 아래 좁은 칸용 짧은 숫자 (12,300 → 1.2만)
@@ -161,8 +199,13 @@ export function ExpenseTab({
       const cur = m.get(k);
       m.set(k, { memo: k, category: e.category, n: (cur?.n ?? 0) + 1, last: Math.max(cur?.last ?? 0, i) });
     });
-    return [...m.values()].sort((a, b) => b.n - a.n || b.last - a.last).slice(0, 6);
-  }, [trip.expenses]);
+    const mine = [...m.values()].sort((a, b) => b.n - a.n || b.last - a.last).slice(0, 6);
+    // 기록이 적은 여행 초반엔 그 나라에서 흔한 지출로 채움 (내 기록이 쌓이면 자연스럽게 밀려남)
+    const starters = (STARTER_MEMOS[trip.timezone] ?? STARTER_DEFAULT)
+      .filter((st) => !m.has(st.memo))
+      .map((st) => ({ ...st, n: 0, last: -1 }));
+    return [...mine, ...starters].slice(0, 6);
+  }, [trip.expenses, trip.timezone]);
   // 2주 이상 여행: 주 통화 기준 주차별 합계 (한 달 살기에서 "이번 주 얼마 썼지")
   const weekly = useMemo(() => {
     const main = totals[0]?.[0];
