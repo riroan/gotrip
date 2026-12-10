@@ -86,8 +86,10 @@ function closedPart(line: string): string {
     .filter((seg) => CLOSED_KEY.test(seg) || /^[\s일월화수목금토日月火水木金土요曜祝공휴·・~〜\-]*$/.test(seg))
     .join(" ");
 }
+// 구글 지도 요일표를 옮겨 적으면 "월요일 휴무일" / "화요일 휴무일" 처럼 줄이 나뉨 — 휴무 줄을 모두 읽음
+const closedLine = (notes: string | null) => (notes?.split("\n") ?? []).filter((l) => CLOSED_KEY.test(l)).join(" , ");
 export function closedDays(notes: string | null): number[] {
-  const line = notes?.split("\n").find((l) => CLOSED_KEY.test(l));
+  const line = closedLine(notes);
   if (!line) return [];
   return weekdaysIn(closedPart(line).replace(new RegExp(CLOSED_KEY, "g"), ""));
 }
@@ -105,7 +107,7 @@ export function nthWeeks(line: string): number[] {
 }
 
 export function closedOn(notes: string | null, date: string): boolean {
-  const line = notes?.split("\n").find((l) => CLOSED_KEY.test(l));
+  const line = closedLine(notes);
   if (!line) return false;
   const nth = nthWeeks(line);
   const onDay = (d: string) => closedDays(line).includes(weekdayOf(d)) && (nth.length === 0 || nth.includes(Math.ceil(+d.slice(8, 10) / 7)));
@@ -138,15 +140,17 @@ export function noteValue(notes: string | null, key: RegExp): string | undefined
 export function toggleClosedDay(notes: string, wd: number): string {
   const lines = notes.split("\n");
   const i = lines.findIndex((l) => CLOSED_KEY.test(l));
-  const old = i >= 0 ? lines[i] : "";
-  const cur = closedDays(old);
+  // 휴무 줄이 여러 개("월요일 휴무일" / "화요일 휴무일")면 한 줄로 모음 — 안 그러면 둘째 줄 요일 칩이 안 꺼짐
+  const cur = closedDays(notes);
   const days = cur.includes(wd) ? cur.filter((d) => d !== wd) : [...cur, wd].sort();
-  const tail = hasHolidayShift(old) ? " (공휴일이면 다음 날)" : "";
+  const tail = hasHolidayShift(notes) ? " (공휴일이면 다음 날)" : "";
   const line = days.length ? `휴무: ${days.map((d) => "일월화수목금토"[d]).join("·")}${tail}` : null;
   if (i >= 0) {
-    if (line) lines[i] = line;
-    else lines.splice(i, 1);
-    return lines.join("\n");
+    const rest = lines.filter((l, k) => k === i || !CLOSED_KEY.test(l));
+    const at = rest.findIndex((l) => CLOSED_KEY.test(l));
+    if (line) rest[at] = line;
+    else rest.splice(at, 1);
+    return rest.join("\n");
   }
   return line ? (notes.trim() ? `${notes.replace(/\n+$/, "")}\n${line}` : line) : notes;
 }

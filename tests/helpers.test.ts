@@ -861,6 +861,7 @@ describe("closedDays — lists and holidays", () => {
     expect(closedDays("월~금 영업, 토·일 휴무")).toEqual([0, 6]);
     expect(closedDays("火曜定休(祝日の場合は翌日)")).toEqual([2]);
     expect(closedDays("영업 11-21 (월 휴무)")).toEqual([1]);
+    expect(closedDays("월요일 휴무일\n화요일 휴무일\n수요일 오전 11:00~오후 9:00")).toEqual([1, 2]);
     expect(closedDays("화요일 휴무, 수요일은 오후만")).toEqual([2]);
     expect(closedDays("定休日：月曜日、火曜日")).toEqual([1, 2]);
   });
@@ -893,6 +894,15 @@ describe("openHours — lunch/dinner on separate lines", () => {
     expect(openHours("営業時間 午前11時～午後9時")).toEqual(want);
     expect(openHours("영업: 오후 6:00~오전 2:00")).toEqual([{ open: 1080, close: 1560 }]);
     expect(openHours("영업: 11:00-21:00")).toEqual(want);
+  });
+});
+
+describe("toggleClosedDay — several closed lines", () => {
+  it("merges them into one line so every chip can be turned off", () => {
+    const n = "월요일 휴무일\n화요일 휴무일\n영업: 11:00-21:00";
+    expect(toggleClosedDay(n, 2)).toBe("휴무: 월\n영업: 11:00-21:00");
+    expect(toggleClosedDay(toggleClosedDay(n, 2), 1)).toBe("영업: 11:00-21:00");
+    expect(toggleClosedDay(n, 3)).toBe("휴무: 월·화·수\n영업: 11:00-21:00");
   });
 });
 
