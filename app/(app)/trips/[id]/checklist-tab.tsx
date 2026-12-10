@@ -1,6 +1,6 @@
 "use client";
 
-import { ListChecks, Plus, ShoppingBasket } from "lucide-react";
+import { ListChecks, Pencil, Plus, ShoppingBasket } from "lucide-react";
 import { useToast } from "@/lib/toast";
 import { useMemo, useState } from "react";
 import {
@@ -274,7 +274,22 @@ function CommonItems({
   const left = suggestions.filter(
     (t) => !t.split("·").some((kw) => texts.some((x) => x.includes(kw.toLowerCase()))),
   );
+  // 이미 3개 이상 적었으면 추천은 접어 둠 — 칩 열 개 가까이가 실제 목록을 아래로 밀어내던 것
+  const [expanded, setExpanded] = useState(false);
   if (left.length === 0) return null;
+  if (items.length >= 3 && !expanded) {
+    return (
+      <button
+        type="button"
+        onClick={() => setExpanded(true)}
+        aria-expanded={false}
+        className="pressable tap-target self-start mt-1 inline-flex items-center gap-1 h-8 text-caption text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+      >
+        <Plus aria-hidden className="w-3.5 h-3.5" />
+        추천 {left.length}개 보기
+      </button>
+    );
+  }
   return (
     <div className="flex flex-wrap gap-1.5 mt-1" aria-label={category ? "자주 사는 것" : "자주 챙기는 것"}>
       {left.map((t) => (
@@ -371,16 +386,18 @@ function ChecklistRow({
       }
     >
     <div className="group flex items-center gap-3 rounded-l-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors">
+      {/* 행(체크박스+글자) 어디를 눌러도 체크 — 가게에서 장보며 엄지로 (예전엔 글자를 누르면 편집 시트) */}
       <button
         type="button"
         onClick={onToggle}
-        className="pressable tap-target shrink-0 pl-3 py-2.5 flex items-center"
-        aria-label={item.done ? "완료 취소" : "완료"}
+        className="pressable flex-1 min-w-0 flex items-center gap-3 pl-3 py-2.5 min-h-[44px] text-left"
+        aria-label={`${item.text} ${item.done ? "완료 취소" : "완료"}`}
         aria-pressed={item.done}
       >
         <span
+          aria-hidden
           className={cn(
-            "w-5 h-5 rounded-[var(--radius-sm)] border-[1.5px] flex items-center justify-center transition-colors",
+            "shrink-0 w-5 h-5 rounded-[var(--radius-sm)] border-[1.5px] flex items-center justify-center transition-colors",
             item.done
               ? "bg-[var(--color-cyan)] border-[var(--color-cyan)]"
               : "border-[var(--color-line-2)] bg-transparent",
@@ -390,15 +407,9 @@ function ChecklistRow({
             <CheckIcon className="w-3 h-3 text-[var(--color-app)]" strokeWidth={3} />
           )}
         </span>
-      </button>
-      <button
-        type="button"
-        onClick={onEdit}
-        className="pressable flex-1 text-left py-2.5 pr-3 min-h-[44px]"
-      >
         <span
           className={cn(
-            "text-body",
+            "flex-1 min-w-0 break-words text-body",
             item.done
               ? "line-through text-[var(--color-text-3)]"
               : "text-[var(--color-text)]",
@@ -406,6 +417,14 @@ function ChecklistRow({
         >
           {item.text}
         </span>
+      </button>
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label={`${item.text} 편집`}
+        className="pressable tap-target shrink-0 mr-1 w-9 h-9 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)]"
+      >
+        <Pencil aria-hidden className="w-4 h-4" />
       </button>
     </div>
     </SwipeRow>
