@@ -89,7 +89,7 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   else if (isStay) r.kind = "stay";
   else if (isTrain) r.kind = "transport";
   // 식당·체험 예약 메일 (TableCheck·食べログ·ホットペッパー·캐치테이블): 인원 수나 가게 이름 칸이 있으면
-  else if (/\d\s*名様?|ご来店|来店日時|店舗名|店名|인원\s*[:：]?\s*\d|\d\s*명\s*예약|매장명|party of \d|table for \d|guests?\s*[:：]\s*\d/i.test(t)) r.kind = "activity";
+  else if (/\d\s*名様?|ご来店|来店日時|ご?予約日時|予約人数|店舗名|店名|인원\s*[:：]?\s*\d|\d\s*명\s*예약|매장명|party of \d|table for \d|guests?\s*[:：]\s*\d/i.test(t)) r.kind = "activity";
 
   const ref = /(?:예약\s?번호|확인\s?번호|예약\s?코드|확인\s?코드|予約番号|confirmation(?:\s?(?:number|no\.?|code))?|booking\s?(?:ref(?:erence)?|number|no\.?|code)|reservation\s?(?:number|no\.?|code)|pnr)[ \t]*[:：#]?[ \t]*((?=[A-Z0-9.-]*\d)[A-Z0-9][A-Z0-9.-]{4,20})/i.exec(t)?.[1]?.replace(/\.$/, "");
 

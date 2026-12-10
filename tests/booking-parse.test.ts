@@ -103,3 +103,12 @@ describe("parseBookingText restaurant reservation", () => {
     expect(parseBookingText("ホテル名：東横イン\nチェックイン：2027年3月1日\n2名様", 2027).kind).toBe("stay");
   });
 });
+
+describe("parseBookingText restaurant — 食べログ style", () => {
+  it("detects by ご予約日時 even without a head count", () => {
+    const r = parseBookingText("【ご予約内容】\n店名：とんかつ 成蔵\nご予約日時：2027/3/18 11:30", 2027);
+    expect(r.kind).toBe("activity");
+    expect(r.title).toBe("とんかつ 成蔵");
+    expect(r.start).toBe("2027-03-18T11:30");
+  });
+});
