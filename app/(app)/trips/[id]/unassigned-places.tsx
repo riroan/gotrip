@@ -34,7 +34,7 @@ function UnassignedPlacesImpl({
   placeById?: Map<number, TripDetail["places"][number]>;
   /** 여행 중이면 오늘부터만 추천 */
   fromIdx?: number;
-  onAssign: (placeId: number, dayId: number) => void;
+  onAssign: (placeId: number, dayId: number, startTime?: string | null) => void;
   onDelete: (placeId: number, label: string) => void;
   /** 이름을 눌러 메모(휴무·영업시간·예약 필요·현금만)·별명·링크 편집 — 날을 정하기 전에 적어 두기 */
   onEdit?: (placeId: number) => void;
@@ -104,7 +104,7 @@ function UnassignedPlacesImpl({
                     return (
                       <>
                         {bookedIdx >= 0 && (
-                          <MenuItem onSelect={() => onAssign(p.id, days[bookedIdx].id)}>
+                          <MenuItem onSelect={() => onAssign(p.id, days[bookedIdx].id, bookedAt!.slice(11, 16))}>
                             예약한 날 · Day {bookedIdx + 1} ({formatDayMarker(days[bookedIdx].date)} {bookedAt!.slice(11, 16)})
                           </MenuItem>
                         )}

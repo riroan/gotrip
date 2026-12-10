@@ -233,7 +233,7 @@ export function usePlanActions(
   }, [trip]);
   // 배치 안 된 장소를 해당 Day 끝으로 — 장소 추가 흐름과 같은 layout 패치(새 DayItem 생성).
   const assignToDay = useCallback(
-    (placeId: number, dayId: number) => {
+    (placeId: number, dayId: number, startTime: string | null = null) => {
       const next = structuredClone(trip) as TripDetail;
       const day = next.days.find((d) => d.id === dayId);
       if (!day) return;
@@ -241,7 +241,7 @@ export function usePlanActions(
         id: -Date.now(), // 서버 응답 후 invalidate 로 실제 id 로 교체
         placeId,
         order: day.items.length,
-        startTime: null,
+        startTime, // '예약한 날' 로 보낼 땐 예약 시각
         durationMin: null,
         memo: null,
         visitedAt: null,
