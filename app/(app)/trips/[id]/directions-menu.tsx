@@ -46,8 +46,9 @@ export function appleDirectionsUrl(p: Place, mode?: TravelMode) {
   return `https://maps.apple.com/?${params.toString()}`;
 }
 
+// 좌표·주소가 없어도(이름만으로 넣은 곳) 지도 앱이 이름으로 찾아 길을 잡아 줌 — 현지에 있으면 근처 결과 우선
 export function canNavigate(p: Place) {
-  return hasCoord(p) || !!p.address;
+  return hasCoord(p) || !!p.address || !!p.name?.trim();
 }
 
 export function DirectionsIcon({ className }: { className?: string }) {
