@@ -22,7 +22,7 @@ import {
   type ItemTimeState,
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
-import { cashOnly, closedOn, closesBeforeEnd, museumMaybeClosed, needsReservation, outsideHours } from "@/lib/weekday-notes";
+import { cashOnly, closedOn, irregularClosed, closesBeforeEnd, museumMaybeClosed, needsReservation, outsideHours } from "@/lib/weekday-notes";
 import { haversineKm, formatKm } from "@/lib/geo";
 import { outOfOrderIds, daySpan } from "@/lib/time-order";
 import { bookingEventsOn } from "@/lib/booking-time";
@@ -417,7 +417,8 @@ function DayBoxImpl({
                               const left = closesBeforeEnd(place.notes, it.startTime, it.durationMin);
                               if (left != null && !it.visitedAt) return `${left}분 뒤 닫아 — 머무는 ${it.durationMin}분보다 짧아`;
                               if (!it.visitedAt && needsReservation(place.notes)) return "예약 필요 — 예약했으면 메모에 '예약 완료'";
-                              return !it.visitedAt && cashOnly(place.notes) ? "현금만 받는 곳 — 현금 챙기기" : undefined;
+                              if (!it.visitedAt && cashOnly(place.notes)) return "현금만 받는 곳 — 현금 챙기기";
+                              return !it.visitedAt && irregularClosed(place.notes) ? "부정기 휴무(不定休) — 가기 전에 SNS·구글 지도 확인" : undefined;
                             })()
                     }
                     closedGuess={!closedOn(place.notes, day.date.slice(0, 10))}

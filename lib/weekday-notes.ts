@@ -228,6 +228,9 @@ export function toggleReservation(notes: string): string {
 }
 
 // 6) "현금만" 메모 — 일본 라멘집·작은 식당은 현금만 받는 곳이 아직 많음
+// 7) 不定休 — 쉬는 날이 정해져 있지 않은 가게 (개인 식당·카페에 흔함). 요일로 못 잡으니 가기 전 확인만.
+export const irregularClosed = (notes: string | null) => !!notes && /[부비]정기\s*휴[무일]|不定休/.test(notes);
+
 const CASH_ONLY = /현금\s*만|카드\s*(?:안\s*됨|불가|X)|現金のみ|キャッシュのみ|cash\s*only/i;
 export const cashOnly = (notes: string | null) => !!notes && CASH_ONLY.test(notes);
 export function toggleCashOnly(notes: string): string {

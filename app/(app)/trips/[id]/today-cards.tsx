@@ -9,7 +9,7 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
-import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, garbageOn, minutesToClose, museumMaybeClosed, needsReservation, noteValue, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
+import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noteValue, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, nearCity, sakuraOn } from "@/lib/sakura";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
@@ -225,6 +225,11 @@ export function NextUp({
             미술관·박물관은 오늘 휴관일 수 있어 — 가기 전에 확인
           </div>
         )
+      )}
+      {irregularClosed(place.notes) && (
+        <div role="status" className="mt-0.5 text-caption font-semibold text-[var(--color-amber)]">
+          부정기 휴무(不定休) — 가기 전에 SNS·구글 지도로 오늘 여는지 확인
+        </div>
       )}
       {/* 현금만 받는 곳 — 지갑 카드에 넣은 현금이 있으면 남은 금액도 */}
       {cashOnly(place.notes) && (() => {

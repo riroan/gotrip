@@ -822,7 +822,16 @@ describe("museumMaybeClosed", () => {
   });
 });
 
-import { cashOnly, toggleCashOnly } from "@/lib/weekday-notes";
+import { cashOnly, irregularClosed, toggleCashOnly } from "@/lib/weekday-notes";
+
+describe("irregularClosed", () => {
+  it("detects 不定休 / 부정기 휴무", () => {
+    expect(irregularClosed("不定休")).toBe(true);
+    expect(irregularClosed("부정기 휴무 — 인스타 확인")).toBe(true);
+    expect(irregularClosed("휴무: 월")).toBe(false);
+    expect(closedOn("不定休", "2027-03-01")).toBe(false);
+  });
+});
 
 describe("cashOnly", () => {
   it("detects cash-only notes", () => {
