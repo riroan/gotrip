@@ -16,6 +16,7 @@ import {
 } from "@/lib/hooks/use-trip-data";
 import {
   Button,
+  chipClass,
   Input,
   Textarea,
   Label,
@@ -214,7 +215,13 @@ export function BookingDialog({
                 <button
                   key={key}
                   type="button"
-                  onClick={() => setKind(key)}
+                  onClick={() => {
+                    setKind(key);
+                    // 새 숙소: 체크인은 보통 오후 3시 — 시각을 안 건드렸으면(정오 기본값) 15:00 으로
+                    if (key === "stay" && mode.kind === "create" && startLocal.endsWith("T12:00")) {
+                      setStartLocal(startLocal.replace(/T12:00$/, "T15:00"));
+                    }
+                  }}
                   className={cn(
                     "pressable tap-target flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-[var(--radius-md)] border transition-colors text-body-s",
                     active
@@ -283,11 +290,35 @@ export function BookingDialog({
             {timeLabels[1]} 시간이 {timeLabels[0]}보다 빠를 수 없어
           </p>
         ) : (
+          <>
           <p className="text-micro text-[var(--color-text-4)] -mt-3">
             {kind === "stay"
               ? "바우처에 적힌 현지 시각 그대로 입력"
               : "티켓에 적힌 현지 시각 그대로 입력 (출발은 출발지, 도착은 도착지 시각)"}
           </p>
+          {kind === "stay" && startLocal && (
+            // 체크아웃을 달력으로 한 번 더 고르지 않게 — 체크인 날짜 + N박, 오전 10시 (일본 숙소 흔한 시각)
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="숙박 기간 빠르게">
+              <span className="text-micro text-[var(--color-text-3)] mr-0.5">체크아웃</span>
+              {[1, 2, 3, 7, 14, 29].map((n) => {
+                const d = new Date(`${startLocal.slice(0, 10)}T00:00:00Z`);
+                d.setUTCDate(d.getUTCDate() + n);
+                const v = `${d.toISOString().slice(0, 10)}T10:00`;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setEndLocal(v)}
+                    aria-pressed={endLocal === v}
+                    className={chipClass(endLocal === v, "px-2")}
+                  >
+                    {n === 7 ? "1주" : n === 14 ? "2주" : n === 29 ? "한 달" : `${n}박`}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          </>
         )}
 
         <div>
