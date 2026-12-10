@@ -338,6 +338,57 @@ export function DayDone({ trip, todayIdx }: { trip: TripDetail; todayIdx: number
   );
 }
 
+// 날짜 미정 장소를 그날 끝에 넣기 (근처 저장한 곳·내일 미리보기).
+// 서버의 layout 은 항목을 지우지 않음 → 되돌리기는 저장을 보류했다가 토스트가 닫힐 때 저장
+// (Plan 의 removeFromDay 와 같은 방식).
+function useAddToDay(trip: TripDetail) {
+  const qc = useQueryClient();
+  const layoutMut = useLayoutMutation(trip.id);
+  const { show } = useToast();
+  return (placeId: number, dayIdx: number, title: string) => {
+    const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+    const tempId = -placeId; // 임시 id — 이 장소는 넣는 순간 목록에서 빠지므로 한 번뿐
+    const withItem = (cur: TripDetail): TripDetail => ({
+      ...cur,
+      days: cur.days.map((d, i) =>
+        i === dayIdx
+          ? {
+              ...d,
+              items: [
+                ...d.items,
+                { id: tempId, placeId, order: d.items.length, startTime: null, durationMin: null, memo: null, visitedAt: null, rating: null },
+              ],
+            }
+          : d,
+      ),
+    });
+    qc.setQueryData(tripKey(trip.id), withItem(prev));
+    haptic();
+    let undone = false;
+    show({
+      variant: "success",
+      title,
+      duration: 5000,
+      action: {
+        label: "되돌리기",
+        onClick: () => {
+          undone = true;
+          const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+          qc.setQueryData(tripKey(trip.id), {
+            ...cur,
+            days: cur.days.map((d, i) => (i === dayIdx ? { ...d, items: d.items.filter((it) => it.id !== tempId) } : d)),
+          });
+        },
+      },
+      onClose: () => {
+        if (undone) return;
+        const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+        layoutMut.mutate(toLayout(cur));
+      },
+    });
+  };
+}
+
 // 내일 미리보기 — 저녁에 탭 전환 없이 내일 첫 일정·장소 수 확인.
 // 기존 Day 항목을 다른 날 끝으로 — 기존 항목(id 있음)이라 layout 으로 바로 저장하고 되돌리기도 layout
 function useMoveItem(trip: TripDetail) {
@@ -394,6 +445,7 @@ export function TomorrowPreview({
   const allWeather = useTripWeather(trip);
   const weather = allWeather[day?.date.slice(0, 10) ?? ""];
   const moveItem = useMoveItem(trip);
+  const addToDay = useAddToDay(trip);
   if (!day) return null;
   const wet = isWet(weather);
   const date = day.date.slice(0, 10);
@@ -456,10 +508,20 @@ export function TomorrowPreview({
         const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
         const fit = trip.places.filter((p) => !assigned.has(p.id) && (sunny ? isOutdoor(p) : isIndoor(p)));
         if (fit.length === 0) return null;
+        const first = fit[0];
         return (
-          <div className="mt-1.5 mb-2 text-micro text-[var(--color-text-2)] truncate">
-            내일 {sunny ? "맑음" : "비"} — 날짜 미정 {sunny ? "야외" : "실내"} {fit.length}곳 ({fit.slice(0, 2).map((p) => placeLabel(p)).join(" · ")}
-            {fit.length > 2 ? " …" : ""}) 넣어 볼까
+          <div className="mt-1.5 mb-2 flex items-center gap-2 text-micro text-[var(--color-text-2)]">
+            <span className="min-w-0 truncate">
+              내일 {sunny ? "맑음" : "비"} — 날짜 미정 {sunny ? "야외" : "실내"} {fit.length}곳
+              {fit.length > 1 && ` (${fit.slice(1, 3).map((p) => placeLabel(p)).join(" · ")}${fit.length > 3 ? " …" : ""})`}
+            </span>
+            <button
+              type="button"
+              onClick={() => addToDay(first.id, todayIdx + 1, `${placeLabel(first)} — 내일 일정에 넣었어`)}
+              className="pressable tap-target shrink-0 ml-auto max-w-[45%] truncate px-1 font-semibold text-[var(--color-cyan)]"
+            >
+              + {placeLabel(first)}
+            </button>
           </div>
         );
       })()}
@@ -972,9 +1034,7 @@ export function NearbySaved({
   todayIdx: number;
   userLocation: { lat: number; lng: number } | null;
 }) {
-  const qc = useQueryClient();
-  const layoutMut = useLayoutMutation(trip.id);
-  const { show } = useToast();
+  const addToDay = useAddToDay(trip);
   const moveItem = useMoveItem(trip);
   const allWeather = useTripWeather(trip);
   const day = trip.days[todayIdx];
@@ -1004,50 +1064,7 @@ export function NearbySaved({
   const moveToday = (itemId: number, fromIdx: number, name: string) =>
     moveItem(itemId, fromIdx, todayIdx, `${name} — Day ${fromIdx + 1} 에서 오늘로 옮겼어`);
 
-  // 서버의 layout 은 항목을 지우지 않음 → 되돌리기는 저장을 보류했다가 토스트가 닫힐 때 저장
-  // (Plan 의 removeFromDay 와 같은 방식).
-  function addToday(placeId: number, name: string) {
-    const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-    const tempId = -placeId; // 임시 id — 이 장소는 넣는 순간 목록에서 빠지므로 한 번뿐
-    const withItem = (cur: TripDetail): TripDetail => ({
-      ...cur,
-      days: cur.days.map((d, i) =>
-        i === todayIdx
-          ? {
-              ...d,
-              items: [
-                ...d.items,
-                { id: tempId, placeId, order: d.items.length, startTime: null, durationMin: null, memo: null, visitedAt: null, rating: null },
-              ],
-            }
-          : d,
-      ),
-    });
-    qc.setQueryData(tripKey(trip.id), withItem(prev));
-    haptic();
-    let undone = false;
-    show({
-      variant: "success",
-      title: `${name} — 오늘 일정에 넣었어`,
-      duration: 5000,
-      action: {
-        label: "되돌리기",
-        onClick: () => {
-          undone = true;
-          const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-          qc.setQueryData(tripKey(trip.id), {
-            ...cur,
-            days: cur.days.map((d, i) => (i === todayIdx ? { ...d, items: d.items.filter((it) => it.id !== tempId) } : d)),
-          });
-        },
-      },
-      onClose: () => {
-        if (undone) return;
-        const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-        layoutMut.mutate(toLayout(cur));
-      },
-    });
-  }
+  const addToday = (placeId: number, name: string) => addToDay(placeId, todayIdx, `${name} — 오늘 일정에 넣었어`);
 
   return (
     <section aria-label="근처에 저장해 둔 곳" className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
