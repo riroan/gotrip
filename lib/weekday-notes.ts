@@ -211,3 +211,6 @@ export function toggleReservation(notes: string): string {
     .filter((l) => !NEEDS_RESERVATION.test(l) && !RESERVED.test(l))
     .join("\n");
 }
+
+// 6) "현금만" 메모 — 일본 라멘집·작은 식당은 현금만 받는 곳이 아직 많음
+export const cashOnly = (notes: string | null) => !!notes && /현금\s*만|카드\s*(?:안\s*됨|불가|X)|現金のみ|キャッシュのみ|cash\s*only/i.test(notes);

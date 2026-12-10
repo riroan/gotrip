@@ -822,6 +822,18 @@ describe("museumMaybeClosed", () => {
   });
 });
 
+import { cashOnly } from "@/lib/weekday-notes";
+
+describe("cashOnly", () => {
+  it("detects cash-only notes", () => {
+    expect(cashOnly("현금만 — 식권기")).toBe(true);
+    expect(cashOnly("現金のみ")).toBe(true);
+    expect(cashOnly("카드 불가")).toBe(true);
+    expect(cashOnly("카드 OK")).toBe(false);
+    expect(cashOnly(null)).toBe(false);
+  });
+});
+
 import { needsReservation, toggleReservation } from "@/lib/weekday-notes";
 
 describe("needsReservation", () => {

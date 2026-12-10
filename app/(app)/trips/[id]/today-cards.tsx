@@ -9,7 +9,7 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
-import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, closedOn, garbageOn, minutesToClose, museumMaybeClosed, needsReservation, noteValue, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
+import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, garbageOn, minutesToClose, museumMaybeClosed, needsReservation, noteValue, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, nearCity, sakuraOn } from "@/lib/sakura";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
@@ -226,6 +226,16 @@ export function NextUp({
           </div>
         )
       )}
+      {/* 현금만 받는 곳 — 지갑 카드에 넣은 현금이 있으면 남은 금액도 */}
+      {cashOnly(place.notes) && (() => {
+        const cur = defaultCurrency(trip.timezone);
+        const left = trip.walletCashIn == null ? null : trip.walletCashIn - cashSpent(trip.expenses, cur);
+        return (
+          <div role="status" className="mt-0.5 text-caption font-semibold text-[var(--color-amber)]">
+            현금만 받는 곳{left != null ? ` — 지갑 남은 현금 ${formatMoney(left, cur)}` : " — 현금 챙기기"}
+          </div>
+        );
+      })()}
       {/* 메모의 영업시간 — 지금 닫혀 있거나 1시간 안에 닫으면 (일본은 20–21시 마감 많음) */}
       {(() => {
         const wall = wallClockNow(trip.timezone, now)?.slice(11, 16);
