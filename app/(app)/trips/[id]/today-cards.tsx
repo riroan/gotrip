@@ -535,6 +535,17 @@ export function TomorrowPreview({
           {trip.timezone === "Asia/Tokyo" ? " (신칸센 지정석은 스마트EX·역 매표기에서 미리, 자유석은 당일 OK)" : ""}
         </div>
       )}
+      {/* 내일 현금만 받는 곳이 있고 지갑 현금을 기록 중이면 — 남은 현금을 보고 오늘 ATM 들를지 */}
+      {(() => {
+        const n = day.items.filter((it) => !it.visitedAt && cashOnly(placeById.get(it.placeId)?.notes ?? null)).length;
+        if (!n || trip.walletCashIn == null) return null;
+        const cur = defaultCurrency(trip.timezone);
+        return (
+          <div className="mb-2 text-micro text-[var(--color-amber)]">
+            내일 현금만 받는 곳 {n}곳 — 지갑 남은 현금 {formatMoney(trip.walletCashIn - cashSpent(trip.expenses, cur), cur)}
+          </div>
+        );
+      })()}
       {moving && (
         <div className={cn("mb-2 text-micro text-[var(--color-amber)]", day.items.length === 0 && "mt-1.5")}>
           내일 숙소 이동 — {trip.timezone === "Asia/Tokyo" ? "큰 짐은 오늘 택배(宅急便)로 다음 숙소에 보내면 몸만 이동 (숙소에 미리 말해 두기)" : "체크아웃 뒤 짐은 숙소·역 보관함에"}
