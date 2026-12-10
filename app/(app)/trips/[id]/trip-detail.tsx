@@ -249,7 +249,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             render={(label) => <Stat className="normal-case">{label}</Stat>}
           />
         </div>
-        <TripNotes tripId={effective.id} notes={effective.notes} longStay={effective.days.length >= 14} />
+        <TripNotes tripId={effective.id} notes={effective.notes} longStay={effective.days.length >= 14} timezone={effective.timezone} />
         </div>
       </div>
 

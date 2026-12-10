@@ -954,3 +954,16 @@ describe("arrivalItems", () => {
     expect(new Set(jp.map((i) => i.id)).size).toBe(jp.length);
   });
 });
+
+import { longStayTemplate } from "@/app/(app)/trips/[id]/trip-notes";
+describe("longStayTemplate", () => {
+  it("keeps Japan garbage-by-day lines and swaps them per country in the same place", () => {
+    const jp = longStayTemplate("Asia/Tokyo").split("\n");
+    expect(jp.includes("쓰레기 — 타는 쓰레기: ")).toBe(true);
+    const tw = longStayTemplate("Asia/Taipei").split("\n");
+    expect(tw.includes("쓰레기차 — 시간·장소: ")).toBe(true);
+    expect(tw.some((l) => l.includes("타는 쓰레기"))).toBe(false);
+    expect(tw.indexOf("쓰레기차 — 시간·장소: ")).toBe(jp.indexOf("쓰레기 — 타는 쓰레기: "));
+    expect(longStayTemplate("Asia/Bangkok").includes("그랩 집 주소(영문)")).toBe(true);
+  });
+});

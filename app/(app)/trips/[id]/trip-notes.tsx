@@ -49,7 +49,32 @@ const TEMPLATES: { label: string; text: string }[] = [
   },
 ];
 
-export function TripNotes({ tripId, notes, longStay = false }: { tripId: number; notes: string | null; longStay?: boolean }) {
+// 한 달 살기 틀의 쓰레기 줄은 나라마다 — 일본은 요일별 분류, 대만은 쓰레기차 시간, 동남아는 대개 건물 수거
+export function longStayTemplate(timezone?: string): string {
+  const base = TEMPLATES[1].text.split("\n");
+  const garbageIdx = base.findIndex((l) => l.startsWith("쓰레기 — "));
+  const withoutGarbage = base.filter((l) => !l.startsWith("쓰레기 — "));
+  const local =
+    timezone === "Asia/Taipei"
+      ? ["쓰레기차 — 시간·장소: ", "쓰레기 — 재활용: "]
+      : timezone === "Asia/Bangkok" || timezone === "Asia/Ho_Chi_Minh"
+        ? ["쓰레기 버리는 곳: ", "그랩 집 주소(영문): ", "생수 배달·정수기: "]
+        : base.filter((l) => l.startsWith("쓰레기 — "));
+  withoutGarbage.splice(garbageIdx, 0, ...local);
+  return withoutGarbage.join("\n");
+}
+
+export function TripNotes({
+  tripId,
+  notes,
+  longStay = false,
+  timezone,
+}: {
+  tripId: number;
+  notes: string | null;
+  longStay?: boolean;
+  timezone?: string;
+}) {
   const mut = useUpdateTripNotes(tripId);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -103,7 +128,7 @@ export function TripNotes({ tripId, notes, longStay = false }: { tripId: number;
       show({ variant: "info", title: "저장 안 한 메모를 되살렸어", description: "필요 없으면 취소를 눌러" });
     } else if (!notes && longStay) {
       // 한 달 살기 — 빈 메모면 틀부터 (쓰레기 요일·도어락 줄을 채우면 Today 가 그날 알려 줌)
-      setDraft(TEMPLATES[1].text);
+      setDraft(longStayTemplate(timezone));
     } else {
       setDraft(notes ?? "");
     }
@@ -229,7 +254,7 @@ export function TripNotes({ tripId, notes, longStay = false }: { tripId: number;
                   <button
                     key={t.label}
                     type="button"
-                    onClick={() => editDraft(t.text)}
+                    onClick={() => editDraft(t.label === "한 달 살기" ? longStayTemplate(timezone) : t.text)}
                     className="pressable tap-target px-2.5 h-8 rounded-full border border-[var(--color-line-2)] text-caption text-[var(--color-text-2)]"
                   >
                     {t.label}
