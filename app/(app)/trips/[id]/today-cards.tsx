@@ -1005,12 +1005,17 @@ export function NearbySaved({
 
 // 새 주 아침 — 2주+ 여행에서 WEEK 블록 첫날 오전. 이번 주 빈 날이 많고 날짜 미정 장소가 있으면 나눠 넣자고.
 export function WeekPlan({ trip, todayIdx, now, onGoPlan }: { trip: TripDetail; todayIdx: number; now: Date; onGoPlan?: () => void }) {
+  const weather = useTripWeather(trip);
   if (!onGoPlan || trip.days.length < 14 || todayIdx === 0 || todayIdx % 7 !== 0 || tripHour(trip.timezone, now) >= 12) return null;
   const week = trip.days.slice(todayIdx, todayIdx + 7);
   const empty = week.filter((d) => d.items.length === 0).length;
   const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
   const saved = trip.places.filter((p) => !assigned.has(p.id) && p.category !== "stay").length;
   if (empty < 3 || saved === 0) return null;
+  // 이번 주 맑은 날 — 꽃구경·야외는 이날로 (예보 있는 날만)
+  const sunny = week
+    .filter((d) => /맑음|구름 조금/.test(weather[d.date.slice(0, 10)]?.label ?? ""))
+    .map((d) => formatDayMarker(d.date));
   return (
     <button
       type="button"
@@ -1020,6 +1025,7 @@ export function WeekPlan({ trip, todayIdx, now, onGoPlan }: { trip: TripDetail; 
       <span className="flex-1 min-w-0 text-body-s">
         WEEK {todayIdx / 7 + 1} 시작 — 빈 날 <b className="tabular-nums">{empty}일</b>
         <span className="block text-micro text-[var(--color-text-3)]">날짜 미정으로 모아 둔 {saved}곳을 나눠 넣어 볼까</span>
+        {sunny.length > 0 && <span className="block text-micro text-[var(--color-text-3)] tabular-nums">맑음 예보 {sunny.join(" · ")} — 야외는 이날로</span>}
       </span>
       <span className="shrink-0 inline-flex items-center text-micro text-[var(--color-cyan)]">
         Plan
