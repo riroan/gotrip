@@ -217,6 +217,18 @@ export function NextUp({
         {found.item.startTime && <span className="tabular-nums">{found.item.startTime}</span>}
       </div>
       <div className="mt-1 text-title font-bold truncate">{placeLabel(place)}</div>
+      {/* 오늘 이 장소의 식당·체험 예약 — 도착해서 말할 예약 시각·번호를 바로 */}
+      {(() => {
+        const ev = bookingEventsOn(trip.bookings, day.date.slice(0, 10)).find(
+          (e) => e.booking.kind === "activity" && reservedFor([e.booking], [place.name, place.alias]),
+        );
+        return ev ? (
+          <div className="mt-0.5 text-caption font-semibold text-[var(--color-cyan)]">
+            예약 {ev.time}
+            {ev.booking.code ? ` · 예약번호 ${ev.booking.code}` : ""}
+          </div>
+        ) : null;
+      })()}
       {closedOn(place.notes, day.date.slice(0, 10)) ? (
         <div role="status" className="mt-0.5 flex items-center gap-2 text-caption font-semibold text-[var(--color-danger)]">
           <span className="flex-1 min-w-0">오늘은 정기휴일일 수 있어 — 메모의 휴무 요일</span>
