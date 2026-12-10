@@ -13,6 +13,7 @@ import {
 } from "@/lib/hooks/use-trip-data";
 import {
   Button,
+  chipClass,
   Input,
   Textarea,
   Label,
@@ -177,6 +178,15 @@ export function DayItemDialog({
               value={startTime}
               onChange={(e) => setStartTime(e.target.value)}
             />
+            {startTime && (
+              <button
+                type="button"
+                onClick={() => setStartTime("")}
+                className="pressable tap-target mt-1.5 text-micro text-[var(--color-text-3)]"
+              >
+                시간 지우기
+              </button>
+            )}
             {!startTime && suggestedStart && (
               <button
                 type="button"
@@ -198,27 +208,24 @@ export function DayItemDialog({
               step={5}
               value={durationMin}
               onChange={(e) => setDurationMin(e.target.value)}
-              placeholder="90"
+              placeholder="예: 90"
             />
-            {/* 자주 쓰는 소요 시간 — 숫자 키패드 대신 탭 한 번 */}
-            <div className="mt-1.5 flex flex-wrap gap-1">
-              {[30, 60, 90, 120, 180].map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setDurationMin(String(m))}
-                  aria-pressed={durationMin === String(m)}
-                  className={
-                    durationMin === String(m)
-                      ? "px-1.5 h-6 rounded-[var(--radius-xs)] text-micro font-mono bg-[var(--color-cyan)] text-[var(--color-app)]"
-                      : "pressable px-1.5 h-6 rounded-[var(--radius-xs)] text-micro font-mono border border-[var(--color-line-2)] text-[var(--color-text-3)]"
-                  }
-                >
-                  {m < 60 ? `${m}분` : `${m / 60}h`}
-                </button>
-              ))}
-            </div>
           </div>
+        </div>
+        {/* 자주 쓰는 소요 시간 — 숫자 키패드 대신 탭 한 번 */}
+        <div className="-mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="소요 시간 빠르게">
+          <span className="text-micro text-[var(--color-text-3)] mr-0.5">소요</span>
+          {[30, 60, 90, 120, 180].map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setDurationMin(durationMin === String(m) ? "" : String(m))}
+              aria-pressed={durationMin === String(m)}
+              className={chipClass(durationMin === String(m), "px-2 font-mono")}
+            >
+              {m < 60 ? `${m}분` : `${m / 60}시간`}
+            </button>
+          ))}
         </div>
 
         <div>
@@ -280,9 +287,12 @@ export function DayItemDialog({
           />
         </div>
 
-        <Button type="submit" size="md" full disabled={pending}>
-          {pending ? "저장 중…" : "저장"}
-        </Button>
+        {/* 저장은 시트 아래에 붙여 둠 — 메모·종류·링크 아래까지 스크롤하지 않아도 */}
+        <div className="sticky bottom-0 z-10 -mx-5 px-5 pt-2 pb-3 bg-[var(--color-overlay)]">
+          <Button type="submit" size="md" full disabled={pending}>
+            {pending ? "저장 중…" : "저장"}
+          </Button>
+        </div>
       </form>
 
       {/* 다른 날로 옮기기 — 긴 일정에서 드래그 대신 (Wanderlog "Move to day").
