@@ -437,9 +437,11 @@ function DayBoxImpl({
                                 // 아침에 보면 '아직 안 열었어' 가 맞는 말 (밤 12시 넘어 보는 것도 다음 영업 전)
                                 const first = Math.min(...openHours(place.notes, day.date.slice(0, 10)).map((r) => r.open));
                                 const [hh, mm] = wall.split(":").map(Number);
-                                if (out && hh * 60 + mm < first)
+                                const early = hh * 60 + mm < first;
+                                // 뒤 순서 일정(저녁 식당)은 아침부터 경고하지 않음 — 지금 갈 차례인 첫 일정만
+                                if (out && early && i === day.items.findIndex((x) => !x.visitedAt))
                                   return `아직 안 열었어 — ${String(Math.floor(first / 60)).padStart(2, "0")}:${String(first % 60).padStart(2, "0")} 에 열어`;
-                                if (out) return `지금은 영업시간 밖 — 메모의 ${out}`;
+                                if (out && !early) return `지금은 영업시간 밖 — 메모의 ${out}`;
                                 const m = minutesToClose(place.notes, wall, day.date.slice(0, 10));
                                 if (m != null && m <= 60) return `곧 닫아 — ${m}분 남음`;
                               }
