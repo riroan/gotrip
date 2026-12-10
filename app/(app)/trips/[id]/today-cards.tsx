@@ -634,7 +634,8 @@ export function TomorrowPreview({
                   const left = closesBeforeEnd(p.notes, it.startTime, it.durationMin);
                   if (left != null) return <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">{left}분 뒤 닫음</span>;
                   // 현금만 받는 곳 — 전날 ATM(세븐은행) 들를지 판단
-                  return cashOnly(p.notes) ? <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">현금만</span> : null;
+                  if (cashOnly(p.notes)) return <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">현금만</span>;
+                  return irregularClosed(p.notes) ? <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">휴무 확인</span> : null;
                 }
                 const to = trip.days.findIndex(
                   (d, i) =>
