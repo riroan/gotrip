@@ -842,7 +842,7 @@ describe("museumMaybeClosed", () => {
   });
 });
 
-import { cashOnly, irregularClosed, reservationOpens, toggleCashOnly } from "@/lib/weekday-notes";
+import { cashOnly, irregularClosed, reservationOpens, toggleCashOnly, toggleIrregularClosed } from "@/lib/weekday-notes";
 
 describe("closedOn — nth weekday", () => {
   it("第2・第4火曜 closes only the 2nd and 4th Tuesday", () => {
@@ -954,6 +954,16 @@ describe("irregularClosed", () => {
     expect(irregularClosed("부정기 휴무 — 인스타 확인")).toBe(true);
     expect(irregularClosed("휴무: 월")).toBe(false);
     expect(closedOn("不定休", "2027-03-01")).toBe(false);
+    expect(toggleIrregularClosed("영업: 11-21")).toBe("영업: 11-21\n부정기 휴무");
+    expect(toggleIrregularClosed("영업: 11-21\n不定休")).toBe("영업: 11-21");
+    expect(closedDays("부정기 휴무")).toEqual([]);
+    // 요일 칩이 '부정기 휴무' 줄을 지우지 않음
+    expect(toggleClosedDay("부정기 휴무", 1)).toBe("부정기 휴무\n휴무: 월");
+    expect(toggleClosedDay("부정기 휴무\n휴무: 월", 1)).toBe("부정기 휴무");
+    expect(toggleHolidayShift("부정기 휴무\n휴무: 월")).toBe("부정기 휴무\n휴무: 월 (공휴일이면 다음 날)");
+    // 2027-03-22 월 = 대체휴일 → 열고 23일(화)에 쉼
+    expect(closedOn("부정기 휴무\n휴무: 월 (공휴일이면 다음 날)", "2027-03-22")).toBe(false);
+    expect(closedOn("부정기 휴무\n휴무: 월 (공휴일이면 다음 날)", "2027-03-23")).toBe(true);
   });
 });
 

@@ -90,7 +90,8 @@ function closedPart(line: string): string {
 // 표에서 복사하면 요일과 시간이 다른 줄로 떨어짐 ("월요일" ↵ "휴무일") — 요일만 있는 줄은 다음 줄과 붙임
 const joinWeekdayRows = (notes: string | null) =>
   (notes ?? "").replace(/^([ \t]*(?:[일월화수목금토]요일|[日月火水木金土]曜日))[ \t]*\n[ \t]*(?=\S)/gm, "$1 ");
-const closedLine = (notes: string | null) => joinWeekdayRows(notes).split("\n").filter((l) => CLOSED_KEY.test(l)).join(" , ");
+const closedLine = (notes: string | null) =>
+  joinWeekdayRows(notes).split("\n").filter((l) => CLOSED_KEY.test(l) && !IRREGULAR.test(l)).join(" , ");
 export function closedDays(notes: string | null): number[] {
   const line = closedLine(notes);
   if (!line) return [];
@@ -142,15 +143,17 @@ export function noteValue(notes: string | null, key: RegExp): string | undefined
 // ponytail: "월~금 영업, 토·일 휴무" 같은 한 줄 혼합형은 휴무 요일만 남기고 다시 씀.
 export function toggleClosedDay(notes: string, wd: number): string {
   const lines = notes.split("\n");
-  const i = lines.findIndex((l) => CLOSED_KEY.test(l));
+  // '부정기 휴무' 줄은 요일 줄이 아님 — 요일 칩이 그 줄을 덮어쓰지 않게
+  const isDayLine = (l: string) => CLOSED_KEY.test(l) && !IRREGULAR.test(l);
+  const i = lines.findIndex(isDayLine);
   // 휴무 줄이 여러 개("월요일 휴무일" / "화요일 휴무일")면 한 줄로 모음 — 안 그러면 둘째 줄 요일 칩이 안 꺼짐
   const cur = closedDays(notes);
   const days = cur.includes(wd) ? cur.filter((d) => d !== wd) : [...cur, wd].sort();
   const tail = hasHolidayShift(notes) ? " (공휴일이면 다음 날)" : "";
   const line = days.length ? `휴무: ${days.map((d) => "일월화수목금토"[d]).join("·")}${tail}` : null;
   if (i >= 0) {
-    const rest = lines.filter((l, k) => k === i || !CLOSED_KEY.test(l));
-    const at = rest.findIndex((l) => CLOSED_KEY.test(l));
+    const rest = lines.filter((l, k) => k === i || !isDayLine(l));
+    const at = rest.findIndex(isDayLine);
     if (line) rest[at] = line;
     else rest.splice(at, 1);
     return rest.join("\n");
@@ -167,13 +170,15 @@ export function museumMaybeClosed(p: { name: string; alias?: string | null; note
 
 // 휴무 줄의 "(공휴일이면 다음 날)" 켜고 끄기 — 일본 미술관·박물관 관례
 const SHIFT_TAIL = /\s*[(（][^)）]*(?:祝日|공휴일)[^)）]*[)）]/;
+// 요일 휴무 줄 기준 ('부정기 휴무' 줄은 건너뜀 — 그 줄이 위에 있으면 칩이 엉뚱한 줄을 봤음)
+const dayClosedLine = (l: string) => CLOSED_KEY.test(l) && !IRREGULAR.test(l);
 export const hasHolidayShift = (notes: string) => {
-  const line = notes.split("\n").find((l) => CLOSED_KEY.test(l));
+  const line = notes.split("\n").find(dayClosedLine);
   return !!line && /祝日|공휴일/.test(line) && /翌|다음/.test(line);
 };
 export function toggleHolidayShift(notes: string): string {
   const lines = notes.split("\n");
-  const i = lines.findIndex((l) => CLOSED_KEY.test(l));
+  const i = lines.findIndex(dayClosedLine);
   if (i < 0) return notes;
   lines[i] = hasHolidayShift(lines[i]) ? lines[i].replace(SHIFT_TAIL, "") : `${lines[i]} (공휴일이면 다음 날)`;
   return lines.join("\n");
@@ -291,7 +296,12 @@ export function reservationOpens(notes: string | null, before: string): string |
 }
 
 // 7) 不定休 — 쉬는 날이 정해져 있지 않은 가게 (개인 식당·카페에 흔함). 요일로 못 잡으니 가기 전 확인만.
-export const irregularClosed = (notes: string | null) => !!notes && /[부비]정기\s*휴[무일]|不定休/.test(notes);
+const IRREGULAR = /[부비]정기\s*휴[무일]|不定休/;
+export const irregularClosed = (notes: string | null) => !!notes && IRREGULAR.test(notes);
+export function toggleIrregularClosed(notes: string): string {
+  if (!irregularClosed(notes)) return notes.trim() ? `${notes.replace(/\n+$/, "")}\n부정기 휴무` : "부정기 휴무";
+  return notes.split("\n").filter((l) => !IRREGULAR.test(l)).join("\n");
+}
 
 const CASH_ONLY = /현금\s*(?:결제|으로)?\s*만|카드\s*(?:안\s*됨|불가|X)|現金(?:払い|決済|支払い?)?のみ|カード不可|キャッシュのみ|cash[\s-]*only/i;
 export const cashOnly = (notes: string | null) => !!notes && CASH_ONLY.test(notes);

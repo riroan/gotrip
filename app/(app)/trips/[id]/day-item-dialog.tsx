@@ -6,7 +6,7 @@
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
-import { cashOnly, closedDays, closedOn, closesBeforeEnd, hasHolidayShift, markedReservation, museumMaybeClosed, openHours, outsideHours, toggleClosedDay, toggleHolidayShift, toggleCashOnly, toggleReservation } from "@/lib/weekday-notes";
+import { cashOnly, irregularClosed, toggleIrregularClosed, closedDays, closedOn, closesBeforeEnd, hasHolidayShift, markedReservation, museumMaybeClosed, openHours, outsideHours, toggleClosedDay, toggleHolidayShift, toggleCashOnly, toggleReservation } from "@/lib/weekday-notes";
 import {
   useUpdateDayItem,
   useUpdatePlace,
@@ -353,6 +353,15 @@ export function DayItemDialog({
                 </button>
               );
             })}
+            {/* 不定休 — 요일이 정해지지 않은 가게. 가는 날 '가기 전 확인' 으로 알려 줌 */}
+            <button
+              type="button"
+              onClick={() => setNotes(toggleIrregularClosed(notes))}
+              aria-pressed={irregularClosed(notes)}
+              className={chipClass(irregularClosed(notes), "px-2")}
+            >
+              부정기
+            </button>
             {japan && closedDays(notes).length > 0 && (
               <button
                 type="button"
