@@ -24,7 +24,7 @@ type TripCardProps = {
   today?: {
     total: number;
     left: number;
-    next: { label: string; startTime: string | null } | null;
+    next: { label: string; startTime: string | null; now?: boolean } | null;
   } | null;
 };
 
@@ -150,12 +150,15 @@ export function TripCard({ trip, status, today }: TripCardProps) {
               <div className="mt-2.5 pt-2.5 border-t border-[var(--color-line)] text-caption">
                 {today.next ? (
                   <div className="flex items-baseline gap-1.5 min-w-0">
-                    <span className="shrink-0 font-bold text-[var(--color-cyan)]">다음</span>
+                    <span className="shrink-0 font-bold text-[var(--color-cyan)]">{today.next.now ? "지금" : "다음"}</span>
                     {today.next.startTime && (
                       <span className="shrink-0 font-mono tabular-nums">{today.next.startTime}</span>
                     )}
                     <span className="truncate text-[var(--color-text)] font-medium">{today.next.label}</span>
                   </div>
+                ) : today.left > 0 ? (
+                  // 시간은 다 지났는데 '다녀왔어' 체크를 안 한 곳이 있음 — 다 다녀왔다고 하면 거짓말
+                  <div className="font-semibold text-[var(--color-text-2)]">오늘 일정 시간은 다 지났어</div>
                 ) : (
                   <div className="font-semibold text-[var(--color-ok)]">오늘 일정 다 다녀왔어 <Check aria-hidden className="inline w-4 h-4 align-[-0.15em]" /></div>
                 )}

@@ -68,13 +68,20 @@ export async function listTripsForUser() {
 export async function getTodaySummary(tripId: number, timezone: string) {
   const userId = await requireUserId();
   let iso: string;
+  let nowMin: number;
   try {
-    iso = new Intl.DateTimeFormat("en-CA", {
+    const parts = new Intl.DateTimeFormat("en-CA", {
       timeZone: timezone,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
-    }).format(new Date());
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date());
+    const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+    iso = `${get("year")}-${get("month")}-${get("day")}`;
+    nowMin = Number(get("hour")) * 60 + Number(get("minute"));
   } catch {
     return null;
   }
@@ -83,18 +90,34 @@ export async function getTodaySummary(tripId: number, timezone: string) {
     include: {
       items: {
         orderBy: { order: "asc" },
-        select: { startTime: true, visitedAt: true, place: { select: { name: true, alias: true } } },
+        select: { startTime: true, durationMin: true, visitedAt: true, place: { select: { name: true, alias: true } } },
       },
     },
   });
   if (!day) return null;
   const left = day.items.filter((it) => !it.visitedAt);
-  const next = left[0];
+  // Today 탭의 '지금/다음' 과 같은 기준 — 시간이 이미 지난(끝난) 일정은 건너뜀.
+  // 예전엔 첫 미방문 일정이라, 오후에 홈을 열면 아침 10시 일정이 '다음' 으로 보였음.
+  const toMin = (t: string | null) => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(t ?? "");
+    return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+  };
+  const endMin = (it: (typeof left)[number]) => {
+    const start = toMin(it.startTime);
+    if (Number.isNaN(start)) return Infinity;
+    return Math.min(24 * 60 - 1, start + (it.durationMin ?? 60));
+  };
+  const next = left.find((it) => nowMin < endMin(it));
   return {
     total: day.items.length,
     left: left.length,
     next: next
-      ? { label: next.place.alias?.trim() || next.place.name, startTime: next.startTime }
+      ? {
+          label: next.place.alias?.trim() || next.place.name,
+          startTime: next.startTime,
+          // 이미 시작한 일정이면 '지금' (Today 탭 표기와 같게)
+          now: Number.isFinite(endMin(next)) && nowMin >= toMin(next.startTime),
+        }
       : null,
   };
 }

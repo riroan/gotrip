@@ -434,7 +434,10 @@ export function TodaySpend({
           )}
           {wallet != null && (
             <span className={cn("block text-micro tabular-nums", wallet < 0 ? "text-[var(--color-danger)]" : cur === "JPY" && wallet < 5000 ? "text-[var(--color-amber)]" : "text-[var(--color-text-3)]")}>
-              지갑 현금 {formatMoney(Math.round(wallet), cur)}
+              {/* 음수 잔액은 "-¥151,402" 보다 무슨 뜻인지 — 인출 기록을 빠뜨렸거나 지갑을 맞춰야 함 */}
+              {wallet < 0
+                ? `지갑 현금: 넣은 것보다 ${formatMoney(Math.round(-wallet), cur)} 더 씀 — 경비 탭에서 맞추기`
+                : `지갑 현금 ${formatMoney(Math.round(wallet), cur)}`}
               {/* 일본은 현금만 받는 가게가 아직 많음 — 바닥나기 전에. 편의점 ATM 은 해외 카드 대부분 됨 */}
               {cur === "JPY" && !leaving && wallet >= 0 && wallet < 5000 && " · 얼마 안 남았어, 편의점 ATM 들르기"}
               {cur === "JPY" && leaving && wallet > 0 && " · 귀국 전에 쓰고 가기 — 동전은 한국에서 못 바꿔 (편의점·IC카드 충전)"}
