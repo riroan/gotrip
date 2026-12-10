@@ -10,6 +10,7 @@ import { formatDayMarker } from "@/lib/trip-helpers";
 import { formatKm, nearestDay } from "@/lib/geo";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { isOutdoor, isSunny, type DayWeather } from "@/lib/weather";
+import { closedOn } from "@/lib/weekday-notes";
 import { WeatherIcon } from "@/components/weather-icon";
 
 function UnassignedPlacesImpl({
@@ -81,11 +82,13 @@ function UnassignedPlacesImpl({
                         {near && (
                           <MenuItem onSelect={() => onAssign(p.id, days[near.idx].id)}>
                             가까운 날 · Day {near.idx + 1} ({formatKm(near.km)})
+                            {closedOn(p.notes, days[near.idx].date.slice(0, 10)) && " · 휴무"}
                           </MenuItem>
                         )}
                         {sunnyIdx >= 0 && (
                           <MenuItem onSelect={() => onAssign(p.id, days[sunnyIdx].id)}>
                             맑은 날 · Day {sunnyIdx + 1} ({formatDayMarker(days[sunnyIdx].date)})
+                            {closedOn(p.notes, days[sunnyIdx].date.slice(0, 10)) && " · 휴무"}
                           </MenuItem>
                         )}
                         <MenuSeparator />
@@ -102,6 +105,9 @@ function UnassignedPlacesImpl({
                         )}
                         {d.items.length > 0 && (
                           <span className="ml-1.5 text-micro text-[var(--color-text-4)] tabular-nums">{d.items.length}곳</span>
+                        )}
+                        {closedOn(p.notes, d.date.slice(0, 10)) && (
+                          <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">휴무</span>
                         )}
                         {i === fromIdx && fromIdx > 0 && (
                           <span className="ml-auto text-micro text-[var(--color-cyan)]">오늘</span>
