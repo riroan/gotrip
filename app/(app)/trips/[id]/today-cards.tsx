@@ -1126,6 +1126,7 @@ export function NoStayTonight({ trip, todayIdx, onGoBooking }: { trip: TripDetai
 // 평년값이라 해마다 1~2주 차이 → 예보 링크.
 export function SakuraSeason({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
   const day = trip.days[todayIdx];
+  const weather = useTripWeather(trip)[trip.days[todayIdx + 1]?.date.slice(0, 10) ?? ""];
   if (!day || trip.timezone !== "Asia/Tokyo") return null;
   const withCoords = trip.places.filter((p) => p.lat != null && p.lng != null);
   const near = withCoords.find((p) => p.category === "stay") ?? withCoords[0] ?? null;
@@ -1139,11 +1140,14 @@ export function SakuraSeason({ trip, todayIdx }: { trip: TripDetail; todayIdx: n
         : s.phase === "full"
           ? "평년 만개 무렵 — 꽃구경 가기 좋은 때"
           : "평년이면 지기 시작 — 꽃잎 흩날리는 때";
+  // 만개 뒤 비바람이면 하루 만에 많이 짐 — 내일 비 소식이면 오늘 가 보라고
+  const rainTomorrow = (s.phase === "full" || s.phase === "falling") && weather && /비|눈|뇌우|이슬비/.test(weather.label);
   return (
     <div className="mb-4 flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)]">
       <Flower2 aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-danger)]" />
       <span className="flex-1 min-w-0 text-body-s">
         벚꽃 · <b>{line}</b>
+        {rainTomorrow && <span className="block text-micro text-[var(--color-cyan)]">내일 비 소식 — 꽃이 질 수 있어, 꽃구경은 오늘</span>}
         <span className="block text-micro text-[var(--color-text-3)] tabular-nums">
           {s.city} 평년 개화 {s.bloom} · 만개 {s.full} — 해마다 1~2주 차이
         </span>
