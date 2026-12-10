@@ -875,6 +875,19 @@ describe("closedDays — lists and holidays", () => {
   });
 });
 
+describe("openHours — lunch/dinner on separate lines", () => {
+  it("reads every hours line", () => {
+    const n = "ランチ 11:30-14:00\nディナー 17:30-22:00\n定休日: 月";
+    expect(openHours(n)).toEqual([
+      { open: 690, close: 840 },
+      { open: 1050, close: 1320 },
+    ]);
+    expect(outsideHours(n, "19:00")).toBe(null);
+    expect(outsideHours(n, "15:30") !== null).toBe(true);
+    expect(openHours("영업: 11:00-15:00\n저녁 영업: 17:00-21:00").length).toBe(2);
+  });
+});
+
 describe("irregularClosed", () => {
   it("detects 不定休 / 부정기 휴무", () => {
     expect(irregularClosed("不定休")).toBe(true);

@@ -176,12 +176,14 @@ export function toggleHolidayShift(notes: string): string {
 // 점심·저녁 사이 쉬는 가게는 "11:00~15:00, 17:00~22:00" 처럼 여러 구간. 일본 가게는 20–21시에 닫는 곳이 많아,
 // 일정 시각이 영업시간 밖이면 경고. 분 단위 [open, close] 구간들 (자정 넘기면 close+24h).
 // 미술관·정원·절은 営業 대신 開館·開園·拝観 時間 이라고 씀
-const HOURS_KEY = /영업|営業|오픈|open|운영|관람|開館|開園|拝観/i;
+const HOURS_KEY = /영업|営業|오픈|open|운영|관람|開館|開園|拝観|ランチ|ディナー|런치|디너/i;
 // 앞뒤로 숫자가 이어지면 시각이 아님 ("관람료 500-1000엔")
 const RANGE_RE = /(?<!\d)(\d{1,2})(?:[:：](\d{2})|[시時])?\s*[~〜～\-–]\s*(\d{1,2})(?!\d)(?:[:：](\d{2})|[시時])?/g;
 const LAST_RE = /(?:最終(?:入[館場園]|受付)|入[館場園]は|입장\s*마감|마지막\s*입장|라스트\s*오더|ラストオーダー|\bL\.?O\.?(?![a-z]))[^\d\n]{0,3}(\d{1,2})(?:[:：](\d{2})|[시時])/i;
 export function openHours(notes: string | null): { open: number; close: number }[] {
-  const line = notes?.split("\n").find((l) => HOURS_KEY.test(l));
+  // 구글 지도에서 옮겨 적으면 "ランチ 11:30-14:00" / "ディナー 17:30-22:00" 처럼 줄이 나뉨 — 영업 줄을 모두 읽음
+  // (예전엔 첫 줄만 읽어 저녁 일정을 영업시간 밖으로 봤음)
+  const line = (notes?.split("\n") ?? []).filter((l) => HOURS_KEY.test(l)).join(" , ");
   if (!line) return [];
   // "(L.O.21:30)" 같은 라스트 오더 괄호는 구간이 아님
   const out: { open: number; close: number }[] = [];
