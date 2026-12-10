@@ -36,6 +36,7 @@ const ARRIVAL_BY_TIMEZONE: Record<string, WrapUpItem[]> = {
   "Asia/Tokyo": [
     { id: "ic", text: "IC카드 준비 (아이폰 지갑 Suica·ICOCA)", hint: "역·편의점에서 충전" },
     { id: "garbage", text: "쓰레기 요일·분류 메모하기", hint: "여행 메모의 '쓰레기 — 타는 쓰레기: 월·목' 줄을 채우면 Today 가 전날 알려 줘" },
+    { id: "safety", text: "'Safety tips' 앱 설치 — 지진·쓰나미 경보를 한국어로", hint: "일본정부관광국 무료 앱, 숙소 근처 대피소도 확인" },
   ],
   "Asia/Taipei": [
     { id: "ic", text: "이지카드 사서 충전 (편의점·MRT역)" },
