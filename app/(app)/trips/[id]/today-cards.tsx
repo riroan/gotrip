@@ -1490,7 +1490,7 @@ export function PollenDay({ trip, todayIdx }: { trip: TripDetail; todayIdx: numb
   );
 }
 
-// 메모에 '예약 필요' 인 곳이 7일 안 일정에 있으면 (출발 전엔 여행 전체) — 인기 식당·전망대는 며칠 전에 참. '예약했어' 는 메모에 '예약 완료' 줄 추가.
+// 메모에 '예약 필요' 인 곳이 2주 안 일정에 있으면 (출발 전엔 여행 전체; 팀랩·인기 식당은 1~2주 전에 참) — 인기 식당·전망대는 며칠 전에 참. '예약했어' 는 메모에 '예약 완료' 줄 추가.
 export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: TripDetail; todayIdx: number; className?: string }) {
   const updatePlace = useUpdatePlace(trip.id);
   // '예약 넣기' — 예약 탭으로 안 가고 여기서 식당·체험 예약을 (시각·예약번호까지 남기려면)
@@ -1500,7 +1500,7 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
   const due: { place: TripDetail["places"][number]; dayIdx: number }[] = [];
   const seen = new Set<number>();
   // 출발 전(todayIdx < 0)이면 여행 전체 — 인기 식당·팀랩은 몇 주 전에 마감
-  trip.days.slice(Math.max(todayIdx, 0), todayIdx < 0 ? undefined : todayIdx + 8).forEach((d, k) => {
+  trip.days.slice(Math.max(todayIdx, 0), todayIdx < 0 ? undefined : todayIdx + 15).forEach((d, k) => {
     for (const it of d.items) {
       const p = placeById.get(it.placeId);
       // 예약 탭에 같은 이름의 식당·체험 예약이 있으면 이미 한 것
@@ -1579,6 +1579,9 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
           </li>
         ))}
       </ul>
+      {rows.length > (todayIdx < 0 ? 8 : 4) && (
+        <div className="mt-1 text-micro text-[var(--color-text-3)]">외 {rows.length - (todayIdx < 0 ? 8 : 4)}곳</div>
+      )}
       <BookingDialog
         tripId={trip.id}
         open={!!reserving}

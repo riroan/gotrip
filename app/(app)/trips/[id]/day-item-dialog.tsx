@@ -363,7 +363,7 @@ export function DayItemDialog({
                 공휴일이면 다음 날
               </button>
             )}
-            {/* 인기 식당·전망대 — 7일 전부터 Today 가 '예약했어?' */}
+            {/* 인기 식당·전망대 — 2주 전부터 Today 가 '예약했어?' */}
             <button
               type="button"
               onClick={() => setNotes(toggleReservation(notes))}
