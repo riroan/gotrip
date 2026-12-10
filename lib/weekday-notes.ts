@@ -205,6 +205,12 @@ export function minutesToClose(notes: string | null, hhmm: string): number | nul
   return hit ? hit.r.close - hit.x : null;
 }
 
+/** 머무는 시간(분)을 다 채우기 전에 닫으면 — 시작 시각에서 닫기까지 남은 분 */
+export function closesBeforeEnd(notes: string | null, startTime: string | null, durationMin: number | null): number | null {
+  const left = startTime && durationMin ? minutesToClose(notes, startTime) : null;
+  return left != null && left < durationMin! ? left : null;
+}
+
 // 5) "예약 필요" 메모 — 인기 식당·전망대·팀랩은 며칠 전에 차서, 일정이 가까워지면 Today 가 물어봄.
 // "예약 완료"·"予約済" 줄이 있으면 끝난 것.
 const NEEDS_RESERVATION = /예약\s*(?:필요|필수|해야)|要予約|予約(?:必須|制|が必要)/;

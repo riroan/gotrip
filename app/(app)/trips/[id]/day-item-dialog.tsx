@@ -6,7 +6,7 @@
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
-import { cashOnly, closedDays, closedOn, hasHolidayShift, markedReservation, museumMaybeClosed, outsideHours, toggleClosedDay, toggleHolidayShift, toggleCashOnly, toggleReservation } from "@/lib/weekday-notes";
+import { cashOnly, closedDays, closedOn, closesBeforeEnd, hasHolidayShift, markedReservation, museumMaybeClosed, outsideHours, toggleClosedDay, toggleHolidayShift, toggleCashOnly, toggleReservation } from "@/lib/weekday-notes";
 import {
   useUpdateDayItem,
   useUpdatePlace,
@@ -245,7 +245,9 @@ export function DayItemDialog({
         {/* 메모에 적은 영업시간 밖이면 바로 알려 줌 */}
         {(() => {
           const h = outsideHours(notes, startTime || null);
-          return h ? <p className="-mt-2 text-micro font-semibold text-[var(--color-amber)]">{startTime} 은 영업시간 밖 — 메모의 {h}</p> : null;
+          if (h) return <p className="-mt-2 text-micro font-semibold text-[var(--color-amber)]">{startTime} 은 영업시간 밖 — 메모의 {h}</p>;
+          const left = closesBeforeEnd(notes, startTime || null, Number.parseInt(durationMin, 10) || null);
+          return left != null ? <p className="-mt-2 text-micro font-semibold text-[var(--color-amber)]">{left}분 뒤 닫아 — 머무는 {durationMin}분보다 짧아</p> : null;
         })()}
         {/* 자주 쓰는 소요 시간 — 숫자 키패드 대신 탭 한 번 */}
         <div className="-mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="소요 시간 빠르게">

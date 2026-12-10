@@ -854,7 +854,7 @@ describe("needsReservation", () => {
   });
 });
 
-import { minutesToClose, openHours, outsideHours } from "@/lib/weekday-notes";
+import { closesBeforeEnd, minutesToClose, openHours, outsideHours } from "@/lib/weekday-notes";
 
 describe("openHours / outsideHours", () => {
   it("parses common formats", () => {
@@ -886,6 +886,11 @@ describe("openHours / outsideHours", () => {
     expect(outsideHours(split, "19:00")).toBe(null);
     expect(outsideHours(split, "16:00")).toBe("영업 11:00–15:00 · 17:00–22:00");
     expect(minutesToClose(split, "14:30")).toBe(30);
+    // 머무는 시간보다 일찍 닫음
+    expect(closesBeforeEnd("영업: 11:00-21:00", "20:00", 90)).toBe(60);
+    expect(closesBeforeEnd("영업: 11:00-21:00", "19:00", 90)).toBe(null);
+    expect(closesBeforeEnd("영업: 11:00-21:00", "20:00", null)).toBe(null);
+    expect(closesBeforeEnd("메모", "20:00", 90)).toBe(null);
   });
 });
 
