@@ -1183,7 +1183,7 @@ export function NoStayTonight({ trip, todayIdx, onGoBooking }: { trip: TripDetai
   );
 }
 
-// 벚꽃 시기 — 일본 3월 체류. 숙소(없으면 아무 장소) 좌표로 가까운 대도시의 평년 개화·만개, 오늘이 어느 단계인지.
+// 벚꽃 시기 — 일본 3월 체류. 오늘 있는 지역(regionOn) 에서 가까운 대도시의 평년 개화·만개, 오늘이 어느 단계인지.
 // 평년값이라 해마다 1~2주 차이 → 예보 링크.
 export function SakuraSeason({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
   const day = trip.days[todayIdx];
