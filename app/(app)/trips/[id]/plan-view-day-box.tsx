@@ -450,7 +450,7 @@ function DayBoxImpl({
                       <span className="ml-1.5 text-micro text-[var(--color-cyan)]">비 예보 · 야외</span>
                     )}
                     {timeZone === "Asia/Tokyo" && museumMaybeClosed(p, day.date.slice(0, 10)) ? (
-                      <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">휴관일 듯</span>
+                      <span className="ml-1.5 text-micro font-semibold text-[var(--color-amber)]">휴관일 듯</span>
                     ) : (
                       isWet(weather) &&
                       isIndoor(p) &&

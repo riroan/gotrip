@@ -221,7 +221,7 @@ export function NextUp({
       ) : (
         trip.timezone === "Asia/Tokyo" &&
         museumMaybeClosed(place, day.date.slice(0, 10)) && (
-          <div role="status" className="mt-0.5 text-caption font-semibold text-[var(--color-danger)]">
+          <div role="status" className="mt-0.5 text-caption font-semibold text-[var(--color-amber)]">
             미술관·박물관은 오늘 휴관일 수 있어 — 가기 전에 확인
           </div>
         )
@@ -583,7 +583,12 @@ export function TomorrowPreview({
                 if (rainOut && to < 0) return null; // 예보에 맑은 날이 없으면 조용히
                 return (
                   <>
-                    <span className={cn("shrink-0 text-micro font-semibold", closed ? "text-[var(--color-danger)]" : "text-[var(--color-cyan)]")}>
+                    <span
+                      className={cn(
+                        "shrink-0 text-micro font-semibold",
+                        !closed ? "text-[var(--color-cyan)]" : closedOn(p.notes, date) ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]",
+                      )}
+                    >
                       {closed ? (closedOn(p.notes, date) ? "휴무" : "휴관일 듯") : "야외"}
                     </span>
                     {to > 0 && (
@@ -1092,7 +1097,7 @@ export function NearbySaved({
                   ) : (
                     trip.timezone === "Asia/Tokyo" &&
                     museumMaybeClosed(p, date) && (
-                      <span className="ml-1.5 font-sans font-semibold text-[var(--color-danger)]">휴관일 듯</span>
+                      <span className="ml-1.5 font-sans font-semibold text-[var(--color-amber)]">휴관일 듯</span>
                     )
                   )}
                   {/* 비 오는 날 — 실내는 가기 좋고, 공원·정원은 다른 날로 */}
