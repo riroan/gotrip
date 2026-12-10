@@ -116,7 +116,7 @@ export function BookingTab({
           {/* iPhone: 열면 캘린더 "모든 이벤트 추가" — 비행기 2시간 전 알림 포함 */}
           <a
             href={`/api/trips/${tripId}/calendar`}
-            className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-line-2)] text-[var(--color-text-2)] text-micro font-mono tracking-wider"
+            className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-line-2)] text-[var(--color-text-2)] text-micro"
           >
             <CalendarPlus aria-hidden className="w-4 h-4" /> 캘린더에 넣기
           </a>
