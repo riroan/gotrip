@@ -66,6 +66,8 @@ function jpSeason(md: string): string | null {
   if (md >= "12-29" || md <= "01-03") return "연말연시 — 휴무 많음";
   if (md >= "08-13" && md <= "08-16") return "오봉 연휴 — 이동 붐빔";
   if (md >= "04-29" && md <= "05-05") return "골든위크 — 붐빔·숙소 비쌈";
+  // 초·중학교 봄방학(春休み) 한가운데 — 벚꽃과 겹쳐 디즈니·USJ·명소가 가장 붐빔
+  if (md >= "03-25" && md <= "04-05") return "봄방학 — 테마파크·명소 붐빔";
   return null;
 }
 

@@ -669,6 +669,9 @@ describe("holidayOn", () => {
     expect(holidayOn("Asia/Tokyo", "2026-12-30")?.kind).toBe("season");
     expect(holidayOn("Asia/Tokyo", "2027-05-01")?.name).toContain("골든위크");
     expect(holidayOn("Asia/Tokyo", "2027-06-15")).toBe(null);
+    expect(holidayOn("Asia/Tokyo", "2027-03-27")?.name).toContain("봄방학");
+    expect(holidayOn("Asia/Tokyo", "2027-03-21")?.kind).toBe("holiday");
+    expect(holidayOn("Asia/Tokyo", "2027-03-24")).toBe(null);
     expect(holidayOn("Europe/Paris", "2027-01-01")).toBe(null);
   });
 });
