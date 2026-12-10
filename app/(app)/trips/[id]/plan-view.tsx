@@ -7,7 +7,7 @@
 //   - plan-view-day-item-row.tsx    (item row + draggable + grip / drag preview)
 //   - lib/hooks/use-plan-view-state (드래그 힌트 + Day 접기/펼치기 영속 상태)
 import { cn } from "@/lib/utils";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { holidayOn } from "@/lib/holidays";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -357,8 +357,33 @@ export function PlanView({
       >
         {/* 드래그 힌트 배너 — Today 탭 (singleDayIdx 정의됨, recordMode 활성) 에선 숨김.
             Today 는 1 day 만 보이고 Day 간 이동도 의미 없음. "Day 간 이동 가능" 메시지가 거짓. */}
+        {/* 빈 여행 첫 화면 — 무엇부터 할지: 날짜 없이 가고 싶은 곳부터 모으기 (나중에 Day 로 보내기) */}
+        {singleDayIdx === undefined && trip.places.length === 0 && (
+          <section
+            aria-label="시작하기"
+            className="mb-5 rounded-[var(--radius-lg)] border border-[var(--color-cyan)]/40 bg-[color-mix(in_oklab,var(--color-cyan)_8%,transparent)] px-4 py-3.5"
+          >
+            <h2 className="text-body font-semibold">가고 싶은 곳부터 모아 봐</h2>
+            <p className="mt-1 text-caption text-[var(--color-text-2)] leading-relaxed">
+              날짜는 나중에 — 모아 둔 곳은 위쪽 &lsquo;날짜 미정&rsquo;에서 가까운 날로 보낼 수 있어. 구글 지도 링크를
+              붙여넣거나 &lsquo;라멘&rsquo;처럼 메뉴로도 찾아.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                primeKeyboard();
+                setCreateDialog({ open: true, dayId: null });
+              }}
+              className="pressable mt-3 h-11 px-4 inline-flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] text-body-s font-semibold"
+            >
+              <Plus aria-hidden className="w-4 h-4" />
+              장소 모으기
+            </button>
+          </section>
+        )}
         <AnimatePresence>
-          {hintOpen && singleDayIdx === undefined && (
+          {/* 옮길 일정이 2개는 있어야 의미 — 빈 여행 첫 화면에선 숨김 */}
+          {hintOpen && singleDayIdx === undefined && trip.days.reduce((n, d) => n + d.items.length, 0) >= 2 && (
             <motion.div
               key="hint"
               initial={{ opacity: 0, y: -6 }}
