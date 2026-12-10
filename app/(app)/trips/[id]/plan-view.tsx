@@ -55,6 +55,7 @@ import { PlaceSearch } from "./place-search";
 import { MonthCalendar } from "./plan-view-calendar";
 import { haptic } from "@/lib/haptic";
 import { useTripWeather } from "@/lib/hooks/use-weather";
+import { bookingEventsOn } from "@/lib/booking-time";
 import { isSunny } from "@/lib/weather";
 import { weatherRegions } from "@/lib/weather-regions";
 import { sakuraOn } from "@/lib/sakura";
@@ -555,6 +556,12 @@ export const PlanView = memo(function PlanView({
                   sakuraFull={
                     trip.timezone === "Asia/Tokyo" &&
                     sakuraOn(d.date.slice(0, 10), weatherRegionList.find((r) => r.dates.includes(d.date.slice(0, 10))) ?? null)?.phase === "full"
+                  }
+                  moveNoTransport={
+                    idx > 0 &&
+                    weatherRegionList.findIndex((r) => r.dates.includes(d.date.slice(0, 10))) !==
+                      weatherRegionList.findIndex((r) => r.dates.includes(trip.days[idx - 1].date.slice(0, 10))) &&
+                    !bookingEventsOn(trip.bookings, d.date.slice(0, 10)).some((e) => e.booking.kind === "transport" || e.booking.kind === "flight")
                   }
                   isCollapsed={!!collapsed[d.id]}
                   onToggleCollapse={toggleCollapse}
