@@ -22,6 +22,7 @@ import { toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { nearestWithin, regionOn } from "@/lib/weather-regions";
+import { isOutdoor } from "@/lib/weather";
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
@@ -212,7 +213,7 @@ export function NextUp({
         </div>
       )}
       {/* 야외(공원·정원)인데 그 시각에 비 — 시간을 비 전·후로 옮길지 */}
-      {rain && OUTDOOR.test(`${place.name} ${place.alias ?? ""}`) &&
+      {rain && isOutdoor(place) &&
         (!found.item.startTime || (Number(found.item.startTime.slice(0, 2)) >= rain.from && Number(found.item.startTime.slice(0, 2)) <= rain.to)) && (
           <div className="mt-0.5 text-caption text-[var(--color-cyan)]">
             야외인데 비 {rain.from}–{rain.to + 1}시 — 그 전·후로 가거나 우산
@@ -365,9 +366,6 @@ function useMoveItem(trip: TripDetail) {
   };
 }
 
-// 비 오면 미룰 만한 야외 — 이름으로 추정 (공원·정원·강변·산 등, 꽃구경 명소 대부분)
-const OUTDOOR = /공원|정원|강변|강(?:\s|$)|산책로|가든|公園|庭園|川|緑道|park|garden/i;
-
 export function TomorrowPreview({
   trip,
   todayIdx,
@@ -478,7 +476,7 @@ export function TomorrowPreview({
               {(() => {
                 // 휴무면 문 여는 첫날로, 비 오는데 공원·정원 같은 야외면 예보상 맑은 첫날로 미루기 (한 달 살기는 날이 넉넉함)
                 const closed = closedOn(p.notes, date);
-                const rainOut = !closed && wet && OUTDOOR.test(`${p.name} ${p.alias ?? ""}`);
+                const rainOut = !closed && wet && isOutdoor(p);
                 if (!closed && !rainOut) return null;
                 const to = trip.days.findIndex(
                   (d, i) =>

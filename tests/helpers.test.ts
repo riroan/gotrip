@@ -383,7 +383,7 @@ describe("expenseSummaryText", () => {
   });
 });
 
-import { parseDaily, rainWindows, weatherInfo, roundCoord } from "@/lib/weather";
+import { isOutdoor, parseDaily, rainWindows, weatherInfo, roundCoord } from "@/lib/weather";
 
 describe("weather", () => {
   it("maps codes and parses daily forecast", () => {
@@ -416,6 +416,11 @@ describe("weather", () => {
         precipitation_probability: [90, 40, 70, 80, 90, null],
       }),
     ).toEqual({ "2027-03-20": { from: 15, to: 18 } });
+    expect(isOutdoor({ name: "요요기 공원" })).toBe(true);
+    expect(isOutdoor({ name: "메구로강" })).toBe(true);
+    expect(isOutdoor({ name: "千鳥ヶ淵緑道" })).toBe(true);
+    expect(isOutdoor({ name: "이치란 라멘", alias: "강남 맛집" })).toBe(false);
+    expect(isOutdoor({ name: "Shinjuku Gyoen", alias: "garden" })).toBe(true);
   });
 });
 

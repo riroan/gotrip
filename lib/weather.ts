@@ -84,3 +84,9 @@ export async function fetchForecast(
   if (json.hourly) for (const [d, w] of Object.entries(rainWindows(json.hourly))) if (days[d]) days[d].rain = w;
   return days;
 }
+
+// 비 오면 미룰 만한 야외 — 이름(별명 포함)으로 추정: 공원·정원·강변 등 (꽃구경 명소 대부분)
+const OUTDOOR = /공원|정원|강변|강(?:\s|$)|산책로|가든|公園|庭園|川|緑道|park|garden/i;
+export function isOutdoor(p: { name: string; alias?: string | null }): boolean {
+  return OUTDOOR.test(`${p.name} ${p.alias ?? ""}`);
+}
