@@ -307,6 +307,27 @@ function CommonItems({
   );
 }
 
+export function splitPastedList(raw: string): string[] {
+  const seen = new Set<string>();
+  return raw
+    .split(/\r?\n/)
+    .map((l) =>
+      l
+        .trim()
+        // - • · * ☐ ☑ ✓ [ ] [x] 1. 2) 같은 머리 떼기
+        .replace(/^(?:[-•·*▪◦☐☑✓✔]|\[[ xX]?\]|\d{1,2}[.)])\s*/, "")
+        .replace(/^(?:\[[ xX]?\])\s*/, "")
+        .trim()
+        .slice(0, 200),
+    )
+    .filter((l) => {
+      if (!l || seen.has(l)) return false;
+      seen.add(l);
+      return true;
+    })
+    .slice(0, 50);
+}
+
 // 목록 위 인라인 빠른 추가 (Todoist·Things) — Enter 로 연달아 추가, 시트 안 열고 포커스 유지.
 // 오프라인이어도 낙관적 추가 + 대기열.
 function QuickAdd({
@@ -338,6 +359,18 @@ function QuickAdd({
       <input
         value={text}
         onChange={(e) => setText(e.target.value)}
+        // 메모장·카톡에서 여러 줄 목록을 붙여넣으면 input 이 줄바꿈을 지워 한 항목으로 뭉개졌음 →
+        // 줄마다(글머리 기호·번호·체크박스 떼고) 따로 추가
+        onPaste={(e) => {
+          const raw = e.clipboardData.getData("text");
+          if (!/\n/.test(raw)) return;
+          const lines = splitPastedList(raw);
+          if (lines.length < 2) return;
+          e.preventDefault();
+          for (const t of lines) createMut.mutate({ text: t, category });
+          setText("");
+          onAdded?.();
+        }}
         placeholder="빠르게 추가 (Enter)"
         enterKeyHint="enter"
         aria-label="체크리스트 빠른 추가"

@@ -879,3 +879,12 @@ describe("GUIDE_COUNTRY", () => {
     }
   });
 });
+
+import { splitPastedList } from "@/app/(app)/trips/[id]/checklist-tab";
+describe("splitPastedList", () => {
+  it("strips bullets, numbers and checkboxes, drops blanks and duplicates", () => {
+    expect(splitPastedList("여권\n- 충전기\n• 어댑터(110V)\n☐ 상비약\n1. 동전지갑\n2) 엔화\n- [ ] 선크림\n[x] 우산\n\n여권")).toEqual([
+      "여권", "충전기", "어댑터(110V)", "상비약", "동전지갑", "엔화", "선크림", "우산",
+    ]);
+  });
+});
