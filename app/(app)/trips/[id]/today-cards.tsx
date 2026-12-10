@@ -881,6 +881,23 @@ export function WeekRecap({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
           {r.best!.rating}
         </div>
       )}
+      {/* 이번 주 일기 첫 줄들 — '오늘 한 줄' 이 쌓인 것 */}
+      {(() => {
+        const lines = trip.days
+          .slice(Math.floor(todayIdx / 7) * 7, todayIdx + 1)
+          .filter((d) => d.notes?.trim())
+          .map((d) => ({ id: d.id, date: formatDayMarker(d.date), line: d.notes!.trim().split("\n")[0] }));
+        if (lines.length === 0) return null;
+        return (
+          <ul className="mt-2 space-y-0.5" aria-label="이번 주 일기">
+            {lines.map((l) => (
+              <li key={l.id} className="text-micro text-[var(--color-text-2)] truncate">
+                <span className="font-mono tabular-nums text-[var(--color-text-4)]">{l.date}</span> {l.line}
+              </li>
+            ))}
+          </ul>
+        );
+      })()}
       {left > 0 && <div className="mt-1 text-micro text-[var(--color-text-3)]">남은 {left}일</div>}
     </section>
   );
