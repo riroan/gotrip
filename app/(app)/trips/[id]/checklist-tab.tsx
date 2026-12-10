@@ -25,6 +25,7 @@ export function ChecklistTab({
   items: allItems,
   timezone = "Asia/Seoul",
   days = 1,
+  months = [],
   traveling = false,
   onRecordExpense,
 }: {
@@ -32,6 +33,8 @@ export function ChecklistTab({
   items: ChecklistItem[];
   timezone?: string;
   days?: number;
+  /** 여행이 걸친 달 (1–12) — 계절 준비물 추천 */
+  months?: number[];
   /** 여행 중이면 '살 것' 목록부터 — 짐은 이미 쌌고 현지에선 장보기·기념품 메모를 봄 */
   traveling?: boolean;
   /** '살 것'을 체크하면 토스트의 "경비 기록" → 경비 탭(메모 채움) */
@@ -41,7 +44,7 @@ export function ChecklistTab({
   // 오프라인에서 막 넣은(서버에 아직 없는) 항목은 체크·수정·삭제를 보내도 갈 곳이 없어 연결 후 실패·되살아남
   const unsavedNotice = () =>
     show({ variant: "info", title: "아직 저장 전인 항목이야", description: "인터넷이 연결돼 저장되면 체크·수정할 수 있어" });
-  const suggestions = suggestedChecklist(timezone, days);
+  const suggestions = suggestedChecklist(timezone, days, months);
   const buySuggestions = suggestedBuyList(timezone);
   // 목록 두 개: 출발 전 챙길 것(준비물) / 현지에서 살 것 — 한 달 살기면 장보기·드럭스토어·기념품 메모가 많음.
   // 구분은 checklist.category 로 ("buy" = 살 것, 그 외 = 준비물).

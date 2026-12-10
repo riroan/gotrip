@@ -14,11 +14,47 @@ const LONG_STAY = ["장기 요금제 유심", "세탁 세제·세탁망", "상�
 
 // 2주 이상 + 그 나라: 현지에서 '사는' 사람 입장의 준비물
 const LONG_STAY_BY_TIMEZONE: Record<string, string[]> = {
-  "Asia/Tokyo": ["쓰레기 분리배출 요일 확인", "트래블카드(엔화 충전)", "동네 슈퍼·드럭스토어 위치"],
+  "Asia/Tokyo": ["쓰레기 분리배출 요일 확인", "트래블카드(엔화 충전)", "동네 슈퍼·드럭스토어 위치", "실내 슬리퍼", "작은 장바구니·에코백"],
+  "Asia/Taipei": ["트래블카드(대만달러)", "제습·빨래 건조 대책", "동네 전통시장·까르푸 위치"],
+  "Asia/Bangkok": ["트래블카드(바트)", "그랩(Grab) 앱 가입", "얇은 긴소매(냉방·사원)"],
+  "Asia/Ho_Chi_Minh": ["트래블카드(동)", "그랩(Grab) 앱 가입", "마스크(오토바이 매연)"],
 };
 
-export function suggestedChecklist(timezone: string, days: number): string[] {
-  const list = [...BASE, ...(BY_TIMEZONE[timezone] ?? []), ...(days >= 14 ? [...LONG_STAY, ...(LONG_STAY_BY_TIMEZONE[timezone] ?? [])] : [])];
+// 여행하는 달에 맞춘 것 (일본·대만 — 사계절). 키는 월 1–12.
+const SEASONAL: Record<string, Record<number, string[]>> = {
+  "Asia/Tokyo": {
+    1: ["히트텍·내복", "핫팩(카이로)", "보습 크림·립밤"],
+    2: ["히트텍·내복", "핫팩(카이로)", "보습 크림·립밤"],
+    3: ["얇은 겉옷(일교차)", "꽃가루 마스크"],
+    4: ["얇은 겉옷(일교차)", "꽃가루 마스크"],
+    6: ["접는 우산·레인코트", "실내 건조용 빨래 세제"],
+    7: ["접는 우산", "휴대용 선풍기", "쿨링 시트·데오드란트", "선크림"],
+    8: ["휴대용 선풍기", "쿨링 시트·데오드란트", "선크림", "이온음료 가루"],
+    9: ["접는 우산(태풍)", "선크림"],
+    11: ["경량 패딩"],
+    12: ["히트텍·내복", "핫팩(카이로)", "경량 패딩"],
+  },
+  "Asia/Taipei": {
+    1: ["경량 패딩(습한 추위)", "접는 우산"],
+    2: ["경량 패딩(습한 추위)", "접는 우산"],
+    5: ["접는 우산(매우)"],
+    6: ["접는 우산(매우)", "선크림"],
+    7: ["선크림", "휴대용 선풍기", "접는 우산(태풍)"],
+    8: ["선크림", "휴대용 선풍기", "접는 우산(태풍)"],
+    9: ["접는 우산(태풍)"],
+    12: ["얇은 패딩"],
+  },
+};
+
+/** months: 여행이 걸친 달들 (없으면 계절 항목 없이) */
+export function suggestedChecklist(timezone: string, days: number, months: number[] = []): string[] {
+  const seasonal = months.flatMap((m) => SEASONAL[timezone]?.[m] ?? []);
+  const list = [
+    ...BASE,
+    ...(BY_TIMEZONE[timezone] ?? []),
+    ...seasonal,
+    ...(days >= 14 ? [...LONG_STAY, ...(LONG_STAY_BY_TIMEZONE[timezone] ?? [])] : []),
+  ];
   return [...new Set(list)];
 }
 

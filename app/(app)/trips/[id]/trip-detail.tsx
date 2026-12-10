@@ -401,6 +401,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             items={effective.checklists}
             timezone={effective.timezone}
             days={effective.days.length}
+            months={[...new Set(effective.days.map((d) => Number(d.date.slice(5, 7))))]}
             traveling={todayIdx >= 0}
             onRecordExpense={(memo) => {
               // 생필품·장보기류는 '생활', 나머지는 '쇼핑'

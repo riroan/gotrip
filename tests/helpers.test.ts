@@ -908,3 +908,12 @@ describe("holidayOn other countries", () => {
     expect(holidayOn("Asia/Ho_Chi_Minh", "2026-09-02")?.kind).toBe("holiday");
   });
 });
+
+describe("suggestedChecklist seasons", () => {
+  it("adds winter items for a December–January Japan stay, none without months", () => {
+    const winter = suggestedChecklist("Asia/Tokyo", 30, [12, 1]);
+    expect(winter.includes("핫팩(카이로)")).toBe(true);
+    expect(winter.filter((x) => x === "히트텍·내복").length).toBe(1);
+    expect(suggestedChecklist("Asia/Tokyo", 3).includes("핫팩(카이로)")).toBe(false);
+  });
+});
