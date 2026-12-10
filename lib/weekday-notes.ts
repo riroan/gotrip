@@ -178,3 +178,13 @@ export function outsideHours(notes: string | null, startTime: string | null): st
   const f = (x: number) => `${String(Math.floor(x / 60) % 24).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
   return `영업 ${f(h.open)}–${f(h.close)}`;
 }
+
+/** 영업 중이면 닫기까지 남은 분 (영업시간 메모가 없거나 영업 밖이면 null) */
+export function minutesToClose(notes: string | null, hhmm: string): number | null {
+  const h = openHours(notes);
+  if (!h || outsideHours(notes, hhmm)) return null;
+  const [hh, mm] = hhmm.split(":").map(Number);
+  let t = hh * 60 + mm;
+  if (t < h.open) t += 24 * 60;
+  return h.close - t;
+}

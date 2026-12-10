@@ -9,7 +9,7 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
-import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, closedOn, garbageOn, museumMaybeClosed, noteValue, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
+import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, closedOn, garbageOn, minutesToClose, museumMaybeClosed, noteValue, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
@@ -26,7 +26,7 @@ import { isIndoor, isOutdoor, isSunny, isWet } from "@/lib/weather";
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
-import { bookingEventsOn, bookingIsoToInput, isMovingDay, tripHour } from "@/lib/booking-time";
+import { bookingEventsOn, bookingIsoToInput, isMovingDay, tripHour, wallClockNow } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
@@ -226,6 +226,22 @@ export function NextUp({
           </div>
         )
       )}
+      {/* 메모의 영업시간 — 지금 닫혀 있거나 1시간 안에 닫으면 (일본은 20–21시 마감 많음) */}
+      {(() => {
+        const wall = wallClockNow(trip.timezone, now)?.slice(11, 16);
+        if (!wall || !openHours(place.notes)) return null;
+        // 시작 시각이 아직이면 그 시각 기준, 아니면 지금 기준
+        const st = foundItem.startTime;
+        const at = st && st > wall ? st : wall;
+        const out = outsideHours(place.notes, at);
+        const left = minutesToClose(place.notes, at);
+        if (!out && (left == null || left > 60)) return null;
+        return (
+          <div role="status" className="mt-0.5 text-caption font-semibold text-[var(--color-amber)]">
+            {out ? `${at === wall ? "지금은" : `${at} 은`} 영업시간 밖 — ${out}` : `${at === wall ? "곧 닫아" : `${at} 도착이면 곧 닫아`} — ${left}분 남음`}
+          </div>
+        );
+      })()}
       {/* 야외(공원·정원)인데 그 시각에 비 — 시간을 비 전·후로 옮길지 */}
       {rain && isOutdoor(place) &&
         (!found.item.startTime || (Number(found.item.startTime.slice(0, 2)) >= rain.from && Number(found.item.startTime.slice(0, 2)) <= rain.to)) && (

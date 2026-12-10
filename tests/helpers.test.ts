@@ -822,7 +822,7 @@ describe("museumMaybeClosed", () => {
   });
 });
 
-import { openHours, outsideHours } from "@/lib/weekday-notes";
+import { minutesToClose, openHours, outsideHours } from "@/lib/weekday-notes";
 
 describe("openHours / outsideHours", () => {
   it("parses common formats", () => {
@@ -839,6 +839,9 @@ describe("openHours / outsideHours", () => {
     expect(outsideHours("영업 18시~2시", "01:00")).toBe(null);
     expect(outsideHours("영업 18시~2시", "15:00")).toBe("영업 18:00–02:00");
     expect(outsideHours("메모", "15:00")).toBe(null);
+    expect(minutesToClose("영업: 11:00-21:00", "20:30")).toBe(30);
+    expect(minutesToClose("영업 18시~2시", "01:00")).toBe(60);
+    expect(minutesToClose("영업: 11:00-21:00", "22:00")).toBe(null);
   });
 });
 
