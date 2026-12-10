@@ -15,7 +15,7 @@ import { memo } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { cn } from "@/lib/utils";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
-import { isOutdoor, type DayWeather } from "@/lib/weather";
+import { isOutdoor, isWet, type DayWeather } from "@/lib/weather";
 import {
   computeItemTimeState,
   dayMarker,
@@ -237,7 +237,7 @@ function DayBoxImpl({
               {totalKm >= 0.05 && <> · {formatKm(totalKm)}</>}
               {/* 비 예보인데 공원·정원 같은 야외가 있으면 — 맑은 날과 바꿀지 */}
               {(() => {
-                if (!weather || !/비|눈|뇌우|이슬비/.test(weather.label)) return null;
+                if (!isWet(weather)) return null;
                 const n = day.items.filter((it) => {
                   const p = placeById.get(it.placeId);
                   return p && !it.visitedAt && isOutdoor(p);
@@ -412,7 +412,7 @@ function DayBoxImpl({
                     {closedOn(p.notes, day.date.slice(0, 10)) && (
                       <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">이 날 휴무</span>
                     )}
-                    {weather && /비|눈|뇌우|이슬비/.test(weather.label) && isOutdoor(p) && (
+                    {isWet(weather) && isOutdoor(p) && (
                       <span className="ml-1.5 text-micro text-[var(--color-cyan)]">비 예보 · 야외</span>
                     )}
                   </MenuItem>

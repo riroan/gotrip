@@ -5,7 +5,7 @@
 import { holidayOn } from "@/lib/holidays";
 import { sakuraOn } from "@/lib/sakura";
 import { cn } from "@/lib/utils";
-import type { DayWeather } from "@/lib/weather";
+import { isWet, type DayWeather } from "@/lib/weather";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 
 const WD = ["일", "월", "화", "수", "목", "금", "토"];
@@ -33,7 +33,7 @@ export function MonthCalendar({
     return p === "full" ? "full" : p === "blooming" ? "blooming" : null;
   };
   const anyBloom = days.some((d) => bloom(d.date.slice(0, 10)));
-  const wetOn = (iso: string) => !!weather?.[iso] && /비|눈|뇌우|이슬비/.test(weather[iso].label);
+  const wetOn = (iso: string) => isWet(weather?.[iso]);
   const anyWet = days.some((d) => wetOn(d.date.slice(0, 10)));
   return (
     <div role="group" aria-label="날짜로 이동" className="mb-3 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-2">

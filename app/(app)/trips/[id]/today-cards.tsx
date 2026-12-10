@@ -22,7 +22,7 @@ import { toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { nearestWithin, regionOn } from "@/lib/weather-regions";
-import { isOutdoor } from "@/lib/weather";
+import { isOutdoor, isSunny, isWet } from "@/lib/weather";
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
@@ -381,7 +381,7 @@ export function TomorrowPreview({
   const weather = allWeather[day?.date.slice(0, 10) ?? ""];
   const moveItem = useMoveItem(trip);
   if (!day) return null;
-  const wet = weather && /비|눈|뇌우|이슬비/.test(weather.label);
+  const wet = isWet(weather);
   const date = day.date.slice(0, 10);
   const holiday = holidayOn(trip.timezone, date);
   // 내일 예약 (항공 출발·도착, 체크인·아웃) — 전날 저녁에 공항 갈 시각까지 미리
@@ -393,7 +393,7 @@ export function TomorrowPreview({
   // 벚꽃 만개 무렵인데 내일 맑음 — 전날 밤에 '내일 꽃구경' 을 정하게
   const sakuraSunny =
     trip.timezone === "Asia/Tokyo" &&
-    !!weather && /맑음|구름 조금/.test(weather.label) &&
+    isSunny(weather) &&
     sakuraOn(date, regionOn(trip, date) ?? null)?.phase === "full";
   // 일정 없는 날(한 달 살기엔 흔함)도 날씨·공휴일·예약만은 — 내일 뭐 할지 정할 때 필요
   if (day.items.length === 0 && !weather && !holiday && events.length === 0) return null;
@@ -482,7 +482,7 @@ export function TomorrowPreview({
                   (d, i) =>
                     i > todayIdx + 1 &&
                     !closedOn(p.notes, d.date.slice(0, 10)) &&
-                    (!rainOut || /맑음|구름 조금/.test(allWeather[d.date.slice(0, 10)]?.label ?? "")),
+                    (!rainOut || isSunny(allWeather[d.date.slice(0, 10)])),
                 );
                 if (rainOut && to < 0) return null; // 예보에 맑은 날이 없으면 조용히
                 return (
@@ -912,7 +912,7 @@ export function TodayRoutines({ trip, todayIdx, onGoChecklist }: { trip: TripDet
   if (todo.length === 0) return null;
   // 빨래하는 날인데 비 — 밖에 널지 말고 코인 건조기·실내 건조
   const laundry = todo.some((t) => /빨래|세탁|洗濯/.test(t));
-  const wetLaundry = laundry && weather && /비|눈|뇌우|이슬비/.test(weather.label);
+  const wetLaundry = laundry && isWet(weather);
   // 일본 2–4월은 삼나무·노송나무 꽃가루 철 — 밖에 널면 빨래에 붙어 들어옴 (현지인도 실내 건조)
   const month = Number(day.date.slice(5, 7));
   const pollenLaundry = laundry && !wetLaundry && trip.timezone === "Asia/Tokyo" && month >= 2 && month <= 4;
@@ -1087,7 +1087,7 @@ export function WeekPlan({ trip, todayIdx, now, onGoPlan }: { trip: TripDetail; 
   if (empty < 3 || saved === 0) return null;
   // 이번 주 맑은 날 — 꽃구경·야외는 이날로 (예보 있는 날만)
   const sunny = week
-    .filter((d) => /맑음|구름 조금/.test(weather[d.date.slice(0, 10)]?.label ?? ""))
+    .filter((d) => isSunny(weather[d.date.slice(0, 10)]))
     .map((d) => formatDayMarker(d.date));
   return (
     <button
@@ -1248,7 +1248,7 @@ export function SakuraSeason({ trip, todayIdx }: { trip: TripDetail; todayIdx: n
           ? "평년 만개 무렵 — 꽃구경 가기 좋은 때"
           : "평년이면 지기 시작 — 꽃잎 흩날리는 때";
   // 만개 뒤 비바람이면 하루 만에 많이 짐 — 내일 비 소식이면 오늘 가 보라고
-  const rainTomorrow = (s.phase === "full" || s.phase === "falling") && weather && /비|눈|뇌우|이슬비/.test(weather.label);
+  const rainTomorrow = (s.phase === "full" || s.phase === "falling") && isWet(weather);
   return (
     <div className="mb-4 flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)]">
       <Flower2 aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-danger)]" />
@@ -1294,7 +1294,7 @@ export function PollenDay({ trip, todayIdx }: { trip: TripDetail; todayIdx: numb
   const weather = useTripWeather(trip)[day?.date.slice(0, 10) ?? ""];
   const month = Number(day?.date.slice(5, 7));
   if (!day || trip.timezone !== "Asia/Tokyo" || month < 2 || month > 4) return null;
-  if (!weather || !/맑음|구름 조금/.test(weather.label)) return null;
+  if (!isSunny(weather)) return null;
   return (
     <div className="mb-4 flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--color-line)]">
       <span className="flex-1 min-w-0 text-body-s">

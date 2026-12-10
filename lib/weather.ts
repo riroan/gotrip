@@ -90,3 +90,7 @@ const OUTDOOR = /공원|정원|강변|강(?:\s|$)|산책로|가든|公園|庭園
 export function isOutdoor(p: { name: string; alias?: string | null }): boolean {
   return OUTDOOR.test(`${p.name} ${p.alias ?? ""}`);
 }
+
+/** 비·눈 오는 날 (우산·야외 미루기) / 맑은 날 (꽃구경·야외 추천) */
+export const isWet = (w: DayWeather | undefined): w is DayWeather => !!w && /비|눈|뇌우|이슬비/.test(w.label);
+export const isSunny = (w: DayWeather | undefined): w is DayWeather => !!w && /맑음|구름 조금/.test(w.label);
