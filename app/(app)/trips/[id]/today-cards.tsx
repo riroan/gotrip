@@ -357,6 +357,9 @@ function useMoveItem(trip: TripDetail) {
   };
 }
 
+// 비 오면 미룰 만한 야외 — 이름으로 추정 (공원·정원·강변·산 등, 꽃구경 명소 대부분)
+const OUTDOOR = /공원|정원|강변|강(?:\s|$)|산책로|가든|公園|庭園|川|緑道|park|garden/i;
+
 export function TomorrowPreview({
   trip,
   todayIdx,
@@ -368,7 +371,8 @@ export function TomorrowPreview({
 }) {
   const day = trip.days[todayIdx + 1];
   // PlanView 와 같은 queryKey → 요청 중복 없음
-  const weather = useTripWeather(trip)[day?.date.slice(0, 10) ?? ""];
+  const allWeather = useTripWeather(trip);
+  const weather = allWeather[day?.date.slice(0, 10) ?? ""];
   const moveItem = useMoveItem(trip);
   if (!day) return null;
   const wet = weather && /비|눈|뇌우|이슬비/.test(weather.label);
@@ -458,19 +462,30 @@ export function TomorrowPreview({
                 {it.startTime ?? "·"}
               </span>
               <span className="truncate">{placeLabel(p)}</span>
-              {closedOn(p.notes, date) && (() => {
-                // 휴무면 그 뒤로 문 여는 첫날로 미루기 (한 달 살기는 날이 넉넉함)
-                const to = trip.days.findIndex((d, i) => i > todayIdx + 1 && !closedOn(p.notes, d.date.slice(0, 10)));
+              {(() => {
+                // 휴무면 문 여는 첫날로, 비 오는데 공원·정원 같은 야외면 예보상 맑은 첫날로 미루기 (한 달 살기는 날이 넉넉함)
+                const closed = closedOn(p.notes, date);
+                const rainOut = !closed && wet && OUTDOOR.test(`${p.name} ${p.alias ?? ""}`);
+                if (!closed && !rainOut) return null;
+                const to = trip.days.findIndex(
+                  (d, i) =>
+                    i > todayIdx + 1 &&
+                    !closedOn(p.notes, d.date.slice(0, 10)) &&
+                    (!rainOut || /맑음|구름 조금/.test(allWeather[d.date.slice(0, 10)]?.label ?? "")),
+                );
+                if (rainOut && to < 0) return null; // 예보에 맑은 날이 없으면 조용히
                 return (
                   <>
-                    <span className="shrink-0 text-micro font-semibold text-[var(--color-danger)]">휴무</span>
+                    <span className={cn("shrink-0 text-micro font-semibold", closed ? "text-[var(--color-danger)]" : "text-[var(--color-cyan)]")}>
+                      {closed ? "휴무" : "야외"}
+                    </span>
                     {to > 0 && (
                       <button
                         type="button"
-                        onClick={() => moveItem(it.id, todayIdx + 1, to, `${placeLabel(p)} — 휴무라 Day ${to + 1} 로 미뤘어`)}
+                        onClick={() => moveItem(it.id, todayIdx + 1, to, `${placeLabel(p)} — ${closed ? "휴무라" : "맑은 날로"} Day ${to + 1} 로 미뤘어`)}
                         className="pressable tap-target shrink-0 ml-auto text-micro text-[var(--color-cyan)] px-1"
                       >
-                        Day {to + 1} 로 미루기
+                        Day {to + 1}{rainOut ? "(맑음)" : ""} 로 미루기
                       </button>
                     )}
                   </>
