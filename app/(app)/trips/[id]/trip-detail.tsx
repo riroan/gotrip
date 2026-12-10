@@ -327,7 +327,7 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
                 type="button"
                 onClick={() => selectDayFromMap(todayIdx)}
                 style={{ bottom: "calc(env(safe-area-inset-bottom) + var(--jump-today-bottom))" }}
-                className="pressable fixed z-30 left-1/2 -translate-x-1/2 [--jump-today-bottom:5.25rem] md:[--jump-today-bottom:1.5rem] inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-[var(--color-elevated)] border border-[var(--color-line-2)] shadow-[var(--shadow-float)] text-caption font-semibold text-[var(--color-cyan)]"
+                className="pressable fixed z-30 left-1/2 lg:left-3/4 -translate-x-1/2 [--jump-today-bottom:5.25rem] md:[--jump-today-bottom:1.5rem] inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-[var(--color-elevated)] border border-[var(--color-line-2)] shadow-[var(--shadow-float)] text-caption font-semibold text-[var(--color-cyan)]"
               >
                 {todayIdx < activeDayIdx ? (
                   <ArrowUp aria-hidden className="w-4 h-4" />
