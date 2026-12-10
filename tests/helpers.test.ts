@@ -868,6 +868,8 @@ describe("openHours / outsideHours", () => {
     expect(openHours("開館時間 9:30〜17:00（入館は16:30まで）")).toEqual([{ open: 570, close: 990 }]);
     expect(openHours("拝観時間 9:00～17:00")).toEqual([{ open: 540, close: 1020 }]);
     expect(openHours("관람 9시~17시")).toEqual([{ open: 540, close: 1020 }]);
+    expect(openHours("관람료 500-1000엔")).toEqual([]);
+    expect(openHours("영업: 11-21")).toEqual([{ open: 660, close: 1260 }]);
     expect(openHours("휴무: 화")).toEqual([]);
     expect(openHours(null)).toEqual([]);
   });
