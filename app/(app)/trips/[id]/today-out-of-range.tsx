@@ -164,6 +164,20 @@ function PreTrip({
           )}
         </button>
       )}
+      {/* 한 달 살기 계획은 몇 달에 걸쳐 조금씩 — 얼마나 채웠는지 한눈에 */}
+      {trip.days.length >= 14 && (
+        <button type="button" onClick={onGoPlan} className={card}>
+          <span className="text-caption font-semibold text-[var(--color-text-3)]">계획 현황</span>
+          <span className="font-semibold tabular-nums">
+            장소 있는 날 {trip.days.filter((d) => d.items.length > 0).length}/{trip.days.length}일
+          </span>
+          <span className="text-body-s text-[var(--color-text-2)] tabular-nums">
+            가고 싶은 곳(날짜 미정) {trip.places.filter((p) => !trip.days.some((d) => d.items.some((it) => it.placeId === p.id))).length}곳
+            {" · "}
+            {trip.budgetAmount && trip.budgetCurrency ? `예산 ${formatMoney(trip.budgetAmount, trip.budgetCurrency)}` : "예산 아직"}
+          </span>
+        </button>
+      )}
       {hydrated && <PrepTimeline trip={trip} daysUntil={daysUntil} />}
       <LocalGuideCard timezone={trip.timezone}  months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
     </div>
