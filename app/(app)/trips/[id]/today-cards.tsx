@@ -16,7 +16,7 @@ import { holidayOn } from "@/lib/holidays";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { useQueryClient } from "@tanstack/react-query";
-import { tripKey, useLayoutMutation, useUpdateDayItem, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { tripKey, useLayoutMutation, useUpdateDayItem, useUpdateDayNotes, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useToast } from "@/lib/toast";
 import { toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
@@ -1294,5 +1294,41 @@ export function PollenDay({ trip, todayIdx }: { trip: TripDetail; todayIdx: numb
         <ChevronRight aria-hidden className="w-3.5 h-3.5" />
       </a>
     </div>
+  );
+}
+
+// 저녁 한 줄 일기 — 한 달 살기는 날이 비슷비슷해 금방 섞임. 19시 이후 오늘 일기가 비어 있으면 한 줄만.
+// 저장하면 Day 일기(day.notes)로 들어가고 카드는 사라짐 (더 쓰려면 Day 박스의 일기).
+export function TodayLine({ trip, todayIdx, now }: { trip: TripDetail; todayIdx: number; now: Date }) {
+  const save = useUpdateDayNotes(trip.id);
+  const [text, setText] = useState("");
+  const day = trip.days[todayIdx];
+  if (!day || day.notes?.trim() || tripHour(trip.timezone, now) < 19) return null;
+  const submit = () => {
+    const t = text.trim();
+    if (!t) return;
+    save.mutate({ id: day.id, notes: t });
+    haptic();
+  };
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+      className="mb-4 flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--color-line)]"
+    >
+      <input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        maxLength={300}
+        placeholder="오늘 한 줄 — 기억하고 싶은 것"
+        aria-label="오늘 한 줄 일기"
+        className="flex-1 min-w-0 h-9 bg-transparent text-body-s outline-none placeholder:text-[var(--color-text-4)]"
+      />
+      <button type="submit" disabled={!text.trim()} className="pressable tap-target shrink-0 px-2 text-caption font-semibold text-[var(--color-cyan)] disabled:text-[var(--color-text-4)]">
+        남기기
+      </button>
+    </form>
   );
 }
