@@ -6,7 +6,7 @@
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
-import { CalendarDays, ChevronDown, Route, Share } from "lucide-react";
+import { CalendarDays, ChevronDown, Route, Share, Wallet } from "lucide-react";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { dayShareText } from "@/lib/day-share";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
@@ -40,6 +40,7 @@ function DayBoxImpl({
   isToday,
   holiday,
   tripTitle,
+  spent,
   isCollapsed,
   onToggleCollapse,
   placeById,
@@ -71,6 +72,8 @@ function DayBoxImpl({
   holiday?: { name: string; kind: "holiday" | "season" } | null;
   /** '이 날 일정 보내기' 글 머리 */
   tripTitle?: string;
+  /** 그날 쓴 돈 (요약 줄에) */
+  spent?: string;
   /** 2주+ 여행: 빈 Day 의 '장소 추가' 를 낮게 — 한 달 치 빈 날이 화면을 다 차지하지 않게 */
   compactEmpty?: boolean;
   isCollapsed: boolean;
@@ -199,7 +202,7 @@ function DayBoxImpl({
           {holiday.name}
         </div>
       )}
-      {(day.items.length > 0 || weather) && (
+      {(day.items.length > 0 || weather || spent) && (
         <div className="px-1 -mt-1.5 pb-2 flex items-center gap-2 text-micro font-mono text-[var(--color-text-4)] tracking-wider tabular-nums">
           <span className="flex-1 min-w-0">
           {weather && (
@@ -214,6 +217,15 @@ function DayBoxImpl({
               {span ? <>{span} · </> : null}
               {day.items.length}곳
               {totalKm >= 0.05 && <> · {formatKm(totalKm)}</>}
+            </>
+          )}
+          {spent && (
+            <>
+              {(day.items.length > 0 || weather) && " · "}
+              {/* 아이콘·금액이 줄바꿈으로 떨어지지 않게 한 덩어리 */}
+              <span className="whitespace-nowrap text-[var(--color-text-3)]">
+                <Wallet aria-label="쓴 돈" className="inline w-3 h-3 align-[-0.1em]" /> {spent}
+              </span>
             </>
           )}
           </span>

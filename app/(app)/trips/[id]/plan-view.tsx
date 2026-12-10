@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { ChevronDown, Plus } from "lucide-react";
 import { holidayOn } from "@/lib/holidays";
 import { formatDayMarker } from "@/lib/trip-helpers";
+import { totalsByCurrency, formatMoney } from "@/lib/money";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
@@ -195,6 +196,16 @@ export const PlanView = memo(function PlanView({
   // 데스크탑(마우스)와 모바일(터치)로 명확히 분리. 예전엔 PointerSensor+TouchSensor 조합이었는데
   // 두 센서가 동일 touch 에 대해 경합하면서 모바일에서 드래그가 발동되지 않던 문제 있음.
   // 모바일은 탭과 구분 위해 delay 기반, 데스크탑은 즉시 활성을 위해 distance 기반.
+  // 날짜별 쓴 돈 (지난 날·오늘의 Day 요약 줄에) — 한 달을 돌아볼 때 하루 씀씀이까지 한눈에
+  const spentByDate = useMemo(() => {
+    const m = new Map<string, TripDetail["expenses"]>();
+    for (const e of trip.expenses) {
+      const k = e.spentOn.slice(0, 10);
+      m.set(k, [...(m.get(k) ?? []), e]);
+    }
+    return new Map([...m].map(([k, list]) => [k, totalsByCurrency(list).map(([c, s]) => formatMoney(s, c)).join(" · ")]));
+  }, [trip.expenses]);
+
   const sensors = useSensors(
     useSensor(MouseSensor, {
       activationConstraint: { distance: 4 },
@@ -531,6 +542,7 @@ export const PlanView = memo(function PlanView({
                   unassignedPlaces={singleDayIdx === undefined || d.items.length === 0 ? unassignedPlaces : undefined}
                   onAssignPlace={assignToDay}
                   tripId={trip.id}
+                  spent={singleDayIdx === undefined ? spentByDate.get(d.date.slice(0, 10)) : undefined}
                 />
               </div>
             );
