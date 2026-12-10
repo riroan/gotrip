@@ -671,7 +671,16 @@ export function HomeBase({
     stayBookings.find((b) => stayRange(b).e === today);
   const stays = trip.places.filter((p) => p.category === "stay" && canNavigate(p));
   const todayIds = new Set((trip.days[todayIdx]?.items ?? []).map((it) => it.placeId));
-  const stayPlace = stays.find((p) => todayIds.has(p.id)) ?? stays[0];
+  // 오늘 Day 에 든 숙소 → 오늘 있는 지역(80km) 안의 숙소 → (숙소 예약 주소가 있으면 그것) → 아무 숙소.
+  // 도쿄 2주 + 교토 2주면 교토 구간에 도쿄 집으로 '돌아가기' 가 뜨던 것.
+  const region = today ? weatherRegions(trip).find((r) => r.dates.includes(today)) : undefined;
+  const nearStay = region
+    ? stays
+        .map((p) => ({ p, km: haversineKm(region, p) ?? Infinity }))
+        .filter((x) => x.km <= 80)
+        .sort((a, b) => a.km - b.km)[0]?.p
+    : undefined;
+  const stayPlace = stays.find((p) => todayIds.has(p.id)) ?? nearStay ?? (stayBooking?.location ? undefined : stays[0]);
   const stay =
     stayPlace ??
     (stayBooking?.location
