@@ -91,7 +91,7 @@ export function closedOn(notes: string | null, date: string): boolean {
   const line = notes?.split("\n").find((l) => CLOSED_KEY.test(l));
   if (!line) return false;
   const days = closedDays(line);
-  if (!(/祝日|공휴일/.test(line) && /翌|다음/.test(line))) return days.includes(weekdayOf(date));
+  if (!hasHolidayShift(line)) return days.includes(weekdayOf(date));
   if (isJpHoliday(date)) return false;
   // 쉬는 요일이 공휴일이었으면 다음 날로 (연휴면 연휴 끝난 다음 날)
   let d = date;
@@ -114,7 +114,6 @@ export function noteValue(notes: string | null, key: RegExp): string | undefined
   }
 }
 
-
 // 휴무 요일 칩 토글 — 휴무 줄을 "휴무: 월·화" 로 다시 씀 (공휴일 규칙 꼬리는 유지), 요일이 없어지면 줄 삭제.
 // ponytail: "월~금 영업, 토·일 휴무" 같은 한 줄 혼합형은 휴무 요일만 남기고 다시 씀.
 export function toggleClosedDay(notes: string, wd: number): string {
@@ -123,7 +122,7 @@ export function toggleClosedDay(notes: string, wd: number): string {
   const old = i >= 0 ? lines[i] : "";
   const cur = closedDays(old);
   const days = cur.includes(wd) ? cur.filter((d) => d !== wd) : [...cur, wd].sort();
-  const tail = /祝日|공휴일/.test(old) && /翌|다음/.test(old) ? " (공휴일이면 다음 날)" : "";
+  const tail = hasHolidayShift(old) ? " (공휴일이면 다음 날)" : "";
   const line = days.length ? `휴무: ${days.map((d) => "일월화수목금토"[d]).join("·")}${tail}` : null;
   if (i >= 0) {
     if (line) lines[i] = line;
