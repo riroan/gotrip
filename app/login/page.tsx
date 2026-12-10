@@ -40,7 +40,7 @@ export default async function LoginPage({
           여기에 모아.
         </h1>
         <p className="text-body-s text-[var(--color-text-3)] mt-3 mb-10">
-          계획 단계에 집중한 혼자 쓰는 플래너. 로그인해서 시작.
+          계획부터 여행 중 하루하루까지 — 혼자 쓰는 여행 플래너.
         </p>
 
         <Suspense>
@@ -49,7 +49,7 @@ export default async function LoginPage({
       </div>
 
       <p className="text-center font-mono text-micro tracking-wider uppercase text-[var(--color-text-4)] pb-safe">
-        v1.0 · 1인 전용
+        1인 전용
       </p>
     </main>
   );

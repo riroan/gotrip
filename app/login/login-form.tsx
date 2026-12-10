@@ -61,7 +61,7 @@ export function LoginForm({
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
-            placeholder="••••••••"
+            placeholder="비밀번호"
             className="pr-12"
           />
           {/* 비밀번호 보기 — 아이폰 키보드에서 오타 확인 */}
