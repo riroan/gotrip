@@ -158,7 +158,7 @@ export function toggleHolidayShift(notes: string): string {
 const HOURS_KEY = /영업|営業|오픈|open/i;
 export function openHours(notes: string | null): { open: number; close: number } | null {
   const line = notes?.split("\n").find((l) => HOURS_KEY.test(l));
-  const m = line?.match(/(\d{1,2})(?::(\d{2})|시)?\s*[~〜～\-–]\s*(\d{1,2})(?::(\d{2})|시)?/);
+  const m = line?.match(/(\d{1,2})(?:[:：](\d{2})|[시時])?\s*[~〜～\-–]\s*(\d{1,2})(?:[:：](\d{2})|[시時])?/);
   if (!m) return null;
   const open = +m[1] * 60 + +(m[2] ?? 0);
   let close = +m[3] * 60 + +(m[4] ?? 0);
