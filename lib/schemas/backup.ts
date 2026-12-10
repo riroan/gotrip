@@ -1,6 +1,7 @@
 // 백업 파일(/api/export, version 1) 되살리기용 검증. 내보낸 모양 그대로 받되 길이·개수 상한을 둠
 // (조작된 파일로 DB 를 부풀리지 못하게). id 들은 파일 안의 연결(일정 ↔ 장소)에만 쓰고 새로 매김.
 import { z } from "zod";
+import { isValidTimeZone } from "@/lib/timezone";
 
 const iso = z.string().max(40);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}/);
@@ -24,10 +25,11 @@ const trip = z.object({
   title: z.string().trim().min(1).max(100),
   startDate: day,
   endDate: day,
-  timezone: str(64),
-  coverColor: optStr(32),
+  // 여행 폼과 같은 규칙 — 조작된 파일로 잘못된 시간대(Intl 오류)·이상한 CSS 값이 들어오지 않게
+  timezone: str(64).refine(isValidTimeZone),
+  coverColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
   budgetAmount: z.number().finite().nonnegative().nullable().optional(),
-  budgetCurrency: optStr(3),
+  budgetCurrency: z.string().regex(/^[A-Za-z]{3}$/).nullable().optional(),
   walletCashIn: z.number().finite().nullable().optional(),
   notes: optStr(20000),
   days: z
@@ -72,7 +74,7 @@ const trip = z.object({
     .array(
       z.object({
         amount: z.number().finite().nonnegative().max(1e12),
-        currency: z.string().length(3),
+        currency: z.string().regex(/^[A-Za-z]{3}$/),
         category: optStr(20),
         memo: optStr(200),
         cash: z.boolean().optional(),
@@ -85,7 +87,7 @@ const trip = z.object({
 export const backupSchema = z.object({
   app: z.literal("gotrip"),
   version: z.literal(1),
-  trips: z.array(trip).min(1).max(100),
+  trips: z.array(trip.refine((t) => t.startDate.slice(0, 10) <= t.endDate.slice(0, 10))).min(1).max(100),
 });
 
 export type BackupTrip = z.infer<typeof trip>;

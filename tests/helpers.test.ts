@@ -1043,3 +1043,13 @@ describe("expenseSummaryText long trips", () => {
     expect(short.includes("12-06")).toBe(true);
   });
 });
+
+describe("backupSchema hardening", () => {
+  const base = { app: "gotrip", version: 1, trips: [{ title: "x", startDate: "2026-05-10", endDate: "2026-05-11", timezone: "Asia/Tokyo", days: [], places: [], checklists: [], bookings: [], expenses: [] }] };
+  it("rejects bad timezones, colors and currencies", () => {
+    expect(backupSchema.safeParse(base).success).toBe(true);
+    expect(backupSchema.safeParse({ ...base, trips: [{ ...base.trips[0], timezone: "Mars/Base" }] }).success).toBe(false);
+    expect(backupSchema.safeParse({ ...base, trips: [{ ...base.trips[0], coverColor: "red;background:url(x)" }] }).success).toBe(false);
+    expect(backupSchema.safeParse({ ...base, trips: [{ ...base.trips[0], expenses: [{ amount: 1, currency: "1$!", spentOn: "2026-05-10" }] }] }).success).toBe(false);
+  });
+});
