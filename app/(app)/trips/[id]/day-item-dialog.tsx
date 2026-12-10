@@ -334,7 +334,7 @@ export function DayItemDialog({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             // '휴무: 화' 줄이 있으면 그 요일 일정에 정기휴일 경고 (lib/weekday-notes)
-            placeholder={"추천 메뉴, 예약 정보…\n휴무: 화 · 영업: 11:00-21:00  ← 적어 두면 그날·그 시각 일정에 경고"}
+            placeholder={"추천 메뉴, 예약 정보…\n휴무: 화 · 영업: 11:00-21:00  ← 적어 두면 그날·그 시각 일정에 경고\n구글 지도의 영업시간 표를 그대로 붙여 넣어도 돼"}
           />
           {/* 정기휴일(定休日) 탭으로 — 메모에 '휴무: 월·화' 줄을 써 줌 */}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="휴무 요일·예약·현금·영업시간">
