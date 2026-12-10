@@ -44,6 +44,7 @@ const STARTER_MEMOS: Record<string, { memo: string; category: string }[]> = {
     { memo: "편의점", category: "food" },
     { memo: "슈퍼", category: "living" },
     { memo: "전철", category: "transport" },
+    { memo: "IC카드 충전", category: "transport" },
     { memo: "카페", category: "food" },
     { memo: "드럭스토어", category: "living" },
     { memo: "코인세탁", category: "living" },
