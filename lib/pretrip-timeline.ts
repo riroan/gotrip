@@ -12,7 +12,10 @@ const BASE: PrepStep[] = [
 ];
 
 const BY_TIMEZONE: Record<string, PrepStep[]> = {
-  "Asia/Tokyo": [{ before: 14, text: "Visit Japan Web 등록 (입국심사·세관 QR)", keywords: ["visit japan"] }],
+  "Asia/Tokyo": [
+    { before: 40, text: "예약제 명소(지브리 미술관·팀랩·전망대 등) 판매 시작일 확인 — 지브리는 전달 10일", keywords: ["지브리", "팀랩", "예약제"] },
+    { before: 14, text: "Visit Japan Web 등록 (입국심사·세관 QR)", keywords: ["visit japan"] },
+  ],
   "Asia/Taipei": [{ before: 14, text: "대만 온라인 입국신고서 작성", keywords: ["입국신고"] }],
   "Asia/Bangkok": [{ before: 3, text: "태국 디지털 입국신고(TDAC) 작성", keywords: ["tdac", "입국신고"] }],
   "Asia/Ho_Chi_Minh": [{ before: 21, text: "베트남 전자비자 신청 (무비자 기간 넘으면)", keywords: ["비자"] }],
