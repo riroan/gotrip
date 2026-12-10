@@ -156,10 +156,8 @@ export function EditTripForm({ trip }: Props) {
             />
           </svg>
           <div className="flex-1 text-body-s">
-            <div
-              className="font-semibold mb-1"
-              style={{ color: "var(--color-warn)" }}
-            >
+            {/* 제목은 본문색 — 경고색 글자는 연한 배경 위에서 라이트 테마 대비 4.41 (아이콘이 경고색) */}
+            <div className="font-semibold mb-1 text-[var(--color-text)]">
               기간이 {daysToBeRemoved}일 짧아짐
             </div>
             {movingCount === 0 ? (
@@ -189,7 +187,7 @@ export function EditTripForm({ trip }: Props) {
                       }
                     >
                       <span className="block font-semibold text-[var(--color-text)]">{label}</span>
-                      <span className="block text-micro text-[var(--color-text-3)]">{hint}</span>
+                      <span className="block text-micro text-[var(--color-text-2)]">{hint}</span>
                     </button>
                   ))}
                 </div>
