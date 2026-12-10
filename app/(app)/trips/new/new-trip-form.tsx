@@ -57,7 +57,17 @@ export function NewTripForm() {
   };
 
   return (
-    <form action={formAction} className="flex flex-col gap-6">
+    <form
+      action={formAction}
+      // 마지막 단계 전엔 제출 막기 (입력 칸에서 Enter 를 눌러도 단계를 건너뛰지 않게 — 대신 다음 단계로)
+      onSubmit={(e) => {
+        if (step < 2) {
+          e.preventDefault();
+          goNext();
+        }
+      }}
+      className="flex flex-col gap-6"
+    >
       {/* 진행 표시 — 3-segment progress bar + STEP n / 3 mono eyebrow */}
       <div className="flex flex-col gap-2">
         <div className="flex gap-1 h-[3px]" aria-hidden>
@@ -236,6 +246,9 @@ export function NewTripForm() {
         </Button>
         {step < 2 ? (
           <Button
+            // key 를 달리해 '다음'과 '여행 만들기'를 서로 다른 버튼으로 — 같은 버튼의 type 이 button→submit 으로
+            // 바뀌면 '다음'을 누른 그 클릭이 제출로 이어져 마지막 단계를 건너뛰고 여행이 바로 만들어졌음
+            key="next"
             type="button"
             size="lg"
             full
@@ -247,6 +260,7 @@ export function NewTripForm() {
           </Button>
         ) : (
           <Button
+            key="submit"
             type="submit"
             size="lg"
             disabled={pending}
