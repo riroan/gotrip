@@ -1416,6 +1416,7 @@ export function PollenDay({ trip, todayIdx }: { trip: TripDetail; todayIdx: numb
 // 메모에 '예약 필요' 인 곳이 7일 안 일정에 있으면 (출발 전엔 여행 전체) — 인기 식당·전망대는 며칠 전에 참. '예약했어' 는 메모에 '예약 완료' 줄 추가.
 export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: TripDetail; todayIdx: number; className?: string }) {
   const updatePlace = useUpdatePlace(trip.id);
+  const { show } = useToast();
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   const due: { place: TripDetail["places"][number]; dayIdx: number }[] = [];
   const seen = new Set<number>();
@@ -1442,7 +1443,16 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
             <span className="truncate">{placeLabel(place)}</span>
             <button
               type="button"
-              onClick={() => updatePlace.mutate({ id: place.id, notes: `${place.notes ?? ""}\n예약 완료` })}
+              onClick={() => {
+                const before = place.notes;
+                updatePlace.mutate({ id: place.id, notes: `${before ?? ""}\n예약 완료` });
+                haptic();
+                show({
+                  variant: "success",
+                  title: `${placeLabel(place)} — 메모에 '예약 완료'`,
+                  action: { label: "되돌리기", onClick: () => updatePlace.mutate({ id: place.id, notes: before }) },
+                });
+              }}
               className="pressable tap-target shrink-0 ml-auto px-1 text-micro font-semibold text-[var(--color-cyan)]"
             >
               예약했어
