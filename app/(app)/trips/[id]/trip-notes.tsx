@@ -74,14 +74,47 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
     }
   }
 
+  // 편집 중 초안을 이 기기에 보관 — 와이파이 비번·주소를 길게 쓰다 iOS 가 앱을 정리해도 안 날아가게
+  const draftKey = `gotrip:notes-draft:${tripId}`;
+  function editDraft(v: string) {
+    setDraft(v);
+    try {
+      localStorage.setItem(draftKey, v);
+    } catch {
+      /* 저장 공간 없음·사생활 보호 모드 */
+    }
+  }
+  function dropDraft() {
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {
+      /* noop */
+    }
+  }
   function startEdit() {
-    setDraft(notes ?? "");
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(draftKey);
+    } catch {
+      /* noop */
+    }
+    if (saved != null && saved !== (notes ?? "")) {
+      setDraft(saved);
+      show({ variant: "info", title: "저장 안 한 메모를 되살렸어", description: "필요 없으면 취소를 눌러" });
+    } else {
+      setDraft(notes ?? "");
+    }
     setEditing(true);
     setOpen(true);
   }
   function save() {
     const next = draft.trim() || null;
     if (next !== (notes ?? null)) mut.mutate(next);
+    dropDraft();
+    setEditing(false);
+  }
+  function cancel() {
+    dropDraft();
     setEditing(false);
   }
 
@@ -167,7 +200,7 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
         <div className="p-2.5">
           <textarea
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => editDraft(e.target.value)}
             rows={Math.min(14, Math.max(4, draft.split("\n").length))}
             maxLength={5000}
             autoFocus
@@ -193,7 +226,7 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
                   <button
                     key={t.label}
                     type="button"
-                    onClick={() => setDraft(t.text)}
+                    onClick={() => editDraft(t.text)}
                     className="pressable tap-target px-2.5 h-8 rounded-full border border-[var(--color-line-2)] text-caption text-[var(--color-text-2)]"
                   >
                     {t.label}
@@ -203,7 +236,7 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
             )}
             <button
               type="button"
-              onClick={() => setEditing(false)}
+              onClick={cancel}
               className="pressable tap-target px-2.5 h-8 text-caption text-[var(--color-text-3)]"
             >
               취소

@@ -92,6 +92,20 @@ export function DayJournal({ tripId, dayId, notes }: Props) {
     );
   }
 
+  // 쓰다가 바로 앱을 내리면(iOS 는 blur 가 안 올 때가 있음) 600ms 대기 중인 글이 날아감 →
+  // 화면이 숨겨지는 순간 대기 중인 저장을 바로 보냄
+  const flushRef = useRef(handleBlur);
+  useEffect(() => {
+    flushRef.current = handleBlur;
+  });
+  useEffect(() => {
+    function onHide() {
+      if (document.visibilityState === "hidden" && debounceRef.current) flushRef.current();
+    }
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, []);
+
   // 빈 상태 + 접힘 = 작은 pill 만. 첫 줄 미리보기는 입력 있을 때만.
   const hasContent = (notes ?? "").length > 0;
   const preview = hasContent ? (notes ?? "").split("\n")[0] : "";
