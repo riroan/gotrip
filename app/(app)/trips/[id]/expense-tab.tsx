@@ -2,6 +2,7 @@
 
 // 경비 탭 — 현장에서 바로 기록 (Trabee Pocket 류). 통화별 합계, 날짜별 목록, 밀어서 삭제(되돌리기).
 // 오프라인에서도 기록 → 대기열 → 연결되면 전송.
+import { useToast } from "@/lib/toast";
 import { Banknote, BedDouble, Ellipsis, Minus, Plus, ShoppingBag, ShoppingBasket, Ticket, TrainFront, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -64,6 +65,7 @@ export function ExpenseTab({
   prefill?: { memo: string; category: string; key: number; dayIdx?: number } | null;
 }) {
   const createMut = useCreateExpense(trip.id);
+  const { show } = useToast();
   const deleteWithUndo = useDeleteExpenseWithUndo(trip.id);
   const updateMut = useUpdateExpense(trip.id);
   // 수정 중인 경비 id (목록에서 탭하면 위 입력폼이 수정 모드로)
@@ -216,6 +218,13 @@ export function ExpenseTab({
     } else {
       createMut.mutate(payload);
     }
+    // 기록 폼이 맨 위라 아래 목록이 안 보일 수 있음 → 무엇이 저장됐는지 한 줄로
+    const dayLabel = dayIdx === todayIdx ? "" : ` · ${formatDayMarker(day?.date ?? trip.startDate)}`;
+    show({
+      variant: "success",
+      title: `${formatMoney(n, currency)} ${editingId != null ? "수정했어" : "기록했어"}`,
+      description: `${payload.memo ?? catOf(category)?.label ?? "경비"}${cash ? " · 현금" : ""}${dayLabel}`,
+    });
     setAmount("");
     setMemo("");
   }
@@ -242,6 +251,135 @@ export function ExpenseTab({
 
   return (
     <div className="flex-1 flex flex-col px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 gap-4 md:max-w-3xl md:mx-auto md:w-full">
+      {/* 빠른 기록 — 가장 자주 하는 일이라 맨 위 (예산·지갑·합계는 그 아래) */}
+      <form onSubmit={submit} aria-label="경비 기록" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5 flex flex-col gap-2.5">
+        <div className="flex gap-2">
+          <div className="relative flex-1 min-w-0 flex">
+          <input
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))}
+            // 엔·원은 소수점이 없어 숫자 키패드(더 큰 버튼)로
+            inputMode={NO_DECIMAL.has(currency) ? "numeric" : "decimal"}
+            enterKeyHint="done"
+            placeholder="금액"
+            aria-label="금액"
+            autoFocus={!!prefill}
+            className={cn(
+              "flex-1 min-w-0 h-11 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-title font-bold tabular-nums outline-none focus:border-[var(--color-cyan)]",
+              inputKrw != null && "pr-28",
+            )}
+          />
+          {inputKrw != null && (
+            <span
+              aria-live="polite"
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-caption text-[var(--color-text-3)] tabular-nums"
+            >
+              ≈ {formatMoney(inputKrw, "KRW")}
+            </span>
+          )}
+          </div>
+          <button
+            type="submit"
+            disabled={!amount}
+            className="pressable shrink-0 h-11 px-4 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] font-semibold disabled:opacity-40"
+          >
+            {editingId != null ? "수정 저장" : "기록"}
+          </button>
+          {editingId != null && (
+            <button
+              type="button"
+              onClick={cancelEdit}
+              className="pressable shrink-0 h-11 px-3 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption"
+            >
+              취소
+            </button>
+          )}
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
+          <div className="flex gap-1.5" role="group" aria-label="통화">
+            {currencies.map((c) => (
+              <button key={c} type="button" onClick={() => setCurrency(c)} aria-pressed={currency === c} className={chip(currency === c)}>
+                {c}
+              </button>
+            ))}
+          </div>
+          <span aria-hidden className="shrink-0 w-px my-1.5 bg-[var(--color-line)]" />
+          <button
+            type="button"
+            onClick={() => setCash((v) => !v)}
+            aria-pressed={cash}
+            className={cn(chip(cash), "shrink-0 inline-flex items-center gap-1")}
+          >
+            <Banknote aria-hidden className="w-3.5 h-3.5" />
+            현금
+          </button>
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]" aria-label="분류">
+          {CATEGORIES.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              onClick={() => setCategory(c.value)}
+              aria-pressed={category === c.value}
+              className={cn(chip(category === c.value), "inline-flex items-center")}
+            >
+              <c.Icon aria-hidden className="w-3.5 h-3.5 mr-1" />
+              {c.label}
+            </button>
+          ))}
+        </div>
+        {/* 일본 면세: 같은 날 같은 가게 세전 5,000엔↑ — 2026.11 부터 출국 때 공항 환급이라 영수증 보관이 핵심 */}
+        {isTaxFreeCandidate({ amount: amountNum, currency, category }) && (
+          <p role="status" className="text-micro text-[var(--color-amber)] leading-snug">
+            5,000엔 이상(세전)이면 면세 가능 — 여권 보여주고, 영수증·물건은 출국 때 공항 환급까지 보관
+          </p>
+        )}
+        {frequent.length > 0 && editingId == null && (
+          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] -mx-0.5 px-0.5" role="group" aria-label="자주 쓴 메모">
+            {frequent.map((f) => {
+              const C = catOf(f.category)?.Icon;
+              return (
+                <button
+                  key={f.memo}
+                  type="button"
+                  onClick={() => {
+                    setMemo(f.memo);
+                    if (f.category) setCategory(f.category);
+                  }}
+                  aria-pressed={memo === f.memo}
+                  className={cn(chip(memo === f.memo), "inline-flex items-center max-w-[10rem]")}
+                >
+                  {C && <C aria-hidden className="w-3.5 h-3.5 mr-1 shrink-0" />}
+                  <span className="truncate">{f.memo}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <div className="flex gap-2">
+          <input
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+            maxLength={200}
+            placeholder="메모 (선택)"
+            aria-label="메모"
+            className="flex-1 min-w-0 h-11 md:h-9 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-body-s outline-none focus:border-[var(--color-cyan)]"
+          />
+          <select
+            value={dayIdx}
+            onChange={(e) => setDayIdx(Number(e.target.value))}
+            aria-label="날짜"
+            className="shrink-0 h-11 md:h-9 px-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-caption"
+          >
+            {trip.days.map((d, i) => (
+              <option key={d.id} value={i}>
+                D{i + 1} · {formatDayMarker(d.date)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </form>
+
       {/* 예산 — 긴 여행(한 달 살기)에서 페이스 확인 */}
       <BudgetCard trip={trip} />
       {/* 지갑 현금 — ATM 인출 − 현금 경비 */}
@@ -395,134 +533,6 @@ export function ExpenseTab({
         )}
       </section>
 
-      {/* 빠른 기록 */}
-      <form onSubmit={submit} aria-label="경비 기록" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5 flex flex-col gap-2.5">
-        <div className="flex gap-2">
-          <div className="relative flex-1 min-w-0 flex">
-          <input
-            value={amount}
-            onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))}
-            // 엔·원은 소수점이 없어 숫자 키패드(더 큰 버튼)로
-            inputMode={NO_DECIMAL.has(currency) ? "numeric" : "decimal"}
-            enterKeyHint="done"
-            placeholder="금액"
-            aria-label="금액"
-            autoFocus={!!prefill}
-            className={cn(
-              "flex-1 min-w-0 h-11 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-title font-bold tabular-nums outline-none focus:border-[var(--color-cyan)]",
-              inputKrw != null && "pr-28",
-            )}
-          />
-          {inputKrw != null && (
-            <span
-              aria-live="polite"
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-caption text-[var(--color-text-3)] tabular-nums"
-            >
-              ≈ {formatMoney(inputKrw, "KRW")}
-            </span>
-          )}
-          </div>
-          <button
-            type="submit"
-            disabled={!amount}
-            className="pressable shrink-0 h-11 px-4 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] font-semibold disabled:opacity-40"
-          >
-            {editingId != null ? "수정 저장" : "기록"}
-          </button>
-          {editingId != null && (
-            <button
-              type="button"
-              onClick={cancelEdit}
-              className="pressable shrink-0 h-11 px-3 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption"
-            >
-              취소
-            </button>
-          )}
-        </div>
-        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
-          <div className="flex gap-1.5" role="group" aria-label="통화">
-            {currencies.map((c) => (
-              <button key={c} type="button" onClick={() => setCurrency(c)} aria-pressed={currency === c} className={chip(currency === c)}>
-                {c}
-              </button>
-            ))}
-          </div>
-          <span aria-hidden className="shrink-0 w-px my-1.5 bg-[var(--color-line)]" />
-          <button
-            type="button"
-            onClick={() => setCash((v) => !v)}
-            aria-pressed={cash}
-            className={cn(chip(cash), "shrink-0 inline-flex items-center gap-1")}
-          >
-            <Banknote aria-hidden className="w-3.5 h-3.5" />
-            현금
-          </button>
-        </div>
-        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]" aria-label="분류">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c.value}
-              type="button"
-              onClick={() => setCategory(c.value)}
-              aria-pressed={category === c.value}
-              className={cn(chip(category === c.value), "inline-flex items-center")}
-            >
-              <c.Icon aria-hidden className="w-3.5 h-3.5 mr-1" />
-              {c.label}
-            </button>
-          ))}
-        </div>
-        {/* 일본 면세: 같은 날 같은 가게 세전 5,000엔↑ — 2026.11 부터 출국 때 공항 환급이라 영수증 보관이 핵심 */}
-        {isTaxFreeCandidate({ amount: amountNum, currency, category }) && (
-          <p role="status" className="text-micro text-[var(--color-amber)] leading-snug">
-            5,000엔 이상(세전)이면 면세 가능 — 여권 보여주고, 영수증·물건은 출국 때 공항 환급까지 보관
-          </p>
-        )}
-        {frequent.length > 0 && editingId == null && (
-          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] -mx-0.5 px-0.5" role="group" aria-label="자주 쓴 메모">
-            {frequent.map((f) => {
-              const C = catOf(f.category)?.Icon;
-              return (
-                <button
-                  key={f.memo}
-                  type="button"
-                  onClick={() => {
-                    setMemo(f.memo);
-                    if (f.category) setCategory(f.category);
-                  }}
-                  aria-pressed={memo === f.memo}
-                  className={cn(chip(memo === f.memo), "inline-flex items-center max-w-[10rem]")}
-                >
-                  {C && <C aria-hidden className="w-3.5 h-3.5 mr-1 shrink-0" />}
-                  <span className="truncate">{f.memo}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <div className="flex gap-2">
-          <input
-            value={memo}
-            onChange={(e) => setMemo(e.target.value)}
-            maxLength={200}
-            placeholder="메모 (선택)"
-            aria-label="메모"
-            className="flex-1 min-w-0 h-11 md:h-9 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-body-s outline-none focus:border-[var(--color-cyan)]"
-          />
-          <select
-            value={dayIdx}
-            onChange={(e) => setDayIdx(Number(e.target.value))}
-            aria-label="날짜"
-            className="shrink-0 h-11 md:h-9 px-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-caption"
-          >
-            {trip.days.map((d, i) => (
-              <option key={d.id} value={i}>
-                D{i + 1} · {formatDayMarker(d.date)}
-              </option>
-            ))}
-          </select>
-        </div>
-      </form>
 
       {trip.expenses.length >= 20 && (
         <input
