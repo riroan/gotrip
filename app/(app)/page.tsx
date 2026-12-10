@@ -4,6 +4,7 @@ import { buttonClass, EmptyState, Fab } from "@/components/ui";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { tripStatus } from "@/lib/trip-helpers";
+import { InstallHint } from "@/components/install-hint";
 
 export default async function HomePage({
   searchParams,
@@ -56,6 +57,7 @@ export default async function HomePage({
 
   return (
     <div className="flex-1 px-5 pt-8 pb-28 max-w-md lg:max-w-4xl mx-auto w-full">
+      <InstallHint />
       <div className="flex items-baseline justify-between mb-6">
         <h1 className="text-display font-bold tracking-tight">
           내 여행
