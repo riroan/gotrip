@@ -1137,3 +1137,16 @@ describe("seasonal prep steps", () => {
     expect(has("Asia/Taipei", [3], "벚꽃")).toBe(false);
   });
 });
+
+import { extractMapsUrls } from "@/lib/maps-url";
+
+describe("extract several maps links", () => {
+  it("splits links separated by spaces, newlines, or glued together", () => {
+    expect(extractMapsUrls("https://maps.app.goo.gl/aaa\nhttps://maps.app.goo.gl/bbb")).toEqual([
+      "https://maps.app.goo.gl/aaa",
+      "https://maps.app.goo.gl/bbb",
+    ]);
+    expect(extractMapsUrls("이치란 https://maps.app.goo.gl/aaahttps://maps.app.goo.gl/bbb https://example.com/x").length).toBe(2);
+    expect(extractMapsUrls("https://maps.app.goo.gl/aaa https://maps.app.goo.gl/aaa").length).toBe(1);
+  });
+});

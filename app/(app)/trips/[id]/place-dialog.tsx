@@ -23,7 +23,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { searchBias } from "@/lib/search-bias";
 import { formatKm, haversineKm } from "@/lib/geo";
-import { looksLikeMapsUrl } from "@/lib/maps-url";
+import { extractMapsUrls, looksLikeMapsUrl } from "@/lib/maps-url";
 import type { PlaceCreateInput } from "@/lib/schemas/place";
 
 type RecentPlace = {
@@ -391,7 +391,57 @@ export function PlaceDialog({
 
   // ---- 구글 지도 링크 붙여넣기로 추가 (Places API 비용 0) ----
   const isMapsLink = looksLikeMapsUrl(query);
+  // 여러 링크를 한 번에 (구글 지도 '저장한 장소' 에서 몇 개씩 복사해 오는 한 달 살기 준비) — 서버 제한(10분 30번) 안에서 차례로
+  const mapsUrls = extractMapsUrls(query).slice(0, 20);
+  async function addManyFromMapsLinks() {
+    if (addingId) return;
+    setAddingId("maps-link");
+    let ok = 0;
+    let failed = 0;
+    try {
+      for (const url of mapsUrls) {
+        const res = await fetch("/api/places/from-url", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ url }),
+        }).catch(() => null);
+        if (res?.status === 429) break;
+        const data = res?.ok
+          ? ((await res.json().catch(() => null)) as { name: string | null; lat: number | null; lng: number | null; url: string } | null)
+          : null;
+        if (!data) {
+          failed++;
+          continue;
+        }
+        createMut.mutate({
+          dayId: dayId ?? null,
+          name: data.name ?? "지도에서 가져온 장소",
+          address: null,
+          lat: data.lat,
+          lng: data.lng,
+          category: null,
+          link: data.url,
+          notes: null,
+          googlePlaceId: null,
+        });
+        ok++;
+      }
+      const skipped = mapsUrls.length - ok - failed;
+      show({
+        variant: ok > 0 ? "success" : "error",
+        title: ok > 0 ? `${ok}곳 ${dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`}` : "링크에서 장소를 못 찾았어",
+        description: [failed > 0 && `${failed}개는 못 읽음`, skipped > 0 && `${skipped}개는 몇 분 뒤 다시`].filter(Boolean).join(" · ") || undefined,
+      });
+      if (ok > 0) {
+        setQuery("");
+        clear();
+      }
+    } finally {
+      setAddingId(null);
+    }
+  }
   async function addFromMapsLink() {
+    if (mapsUrls.length > 1) return addManyFromMapsLinks();
     if (addingId) return;
     setAddingId("maps-link");
     try {
@@ -535,7 +585,7 @@ export function PlaceDialog({
             disabled={addingId !== null}
             className="pressable mt-2 w-full h-11 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] text-body-s font-semibold disabled:opacity-60"
           >
-            {addingId === "maps-link" ? "링크 읽는 중…" : <><Link2 aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />구글 지도 링크에서 장소 추가</>}
+            {addingId === "maps-link" ? "링크 읽는 중…" : <><Link2 aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />{mapsUrls.length > 1 ? `구글 지도 링크 ${mapsUrls.length}개 한 번에 추가` : "구글 지도 링크에서 장소 추가"}</>}
           </button>
         )}
         {!query.trim() && recentSuggestions.length > 0 && (

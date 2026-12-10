@@ -86,3 +86,9 @@ export function parseMapsUrl(raw: string): ParsedMapsPlace | null {
   if (name && /^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(name)) name = null;
   return { name, lat, lng };
 }
+
+// 붙여넣은 글에서 구글 지도 링크들 — 한 줄 입력칸은 줄바꿈을 지워 링크가 붙어 오기도 함("…/abchttps://…")
+export function extractMapsUrls(text: string): string[] {
+  const urls = [...text.matchAll(/https?:\/\/\S+?(?=https?:\/\/|\s|$)/g)].map((m) => m[0]);
+  return [...new Set(urls.filter((u) => looksLikeMapsUrl(u)))];
+}
