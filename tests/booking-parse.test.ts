@@ -82,3 +82,24 @@ describe("parseBookingText title with exclamation", () => {
     expect(parseBookingText("Your booking is confirmed! Hotel Gracery Shinjuku\nCheck-in 5 Dec 2026 15:00", 2026).title).toBe("Hotel Gracery Shinjuku");
   });
 });
+
+describe("parseBookingText restaurant reservation", () => {
+  it("reads a Japanese restaurant confirmation (TableCheck style)", () => {
+    const r = parseBookingText("ご予約が確定しました\n店舗名：鮨 さいとう\n来店日時：2027年3月15日(月) 19:00\n人数：2名様\n予約番号：TC12345678\n住所：東京都港区六本木1-4-5", 2027);
+    expect(r.kind).toBe("activity");
+    expect(r.title).toBe("鮨 さいとう");
+    expect(r.start).toBe("2027-03-15T19:00");
+    expect(r.notes).toBe("2명");
+    expect(r.code).toBe("TC12345678");
+    expect(r.location).toBe("東京都港区六本木1-4-5");
+  });
+  it("reads a Korean reservation text", () => {
+    const r = parseBookingText("매장명: 팀랩 플래닛\n일시: 3월 20일 14:30\n인원: 2", 2027);
+    expect(r.kind).toBe("activity");
+    expect(r.title).toBe("팀랩 플래닛");
+    expect(r.start).toBe("2027-03-20T14:30");
+  });
+  it("still treats a hotel mail with guest counts as a stay", () => {
+    expect(parseBookingText("ホテル名：東横イン\nチェックイン：2027年3月1日\n2名様", 2027).kind).toBe("stay");
+  });
+});

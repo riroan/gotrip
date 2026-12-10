@@ -2,7 +2,7 @@
 // 시각은 티켓에 적힌 벽시계 그대로 ("YYYY-MM-DDTHH:mm").
 
 export type ParsedBooking = {
-  kind?: "flight" | "stay" | "transport";
+  kind?: "flight" | "stay" | "transport" | "activity";
   title?: string;
   start?: string;
   end?: string;
@@ -88,6 +88,8 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   if (route || (flightNo && !isStay && !isTrain)) r.kind = "flight";
   else if (isStay) r.kind = "stay";
   else if (isTrain) r.kind = "transport";
+  // 식당·체험 예약 메일 (TableCheck·食べログ·ホットペッパー·캐치테이블): 인원 수나 가게 이름 칸이 있으면
+  else if (/\d\s*名様?|ご来店|来店日時|店舗名|店名|인원\s*[:：]?\s*\d|\d\s*명\s*예약|매장명|party of \d|table for \d|guests?\s*[:：]\s*\d/i.test(t)) r.kind = "activity";
 
   const ref = /(?:예약\s?번호|확인\s?번호|예약\s?코드|확인\s?코드|予約番号|confirmation(?:\s?(?:number|no\.?|code))?|booking\s?(?:ref(?:erence)?|number|no\.?|code)|reservation\s?(?:number|no\.?|code)|pnr)[ \t]*[:：#]?[ \t]*((?=[A-Z0-9.-]*\d)[A-Z0-9][A-Z0-9.-]{4,20})/i.exec(t)?.[1]?.replace(/\.$/, "");
 
@@ -108,6 +110,15 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
       const from = /([一-龥ぁ-んァ-ヶー]{1,8})\s*(?:\d{1,2}月\d{1,2}日\s*)?[（(]?\s*\d{1,2}[:：]\d{2}\s*発/.exec(t)?.[1];
       const to = /([一-龥ぁ-んァ-ヶー]{1,8})\s*(?:\d{1,2}月\d{1,2}日\s*)?[（(]?\s*\d{1,2}[:：]\d{2}\s*着/.exec(t)?.[1];
       if (from && to && from !== to) r.title += ` ${from}→${to}`;
+    }
+    if (r.kind === "activity") {
+      const shop = /(?:店舗名|店名|ご予約店舗|매장명|매장|restaurant)\s*[:：]\s*(.+)/i.exec(t)?.[1]?.trim();
+      if (shop) r.title = shop.slice(0, 100);
+      const party = /(\d{1,2})\s*名様?|인원\s*[:：]?\s*(\d{1,2})|(\d{1,2})\s*명|party of (\d{1,2})|table for (\d{1,2})|guests?\s*[:：]\s*(\d{1,2})/i.exec(t);
+      const n = party?.slice(1).find(Boolean);
+      if (n) r.notes = `${n}명`;
+      const addr = /(?:주소|address|住所|所在地)\s*[:：]?\s*(.+)/i.exec(t)?.[1]?.trim();
+      if (addr) r.location = addr.slice(0, 200);
     }
     if (r.kind === "stay") {
       // '宿泊施設名：…' 처럼 이름 칸이 있으면 그걸, 없으면 숙소 단어가 든 짧은 줄
