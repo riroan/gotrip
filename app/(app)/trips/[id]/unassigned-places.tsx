@@ -90,13 +90,11 @@ function UnassignedPlacesImpl({
                         {sunnyIdx >= 0 && (
                           <MenuItem onSelect={() => onAssign(p.id, days[sunnyIdx].id)}>
                             맑은 날 · Day {sunnyIdx + 1} ({formatDayMarker(days[sunnyIdx].date)})
-                            {closedOn(p.notes, days[sunnyIdx].date.slice(0, 10)) && " · 휴무"}
                           </MenuItem>
                         )}
                         {wetIdx >= 0 && (
                           <MenuItem onSelect={() => onAssign(p.id, days[wetIdx].id)}>
                             비 오는 날 · Day {wetIdx + 1} ({formatDayMarker(days[wetIdx].date)})
-                            {closedOn(p.notes, days[wetIdx].date.slice(0, 10)) && " · 휴무"}
                           </MenuItem>
                         )}
                         <MenuSeparator />
