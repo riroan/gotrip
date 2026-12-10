@@ -215,7 +215,14 @@ function SpecialDays({ trip }: { trip: TripDetail }) {
       .filter((p) => p && closedOn(p.notes, iso))
       .map((p) => ({ from: iso, to: iso, kind: "closed" as const, name: `${placeLabel(p!)} 휴무일 — 다른 날로 옮기기` }));
   });
-  const list = [...holidaysIn(trip.timezone, trip.days.map((d) => d.date.slice(0, 10))), ...moves, ...shut].sort((a, b) => a.from.localeCompare(b.from));
+  // 식당·체험 예약 — 날짜가 박힌 일정이라 그 주변 계획의 기준
+  const booked = trip.bookings
+    .filter((b) => b.kind === "activity")
+    .map((b) => {
+      const at = bookingIsoToInput(b.startAt, b.localTime);
+      return { from: at.slice(0, 10), to: at.slice(0, 10), kind: "move" as const, name: `${b.title} ${at.slice(11, 16)} 예약` };
+    });
+  const list = [...holidaysIn(trip.timezone, trip.days.map((d) => d.date.slice(0, 10))), ...moves, ...shut, ...booked].sort((a, b) => a.from.localeCompare(b.from));
   if (list.length === 0) return null;
   return (
     <section className={card}>
