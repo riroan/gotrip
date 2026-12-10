@@ -132,8 +132,18 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
               {effective.title}
             </h1>
             <p className="text-micro text-[var(--color-text-3)] font-mono mt-0.5 truncate">
-              {formatDayMarker(effective.startDate)} – {formatDayMarker(effective.endDate)} ·{" "}
-              {timezoneCity(effective.timezone)}
+              {/* 폰에선 요일을 빼서 도시 이름까지 한 줄에 (아이콘 3개 옆에서 'T…' 로 잘리던 것) */}
+              {[effective.startDate, effective.endDate].map((d, i) => {
+                const [md, wd] = formatDayMarker(d).split(" ");
+                return (
+                  <span key={i}>
+                    {i > 0 && " – "}
+                    {md}
+                    <span className="hidden sm:inline"> {wd}</span>
+                  </span>
+                );
+              })}{" "}
+              · {timezoneCity(effective.timezone)}
             </p>
           </div>
 
