@@ -935,3 +935,13 @@ describe("dailyPhrase other countries", () => {
     expect(dailyPhrase("Asia/Ho_Chi_Minh", 12)?.local).toBe("Xin chào");
   });
 });
+
+import { wrapUpItems } from "@/lib/wrap-up";
+describe("wrapUpItems", () => {
+  it("puts country items first, common items for everyone, unique ids", () => {
+    const jp = wrapUpItems("Asia/Tokyo");
+    expect(jp[0].id).toBe("luggage");
+    expect(new Set(jp.map((i) => i.id)).size).toBe(jp.length);
+    expect(wrapUpItems("Europe/Paris").some((i) => i.id === "checkin")).toBe(true);
+  });
+});
