@@ -177,6 +177,7 @@ export function NextUp({
   const updateItem = useUpdateDayItem(trip.id);
   const { show } = useToast();
   const day = trip.days[todayIdx];
+  const rain = useTripWeather(trip)[day?.date.slice(0, 10) ?? ""]?.rain;
   if (!day) return null;
   let found: { item: (typeof day.items)[number]; state: "now" | "upcoming" } | null = null;
   for (const item of day.items) {
@@ -210,6 +211,13 @@ export function NextUp({
           오늘은 정기휴일일 수 있어 — 메모의 휴무 요일
         </div>
       )}
+      {/* 야외(공원·정원)인데 그 시각에 비 — 시간을 비 전·후로 옮길지 */}
+      {rain && OUTDOOR.test(`${place.name} ${place.alias ?? ""}`) &&
+        (!found.item.startTime || (Number(found.item.startTime.slice(0, 2)) >= rain.from && Number(found.item.startTime.slice(0, 2)) <= rain.to)) && (
+          <div className="mt-0.5 text-caption text-[var(--color-cyan)]">
+            야외인데 비 {rain.from}–{rain.to + 1}시 — 그 전·후로 가거나 우산
+          </div>
+        )}
       {km != null && (
         <div className="mt-0.5 text-caption text-[var(--color-text-3)] font-mono tabular-nums">
           여기서 {formatKm(km)}
