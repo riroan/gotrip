@@ -612,7 +612,9 @@ export function TomorrowPreview({
                 if (!closed && !rainOut) {
                   // 메모의 영업시간 밖에 잡힌 일정 — 전날 저녁에 시각 고치기
                   const h = outsideHours(p.notes, it.startTime);
-                  return h ? <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">{h} 밖</span> : null;
+                  if (h) return <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">{h} 밖</span>;
+                  // 현금만 받는 곳 — 전날 ATM(세븐은행) 들를지 판단
+                  return cashOnly(p.notes) ? <span className="shrink-0 text-micro font-semibold text-[var(--color-amber)]">현금만</span> : null;
                 }
                 const to = trip.days.findIndex(
                   (d, i) =>
