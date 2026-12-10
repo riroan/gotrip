@@ -424,6 +424,9 @@ describe("weather", () => {
     expect(isOutdoor({ name: "千鳥ヶ淵緑道" })).toBe(true);
     expect(isOutdoor({ name: "이치란 라멘", alias: "강남 맛집" })).toBe(false);
     expect(isOutdoor({ name: "Shinjuku Gyoen", alias: "garden" })).toBe(true);
+    // 벚꽃 명소 카드로 담는 곳들
+    for (const name of ["치도리가후치", "신주쿠 교엔", "철학의 길", "아라시야마", "마루야마 공원"]) expect(isOutdoor({ name })).toBe(true);
+    expect(isOutdoor({ name: "도쿄 라멘 거리" })).toBe(false);
   });
 });
 
