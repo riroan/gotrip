@@ -156,7 +156,8 @@ export function toggleHolidayShift(notes: string): string {
 // 4) 장소 메모의 영업시간 — "영업: 11:00-21:00" / "営業時間 11:00〜21:00" / "영업 11시~21시".
 // 점심·저녁 사이 쉬는 가게는 "11:00~15:00, 17:00~22:00" 처럼 여러 구간. 일본 가게는 20–21시에 닫는 곳이 많아,
 // 일정 시각이 영업시간 밖이면 경고. 분 단위 [open, close] 구간들 (자정 넘기면 close+24h).
-const HOURS_KEY = /영업|営業|오픈|open/i;
+// 미술관·정원·절은 営業 대신 開館·開園·拝観 時間 이라고 씀
+const HOURS_KEY = /영업|営業|오픈|open|운영|관람|開館|開園|拝観/i;
 const RANGE_RE = /(\d{1,2})(?:[:：](\d{2})|[시時])?\s*[~〜～\-–]\s*(\d{1,2})(?:[:：](\d{2})|[시時])?/g;
 export function openHours(notes: string | null): { open: number; close: number }[] {
   const line = notes?.split("\n").find((l) => HOURS_KEY.test(l));
