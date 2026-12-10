@@ -282,13 +282,19 @@ export function NextUp({
         const st = foundItem.startTime;
         const at = st && st > wall ? st : wall;
         const out = outsideHours(place.notes, at, day.date.slice(0, 10));
+        // 아침에 보면 '아직 안 열었어' 가 맞는 말
+        const first = Math.min(...openHours(place.notes, day.date.slice(0, 10)).map((r) => r.open));
+        const beforeOpen =
+          +at.slice(0, 2) * 60 + +at.slice(3, 5) < first
+            ? `${String(Math.floor(first / 60)).padStart(2, "0")}:${String(first % 60).padStart(2, "0")}`
+            : null;
         const left = minutesToClose(place.notes, at, day.date.slice(0, 10));
         // 1시간 안에 닫거나, 머무는 시간을 다 못 채우면
         const stay = at === wall ? 0 : (foundItem.durationMin ?? 0); // 이미 도착 시각이 지났으면 남은 체류는 모름
         if (!out && (left == null || left > Math.max(60, stay))) return null;
         return (
           <div role="status" className="mt-0.5 text-caption font-semibold text-[var(--color-amber)]">
-            {out ? `${at === wall ? "지금은" : `${at} 은`} 영업시간 밖 — ${out}` : left! > 60 ? `닫기까지 ${left}분 — 머무는 ${stay}분보다 짧아` : `${at === wall ? "곧 닫아" : `${at} 도착이면 곧 닫아`} — ${left}분 남음`}
+            {out && at === wall && beforeOpen != null ? `아직 안 열었어 — ${beforeOpen} 에 열어` : out ? `${at === wall ? "지금은" : `${at} 은`} 영업시간 밖 — ${out}` : left! > 60 ? `닫기까지 ${left}분 — 머무는 ${stay}분보다 짧아` : `${at === wall ? "곧 닫아" : `${at} 도착이면 곧 닫아`} — ${left}분 남음`}
           </div>
         );
       })()}

@@ -22,10 +22,10 @@ import {
   type ItemTimeState,
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
-import { cashOnly, closedOn, irregularClosed, closesBeforeEnd, museumMaybeClosed, needsReservation, outsideHours } from "@/lib/weekday-notes";
+import { cashOnly, closedOn, irregularClosed, closesBeforeEnd, minutesToClose, museumMaybeClosed, needsReservation, openHours, outsideHours } from "@/lib/weekday-notes";
 import { haversineKm, formatKm } from "@/lib/geo";
 import { outOfOrderIds, daySpan } from "@/lib/time-order";
-import { bookingEventsOn, reservedFor } from "@/lib/booking-time";
+import { bookingEventsOn, reservedFor, wallClockNow } from "@/lib/booking-time";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui";
 import { placeLabel } from "@/lib/place-label";
 // 여행 기록 v2 Stage 2 일기 — 일단 UI 숨김. 백엔드(Day.notes·useUpdateDayNotes·/api/days/[id])
@@ -430,6 +430,19 @@ function DayBoxImpl({
                               if (h) return `${it.startTime} 은 영업시간 밖 — 메모의 ${h}`;
                               const left = closesBeforeEnd(place.notes, it.startTime, it.durationMin, day.date.slice(0, 10));
                               if (left != null && !it.visitedAt) return `${left}분 뒤 닫아 — 머무는 ${it.durationMin}분보다 짧아`;
+                              // 시각을 안 정한 오늘 일정(한 달 살기엔 대부분) — 지금 시각 기준으로 닫았는지·곧 닫는지
+                              const wall = !it.startTime && !it.visitedAt && now && isToday && timeZone ? wallClockNow(timeZone, now)?.slice(11, 16) : null;
+                              if (wall) {
+                                const out = outsideHours(place.notes, wall, day.date.slice(0, 10));
+                                // 아침에 보면 '아직 안 열었어' 가 맞는 말 (밤 12시 넘어 보는 것도 다음 영업 전)
+                                const first = Math.min(...openHours(place.notes, day.date.slice(0, 10)).map((r) => r.open));
+                                const [hh, mm] = wall.split(":").map(Number);
+                                if (out && hh * 60 + mm < first)
+                                  return `아직 안 열었어 — ${String(Math.floor(first / 60)).padStart(2, "0")}:${String(first % 60).padStart(2, "0")} 에 열어`;
+                                if (out) return `지금은 영업시간 밖 — 메모의 ${out}`;
+                                const m = minutesToClose(place.notes, wall, day.date.slice(0, 10));
+                                if (m != null && m <= 60) return `곧 닫아 — ${m}분 남음`;
+                              }
                               // 이 날 같은 이름의 식당·체험 예약이 있는데 일정 시각이 다르면 (예약 탭 기준이 맞음)
                               const ev = bookingEvents.find((e) => e.booking.kind === "activity" && reservedFor([e.booking], [place.name, place.alias]));
                               if (ev && !it.visitedAt && it.startTime !== ev.time)
