@@ -1,10 +1,12 @@
 "use client";
 
 // Today 탭: 오늘이 여행 기간 밖일 때 — 출발 전(할 일 카드)·여행 후(회고)·그 외 안내.
+import { formatDayMarker } from "@/lib/trip-helpers";
+import { useShareText } from "@/lib/hooks/use-share-text";
 import { cn } from "@/lib/utils";
 import { prepTimeline } from "@/lib/pretrip-timeline";
 import { LocalGuideCard } from "./local-guide";
-import { Check } from "lucide-react";
+import { Check, Share } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
 import { Button, EmptyState } from "@/components/ui";
 import { type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -225,6 +227,7 @@ function PostTrip({
   onGoPlan?: () => void;
   onGoExpense?: () => void;
 }) {
+  const shareText = useShareText();
   const items = trip.days.flatMap((d) => d.items);
   const visited = items.filter((it) => it.visitedAt);
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
@@ -286,6 +289,35 @@ function PostTrip({
             하루 평균 {formatMoney(Math.round(living / trip.days.length), main)} (숙소 빼고)
           </span>
         )}
+      </button>
+
+      {/* 같이 간 사람·가족에게 한 번에 — 기간·다녀온 곳·별점 높은 곳·단골·쓴 돈 */}
+      <button
+        type="button"
+        onClick={() => {
+          const lines = [
+            `${trip.title} (${formatDayMarker(trip.startDate)} – ${formatDayMarker(trip.endDate)}, ${trip.days.length}일)`,
+            visited.length > 0 ? `다녀온 곳 ${visited.length}곳` : `계획한 곳 ${items.length}곳`,
+            ...(top.length
+              ? [
+                  `좋았던 곳: ${top
+                    .map((it) => {
+                      const p = placeById.get(it.placeId);
+                      return p ? `${placeLabel(p)} ★${it.rating}` : null;
+                    })
+                    .filter(Boolean)
+                    .join(", ")}`,
+                ]
+              : []),
+            ...(regulars.length ? [`단골: ${regulars.join(", ")}`] : []),
+            ...(totals.length ? [`쓴 돈: ${totals.map(([c, v]) => formatMoney(v, c)).join(" + ")}`] : []),
+          ];
+          void shareText({ title: `${trip.title} 여행 요약`, text: lines.join("\n"), copied: "여행 요약을 복사했어" });
+        }}
+        className="pressable mt-1 h-11 inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-body-s font-semibold"
+      >
+        <Share aria-hidden className="w-4 h-4" />
+        여행 요약 공유
       </button>
     </div>
   );
