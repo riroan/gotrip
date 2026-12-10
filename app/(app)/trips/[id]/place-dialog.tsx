@@ -4,7 +4,7 @@
 // 검색 결과 탭 → 즉시 저장 (단일 경로). 카테고리/메모 등 세부 편집은 추가된 row 를
 // 다시 탭해 통합 편집 시트(DayItemDialog) 로 진입.
 import { nearbyKeywordsFor } from "@/lib/local-guide";
-import { ClipboardPaste, House, Link2, LocateFixed, Star, UtensilsCrossed } from "lucide-react";
+import { ClipboardPaste, House, Link2, LocateFixed, Plus, Star, UtensilsCrossed } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   usePlacesAutocomplete,
@@ -348,6 +348,39 @@ export function PlaceDialog({
     }
   }
 
+  // 이름만으로 추가 — 구글 검색이 안 될 때(오프라인·지하철·지도 서비스 장애) 혹은 검색에 안 나오는
+  // 작은 가게. 위치는 나중에 장소 편집에서 지도 링크로 채울 수 있음.
+  async function addByNameOnly() {
+    const name = query.trim();
+    if (!name || addingId) return;
+    setAddingId("name-only");
+    try {
+      const created = await createMut.mutateAsync({
+        name,
+        address: null,
+        lat: null,
+        lng: null,
+        category: null,
+        link: null,
+        notes: null,
+        googlePlaceId: null,
+      });
+      await appendPlaceToTargetDay(created.id);
+      show({
+        variant: "success",
+        title: dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`,
+        description: `${name} · 위치 없이`,
+      });
+      setQuery("");
+      clear();
+      searchInputRef.current?.focus();
+    } catch {
+      /* useCreatePlace onError 가 토스트 처리 */
+    } finally {
+      setAddingId(null);
+    }
+  }
+
   // ---- 구글 지도 링크 붙여넣기로 추가 (Places API 비용 0) ----
   const isMapsLink = looksLikeMapsUrl(query);
   async function addFromMapsLink() {
@@ -474,9 +507,10 @@ export function PlaceDialog({
             </button>
           )}
         </div>
-        {error && (
-          <p className="text-micro text-[var(--color-danger)] mt-1.5">
-            {error}
+        {/* 원문 오류("Cannot read properties…")는 사람이 읽을 말이 아님 — 무슨 상황이고 뭘 하면 되는지 */}
+        {(error || (!ready && query.trim() && !isMapsLink)) && (
+          <p className="text-micro text-[var(--color-text-2)] mt-1.5">
+            장소 검색이 지금 안 돼 (인터넷 연결이나 지도 서비스 문제). 아래에서 이름만으로 넣거나, 구글 지도 앱의 공유 링크를 붙여넣어도 돼.
           </p>
         )}
         {loading && query && predictions.length === 0 && (
@@ -660,10 +694,13 @@ export function PlaceDialog({
                 type="button"
                 onClick={() => runKeywordSearch("area")}
                 disabled={kwLoading}
-                className="pressable tap-target inline-flex items-center gap-1.5 px-3 h-9 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption font-semibold disabled:opacity-50"
+                className="pressable tap-target inline-flex items-center gap-1.5 max-w-full min-w-0 px-3 h-9 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption font-semibold whitespace-nowrap disabled:opacity-50"
               >
-                <UtensilsCrossed aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />&lsquo;{query.trim()}&rsquo; 파는 곳 찾기
-                <span className="font-normal text-[var(--color-text-3)]">
+                <UtensilsCrossed aria-hidden className="shrink-0 w-4 h-4" />
+                {/* 긴 검색어는 말줄임 — 예전엔 글자 단위로 줄이 깨져 칩이 세 줄이 됐음 */}
+                <span className="min-w-0 truncate">&lsquo;{query.trim()}&rsquo;</span>
+                <span className="shrink-0">파는 곳 찾기</span>
+                <span className="shrink-0 font-normal text-[var(--color-text-3)]">
                   {dayCenter ? "· 이 날 장소 주변" : "· 여행지 근처"}
                 </span>
               </button>
@@ -745,6 +782,25 @@ export function PlaceDialog({
               </div>
             )}
           </div>
+        )}
+
+        {/* 마지막 수단 — 검색에 안 나오는 곳·오프라인. 검색이 안 될 땐 눈에 띄게, 될 땐 작은 링크 */}
+        {query.trim() && !isMapsLink && (
+          <button
+            type="button"
+            onClick={addByNameOnly}
+            disabled={addingId !== null}
+            className={cn(
+              "pressable mt-3 inline-flex items-center gap-1.5 max-w-full disabled:opacity-60",
+              error || !ready
+                ? "w-full justify-center h-11 px-4 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] text-body-s font-semibold"
+                : "tap-target text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]",
+            )}
+          >
+            <Plus aria-hidden className="shrink-0 w-4 h-4" />
+            <span className="min-w-0 truncate">&lsquo;{query.trim()}&rsquo;</span>
+            <span className="shrink-0">{addingId === "name-only" ? "넣는 중…" : error || !ready ? "이름만으로 넣기" : "이름만으로 넣기 (위치 없이)"}</span>
+          </button>
         )}
 
         {ready && !query && predictions.length === 0 && (

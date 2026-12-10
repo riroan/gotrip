@@ -5,6 +5,7 @@
 // 대신 별명(alias)으로 목록에 보일 이름을 직접 정할 수 있음.
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import { looksLikeMapsUrl } from "@/lib/maps-url";
 import {
   useUpdateDayItem,
   useUpdatePlace,
@@ -100,6 +101,21 @@ export function DayItemDialog({
       : null;
     const linkChanged = nextLink !== (place.link ?? null);
     const categoryChanged = category !== ((place.category as Category) ?? null);
+    // 위치 없이 넣은 장소 + 구글 지도 링크 → 링크에서 좌표를 읽어 지도·길찾기에 쓰이게
+    let coords: { lat: number; lng: number } | null = null;
+    if (linkChanged && nextLink && place.lat == null && looksLikeMapsUrl(nextLink)) {
+      try {
+        const res = await fetch("/api/places/from-url", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ url: nextLink }),
+        });
+        const data = (await res.json().catch(() => null)) as { lat: number | null; lng: number | null } | null;
+        if (res.ok && data?.lat != null && data.lng != null) coords = { lat: data.lat, lng: data.lng };
+      } catch {
+        /* 오프라인 — 링크만 저장 */
+      }
+    }
     const placeChanged = notesChanged || aliasChanged || linkChanged || categoryChanged;
     try {
       const nextStart = startTime.trim() || null;
@@ -117,6 +133,7 @@ export function DayItemDialog({
               ...(notesChanged ? { notes: nextNotes } : {}),
               ...(aliasChanged ? { alias: nextAlias } : {}),
               ...(linkChanged ? { link: nextLink } : {}),
+              ...(coords ?? {}),
               ...(categoryChanged ? { category } : {}),
             })
           : Promise.resolve(),
@@ -284,8 +301,13 @@ export function DayItemDialog({
             autoCorrect="off"
             value={link}
             onChange={(e) => setLink(e.target.value)}
-            placeholder="블로그·메뉴·예약 페이지"
+            placeholder={place?.lat == null ? "구글 지도 공유 링크 → 위치도 채워짐" : "블로그·메뉴·예약 페이지"}
           />
+          {place?.lat == null && (
+            <p className="mt-1 text-micro text-[var(--color-text-3)]">
+              위치가 없는 장소야. 구글 지도 앱에서 공유 → 링크 복사해서 붙여넣으면 지도·길찾기에 나와.
+            </p>
+          )}
         </div>
 
         {/* 저장은 시트 아래에 붙여 둠 — 메모·종류·링크 아래까지 스크롤하지 않아도 */}
