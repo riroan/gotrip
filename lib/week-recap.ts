@@ -11,8 +11,10 @@ export type WeekRecap = {
 };
 
 export function weekRecap(trip: Pick<TripDetail, "days" | "expenses">, todayIdx: number): WeekRecap | null {
-  if (trip.days.length < 14 || todayIdx % 7 !== 6) return null;
-  const days = trip.days.slice(todayIdx - 6, todayIdx + 1);
+  // 7일 블록의 마지막 날, 또는 여행 마지막 날(30일 여행의 WEEK 5 처럼 7일이 안 되는 마지막 주)
+  const lastDay = todayIdx === trip.days.length - 1;
+  if (trip.days.length < 14 || todayIdx < 0 || (todayIdx % 7 !== 6 && !lastDay)) return null;
+  const days = trip.days.slice(Math.floor(todayIdx / 7) * 7, todayIdx + 1);
   const dates = new Set(days.map((d) => d.date.slice(0, 10)));
   const items = days.flatMap((d) => d.items).filter((it) => it.visitedAt);
   let best: WeekRecap["best"] = null;

@@ -798,6 +798,11 @@ describe("weekRecap", () => {
     expect(weekRecap(trip, 5)).toBeNull();
     expect(weekRecap({ ...trip, days: trip.days.slice(0, 7) }, 6)).toBeNull();
   });
+  it("also on the trip's last day when the final week is shorter than 7 days", () => {
+    const long = { ...trip, days: [...trip.days, day(14), day(15)] } as typeof trip; // 16일 — WEEK 3 = 15·16일차
+    expect(weekRecap(long, 15)).toEqual({ week: 3, visited: 0, totals: [], best: null });
+    expect(weekRecap(long, 14)).toBeNull();
+  });
 });
 
 import { parseRoutines } from "@/lib/weekday-notes";
