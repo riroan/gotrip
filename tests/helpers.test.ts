@@ -1118,12 +1118,22 @@ describe("sakura season (평년)", () => {
 describe("prep timeline tap-to-complete", () => {
   it("every step is recognised as done by a checklist item with its own text", () => {
     for (const tz of ["Asia/Tokyo", "Asia/Taipei", "Asia/Bangkok", "Asia/Ho_Chi_Minh", "Asia/Seoul"]) {
-      const steps = prepTimeline(tz, 30, 100, []);
+      const steps = prepTimeline(tz, 30, 100, [], false, [3]);
       const done = steps.map(({ step }) => ({ text: step.text, done: true }));
-      for (const s of prepTimeline(tz, 30, 100, done)) {
+      for (const s of prepTimeline(tz, 30, 100, done, false, [3])) {
         if (s.step.byBooking) continue;
         expect(`${tz} ${s.step.text} ${s.status}`).toBe(`${tz} ${s.step.text} done`);
       }
     }
+  });
+});
+
+describe("seasonal prep steps", () => {
+  it("adds sakura and pollen steps only for a Japan spring trip", () => {
+    const has = (tz: string, months: number[], w: string) => prepTimeline(tz, 30, 100, [], false, months).some((s) => s.step.text.includes(w));
+    expect(has("Asia/Tokyo", [3], "벚꽃")).toBe(true);
+    expect(has("Asia/Tokyo", [3], "꽃가루")).toBe(true);
+    expect(has("Asia/Tokyo", [7], "벚꽃")).toBe(false);
+    expect(has("Asia/Taipei", [3], "벚꽃")).toBe(false);
   });
 });

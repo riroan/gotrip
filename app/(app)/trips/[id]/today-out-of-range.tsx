@@ -192,6 +192,7 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
     daysUntil,
     trip.checklists,
     trip.bookings.some((b) => b.kind === "flight" || b.kind === "stay"),
+    [...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))],
   );
   const nowCount = steps.filter((s) => s.status === "now").length;
   const create = useCreateChecklist(trip.id);

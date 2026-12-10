@@ -24,14 +24,26 @@ const LONG: PrepStep[] = [
   { before: 30, text: "통신 요금제·카드 한도를 한 달 기준으로", keywords: ["요금제", "한도"] },
 ];
 
+// 여행 달에 따라 — 일본 봄(3·4월 벚꽃 성수기, 2–4월 꽃가루)
+function seasonal(timezone: string, months: number[]): PrepStep[] {
+  if (timezone !== "Asia/Tokyo") return [];
+  const out: PrepStep[] = [];
+  if (months.some((m) => m === 3 || m === 4))
+    out.push({ before: 60, text: "벚꽃 성수기 — 3월 말·4월 초 숙소·인기 식당은 일찍 마감, 꽃구경 명소 정리", keywords: ["벚꽃"] });
+  if (months.some((m) => m >= 2 && m <= 4))
+    out.push({ before: 14, text: "꽃가루 대비 — 마스크·안약·비염약 (삼나무 꽃가루 철)", keywords: ["꽃가루"] });
+  return out;
+}
+
 export function prepTimeline(
   timezone: string,
   tripDays: number,
   daysUntil: number,
   checklist: { text: string; done: boolean }[],
   hasFlightOrStay = false,
+  months: number[] = [],
 ): { step: PrepStep; status: PrepStatus }[] {
-  const steps = [...BASE, ...(BY_TIMEZONE[timezone] ?? []), ...(tripDays >= 14 ? LONG : [])].sort(
+  const steps = [...BASE, ...(BY_TIMEZONE[timezone] ?? []), ...(tripDays >= 14 ? LONG : []), ...seasonal(timezone, months)].sort(
     (a, b) => b.before - a.before,
   );
   const done = checklist.filter((c) => c.done).map((c) => c.text.toLowerCase());
