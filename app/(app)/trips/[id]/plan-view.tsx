@@ -56,7 +56,7 @@ import { PlaceSearch } from "./place-search";
 import { MonthCalendar } from "./plan-view-calendar";
 import { haptic } from "@/lib/haptic";
 import { useTripWeather } from "@/lib/hooks/use-weather";
-import { bookingEventsOn } from "@/lib/booking-time";
+import { bookingEventsOn, reservedFor } from "@/lib/booking-time";
 import { isSunny } from "@/lib/weather";
 import { weatherRegions } from "@/lib/weather-regions";
 import { nearCity, sakuraOn } from "@/lib/sakura";
@@ -653,6 +653,17 @@ export const PlanView = memo(function PlanView({
         }
         days={trip.days}
         suggestedStart={itemDialog.open ? suggestedStartFor(itemDialog.itemId) : null}
+        reservedAt={(() => {
+          if (!itemDialog.open) return null;
+          const day = trip.days.find((d) => d.items.some((it) => it.id === itemDialog.itemId));
+          const p = placeById.get(itemDialog.placeId);
+          if (!day || !p) return null;
+          return (
+            bookingEventsOn(trip.bookings, day.date.slice(0, 10)).find(
+              (e) => e.booking.kind === "activity" && reservedFor([e.booking], [p.name, p.alias]),
+            )?.time ?? null
+          );
+        })()}
         onMoveToDay={moveItemToDay}
         onRemoveFromDay={removeFromDay}
       />

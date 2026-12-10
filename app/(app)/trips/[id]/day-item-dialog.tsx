@@ -45,6 +45,8 @@ type Props = {
   days?: TripDetail["days"];
   // 직전 일정 종료 + 이동 시간으로 계산한 시작 시각 제안 (시간이 비었을 때 칩으로)
   suggestedStart?: string | null;
+  /** 이 날 같은 이름의 식당·체험 예약 시각 (예약 탭) — 일정 시각과 다르면 맞추는 칩 */
+  reservedAt?: string | null;
   onMoveToDay?: (itemId: number, dayId: number) => void;
   onRemoveFromDay?: (itemId: number) => void;
   /** 일본 여행 — 휴무 칩 옆 '공휴일이면 다음 날' (미술관 관례) */
@@ -59,6 +61,7 @@ export function DayItemDialog({
   place,
   days,
   suggestedStart,
+  reservedAt,
   onMoveToDay,
   onRemoveFromDay,
   japan,
@@ -247,6 +250,15 @@ export function DayItemDialog({
                 className="pressable tap-target mt-1.5 text-micro text-[var(--color-text-3)]"
               >
                 시간 지우기
+              </button>
+            )}
+            {reservedAt && startTime !== reservedAt && (
+              <button
+                type="button"
+                onClick={() => setStartTime(reservedAt)}
+                className="pressable tap-target mt-1.5 mr-2 text-micro font-semibold text-[var(--color-cyan)]"
+              >
+                예약 시각 {reservedAt} 넣기
               </button>
             )}
             {/* 제안이 없거나 영업시간 밖이면 — 메모의 여는 시각 (오픈런) */}

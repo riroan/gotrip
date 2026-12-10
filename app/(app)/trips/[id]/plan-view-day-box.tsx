@@ -430,6 +430,10 @@ function DayBoxImpl({
                               if (h) return `${it.startTime} 은 영업시간 밖 — 메모의 ${h}`;
                               const left = closesBeforeEnd(place.notes, it.startTime, it.durationMin);
                               if (left != null && !it.visitedAt) return `${left}분 뒤 닫아 — 머무는 ${it.durationMin}분보다 짧아`;
+                              // 이 날 같은 이름의 식당·체험 예약이 있는데 일정 시각이 다르면 (예약 탭 기준이 맞음)
+                              const ev = bookingEvents.find((e) => e.booking.kind === "activity" && reservedFor([e.booking], [place.name, place.alias]));
+                              if (ev && !it.visitedAt && it.startTime !== ev.time)
+                                return `예약은 ${ev.time} — 일정 시각${it.startTime ? `(${it.startTime})` : ""}을 맞춰 둬`;
                               if (!it.visitedAt && needsReservation(place.notes) && !reservedFor(bookingEvents.map((e) => e.booking), [place.name, place.alias])) return "예약 필요 — 예약했으면 메모에 '예약 완료'";
                               if (!it.visitedAt && cashOnly(place.notes)) return "현금만 받는 곳 — 현금 챙기기";
                               return !it.visitedAt && irregularClosed(place.notes) ? "부정기 휴무(不定休) — 가기 전에 SNS·구글 지도 확인" : undefined;
