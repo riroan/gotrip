@@ -150,6 +150,7 @@ export function DayItemDialog({
   }
 
   const pending = isBusy(updateItem) || isBusy(updatePlace);
+  const unsaved = !!item && (item.id < 0 || (place?.id ?? 0) < 0);
 
   return (
     <DraggableSheet
@@ -170,6 +171,12 @@ export function DayItemDialog({
       )}
 
       <form onSubmit={submit} className="space-y-4 mt-4">
+        {/* 오프라인에서 막 넣은 일정 — 서버에 아직 없어서 고쳐도 보낼 곳이 없음 (예전엔 조용히 사라졌음) */}
+        {unsaved && (
+          <p role="status" className="rounded-[var(--radius-md)] border border-[var(--color-line-2)] px-3 py-2 text-caption text-[var(--color-text-2)]">
+            아직 서버에 저장 전이야 — 인터넷이 연결돼 저장되면 시간·메모를 고칠 수 있어.
+          </p>
+        )}
         <div>
           <Label htmlFor="di-alias" optional>
             별명
@@ -312,7 +319,7 @@ export function DayItemDialog({
 
         {/* 저장은 시트 아래에 붙여 둠 — 메모·종류·링크 아래까지 스크롤하지 않아도 */}
         <div className="sticky bottom-0 z-10 -mx-5 px-5 pt-2 pb-3 bg-[var(--color-overlay)]">
-          <Button type="submit" size="md" full disabled={pending}>
+          <Button type="submit" size="md" full disabled={pending || unsaved}>
             {pending ? "저장 중…" : "저장"}
           </Button>
         </div>
@@ -320,7 +327,7 @@ export function DayItemDialog({
 
       {/* 다른 날로 옮기기 — 긴 일정에서 드래그 대신 (Wanderlog "Move to day").
           옮기면 입력 중인 시간·메모는 저장되지 않으므로 시트를 닫음. */}
-      {item && days && (onMoveToDay || onRemoveFromDay) && (
+      {item && days && !unsaved && (onMoveToDay || onRemoveFromDay) && (
         <section className="mt-6 pt-5 border-t border-[var(--color-line)]">
           {onMoveToDay && days.length > 1 && (
           <>

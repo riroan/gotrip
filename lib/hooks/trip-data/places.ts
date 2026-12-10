@@ -1,7 +1,7 @@
 "use client";
 
 import { useTripMutation, useUndoDelete, definedOnly } from "./mutation-hooks";
-import type { TripDetail } from "./core";
+import { makeOptimisticId, type TripDetail } from "./core";
 
 type Place = TripDetail["places"][number];
 
@@ -14,8 +14,52 @@ function withoutPlace(trip: TripDetail, placeId: number): TripDetail {
 }
 
 export function useCreatePlace(tripId: number) {
-  // 서버가 id 를 정해야 Day 배치가 가능해서 낙관적 추가 없음 — 끝나면 재조회
-  return useTripMutation("createPlace", tripId, { errorTitle: "장소 추가 실패" });
+  // 임시 id 로 바로 보여 줌 (오프라인이면 대기열에 남았다가 연결되면 전송). dayId 가 있으면 서버가
+  // 같은 요청에서 그 Day 끝에 넣으므로 화면에도 그 Day 끝에 임시 일정으로. 끝나면 재조회로 실제 id 로.
+  return useTripMutation("createPlace", tripId, {
+    errorTitle: "장소 추가 실패",
+    optimistic: (trip, input) => {
+      const placeId = makeOptimisticId();
+      const place: Place = {
+        id: placeId,
+        name: input.name,
+        alias: input.alias ?? null,
+        address: input.address ?? null,
+        lat: input.lat ?? null,
+        lng: input.lng ?? null,
+        category: input.category ?? null,
+        link: input.link ?? null,
+        notes: input.notes ?? null,
+        googlePlaceId: input.googlePlaceId ?? null,
+      };
+      return {
+        ...trip,
+        places: [place, ...trip.places],
+        days: input.dayId
+          ? trip.days.map((d) =>
+              d.id === input.dayId
+                ? {
+                    ...d,
+                    items: [
+                      ...d.items,
+                      {
+                        id: makeOptimisticId(),
+                        placeId,
+                        order: (d.items.at(-1)?.order ?? -1) + 1,
+                        startTime: null,
+                        durationMin: null,
+                        memo: null,
+                        visitedAt: null,
+                        rating: null,
+                      },
+                    ],
+                  }
+                : d,
+            )
+          : trip.days,
+      };
+    },
+  });
 }
 
 export function useUpdatePlace(tripId: number) {

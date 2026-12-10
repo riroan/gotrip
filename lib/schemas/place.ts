@@ -21,6 +21,8 @@ export const placeCreateSchema = z.object({
   link: httpUrl.optional().nullable().or(z.literal("").transform(() => null)),
   notes: z.string().max(5000).optional().nullable(),
   googlePlaceId: z.string().max(200).optional().nullable(),
+  // 있으면 그 Day 끝에 일정으로도 넣음 — 장소 생성과 배치를 한 요청으로 (오프라인 대기열에서도 순서 보장)
+  dayId: z.number().int().positive().optional().nullable(),
 });
 
 export const placeUpdateSchema = z.object({

@@ -142,7 +142,10 @@ export function PlaceDialog({
           return;
         }
         const inferredName = details.name || p.mainText;
-        const created = await createMut.mutateAsync({
+        // dayId 를 함께 보내 서버가 한 요청에서 그 Day 끝에 넣음. 응답을 기다리지 않음 — 오프라인이면
+        // 대기열에 남고 화면엔 임시로 바로 보임 (예전엔 오프라인에서 여기서 멈춰 일정에 안 들어갔음)
+        createMut.mutate({
+          dayId: dayId ?? null,
           name: inferredName,
           address: details.address ?? p.secondaryText ?? null,
           lat: details.lat ?? null,
@@ -152,7 +155,6 @@ export function PlaceDialog({
           notes: null,
           googlePlaceId: details.placeId,
         });
-        await appendPlaceToTargetDay(created.id);
         show({
           variant: "success",
           title: dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`,
@@ -241,7 +243,10 @@ export function PlaceDialog({
     if (addingId) return;
     setAddingId(r.placeId);
     try {
-      const created = await createMut.mutateAsync({
+      // dayId 를 함께 보내 서버가 한 요청에서 그 Day 끝에 넣음. 응답을 기다리지 않음 — 오프라인이면
+        // 대기열에 남고 화면엔 임시로 바로 보임 (예전엔 오프라인에서 여기서 멈춰 일정에 안 들어갔음)
+        createMut.mutate({
+          dayId: dayId ?? null,
         name: r.name,
         address: r.address,
         lat: r.lat,
@@ -251,7 +256,6 @@ export function PlaceDialog({
         notes: null,
         googlePlaceId: r.placeId,
       });
-      await appendPlaceToTargetDay(created.id);
       show({
         variant: "success",
         title: dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`,
@@ -324,7 +328,10 @@ export function PlaceDialog({
     const key = `recent-${r.googlePlaceId ?? r.name}`;
     setAddingId(key);
     try {
-      const created = await createMut.mutateAsync({
+      // dayId 를 함께 보내 서버가 한 요청에서 그 Day 끝에 넣음. 응답을 기다리지 않음 — 오프라인이면
+        // 대기열에 남고 화면엔 임시로 바로 보임 (예전엔 오프라인에서 여기서 멈춰 일정에 안 들어갔음)
+        createMut.mutate({
+          dayId: dayId ?? null,
         name: r.name,
         alias: r.alias,
         address: r.address,
@@ -335,7 +342,6 @@ export function PlaceDialog({
         notes: null,
         googlePlaceId: r.googlePlaceId,
       });
-      await appendPlaceToTargetDay(created.id);
       show({
         variant: "success",
         title: dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`,
@@ -355,7 +361,10 @@ export function PlaceDialog({
     if (!name || addingId) return;
     setAddingId("name-only");
     try {
-      const created = await createMut.mutateAsync({
+      // dayId 를 함께 보내 서버가 한 요청에서 그 Day 끝에 넣음. 응답을 기다리지 않음 — 오프라인이면
+        // 대기열에 남고 화면엔 임시로 바로 보임 (예전엔 오프라인에서 여기서 멈춰 일정에 안 들어갔음)
+        createMut.mutate({
+          dayId: dayId ?? null,
         name,
         address: null,
         lat: null,
@@ -365,7 +374,6 @@ export function PlaceDialog({
         notes: null,
         googlePlaceId: null,
       });
-      await appendPlaceToTargetDay(created.id);
       show({
         variant: "success",
         title: dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`,
@@ -404,7 +412,10 @@ export function PlaceDialog({
         return;
       }
       const name = data.name ?? "지도에서 가져온 장소";
-      const created = await createMut.mutateAsync({
+      // dayId 를 함께 보내 서버가 한 요청에서 그 Day 끝에 넣음. 응답을 기다리지 않음 — 오프라인이면
+        // 대기열에 남고 화면엔 임시로 바로 보임 (예전엔 오프라인에서 여기서 멈춰 일정에 안 들어갔음)
+        createMut.mutate({
+          dayId: dayId ?? null,
         name,
         address: null,
         lat: data.lat,
@@ -414,7 +425,6 @@ export function PlaceDialog({
         notes: null,
         googlePlaceId: null,
       });
-      await appendPlaceToTargetDay(created.id);
       show({
         variant: "success",
         title: dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`,
