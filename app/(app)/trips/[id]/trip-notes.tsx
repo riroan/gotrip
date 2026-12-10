@@ -140,7 +140,7 @@ export function TripNotes({ tripId, notes, longStay = false }: { tripId: number;
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="pressable w-full flex items-center gap-2 px-3 py-2 text-left"
+          className="pressable w-full min-h-11 flex items-center gap-2 px-3 py-2 text-left"
         >
           <StickyNote aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-amber)]" />
           <span className={cn("flex-1 min-w-0 text-caption", !open && "truncate")}>
