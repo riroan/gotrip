@@ -5,6 +5,7 @@
 import { holidayOn } from "@/lib/holidays";
 import { sakuraOn } from "@/lib/sakura";
 import { cn } from "@/lib/utils";
+import type { DayWeather } from "@/lib/weather";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 
 const WD = ["일", "월", "화", "수", "목", "금", "토"];
@@ -15,6 +16,7 @@ export function MonthCalendar({
   todayIdx,
   onJump,
   sakuraNear,
+  weather,
 }: {
   days: TripDetail["days"];
   timezone: string;
@@ -22,6 +24,8 @@ export function MonthCalendar({
   onJump: (idx: number) => void;
   /** 일본 봄 여행: 평년 벚꽃 만개 무렵을 분홍 배경으로 (숙소·장소 좌표 기준 가까운 대도시) */
   sakuraNear?: { lat: number | null; lng: number | null } | null;
+  /** 예보(오늘~2주) — 비·눈 오는 날은 파란 점 (꽃구경·야외 날 고르기) */
+  weather?: Record<string, DayWeather>;
 }) {
   const lead = new Date(days[0].date).getUTCDay();
   const bloom = (iso: string) => {
@@ -29,6 +33,8 @@ export function MonthCalendar({
     return p === "full" ? "full" : p === "blooming" ? "blooming" : null;
   };
   const anyBloom = days.some((d) => bloom(d.date.slice(0, 10)));
+  const wetOn = (iso: string) => !!weather?.[iso] && /비|눈|뇌우|이슬비/.test(weather[iso].label);
+  const anyWet = days.some((d) => wetOn(d.date.slice(0, 10)));
   return (
     <div role="group" aria-label="날짜로 이동" className="mb-3 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-2">
       <div className="grid grid-cols-7 text-center text-micro text-[var(--color-text-4)] pb-1" aria-hidden>
@@ -45,12 +51,13 @@ export function MonthCalendar({
           const holiday = holidayOn(timezone, d.date.slice(0, 10));
           const n = d.items.length;
           const sakura = bloom(d.date.slice(0, 10));
+          const wet = wetOn(d.date.slice(0, 10));
           return (
             <button
               key={d.id}
               type="button"
               onClick={() => onJump(idx)}
-              aria-label={`Day ${idx + 1} ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일${holiday ? ` ${holiday.name}` : ""}${n ? ` 장소 ${n}곳` : ""}${sakura === "full" ? " 벚꽃 만개 무렵(평년)" : sakura === "blooming" ? " 벚꽃 피기 시작(평년)" : ""}`}
+              aria-label={`Day ${idx + 1} ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일${holiday ? ` ${holiday.name}` : ""}${n ? ` 장소 ${n}곳` : ""}${sakura === "full" ? " 벚꽃 만개 무렵(평년)" : sakura === "blooming" ? " 벚꽃 피기 시작(평년)" : ""}${wet ? ` ${weather![d.date.slice(0, 10)].label} 예보` : ""}`}
               aria-current={idx === todayIdx ? "date" : undefined}
               className={cn(
                 "pressable h-10 flex flex-col items-center justify-center rounded-[var(--radius-sm)] tabular-nums text-caption",
@@ -64,16 +71,20 @@ export function MonthCalendar({
             >
               {/* 달이 바뀌는 첫날·여행 첫날엔 '월/일' */}
               {date.getUTCDate() === 1 || idx === 0 ? `${date.getUTCMonth() + 1}/${date.getUTCDate()}` : date.getUTCDate()}
-              <span
-                aria-hidden
-                className={cn("w-1 h-1 rounded-full mt-0.5", n ? "bg-[var(--color-violet)]" : "bg-transparent")}
-              />
+              <span aria-hidden className="flex gap-0.5 mt-0.5">
+                <span className={cn("w-1 h-1 rounded-full", n ? "bg-[var(--color-violet)]" : "bg-transparent")} />
+                {wet && <span className="w-1 h-1 rounded-full bg-[var(--color-cyan)]" />}
+              </span>
             </button>
           );
         })}
       </div>
-      {anyBloom && (
-        <p className="mt-1.5 px-1 text-micro text-[var(--color-text-4)]">분홍 = 평년 벚꽃 (진할수록 만개 무렵 · 해마다 1~2주 차이)</p>
+      {(anyBloom || anyWet) && (
+        <p className="mt-1.5 px-1 text-micro text-[var(--color-text-4)]">
+          {anyBloom && "분홍 = 평년 벚꽃 (진할수록 만개 무렵 · 해마다 1~2주 차이)"}
+          {anyBloom && anyWet && " · "}
+          {anyWet && <><span className="inline-block w-1 h-1 rounded-full bg-[var(--color-cyan)] align-middle" /> 비 예보</>}
+        </p>
       )}
     </div>
   );

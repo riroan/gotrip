@@ -462,6 +462,7 @@ export const PlanView = memo(function PlanView({
           <MonthCalendar
             days={trip.days}
             timezone={trip.timezone}
+            weather={weather}
             sakuraNear={
               trip.places.find((p) => p.category === "stay" && p.lat != null && p.lng != null) ??
               trip.places.find((p) => p.lat != null && p.lng != null) ??
