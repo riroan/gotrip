@@ -54,7 +54,14 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
-  const firstLine = notes?.split("\n").find((l) => l.trim())?.trim();
+  // 접힌 줄엔 값이 있는 첫 줄 — 메모 틀의 빈 '숙소 주소:' 같은 칸이 대표로 보이던 것
+  const lines = (notes ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  const isBlankSlot = (l: string) => /^[^:：]{1,24}[:：]\s*$/.test(l);
+  const blankSlots = lines.filter(isBlankSlot).length;
+  const filled = lines.filter((l) => !isBlankSlot(l));
+  // 틀만 넣고 거의 안 채웠으면(영사콜센터 한 줄 정도) 채우라는 안내가 더 쓸모 있음
+  const firstLine =
+    blankSlots > 0 && filled.length <= 1 ? `여행 메모 · 빈 칸 ${blankSlots}개 채우기` : filled[0];
 
   const { show } = useToast();
   async function copyLine(line: string) {
@@ -129,14 +136,17 @@ export function TripNotes({ tripId, notes }: { tripId: number; notes: string | n
                       전화
                     </a>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => copyLine(line)}
-                    aria-label={`"${line.trim()}" 복사`}
-                    className="pressable tap-target shrink-0 px-1.5 text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
-                  >
-                    복사
-                  </button>
+                  {/* 빈 칸('와이파이: ')은 복사할 값이 없음 */}
+                  {!isBlankSlot(line.trim()) && (
+                    <button
+                      type="button"
+                      onClick={() => copyLine(line)}
+                      aria-label={`"${line.trim()}" 복사`}
+                      className="pressable tap-target shrink-0 px-1.5 text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+                    >
+                      복사
+                    </button>
+                  )}
                 </li>
               ) : (
                 <li key={i} aria-hidden className="h-2" />
