@@ -4,6 +4,9 @@
 // Today 에 "오늘 아침" / 저녁엔 "내일 아침" 으로 미리 알려 주는 데 씀.
 // ponytail: '첫째·셋째 수' 같은 격주 규칙은 매주로 읽음 — 필요해지면 n번째 주 파싱 추가.
 
+import { holidayOn } from "@/lib/holidays";
+
+
 const WEEKDAYS: Record<string, number> = {
   일: 0, 월: 1, 화: 2, 수: 3, 목: 4, 금: 5, 토: 6,
   日: 0, 月: 1, 火: 2, 水: 3, 木: 4, 金: 5, 土: 6,
@@ -69,7 +72,10 @@ export function garbageOn(rules: GarbageRule[], date: string): string[] {
 // 2) 장소 메모의 "휴무: 화" / "월요일 휴무" / "정기휴일: 월·화" / "定休日: 水" — 일본 식당·가게는 요일 휴무가 흔함.
 // 키워드가 있는 줄에서 키워드·'공휴일' 을 지운 뒤 요일을 읽음 ('휴무일'·'공휴일' 의 '일' 이 일요일로 읽히지 않게).
 // 그 날(YYYY-MM-DD)이 휴무 요일이면 true.
-const CLOSED_KEY = /휴무일?|정기\s*휴일|쉬는\s*날|定休日?/;
+// 박물관·미술관의 "월요일 휴관" / "月曜休館" 도. "(祝日の場合は翌日)" / "(공휴일이면 다음 날)" 이 붙으면
+// 일본 관례대로 공휴일엔 열고 그다음 평일에 쉼 (춘분 3/21·대체휴일 3/22 월 → 3/23 화 휴관).
+const CLOSED_KEY = /휴무일?|휴관일?|정기\s*휴일|쉬는\s*날|定休日?|休館日?/;
+const isJpHoliday = (date: string) => holidayOn("Asia/Tokyo", date)?.kind === "holiday";
 export function closedOn(notes: string | null, date: string): boolean {
   const line = notes?.split("\n").find((l) => CLOSED_KEY.test(l));
   if (!line) return false;
@@ -78,7 +84,16 @@ export function closedOn(notes: string | null, date: string): boolean {
     .split(/[,，、()（）/|]/)
     .filter((seg) => CLOSED_KEY.test(seg))
     .join(" ");
-  return weekdaysIn(part.replace(new RegExp(CLOSED_KEY, "g"), "")).includes(weekdayOf(date));
+  const days = weekdaysIn(part.replace(new RegExp(CLOSED_KEY, "g"), ""));
+  if (!(/祝日|공휴일/.test(line) && /翌|다음/.test(line))) return days.includes(weekdayOf(date));
+  if (isJpHoliday(date)) return false;
+  // 쉬는 요일이 공휴일이었으면 다음 날로 (연휴면 연휴 끝난 다음 날)
+  let d = date;
+  do {
+    if (days.includes(weekdayOf(d))) return true;
+    d = new Date(new Date(`${d}T00:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
+  } while (isJpHoliday(d));
+  return false;
 }
 
 // 메모의 '키: 값' 줄에서 값 — 키 패턴이 맞는 첫 줄 중 값이 있는 것. 줄 단위라 빈 '현관: ' 이 다음 줄을 잡지 않음.

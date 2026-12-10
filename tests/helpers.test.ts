@@ -769,6 +769,16 @@ describe("closedOn (place regular holiday)", () => {
     expect(closedOn("월~금 영업, 토·일 휴무", "2027-01-09")).toBe(true); // 토
     expect(closedOn("휴무: 월~수", "2027-01-05")).toBe(true); // 화
   });
+
+  it("reads museum 休館 and shifts past Japanese holidays when the note says so", () => {
+    expect(closedOn("月曜休館", "2027-03-01")).toBe(true); // 월
+    expect(closedOn("월요일 휴관", "2027-03-22")).toBe(true); // 메모에 공휴일 규칙 없으면 그대로
+    const rule = "月曜休館（祝日の場合は翌日）";
+    expect(closedOn(rule, "2027-03-22")).toBe(false); // 대체휴일(월) — 엶
+    expect(closedOn(rule, "2027-03-23")).toBe(true); // 대신 화요일 휴관
+    expect(closedOn(rule, "2027-03-24")).toBe(false);
+    expect(closedOn("휴관: 월 (공휴일이면 다음 날)", "2027-03-23")).toBe(true);
+  });
 });
 
 import { isTaxFreeCandidate } from "@/lib/money";
