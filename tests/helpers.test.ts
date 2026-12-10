@@ -861,11 +861,15 @@ describe("closedDays — lists and holidays", () => {
     expect(closedDays("월~금 영업, 토·일 휴무")).toEqual([0, 6]);
     expect(closedDays("火曜定休(祝日の場合は翌日)")).toEqual([2]);
     expect(closedDays("영업 11-21 (월 휴무)")).toEqual([1]);
+    expect(closedDays("화요일 휴무, 수요일은 오후만")).toEqual([2]);
+    expect(closedDays("定休日：月曜日、火曜日")).toEqual([1, 2]);
   });
   it("日・祝 定休 closes on Japanese holidays too", () => {
     // 2027-03-22 월 = 춘분 대체휴일
     expect(closedOn("日・祝 定休", "2027-03-22")).toBe(true);
     expect(closedOn("휴무: 일·공휴일", "2027-03-22")).toBe(true);
+    expect(closedOn("휴무: 일, 공휴일", "2027-03-22")).toBe(true);
+    expect(closedDays("휴무: 일, 공휴일")).toEqual([0]);
     expect(closedOn("휴무: 일", "2027-03-22")).toBe(false);
     expect(closedOn("火曜定休(祝日の場合は営業)", "2027-03-22")).toBe(false);
   });

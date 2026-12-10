@@ -76,13 +76,14 @@ export function garbageOn(rules: GarbageRule[], date: string): string[] {
 const CLOSED_KEY = /휴무일?|휴관일?|정기\s*휴일|쉬는\s*날|定休日?|休館日?/;
 const isJpHoliday = (date: string) => holidayOn("Asia/Tokyo", date)?.kind === "holiday";
 // 메모의 휴무 줄에서 쉬는 요일 (0=일)
-// 휴무 줄에서 휴무를 말하는 부분만 — 괄호 속 단서("(祝日の場合は翌日)")와 영업일 토막("월~금 영업, 토·일 휴무"의 앞)은 뺌.
+// 휴무 줄에서 휴무를 말하는 부분만 — 괄호 속 단서("(祝日の場合は翌日)")와 다른 얘기 토막("월~금 영업, 토·일 휴무"의 앞)은 뺌.
 // 예전엔 휴무 키워드가 든 토막만 읽어서 "휴무: 월, 화" 의 화요일을 놓쳤음.
 function closedPart(line: string): string {
   return line
     .replace(/[(（][^)）]*[)）]/g, (g) => (CLOSED_KEY.test(g) ? g : " "))
     .split(/[,，、/|]/)
-    .filter((seg) => CLOSED_KEY.test(seg) || !/영업|営業|오픈|open/i.test(seg))
+    // 키워드 없는 토막은 요일만 나열한 것일 때만 ("휴무: 월, 화" 의 "화") — "수요일은 오후만" 같은 문장은 휴무로 안 읽음
+    .filter((seg) => CLOSED_KEY.test(seg) || /^[\s일월화수목금토日月火水木金土요曜祝공휴·・~〜\-]*$/.test(seg))
     .join(" ");
 }
 export function closedDays(notes: string | null): number[] {
