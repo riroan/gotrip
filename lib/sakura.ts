@@ -54,3 +54,10 @@ export function sakuraTrip(dates: string[], near: (iso: string) => { lat: number
   }
   return null;
 }
+
+/** 좌표에서 60km 안 대도시 이름 (도쿄·교토·오사카·후쿠오카) — '교토로 이동' 같은 표시용 */
+export function nearCity(pt: { lat: number; lng: number } | null | undefined): string | null {
+  if (!pt) return null;
+  const c = CITIES.find((c) => (haversineKm(pt, c) ?? Infinity) <= 60);
+  return c?.name ?? null;
+}

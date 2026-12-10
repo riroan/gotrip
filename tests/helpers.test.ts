@@ -1320,6 +1320,7 @@ describe("extract several maps links", () => {
 });
 
 import { nearestWithin, regionChangesOn, weatherRegions } from "@/lib/weather-regions";
+import { nearCity } from "@/lib/sakura";
 
 describe("weatherRegions", () => {
   it("splits Tokyo and Kyoto legs and fills empty days from the previous day", () => {
@@ -1342,6 +1343,8 @@ describe("weatherRegions", () => {
     expect(regionChangesOn(trip, "2027-03-04")).toBe(true); // 교토로
     expect(regionChangesOn(trip, "2027-03-05")).toBe(false); // 교토→오사카 같은 지역
     expect(regionChangesOn(trip, "2027-03-01")).toBe(false);
+    expect(nearCity({ lat: 35.01, lng: 135.77 })).toBe("교토");
+    expect(nearCity({ lat: 43.06, lng: 141.35 })).toBe(null); // 삿포로
     expect(weatherRegions({ places: [], days: [day("2027-03-01", [])] })).toEqual([]);
     expect(weatherRegions({ places: [], days: [day("2027-03-01", [])], timezone: "Asia/Tokyo" })).toEqual([
       { lat: 35.7, lng: 139.7, dates: ["2027-03-01"] },
