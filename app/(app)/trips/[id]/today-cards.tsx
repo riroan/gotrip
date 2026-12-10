@@ -4,8 +4,7 @@
 import { useState } from "react";
 import { arrivalItems, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
 import { hasStayTonight } from "@/lib/stay-gaps";
-import { isDomesticRoute } from "@/lib/airports";
-import { addMinutes } from "@/lib/time-order";
+import { airportBy, isDomesticRoute } from "@/lib/airports";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
@@ -74,11 +73,15 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
                 <span className="truncate text-body-s">{booking.title}</span>
               </div>
               {/* 오늘 비행기 출발 — 공항 도착 권장 시각 (국내선 1시간·국제선 2시간 전) */}
-              {booking.kind === "flight" && label === "출발" && (
-                <div className="mt-0.5 text-micro font-semibold text-[var(--color-amber)]">
-                  공항 {addMinutes(time, isDomesticRoute(`${booking.title} ${booking.location ?? ""}`) ? -60 : -120)}까지
-                </div>
-              )}
+              {booking.kind === "flight" && label === "출발" && (() => {
+                const by = airportBy(time, isDomesticRoute(`${booking.title} ${booking.location ?? ""}`));
+                return by ? (
+                  <div className="mt-0.5 text-micro font-semibold text-[var(--color-amber)]">
+                    {/* 새벽 출발이면 권장 시각은 어젯밤 — 오늘 밤으로 읽히지 않게 */}
+                    공항 {by.prevDay ? `어젯밤 ${by.time}` : `${by.time}까지`}
+                  </div>
+                ) : null;
+              })()}
               {(booking.code || booking.location) && (
                 <div className="flex items-center gap-2 mt-0.5 min-w-0 text-micro text-[var(--color-text-3)]">
                   {booking.code && <CopyCode code={booking.code} />}
@@ -365,14 +368,15 @@ export function TomorrowPreview({
           {events.map(({ booking, label, time }) => {
             const flightOut = booking.kind === "flight" && label === "출발";
             const domestic = flightOut && isDomesticRoute(`${booking.title} ${booking.location ?? ""}`);
-            const by = flightOut ? addMinutes(time, domestic ? -60 : -120) : null;
+            const by = flightOut ? airportBy(time, domestic) : null;
             return (
               <li key={`${booking.id}-${label}`} className="flex items-baseline gap-2 text-body-s min-w-0">
                 <span className="w-11 shrink-0 font-mono tabular-nums text-[var(--color-amber)]">{time}</span>
                 <span className="min-w-0 truncate">
                   {booking.title} <span className="text-micro text-[var(--color-text-3)]">{label}</span>
                 </span>
-                {by && <span className="shrink-0 text-micro text-[var(--color-amber)]">공항 {by}까지</span>}
+                {/* 새벽 출발이면 공항엔 오늘 밤에 — '내일' 카드라 그대로 쓰면 내일 밤으로 읽힘 */}
+                {by && <span className="shrink-0 text-micro text-[var(--color-amber)]">공항 {by.prevDay ? "오늘 밤 " : ""}{by.time}까지</span>}
               </li>
             );
           })}

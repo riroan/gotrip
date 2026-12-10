@@ -17,10 +17,9 @@ import { Fragment } from "react";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { stayGaps } from "@/lib/stay-gaps";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
-import { isDomesticRoute } from "@/lib/airports";
+import { airportBy, isDomesticRoute } from "@/lib/airports";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
-import { addMinutes } from "@/lib/time-order";
 import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
 
@@ -233,9 +232,9 @@ function BookingRow({
   const startStr = formatBookingTime(booking.startAt, booking.localTime);
   // 항공: 공항 도착 권장 시각 — 국내선(같은 나라 두 공항) 1시간, 그 외 국제선 2시간 전
   const domestic = booking.kind === "flight" && isDomesticRoute(`${booking.title} ${booking.location ?? ""} ${booking.notes ?? ""}`);
-  const airportBy =
+  const airport =
     booking.kind === "flight" && !past
-      ? addMinutes(bookingIsoToInput(booking.startAt, booking.localTime).slice(11, 16), domestic ? -60 : -120)
+      ? airportBy(bookingIsoToInput(booking.startAt, booking.localTime).slice(11, 16), domestic)
       : null;
   const endStr = booking.endAt ? formatBookingTime(booking.endAt, booking.localTime) : null;
   // 숙박 중 — "6/29박 · 체크아웃까지 24일" (한 달 살기에서 지금 몇 밤째인지)
@@ -307,9 +306,9 @@ function BookingRow({
         {stayProgress && (
           <div className="text-micro font-semibold text-[var(--color-cyan)]">{stayProgress}</div>
         )}
-        {airportBy && (
+        {airport && (
           <div className="text-micro text-[var(--color-text-3)]">
-            공항 도착 권장 <span className="font-mono tabular-nums text-[var(--color-text-2)]">{airportBy}</span>
+            공항 도착 권장 <span className="font-mono tabular-nums text-[var(--color-text-2)]">{airport.prevDay ? `전날 ${airport.time}` : airport.time}</span>
             <span className="text-[var(--color-text-4)]"> · {domestic ? "국내선 1시간 전" : "국제선 2시간 전"}</span>
           </div>
         )}

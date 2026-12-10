@@ -15,3 +15,12 @@ export function isDomesticRoute(text: string): boolean {
   const a = COUNTRY[m[1]];
   return !!a && a === COUNTRY[m[2]];
 }
+
+/** 공항 도착 권장 시각 — 출발 HH:MM 에서 국내선 1시간·국제선 2시간 전. 자정을 넘기면 prevDay (전날 밤). */
+export function airportBy(departHHMM: string, domestic: boolean): { time: string; prevDay: boolean } | null {
+  const m = /^(\d{2}):(\d{2})$/.exec(departHHMM);
+  if (!m) return null;
+  const t = Number(m[1]) * 60 + Number(m[2]) - (domestic ? 60 : 120);
+  const w = t < 0 ? t + 24 * 60 : t;
+  return { time: `${String(Math.floor(w / 60)).padStart(2, "0")}:${String(w % 60).padStart(2, "0")}`, prevDay: t < 0 };
+}

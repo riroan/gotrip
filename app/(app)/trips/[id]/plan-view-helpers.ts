@@ -44,9 +44,19 @@ export function computeItemTimeState(
 ): ItemTimeState {
   if (!startTime) return "upcoming";
   if (timeZone) {
-    // 일정 시각은 아래에서 기기 시간대로 읽으므로, 지금도 '여행지 벽시계'를 기기 시간대 Date 로 맞춤
+    // 여행지 벽시계끼리 문자열로 비교 ("YYYY-MM-DDTHH:mm") — Date 를 만들지 않아 기기 시간대·서머타임 영향 없음
     const wall = wallClockNow(timeZone, now);
-    if (wall) now = new Date(`${wall}:00`);
+    const m = /^(\d{1,2}):(\d{2})$/.exec(startTime);
+    if (wall && m) {
+      const ymd0 = dayDateISO.slice(0, 10);
+      const startMin = Number(m[1]) * 60 + Number(m[2]);
+      // 자정을 넘기면 그날 23:59 까지 (아래 기기 시간대 계산과 같은 규칙)
+      const endMin = Math.min(24 * 60 - 1, startMin + (durationMin ?? 60));
+      const key = (min: number) => `${ymd0}T${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+      if (wall >= key(endMin)) return "past";
+      if (wall >= key(startMin)) return "now";
+      return "upcoming";
+    }
   }
   const ymd = dayDateISO.slice(0, 10);
   const start = new Date(`${ymd}T${startTime}:00`);

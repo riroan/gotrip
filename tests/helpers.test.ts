@@ -1071,3 +1071,18 @@ describe("holidays 2028", () => {
     expect(holidayOn("Asia/Ho_Chi_Minh", "2028-01-26")?.name.includes("뗏")).toBe(true);
   });
 });
+
+import { airportBy } from "@/lib/airports";
+describe("airportBy", () => {
+  it("flags when the recommended time is the night before", () => {
+    expect(airportBy("09:10", false)).toEqual({ time: "07:10", prevDay: false });
+    expect(airportBy("01:10", false)).toEqual({ time: "23:10", prevDay: true });
+    expect(airportBy("00:30", true)).toEqual({ time: "23:30", prevDay: true });
+  });
+  it("keeps item states across midnight-capped items by wall clock", () => {
+    const now = new Date("2026-12-10T14:50:00Z"); // 23:50 Tokyo
+    expect(computeItemTimeState("23:00", 120, "2026-12-10T00:00:00.000Z", now, "Asia/Tokyo")).toBe("now");
+    const later = new Date("2026-12-10T15:10:00Z"); // 00:10 next day Tokyo
+    expect(computeItemTimeState("23:00", 120, "2026-12-10T00:00:00.000Z", later, "Asia/Tokyo")).toBe("past");
+  });
+});
