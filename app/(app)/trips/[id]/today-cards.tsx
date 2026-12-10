@@ -1403,13 +1403,14 @@ export function PollenDay({ trip, todayIdx }: { trip: TripDetail; todayIdx: numb
   );
 }
 
-// 메모에 '예약 필요' 인 곳이 7일 안 일정에 있으면 — 인기 식당·전망대는 며칠 전에 참. '예약했어' 는 메모에 '예약 완료' 줄 추가.
-export function ReservationDue({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+// 메모에 '예약 필요' 인 곳이 7일 안 일정에 있으면 (출발 전엔 여행 전체) — 인기 식당·전망대는 며칠 전에 참. '예약했어' 는 메모에 '예약 완료' 줄 추가.
+export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: TripDetail; todayIdx: number; className?: string }) {
   const updatePlace = useUpdatePlace(trip.id);
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   const due: { place: TripDetail["places"][number]; dayIdx: number }[] = [];
   const seen = new Set<number>();
-  trip.days.slice(Math.max(todayIdx, 0), Math.max(todayIdx, 0) + 8).forEach((d, k) => {
+  // 출발 전(todayIdx < 0)이면 여행 전체 — 인기 식당·팀랩은 몇 주 전에 마감
+  trip.days.slice(Math.max(todayIdx, 0), todayIdx < 0 ? undefined : todayIdx + 8).forEach((d, k) => {
     for (const it of d.items) {
       const p = placeById.get(it.placeId);
       if (p && !it.visitedAt && !seen.has(p.id) && needsReservation(p.notes)) {
@@ -1420,10 +1421,10 @@ export function ReservationDue({ trip, todayIdx }: { trip: TripDetail; todayIdx:
   });
   if (due.length === 0) return null;
   return (
-    <section aria-label="예약 확인" className="mb-4 rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-amber)_45%,var(--color-line))] bg-[var(--color-surface)] px-3 py-2.5">
+    <section aria-label="예약 확인" className={cn(className, "rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-amber)_45%,var(--color-line))] bg-[var(--color-surface)] px-3 py-2.5")}>
       <div className="text-caption font-semibold text-[var(--color-amber)]">{"예약했어? — 메모에 '예약 필요'"}</div>
       <ul className="mt-1 space-y-1">
-        {due.slice(0, 4).map(({ place, dayIdx }) => (
+        {due.slice(0, todayIdx < 0 ? 8 : 4).map(({ place, dayIdx }) => (
           <li key={place.id} className="flex items-center gap-2 text-body-s min-w-0">
             <span className="shrink-0 font-mono text-micro tabular-nums text-[var(--color-text-3)]">
               {dayIdx === todayIdx ? "오늘" : `D${dayIdx + 1}`}

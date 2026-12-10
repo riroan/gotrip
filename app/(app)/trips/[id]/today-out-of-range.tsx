@@ -8,6 +8,7 @@ import { prepTimeline, type PrepStatus, type PrepStep } from "@/lib/pretrip-time
 import { useCreateChecklist, useUpdateChecklist } from "@/lib/hooks/trip-data/checklist";
 import { haptic } from "@/lib/haptic";
 import { LocalGuideCard } from "./local-guide";
+import { ReservationDue } from "./today-cards";
 import { CalendarX2, Check, Share } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
 import { Button, EmptyState } from "@/components/ui";
@@ -183,6 +184,7 @@ function PreTrip({
           </span>
         </button>
       )}
+      <ReservationDue trip={trip} todayIdx={-1} className="" />
       {trip.days.length >= 7 && <SpecialDays trip={trip} />}
       {trip.timezone === "Asia/Tokyo" && <SakuraSpots trip={trip} />}
       {hydrated && <PrepTimeline trip={trip} daysUntil={daysUntil} />}
