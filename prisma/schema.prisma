@@ -82,7 +82,7 @@ model Booking {
   id        Int      @id @default(autoincrement())
   tripId    Int
   trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  kind      String // "flight" | "stay" | "transport"
+  kind      String // "flight" | "stay" | "transport" | "activity"(식당·체험)
   title     String @db.VarChar(255)
   startAt   DateTime
   endAt     DateTime?

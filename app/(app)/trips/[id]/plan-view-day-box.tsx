@@ -9,7 +9,7 @@ import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { CalendarDays, ChevronDown, Flower2, Route, Share, TrainFront, Wallet } from "lucide-react";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { dayShareText } from "@/lib/day-share";
-import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
+import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import { WeatherIcon } from "@/components/weather-icon";
 import { memo } from "react";
 import { useDroppable } from "@dnd-kit/core";
@@ -362,6 +362,8 @@ function DayBoxImpl({
                     <PlaneIcon className="w-3.5 h-3.5" />
                   ) : booking.kind === "stay" ? (
                     <HotelIcon className="w-3.5 h-3.5" />
+                  ) : booking.kind === "activity" ? (
+                    <ReserveIcon className="w-3.5 h-3.5" />
                   ) : (
                     <TrainIcon className="w-3.5 h-3.5" />
                   )}

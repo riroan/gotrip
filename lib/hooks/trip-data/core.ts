@@ -86,7 +86,7 @@ export type ChecklistInput = {
   done?: boolean;
 };
 
-export type BookingKind = "flight" | "stay" | "transport";
+export type BookingKind = "flight" | "stay" | "transport" | "activity";
 
 export type BookingInput = {
   kind: BookingKind;

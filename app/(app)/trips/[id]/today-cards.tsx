@@ -27,7 +27,7 @@ import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
 import { bookingEventsOn, bookingIsoToInput, isMovingDay, tripHour, wallClockNow } from "@/lib/booking-time";
-import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
+import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
 import { computeItemTimeState } from "./plan-view-helpers";
@@ -47,13 +47,15 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
     <ul className="mb-4 grid gap-2" aria-label="오늘의 예약">
       {events.map(({ booking, label, time }) => {
         const Icon =
-          booking.kind === "flight" ? PlaneIcon : booking.kind === "stay" ? HotelIcon : TrainIcon;
+          booking.kind === "flight" ? PlaneIcon : booking.kind === "stay" ? HotelIcon : booking.kind === "activity" ? ReserveIcon : TrainIcon;
         const color =
           booking.kind === "flight"
             ? "var(--color-cyan)"
             : booking.kind === "stay"
               ? "var(--color-violet)"
-              : "var(--color-amber)";
+              : booking.kind === "activity"
+                ? "var(--color-danger)"
+                : "var(--color-amber)";
         return (
           <li
             key={`${booking.id}-${label}`}

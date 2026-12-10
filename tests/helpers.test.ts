@@ -121,6 +121,10 @@ describe("bookingEventsOn", () => {
       "15:00 체크인",
     ]);
   });
+  it("shows a restaurant/activity reservation by its start time only", () => {
+    const sushi = { kind: "activity", startAt: "2026-12-07T19:00:00.000Z", endAt: "2026-12-07T21:00:00.000Z", localTime: true };
+    expect(bookingEventsOn([sushi], "2026-12-07").map((e) => `${e.time} ${e.label}`)).toEqual(["19:00 예약"]);
+  });
 });
 
 import { pickItemsToImport } from "@/lib/checklist-import";

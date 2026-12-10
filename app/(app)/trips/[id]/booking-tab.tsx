@@ -5,7 +5,7 @@ import { useState } from "react";
 import { type TripDetail, useDeleteBookingWithUndo } from "@/lib/hooks/use-trip-data";
 import { Button, EmptyState, SwipeRow } from "@/components/ui";
 import { BookingDialog } from "./booking-dialog";
-import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
+import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import {
   formatBookingTime,
   bookingIsoToInput,
@@ -39,6 +39,8 @@ function kindMeta(kind: string): KindMeta {
     return { Icon: PlaneIcon, color: "var(--color-cyan)", label: "항공" };
   if (kind === "stay")
     return { Icon: HotelIcon, color: "var(--color-violet)", label: "숙소" };
+  if (kind === "activity")
+    return { Icon: ReserveIcon, color: "var(--color-danger)", label: "식당·체험" };
   return { Icon: TrainIcon, color: "var(--color-amber)", label: "교통" };
 }
 
@@ -364,7 +366,7 @@ function NextBookingCountdown({ bookings, timezone }: { bookings: Booking[]; tim
   }
   if (!best) return null;
   const { Icon, color } = kindMeta(best.b.kind);
-  const verb = best.b.kind === "stay" ? "체크인" : "출발";
+  const verb = best.b.kind === "stay" ? "체크인" : best.b.kind === "activity" ? "예약" : "출발";
   return (
     <div
       role="status"

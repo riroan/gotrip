@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const bookingKind = z.enum(["flight", "stay", "transport"]);
+export const bookingKind = z.enum(["flight", "stay", "transport", "activity"]);
 export type BookingKind = z.infer<typeof bookingKind>;
 
 // startAt / endAt 은 "벽시계 시각"을 UTC 표기 ISO 로 받음 — 티켓에 적힌 현지 시각

@@ -51,3 +51,18 @@ export function TrainIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+// 식당·체험·전시 예약 (kind "activity") — 달력에 체크
+export function ReserveIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
+      <path
+        d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

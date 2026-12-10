@@ -1,13 +1,13 @@
 // 읽기 전용 공유 일정 화면 (데이터는 page.tsx 가 토큰으로 조회해 넘김)
 import { ArrowDown } from "lucide-react";
-import { HotelIcon, PlaneIcon, TrainIcon } from "@/app/(app)/trips/[id]/booking-icons";
+import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "@/app/(app)/trips/[id]/booking-icons";
 import { formatDayMarker, timezoneCity } from "@/lib/trip-helpers";
 import { formatBookingTime } from "@/lib/booking-time";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { addMinutes } from "@/lib/time-order";
 import { BrandMark } from "@/components/ui";
 
-const KIND_ICON: Record<string, (p: { className?: string }) => React.ReactNode> = { flight: PlaneIcon, stay: HotelIcon, transport: TrainIcon };
+const KIND_ICON: Record<string, (p: { className?: string }) => React.ReactNode> = { flight: PlaneIcon, stay: HotelIcon, transport: TrainIcon, activity: ReserveIcon };
 
 type SharedPlace = { name: string; alias: string | null; address: string | null; lat: number | null; lng: number | null; googlePlaceId: string | null };
 export type SharedTrip = {

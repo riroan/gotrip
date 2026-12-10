@@ -41,6 +41,7 @@ const EVENT_LABELS: Record<string, [start: string, end: string | null]> = {
   flight: ["출발", "도착"],
   stay: ["체크인", "체크아웃"],
   transport: ["출발", null],
+  activity: ["예약", null], // 식당·체험 — 시작 시각만
 };
 
 export function bookingEventsOn<B extends BookingLike>(

@@ -46,7 +46,7 @@ export function foldLine(line: string): string {
   return out.join("\r\n ");
 }
 
-const KIND_LABEL: Record<string, string> = { flight: "✈️", stay: "🏨", transport: "🚆" };
+const KIND_LABEL: Record<string, string> = { flight: "✈️", stay: "🏨", transport: "🚆", activity: "🎟️" };
 
 export function bookingsToIcs(tripTitle: string, bookings: IcsBooking[], now = new Date()): string {
   const dtstamp = `${stamp(now.toISOString())}Z`;

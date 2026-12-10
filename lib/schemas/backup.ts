@@ -59,7 +59,7 @@ const trip = z.object({
   bookings: z
     .array(
       z.object({
-        kind: z.enum(["flight", "stay", "transport"]),
+        kind: z.enum(["flight", "stay", "transport", "activity"]),
         title: str(200).min(1),
         startAt: iso,
         endAt: iso.nullable().optional(),

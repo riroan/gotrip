@@ -25,7 +25,7 @@ import {
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { bookingIsoToInput, wallClockToIso } from "@/lib/booking-time";
-import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
+import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 
 type Booking = TripDetail["bookings"][number];
 
@@ -40,6 +40,7 @@ const KIND_OPTIONS: ReadonlyArray<{
   { key: "flight", label: "항공편", Icon: PlaneIcon },
   { key: "stay", label: "숙소", Icon: HotelIcon },
   { key: "transport", label: "교통", Icon: TrainIcon },
+  { key: "activity", label: "식당·체험", Icon: ReserveIcon },
 ];
 
 // 기본 시작 = 여행 기간 중이면 오늘, 아니면 여행 첫날 — 12:00 (벽시계).
@@ -83,7 +84,7 @@ export function BookingDialog({
 
   const [kind, setKind] = useState<BookingKind>("flight");
   // 종류별 시간 칸 이름 — 숙소는 체크인/체크아웃, 항공·교통은 출발/도착
-  const timeLabels: [string, string] = kind === "stay" ? ["체크인", "체크아웃"] : ["출발", "도착"];
+  const timeLabels: [string, string] = kind === "stay" ? ["체크인", "체크아웃"] : kind === "activity" ? ["예약 시각", "끝"] : ["출발", "도착"];
   const [title, setTitle] = useState("");
   const [startLocal, setStartLocal] = useState(defaultStartLocal());
   const [endLocal, setEndLocal] = useState<string>("");
@@ -216,7 +217,8 @@ export function BookingDialog({
         {mode.kind === "create" && <PasteFill onFill={applyParsed} year={tripYear} anchor={tripStart} />}
         <div>
           <Label>종류</Label>
-          <div className="flex gap-2">
+          {/* 4종류 — 좁은 폰에선 한 줄에 안 들어가 2×2 */}
+          <div className="grid grid-cols-2 gap-2 sm:flex">
             {KIND_OPTIONS.map(({ key, label, Icon }) => {
               const active = kind === key;
               return (
@@ -260,7 +262,9 @@ export function BookingDialog({
                 ? "예: ICN → NRT"
                 : kind === "stay"
                   ? "예: 신주쿠 호텔"
-                  : "예: 공항철도"
+                  : kind === "activity"
+                    ? "예: 스시 오마카세 · 팀랩"
+                    : "예: 공항철도"
             }
           />
         </div>
@@ -344,7 +348,9 @@ export function BookingDialog({
                 ? "예: 터미널 1"
                 : kind === "stay"
                   ? "주소 또는 지역"
-                  : "정류장"
+                  : kind === "activity"
+                    ? "가게·장소"
+                    : "정류장"
             }
           />
         </div>
@@ -397,7 +403,7 @@ export function BookingDialog({
                 setAsCopy(true);
                 // 항공·교통은 구간을 뒤집어 귀국편 초안으로 ("ICN → NRT" → "NRT → ICN") — 붙여넣기는
                 // 구간을 제목에 넣으므로 제목·위치 둘 다. 항공 코드는 편명이라 귀국편과 달라 비움.
-                if (kind !== "stay") {
+                if (kind !== "stay" && kind !== "activity") {
                   const flip = (v: string) => {
                     const parts = v.split(/\s*(?:→|->)\s*/);
                     return parts.length === 2 && parts[0] && parts[1] ? `${parts[1]} → ${parts[0]}` : v;
