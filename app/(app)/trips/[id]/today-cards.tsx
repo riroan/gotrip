@@ -73,6 +73,12 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
                 </span>
                 <span className="truncate text-body-s">{booking.title}</span>
               </div>
+              {/* 오늘 비행기 출발 — 공항 도착 권장 시각 (국내선 1시간·국제선 2시간 전) */}
+              {booking.kind === "flight" && label === "출발" && (
+                <div className="mt-0.5 text-micro font-semibold text-[var(--color-amber)]">
+                  공항 {addMinutes(time, isDomesticRoute(`${booking.title} ${booking.location ?? ""}`) ? -60 : -120)}까지
+                </div>
+              )}
               {(booking.code || booking.location) && (
                 <div className="flex items-center gap-2 mt-0.5 min-w-0 text-micro text-[var(--color-text-3)]">
                   {booking.code && <CopyCode code={booking.code} />}
