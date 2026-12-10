@@ -16,22 +16,47 @@ const MONTHS: Record<string, number> = {
 };
 const pad = (n: number) => String(n).padStart(2, "0");
 
-type Tok = { at: number; date?: string; time?: string };
+type Tok = { at: number; date?: string; time?: string; yearGiven?: boolean };
 
-function dateTokens(text: string, year: number): Tok[] {
+function dateTokens(text: string, year: number, anchor?: string): Tok[] {
   const out: Tok[] = [];
-  const push = (at: number, y: number, m: number, d: number) => {
-    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) out.push({ at, date: `${y}-${pad(m)}-${pad(d)}` });
+  // 이미 잡은 글자 범위 — "2027년 1월 3일" 안의 "1월 3일"을 연도 없는 날짜로 또 잡으면
+  // 올해(2026) 1월 3일이 돼서 체크아웃이 체크인보다 앞서 버려졌음
+  const taken: [number, number][] = [];
+  const push = (at: number, len: number, y: number, m: number, d: number, yearGiven: boolean) => {
+    if (taken.some(([a, b]) => at < b && at + len > a)) return;
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      out.push({ at, date: `${y}-${pad(m)}-${pad(d)}`, yearGiven });
+      taken.push([at, at + len]);
+    }
   };
-  for (const m of text.matchAll(/(20\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?/g))
-    push(m.index!, +m[1], +m[2], +m[3]);
-  for (const m of text.matchAll(/(?<![\d.\-/])(\d{1,2})월\s*(\d{1,2})일/g)) push(m.index!, year, +m[1], +m[2]);
+  // 2026-12-05 · 2026.12.05 · 2026년 12월 5일 · 2026年12月5日
+  for (const m of text.matchAll(/(20\d{2})\s*[-./년年]\s*(\d{1,2})\s*[-./월月]\s*(\d{1,2})\s*[일日]?/g))
+    push(m.index!, m[0].length, +m[1], +m[2], +m[3], true);
+  // 12월 5일 · 12月5日
+  for (const m of text.matchAll(/(?<![\d.\-/])(\d{1,2})\s*[월月]\s*(\d{1,2})\s*[일日]/g)) push(m.index!, m[0].length, year, +m[1], +m[2], false);
   for (const m of text.matchAll(/\b(\d{1,2})\s?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s?(20\d{2})?\b/gi))
-    push(m.index!, m[3] ? +m[3] : year, MONTHS[m[2].toLowerCase()], +m[1]);
+    push(m.index!, m[0].length, m[3] ? +m[3] : year, MONTHS[m[2].toLowerCase()], +m[1], !!m[3]);
   for (const m of text.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s(\d{1,2}),?\s(20\d{2})?/gi))
-    push(m.index!, m[3] ? +m[3] : year, MONTHS[m[1].toLowerCase()], +m[2]);
-  // 같은 위치에서 여러 패턴이 겹치면 하나만
-  return out.filter((t, i) => out.findIndex((u) => Math.abs(u.at - t.at) < 3) === i);
+    push(m.index!, m[0].length, m[3] ? +m[3] : year, MONTHS[m[1].toLowerCase()], +m[2], !!m[3]);
+  out.sort((a, b) => a.at - b.at);
+  // 첫 날짜가 연도 없이 여행 시작보다 한 달 넘게 이르면 다음 해 (12월 출발 여행에 '1월 3일 귀국편')
+  const first = out[0];
+  if (first && !first.yearGiven && anchor) {
+    const monthBefore = new Date(Date.parse(`${anchor.slice(0, 10)}T00:00:00Z`) - 31 * 86400000).toISOString().slice(0, 10);
+    if (first.date! < monthBefore) first.date = `${+first.date!.slice(0, 4) + 1}${first.date!.slice(4)}`;
+  }
+  // 연도 없는 날짜가 앞 날짜보다 이르면 해를 넘긴 것 (12월 5일 체크인 → 1월 3일 체크아웃)
+  for (let i = 1; i < out.length; i++) {
+    const t = out[i];
+    if (t.yearGiven) continue;
+    // 연말 → 연초일 때만 (그 외 '12월 3일까지 무료 취소' 같은 이른 날짜를 내년으로 넘기지 않게)
+    const prev = out[i - 1].date!;
+    const prevMonth = +prev.slice(5, 7);
+    const month = +t.date!.slice(5, 7);
+    if (t.date! < prev && prevMonth >= 9 && month <= 4) t.date = `${+prev.slice(0, 4) + 1}${t.date!.slice(4)}`;
+  }
+  return out;
 }
 
 function timeTokens(text: string): Tok[] {
@@ -46,20 +71,25 @@ function timeTokens(text: string): Tok[] {
   return out;
 }
 
-export function parseBookingText(text: string, fallbackYear = new Date().getFullYear()): ParsedBooking {
+/** anchor: 여행 시작일(YYYY-MM-DD…) — 연도 없는 날짜가 그보다 한참 이르면 다음 해로 */
+export function parseBookingText(text: string, fallbackYear = new Date().getFullYear(), anchor?: string): ParsedBooking {
   const r: ParsedBooking = {};
   const t = text.replace(/\r/g, "");
 
   const isStay = /호텔|숙소|체크인|체크아웃|check[- ]?in|check[- ]?out|hotel|resort|inn\b|hostel|airbnb|에어비앤비|료칸|ryokan/i.test(t);
-  const isTrain = /ktx|srt|신칸센|新幹線|shinkansen|열차|기차|train|jr\b/i.test(t);
+  const trainName = /(のぞみ|ひかり|こだま|みずほ|さくら|はやぶさ|かがやき|はるか|ラピート|KTX|SRT)\s?(\d{1,4})\s?(?:号|호)?/i.exec(t);
+  const isTrain = !!trainName || /ktx|srt|신칸센|新幹線|shinkansen|열차|기차|train|jr\b|号車/i.test(t);
   const flightNo = /\b((?:[A-Z]{2}|[A-Z]\d|\d[A-Z]))\s?(\d{2,4})\b/.exec(t);
-  const route = /\b([A-Z]{3})\s*(?:→|->|–|—|-|~|to)\s*([A-Z]{3})\b/.exec(t);
+  const route =
+    /\b([A-Z]{3})\s*(?:→|->|–|—|-|~|to)\s*([A-Z]{3})\b/.exec(t) ??
+    // "인천(ICN) 12월 5일 08:00 → 오사카/간사이(KIX)" — 괄호 속 공항 코드 두 개
+    /\(([A-Z]{3})\)[^()\n]*?(?:→|->|~|to)[^()\n]*?\(([A-Z]{3})\)/.exec(t);
 
   if (route || (flightNo && !isStay && !isTrain)) r.kind = "flight";
   else if (isStay) r.kind = "stay";
   else if (isTrain) r.kind = "transport";
 
-  const ref = /(?:예약\s?번호|확인\s?번호|예약\s?코드|confirmation(?:\s?(?:number|no\.?|code))?|booking\s?(?:ref(?:erence)?|number|no\.?|code)|reservation\s?(?:number|no\.?|code)|pnr)[ \t]*[:：#]?[ \t]*((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{4,15})/i.exec(t)?.[1];
+  const ref = /(?:예약\s?번호|확인\s?번호|예약\s?코드|확인\s?코드|予約番号|confirmation(?:\s?(?:number|no\.?|code))?|booking\s?(?:ref(?:erence)?|number|no\.?|code)|reservation\s?(?:number|no\.?|code)|pnr)[ \t]*[:：#]?[ \t]*((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{4,15})/i.exec(t)?.[1];
 
   if (r.kind === "flight") {
     if (route) r.title = `${route[1]} → ${route[2]}`;
@@ -69,6 +99,12 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
     if (term) r.location = `터미널 ${term[1]}`;
   } else {
     if (ref) r.code = ref;
+    if (r.kind === "transport" && trainName) {
+      r.title = `${trainName[1]} ${trainName[2]}${/[가-힣]/.test(trainName[0]) ? "호" : "号"}`;
+      // 7号車 5番A席 · 7호차 5A
+      const seat = /(\d{1,2})\s?(?:号車|호차)\s*(\d{1,2})\s?番?\s?([A-E])\s?席?/.exec(t);
+      if (seat) r.notes = `${seat[1]}호차 ${seat[2]}${seat[3]}`;
+    }
     if (r.kind === "stay") {
       const line = t.split("\n").map((l) => l.trim()).find((l) => /호텔|hotel|resort|inn\b|hostel|료칸|ryokan/i.test(l) && l.length <= 60 && !/체크|check/i.test(l));
       if (line) r.title = line.replace(/^(숙소|호텔명?|hotel(?: name)?)\s*[:：]\s*/i, "");
@@ -78,7 +114,7 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   }
 
   // 날짜·시각을 글 순서대로 엮기: 시각은 바로 앞(없으면 가장 가까운) 날짜에 붙임
-  const dates = dateTokens(t, fallbackYear).sort((a, b) => a.at - b.at);
+  const dates = dateTokens(t, fallbackYear, anchor).sort((a, b) => a.at - b.at);
   const times = timeTokens(t).filter((tt) => !dates.some((d) => tt.at >= d.at && tt.at < d.at + 4));
   const stamps: string[] = [];
   for (const tt of times) {

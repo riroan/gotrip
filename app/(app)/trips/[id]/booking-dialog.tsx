@@ -194,8 +194,8 @@ export function BookingDialog({
     return n;
   }
   // 연도가 없는 날짜("12월 20일")는 여행 시작 연도로
-  const tripYear =
-    Number(qc.getQueryData<TripDetail>(tripKey(tripId))?.startDate.slice(0, 4)) || new Date().getFullYear();
+  const tripStart = qc.getQueryData<TripDetail>(tripKey(tripId))?.startDate;
+  const tripYear = Number(tripStart?.slice(0, 4)) || new Date().getFullYear();
 
   return (
     <DraggableSheet
@@ -205,7 +205,7 @@ export function BookingDialog({
       srDescription={isEdit ? "예약 정보 수정" : "새 예약 추가"}
     >
       <form onSubmit={submit} className="space-y-5 mt-4">
-        {mode.kind === "create" && <PasteFill onFill={applyParsed} year={tripYear} />}
+        {mode.kind === "create" && <PasteFill onFill={applyParsed} year={tripYear} anchor={tripStart} />}
         <div>
           <Label>종류</Label>
           <div className="flex gap-2">
@@ -412,7 +412,7 @@ export function BookingDialog({
 }
 
 // 예약 확인 메일·문자를 붙여넣으면 편명·날짜·시각·예약번호를 추정해 채움 (채운 뒤 확인·수정).
-function PasteFill({ onFill, year }: { onFill: (p: ParsedBooking) => number; year: number }) {
+function PasteFill({ onFill, year, anchor }: { onFill: (p: ParsedBooking) => number; year: number; anchor?: string }) {
   const [text, setText] = useState("");
   const [result, setResult] = useState<string | null>(null);
   return (
@@ -434,7 +434,7 @@ function PasteFill({ onFill, year }: { onFill: (p: ParsedBooking) => number; yea
           type="button"
           disabled={!text.trim()}
           onClick={() => {
-            const n = onFill(parseBookingText(text, year));
+            const n = onFill(parseBookingText(text, year, anchor));
             setResult(n > 0 ? `${n}칸 채웠어 — 확인하고 저장해` : "알아볼 수 있는 내용이 없어");
           }}
           className="pressable tap-target px-3 h-8 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption disabled:opacity-40"
