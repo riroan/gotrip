@@ -11,6 +11,8 @@ type Pt = { lat: number | null; lng: number | null };
 export function useTripWeather(trip: {
   places: (Pt & { id: number })[];
   days: { date: string; items: { placeId: number }[] }[];
+  /** 좌표 있는 장소가 없을 때 대표 도시 (weatherRegions) */
+  timezone?: string;
 }): Record<string, DayWeather> {
   const regions = weatherRegions(trip);
   const results = useQueries({
