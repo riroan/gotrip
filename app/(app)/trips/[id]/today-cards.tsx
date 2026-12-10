@@ -12,7 +12,7 @@ import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repe
 import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, closedOn, garbageOn, museumMaybeClosed, noteValue, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
-import { holidayOn } from "@/lib/holidays";
+import { holidayOn, holidaysIn } from "@/lib/holidays";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -1141,6 +1141,7 @@ export function WeekPlan({ trip, todayIdx, now, onGoPlan }: { trip: TripDetail; 
   const sunny = week
     .filter((d) => isSunny(weather[d.date.slice(0, 10)]))
     .map((d) => formatDayMarker(d.date));
+  const special = holidaysIn(trip.timezone, week.map((d) => d.date.slice(0, 10)));
   return (
     <button
       type="button"
@@ -1151,6 +1152,12 @@ export function WeekPlan({ trip, todayIdx, now, onGoPlan }: { trip: TripDetail; 
         WEEK {todayIdx / 7 + 1} 시작 — 빈 날 <b className="tabular-nums">{empty}일</b>
         <span className="block text-micro text-[var(--color-text-3)]">날짜 미정으로 모아 둔 {saved}곳을 나눠 넣어 볼까</span>
         {sunny.length > 0 && <span className="block text-micro text-[var(--color-text-3)] tabular-nums">맑음 예보 {sunny.join(" · ")} — 야외는 이날로</span>}
+        {/* 이번 주 공휴일·연휴 다음 날(미술관 휴관) — 쉬는 가게·붐비는 날 피해서 */}
+        {special.length > 0 && (
+          <span className="block text-micro text-[var(--color-amber)] truncate tabular-nums">
+            {special.map((h) => `${formatDayMarker(h.from)} ${h.name.replace(/^공휴일 · /, "")}`).join(" · ")}
+          </span>
+        )}
       </span>
       <span className="shrink-0 inline-flex items-center text-micro text-[var(--color-cyan)]">
         Plan
