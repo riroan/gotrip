@@ -126,6 +126,14 @@ export function NewTripForm() {
             if (!tzTouched) setTimezone(guessTimeZone(e.target.value) ?? "Asia/Seoul");
           }}
           autoFocus={step === 0}
+          // 휴대폰 키보드의 '다음' — 이 단계엔 제출 버튼이 없어 Enter 가 아무 일도 안 했음
+          enterKeyHint="next"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              goNext();
+            }
+          }}
         />
       </section>
 
