@@ -43,3 +43,20 @@ export function weatherRegions(trip: {
   });
   return regions;
 }
+
+/** 그날(YYYY-MM-DD) 있는 지역의 중심 */
+export function regionOn(trip: Parameters<typeof weatherRegions>[0], date: string): WeatherRegion | undefined {
+  return weatherRegions(trip).find((r) => r.dates.includes(date));
+}
+
+/** origin 에서 km 안쪽 가장 가까운 것 (숙소 고르기 — 교토 구간엔 교토 숙소) */
+export function nearestWithin<T extends Pt>(origin: Pt | undefined | null, items: T[], km: number): T | undefined {
+  if (!origin) return undefined;
+  let best: T | undefined;
+  let bestKm = km;
+  for (const it of items) {
+    const d = haversineKm(origin, it);
+    if (d != null && d <= bestKm) [best, bestKm] = [it, d];
+  }
+  return best;
+}

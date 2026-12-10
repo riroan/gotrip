@@ -21,7 +21,7 @@ import { useToast } from "@/lib/toast";
 import { toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
-import { weatherRegions } from "@/lib/weather-regions";
+import { nearestWithin, regionOn } from "@/lib/weather-regions";
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
@@ -380,7 +380,7 @@ export function TomorrowPreview({
   const sakuraSunny =
     trip.timezone === "Asia/Tokyo" &&
     !!weather && /맑음|구름 조금/.test(weather.label) &&
-    sakuraOn(date, weatherRegions(trip).find((r) => r.dates.includes(date)) ?? null)?.phase === "full";
+    sakuraOn(date, regionOn(trip, date) ?? null)?.phase === "full";
   // 일정 없는 날(한 달 살기엔 흔함)도 날씨·공휴일·예약만은 — 내일 뭐 할지 정할 때 필요
   if (day.items.length === 0 && !weather && !holiday && events.length === 0) return null;
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
@@ -673,13 +673,7 @@ export function HomeBase({
   const todayIds = new Set((trip.days[todayIdx]?.items ?? []).map((it) => it.placeId));
   // 오늘 Day 에 든 숙소 → 오늘 있는 지역(80km) 안의 숙소 → (숙소 예약 주소가 있으면 그것) → 아무 숙소.
   // 도쿄 2주 + 교토 2주면 교토 구간에 도쿄 집으로 '돌아가기' 가 뜨던 것.
-  const region = today ? weatherRegions(trip).find((r) => r.dates.includes(today)) : undefined;
-  const nearStay = region
-    ? stays
-        .map((p) => ({ p, km: haversineKm(region, p) ?? Infinity }))
-        .filter((x) => x.km <= 80)
-        .sort((a, b) => a.km - b.km)[0]?.p
-    : undefined;
+  const nearStay = today ? nearestWithin(regionOn(trip, today), stays, 80) : undefined;
   const stayPlace = stays.find((p) => todayIds.has(p.id)) ?? nearStay ?? (stayBooking?.location ? undefined : stays[0]);
   const stay =
     stayPlace ??
@@ -919,14 +913,7 @@ export function NearbySaved({
   if (!day) return null;
   const date = day.date.slice(0, 10);
   // 위치를 못 쓰면(권한 꺼짐) 오늘 있는 지역의 숙소 기준 — 아침에 '오늘 동네에서 뭐 하지'
-  const region = weatherRegions(trip).find((r) => r.dates.includes(date));
-  const stay = region
-    ? trip.places
-        .filter((p) => p.category === "stay" && p.lat != null && p.lng != null)
-        .map((p) => ({ p, km: haversineKm(region, p) ?? Infinity }))
-        .filter((x) => x.km <= 80)
-        .sort((a, b) => a.km - b.km)[0]?.p
-    : undefined;
+  const stay = nearestWithin(regionOn(trip, date), trip.places.filter((p) => p.category === "stay"), 80);
   const origin = userLocation ?? (stay ? { lat: stay.lat!, lng: stay.lng! } : null);
   if (!origin) return null;
   const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
@@ -1195,7 +1182,7 @@ export function SakuraSeason({ trip, todayIdx }: { trip: TripDetail; todayIdx: n
   if (!day || trip.timezone !== "Asia/Tokyo") return null;
   // 그날 있는 지역 (오늘 장소 → 없으면 앞날) — 당일치기·도쿄→교토 이동도 맞게
   const date = day.date.slice(0, 10);
-  const near = weatherRegions(trip).find((r) => r.dates.includes(date)) ?? null;
+  const near = regionOn(trip, date) ?? null;
   const s = sakuraOn(day.date.slice(0, 10), near);
   if (!s) return null;
   const line =

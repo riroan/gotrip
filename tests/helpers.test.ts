@@ -1164,7 +1164,7 @@ describe("extract several maps links", () => {
   });
 });
 
-import { weatherRegions } from "@/lib/weather-regions";
+import { nearestWithin, weatherRegions } from "@/lib/weather-regions";
 
 describe("weatherRegions", () => {
   it("splits Tokyo and Kyoto legs and fills empty days from the previous day", () => {
@@ -1184,6 +1184,10 @@ describe("weatherRegions", () => {
     expect(r[1].dates).toEqual(["2027-03-04", "2027-03-05", "2027-03-06"]);
     expect(r[1].lat).toBe(35);
     expect(weatherRegions({ places: [], days: [day("2027-03-01", [])] })).toEqual([]);
+    const stays = [{ id: 9, lat: 35.66, lng: 139.7 }, { id: 8, lat: 35.0, lng: 135.77 }, { id: 7, lat: null, lng: null }];
+    expect(nearestWithin(r[1], stays, 80)?.id).toBe(8);
+    expect(nearestWithin(r[0], stays, 80)?.id).toBe(9);
+    expect(nearestWithin({ lat: 43.06, lng: 141.35 }, stays, 80)).toBe(undefined);
   });
 });
 
