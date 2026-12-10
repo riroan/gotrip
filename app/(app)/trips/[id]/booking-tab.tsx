@@ -53,9 +53,14 @@ export function BookingTab({
   const deleteWithUndo = useDeleteBookingWithUndo(tripId);
   // 날짜 헤더가 섞이지 않도록 티켓 현지 시각 기준으로 정렬 (서버도 정렬해 주지만 예전 방식 데이터와
   // 섞일 수 있어 한 번 더)
-  const sorted = [...bookings].sort((a, b) =>
+  const sortedAll = [...bookings].sort((a, b) =>
     bookingIsoToInput(a.startAt, a.localTime).localeCompare(bookingIsoToInput(b.startAt, b.localTime)),
   );
+  // 지난 예약이 3개 이상이면 접어 둠 — 한 달 여행에서 끝난 항공·교통이 위를 다 차지하던 것
+  const [showPast, setShowPast] = useState(false);
+  const pastCount = sortedAll.filter((b) => isBookingPast(b, timezone)).length;
+  const foldPast = pastCount >= 3 && !showPast;
+  const sorted = foldPast ? sortedAll.filter((b) => !isBookingPast(b, timezone)) : sortedAll;
 
   if (bookings.length === 0) {
     return (
@@ -105,6 +110,16 @@ export function BookingTab({
 
       <div className="px-5 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2.5 md:max-w-3xl md:mx-auto md:w-full">
         <NextBookingCountdown bookings={bookings} timezone={timezone} />
+        {pastCount >= 3 && (
+          <button
+            type="button"
+            onClick={() => setShowPast((v) => !v)}
+            aria-expanded={showPast}
+            className="pressable self-start h-9 px-3 rounded-full border border-dashed border-[var(--color-line-2)] text-caption text-[var(--color-text-2)]"
+          >
+            {showPast ? "지난 예약 숨기기" : `지난 예약 ${pastCount}개 보기`}
+          </button>
+        )}
         {sorted.map((b, i) => {
           // 날짜가 바뀌는 곳마다 "12.7 월" 헤더 (시작 시각 기준, 티켓 현지 날짜)
           const date = bookingIsoToInput(b.startAt, b.localTime).slice(0, 10);
