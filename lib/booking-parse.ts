@@ -112,7 +112,7 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
         labeled ??
         t.split("\n").map((l) => l.trim()).find((l) => /호텔|hotel|resort|inn\b|hostel|료칸|ryokan|ホテル|旅館/i.test(l) && l.length <= 80 && !/체크|check|チェック/i.test(l));
       // "Your booking is confirmed! Hotel …" 같은 인사말 앞부분은 떼기
-      if (line) r.title = line.replace(/^(숙소|호텔명?|hotel(?: name)?)\s*[:：]\s*/i, "").replace(/^.*?[!！]\s+/, "").slice(0, 100);
+      if (line) r.title = line.replace(/^(숙소|호텔명?|hotel(?: name)?)\s*[:：]\s*/i, "").replace(/^.*?(?:confirmed|확정|완료|予約|thank you|감사)[^!！]*[!！]\s+/i, "").slice(0, 100);
       const addr = /(?:주소|address|住所|所在地)\s*[:：]?\s*(.+)/i.exec(t)?.[1]?.trim();
       if (addr) r.location = addr.slice(0, 200);
     }

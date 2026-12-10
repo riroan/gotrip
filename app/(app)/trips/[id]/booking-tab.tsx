@@ -16,6 +16,7 @@ import {
 import { Fragment } from "react";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { stayGaps } from "@/lib/stay-gaps";
+import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { isDomesticRoute } from "@/lib/airports";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
@@ -70,7 +71,9 @@ export function BookingTab({
   const foldPast = pastCount >= 3 && !showPast;
   const sorted = foldPast ? sortedAll.filter((b) => !isBookingPast(b, timezone)) : sortedAll;
   // 숙소 예약이 없는 밤 (숙소를 하나라도 넣었을 때만) — 기간을 늘리거나 도시를 옮기는 여행에서 빈 밤을 놓치지 않게
-  const gaps = tripStart && tripEnd ? stayGaps(tripStart, tripEnd, bookings) : [];
+  // 화면이 붙은 뒤에만 — 예전 방식(기기 시간대) 예약은 서버(UTC)와 날짜가 달라질 수 있음
+  const hydrated = useHydrated();
+  const gaps = hydrated && tripStart && tripEnd ? stayGaps(tripStart, tripEnd, bookings) : [];
   // 여행지 기준 오늘 날짜 — 숙박 중 표시용 (서버 렌더에선 null)
   const nowMin = useNowMinute();
   let todayISO: string | null = null;

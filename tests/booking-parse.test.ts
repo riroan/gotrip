@@ -69,3 +69,10 @@ describe("parseBookingText Japanese & OTA hotel mails", () => {
     expect(r.code).toBe("4567.890.123");
   });
 });
+
+describe("parseBookingText title with exclamation", () => {
+  it("keeps names that contain '!' and strips only greetings", () => {
+    expect(parseBookingText("Hotel Wow! Shinjuku\nCheck-in 5 Dec 2026 15:00", 2026).title).toBe("Hotel Wow! Shinjuku");
+    expect(parseBookingText("Your booking is confirmed! Hotel Gracery Shinjuku\nCheck-in 5 Dec 2026 15:00", 2026).title).toBe("Hotel Gracery Shinjuku");
+  });
+});

@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { arrivalItems, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
 import { hasStayTonight } from "@/lib/stay-gaps";
+import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
@@ -1017,8 +1018,10 @@ export function Arrival({ trip, todayIdx }: { trip: TripDetail; todayIdx: number
 
 // 오늘 밤 묵을 숙소 예약이 없음 — 숙소를 넣어 두는 사람에게만 (도시를 옮기는 날·연장한 기간)
 export function NoStayTonight({ trip, todayIdx, onGoBooking }: { trip: TripDetail; todayIdx: number; onGoBooking?: () => void }) {
+  // 화면이 붙은 뒤에만 — 예전 방식(기기 시간대) 예약은 서버(UTC)와 날짜가 달라질 수 있음
+  const hydrated = useHydrated();
   const day = trip.days[todayIdx];
-  if (!day) return null;
+  if (!hydrated || !day) return null;
   if (hasStayTonight(trip.startDate, trip.endDate, trip.bookings, day.date.slice(0, 10)) !== false) return null;
   return (
     <button
