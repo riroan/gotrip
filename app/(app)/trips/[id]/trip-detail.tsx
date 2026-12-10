@@ -75,9 +75,20 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
   }, []);
+  // PlanView 는 memo — 콜백이 매 렌더 새로 만들어지면 스크롤로 Day 가 바뀔 때마다
+  // 목록 전체가 다시 그려지고 스크롤 리스너도 다시 붙음 (90개 일정에서 폰이 버벅).
+  const onSpyDay = useCallback((idx: number) => {
+    // 지도 칩으로 스크롤하는 동안엔 중간 Day 로 칩이 깜빡이지 않게 무시
+    if (Date.now() < spyPausedUntil.current) return;
+    setActiveDayIdx(idx);
+  }, []);
   // 전체 지도 Dialog (Map 탭 대체). Plan/Today 의 expand 버튼,
   // DayItemRow "지도에서 보기" 메뉴가 모두 이 Dialog 를 띄움.
   const [mapDialogOpen, setMapDialogOpen] = useState(false);
+  const focusMap = useCallback((placeId: number) => {
+    setSelectedPlaceId(placeId);
+    setMapDialogOpen(true);
+  }, []);
   const { show } = useToast();
   // 예전 방식(localTime=false) 예약은 기기 시간대로 표시돼 서버(UTC)가 시각을 알 수 없음 →
   // hydration 불일치 방지로 클라이언트가 붙은 뒤에만 포함 (한 프레임 뒤 나타남).
@@ -317,15 +328,8 @@ export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props)
                 trip={effective}
                 todayIdx={todayIdx}
                 selectedPlaceId={selectedPlaceId}
-                onFocusMap={(placeId) => {
-                  setSelectedPlaceId(placeId);
-                  setMapDialogOpen(true);
-                }}
-                onActiveDayChange={(idx) => {
-                  // 지도 칩으로 스크롤하는 동안엔 중간 Day 로 칩이 깜빡이지 않게 무시
-                  if (Date.now() < spyPausedUntil.current) return;
-                  setActiveDayIdx(idx);
-                }}
+                onFocusMap={focusMap}
+                onActiveDayChange={onSpyDay}
               />
             </div>
             {/* 긴 여행에서 다른 날을 보다가 오늘로 한 번에 — 엄지 닿는 아래쪽 */}

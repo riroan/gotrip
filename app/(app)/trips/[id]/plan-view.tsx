@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { ChevronDown, Plus } from "lucide-react";
 import { holidayOn } from "@/lib/holidays";
 import { formatDayMarker } from "@/lib/trip-helpers";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   MouseSensor,
@@ -74,7 +74,7 @@ type Props = {
   recordMode?: boolean;
 };
 
-export function PlanView({
+export const PlanView = memo(function PlanView({
   trip,
   todayIdx,
   selectedPlaceId,
@@ -592,4 +592,4 @@ export function PlanView({
       />
     </>
   );
-}
+});

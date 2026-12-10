@@ -4,7 +4,7 @@
 // 오프라인에서도 기록 → 대기열 → 연결되면 전송.
 import { useToast } from "@/lib/toast";
 import { Banknote, BedDouble, Ellipsis, Minus, Plus, ShoppingBag, ShoppingBasket, Ticket, TrainFront, UtensilsCrossed, type LucideIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   useCreateExpense,
   useUpdateExpense,
@@ -96,7 +96,7 @@ export function ExpenseTab({
   // 기록 날짜: 여행 중이면 오늘, 아니면 첫날
   const [dayIdx, setDayIdx] = useState(prefill?.dayIdx ?? Math.max(0, todayIdx));
 
-  const totals = totalsByCurrency(trip.expenses);
+  const totals = useMemo(() => totalsByCurrency(trip.expenses), [trip.expenses]);
   const cashTotals = useMemo(() => totalsByCurrency(trip.expenses.filter((e) => e.cash)), [trip.expenses]);
   // 외화가 섞여 있으면 "≈ ₩" 대략 환산 (모든 통화 환율을 알 때만)
   // 입력 중인 통화도 포함 → 금액 칸 아래 실시간 "≈ ₩"
@@ -247,6 +247,19 @@ export function ExpenseTab({
   }
 
   const chip = chipClass;
+  // 목록 행 콜백은 ref 로 최신 함수를 부르되 참조는 고정 — ExpenseGroups memo 유지
+  const startEditRef = useRef(startEdit);
+  const deleteRef = useRef(deleteWithUndo);
+  useEffect(() => {
+    startEditRef.current = startEdit;
+    deleteRef.current = deleteWithUndo;
+  });
+  const onEditRow = useCallback((e: Expense) => startEditRef.current(e), []);
+  const onDeleteRow = useCallback((id: number, label: string) => deleteRef.current(id, label), []);
+  const visibleGroups = useMemo(
+    () => (showAllDates || filtering ? byDate : byDate.slice(0, RECENT_DATES)),
+    [showAllDates, filtering, byDate],
+  );
 
 
   return (
@@ -584,8 +597,40 @@ export function ExpenseTab({
         </div>
       )}
 
-      {/* 날짜별 목록 (최근 날짜 먼저) */}
-      {(showAllDates || filtering ? byDate : byDate.slice(0, RECENT_DATES)).map(([date, list]) => (
+      {/* 날짜별 목록 (최근 날짜 먼저) — memo: 금액 타이핑마다 수십 줄이 다시 그려지지 않게 */}
+      <ExpenseGroups
+        groups={visibleGroups}
+        editingId={editingId}
+        onEdit={onEditRow}
+        onDelete={onDeleteRow}
+      />
+      {!showAllDates && !filtering && byDate.length > RECENT_DATES && (
+        <button
+          type="button"
+          onClick={() => setShowAllDates(true)}
+          className="pressable h-11 rounded-[var(--radius-md)] border border-dashed border-[var(--color-line-2)] text-caption text-[var(--color-text-2)]"
+        >
+          이전 {byDate.length - RECENT_DATES}일 더 보기
+        </button>
+      )}
+    </div>
+  );
+}
+
+const ExpenseGroups = memo(function ExpenseGroups({
+  groups,
+  editingId,
+  onEdit,
+  onDelete,
+}: {
+  groups: [string, Expense[]][];
+  editingId: number | null;
+  onEdit: (e: Expense) => void;
+  onDelete: (id: number, label: string) => void;
+}) {
+  return (
+    <>
+      {groups.map(([date, list]) => (
         <section key={date} aria-label={`${formatDayMarker(`${date}T00:00:00Z`)} 경비`}>
           <div className="flex items-baseline justify-between mb-1.5">
             <h3 className="text-caption font-semibold text-[var(--color-text-3)] font-mono">
@@ -607,7 +652,7 @@ export function ExpenseTab({
                     actions={
                       <button
                         type="button"
-                        onClick={() => deleteWithUndo(e.id, label)}
+                        onClick={() => onDelete(e.id, label)}
                         aria-label={`${label} 삭제`}
                         className="pressable w-full h-full flex items-center justify-center bg-[var(--color-danger)] text-[var(--color-app)] text-caption font-semibold"
                       >
@@ -617,7 +662,7 @@ export function ExpenseTab({
                   >
                     <button
                       type="button"
-                      onClick={() => startEdit(e)}
+                      onClick={() => onEdit(e)}
                       aria-label={`${label} 수정`}
                       className={cn(
                         "pressable w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-l-[var(--radius-md)] bg-[var(--color-surface)] border",
@@ -640,15 +685,6 @@ export function ExpenseTab({
           </ul>
         </section>
       ))}
-      {!showAllDates && !filtering && byDate.length > RECENT_DATES && (
-        <button
-          type="button"
-          onClick={() => setShowAllDates(true)}
-          className="pressable h-11 rounded-[var(--radius-md)] border border-dashed border-[var(--color-line-2)] text-caption text-[var(--color-text-2)]"
-        >
-          이전 {byDate.length - RECENT_DATES}일 더 보기
-        </button>
-      )}
-    </div>
+    </>
   );
-}
+});

@@ -2,7 +2,7 @@
 
 // 여행 예산 — 한 달 살기 같은 긴 여행에서 "이 페이스면 괜찮나?" 를 바로.
 // 사용률 막대 + 남은 날 하루 평균 쓸 수 있는 금액 + 지금 페이스면 총액(초과 경고).
-import { useState } from "react";
+import { memo, useState } from "react";
 import { useUpdateTripBudget, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useKrwRates } from "@/lib/hooks/use-fx";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
@@ -18,7 +18,7 @@ function localDate(tz: string, at: Date): string {
   }
 }
 
-export function BudgetCard({ trip }: { trip: TripDetail }) {
+export const BudgetCard = memo(function BudgetCard({ trip }: { trip: TripDetail }) {
   const update = useUpdateTripBudget(trip.id);
   const now = useNowMinute();
   const [editing, setEditing] = useState(false);
@@ -161,4 +161,4 @@ export function BudgetCard({ trip }: { trip: TripDetail }) {
       </ul>
     </section>
   );
-}
+});

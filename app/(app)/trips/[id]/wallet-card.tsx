@@ -3,7 +3,7 @@
 // 지갑 현금 — 일본처럼 현금을 많이 쓰는 곳에서 "지갑에 얼마 남았지? ATM 가야 하나?".
 // ATM 인출·환전한 금액을 더해 두면, 현금으로 기록한 경비를 빼서 남은 현금을 보여 줌.
 // '맞추기' = 지갑을 세어 본 실제 금액으로 보정 (기록 빠뜨린 현금 지출이 있어도 바로잡기).
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Banknote } from "lucide-react";
 import { useUpdateTripWallet, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { cashSpent, defaultCurrency, formatMoney } from "@/lib/money";
@@ -11,7 +11,7 @@ import { chipClass } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
 
-export function WalletCard({ trip }: { trip: TripDetail }) {
+export const WalletCard = memo(function WalletCard({ trip }: { trip: TripDetail }) {
   const update = useUpdateTripWallet(trip.id);
   const { show } = useToast();
   const cur = defaultCurrency(trip.timezone);
@@ -141,4 +141,4 @@ export function WalletCard({ trip }: { trip: TripDetail }) {
       </button>
     </section>
   );
-}
+});
