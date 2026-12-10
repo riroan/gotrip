@@ -25,10 +25,16 @@ describe("parseBookingText", () => {
   it("reads a Japanese shinkansen ticket", () => {
     const r = parseBookingText("のぞみ 21号 新大阪 12月20日 10:03発 → 東京 12:33着 7号車 5番A席", 2026);
     expect(r.kind).toBe("transport");
-    expect(r.title).toBe("のぞみ 21号");
+    expect(r.title).toBe("のぞみ 21号 新大阪→東京");
     expect(r.notes).toBe("7호차 5A");
     expect(r.start).toBe("2026-12-20T10:03");
     expect(r.end).toBe("2026-12-20T12:33");
+  });
+  it("reads a smartEX style ticket with stations in parentheses", () => {
+    const r = parseBookingText("乗車日：3月16日\n列車名：のぞみ123号\n東京（10:00発）→京都（12:15着）\n8号車 12番E席", 2027);
+    expect(r.title).toBe("のぞみ 123号 東京→京都");
+    expect(r.start).toBe("2027-03-16T10:00");
+    expect(r.end).toBe("2027-03-16T12:15");
   });
   it("takes the route from airport codes in parentheses", () => {
     const r = parseBookingText("[제주항공] 예약번호 ABC123 7C1302 인천(ICN) 12월 5일 08:00 → 오사카/간사이(KIX) 12월 5일 09:50", 2026);

@@ -104,6 +104,10 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
       // 7号車 5番A席 · 7호차 5A
       const seat = /(\d{1,2})\s?(?:号車|호차)\s*(\d{1,2})\s?番?\s?([A-E])\s?席?/.exec(t);
       if (seat) r.notes = `${seat[1]}호차 ${seat[2]}${seat[3]}`;
+      // 東京（10:00発）→京都（12:15着） · 東京 10:00発 京都 12:15着 — 역 이름을 제목에
+      const from = /([一-龥ぁ-んァ-ヶー]{1,8})\s*(?:\d{1,2}月\d{1,2}日\s*)?[（(]?\s*\d{1,2}[:：]\d{2}\s*発/.exec(t)?.[1];
+      const to = /([一-龥ぁ-んァ-ヶー]{1,8})\s*(?:\d{1,2}月\d{1,2}日\s*)?[（(]?\s*\d{1,2}[:：]\d{2}\s*着/.exec(t)?.[1];
+      if (from && to && from !== to) r.title += ` ${from}→${to}`;
     }
     if (r.kind === "stay") {
       // '宿泊施設名：…' 처럼 이름 칸이 있으면 그걸, 없으면 숙소 단어가 든 짧은 줄
