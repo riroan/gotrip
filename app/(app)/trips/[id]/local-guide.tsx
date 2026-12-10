@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { BookOpen, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { GUIDE_COUNTRY } from "@/lib/local-guide-meta";
-import { dailyPhrase } from "@/lib/daily-phrase";
+import { dailyPhrase, dailyPhraseLang } from "@/lib/daily-phrase";
 
 const loadSheet = () => import("./local-guide-sheet");
 const LocalGuideSheet = dynamic(loadSheet, { ssr: false });
@@ -73,7 +73,7 @@ export function LocalGuideCard({
               // 여행 중엔 Day 마다 바뀌는 한마디 — 한 달이면 30개를 자연스럽게
               <span className="block text-micro text-[var(--color-text-3)]">
                 <span className="text-[var(--color-cyan)] font-semibold">오늘의 한마디</span> {phrase.ko}
-                <span className="block text-caption text-[var(--color-text)]" lang="ja">
+                <span className="block text-caption text-[var(--color-text)]" lang={dailyPhraseLang(timezone)}>
                   {phrase.local} <span className="text-micro text-[var(--color-text-3)]">{phrase.reading}</span>
                 </span>
               </span>

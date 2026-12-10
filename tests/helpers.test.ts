@@ -927,3 +927,11 @@ describe("dailyPhrase", () => {
     expect(dailyPhrase("Europe/Paris", 3)).toBe(null);
   });
 });
+
+describe("dailyPhrase other countries", () => {
+  it("has lists for Taiwan, Thailand and Vietnam", () => {
+    expect(dailyPhrase("Asia/Taipei", 1)?.local).toBe("謝謝");
+    expect(dailyPhrase("Asia/Bangkok", 0)?.reading.includes("싸왓디")).toBe(true);
+    expect(dailyPhrase("Asia/Ho_Chi_Minh", 12)?.local).toBe("Xin chào");
+  });
+});

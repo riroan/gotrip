@@ -35,7 +35,64 @@ const JA: DailyPhrase[] = [
   { local: "お疲れ様です", reading: "오츠카레사마데스", ko: "수고하셨어요" },
 ];
 
-const BY_TIMEZONE: Record<string, DailyPhrase[]> = { "Asia/Tokyo": JA };
+const ZH_TW: DailyPhrase[] = [
+  { local: "你好", reading: "니하오", ko: "안녕하세요" },
+  { local: "謝謝", reading: "씨에시에", ko: "감사합니다" },
+  { local: "不好意思", reading: "뿌하오이쓰", ko: "저기요 · 실례합니다" },
+  { local: "這個", reading: "쩌거", ko: "이거요 (가리키며)" },
+  { local: "多少錢？", reading: "뚜어샤오 치엔", ko: "얼마예요?" },
+  { local: "可以刷卡嗎？", reading: "커이 쑤아카 마", ko: "카드 돼요?" },
+  { local: "不用袋子", reading: "부용 따이즈", ko: "봉투 필요 없어요" },
+  { local: "內用", reading: "네이용", ko: "먹고 갈게요" },
+  { local: "外帶", reading: "와이따이", ko: "포장이요" },
+  { local: "少冰", reading: "샤오삥", ko: "얼음 조금 (음료)" },
+  { local: "半糖", reading: "빤탕", ko: "당도 절반 (음료)" },
+  { local: "不要辣", reading: "부야오 라", ko: "안 맵게" },
+  { local: "廁所在哪裡？", reading: "처쑤어 짜이 나리", ko: "화장실 어디예요?" },
+  { local: "買單", reading: "마이딴", ko: "계산할게요" },
+  { local: "好吃", reading: "하오츠", ko: "맛있어요" },
+];
+const TH: DailyPhrase[] = [
+  { local: "สวัสดีครับ/ค่ะ", reading: "싸왓디 크랍/카", ko: "안녕하세요 (남/여)" },
+  { local: "ขอบคุณครับ/ค่ะ", reading: "컵쿤 크랍/카", ko: "감사합니다 (남/여)" },
+  { local: "เท่าไหร่", reading: "타오라이", ko: "얼마예요?" },
+  { local: "ไม่เผ็ด", reading: "마이 펫", ko: "안 맵게" },
+  { local: "เผ็ดนิดหน่อย", reading: "펫 닛노이", ko: "조금만 맵게" },
+  { local: "ไม่ใส่น้ำแข็ง", reading: "마이 싸이 남캥", ko: "얼음 빼 주세요" },
+  { local: "เช็คบิล", reading: "첵빈", ko: "계산할게요" },
+  { local: "ห้องน้ำอยู่ที่ไหน", reading: "홍남 유 티나이", ko: "화장실 어디예요?" },
+  { local: "อร่อย", reading: "아로이", ko: "맛있어요" },
+  { local: "ลดได้ไหม", reading: "롯 다이 마이", ko: "깎아 줄 수 있어요?" },
+  { local: "ไม่เป็นไร", reading: "마이 뻰 라이", ko: "괜찮아요" },
+  { local: "ไปที่นี่", reading: "빠이 티 니", ko: "(택시) 여기로 가 주세요" },
+];
+const VI: DailyPhrase[] = [
+  { local: "Xin chào", reading: "신 짜오", ko: "안녕하세요" },
+  { local: "Cảm ơn", reading: "깜 언", ko: "감사합니다" },
+  { local: "Xin lỗi", reading: "신 로이", ko: "죄송합니다 · 실례합니다" },
+  { local: "Cho tôi cái này", reading: "쪼 또이 까이 나이", ko: "이거 주세요" },
+  { local: "Bao nhiêu tiền?", reading: "바오 니에우 띠엔", ko: "얼마예요?" },
+  { local: "Không cay", reading: "콩 까이", ko: "안 맵게" },
+  { local: "Không đá", reading: "콩 다", ko: "얼음 빼 주세요" },
+  { local: "Tính tiền", reading: "띤 띠엔", ko: "계산해 주세요" },
+  { local: "Nhà vệ sinh ở đâu?", reading: "냐 베 신 어 다우", ko: "화장실 어디예요?" },
+  { local: "Ngon quá", reading: "응온 꽈", ko: "정말 맛있어요" },
+  { local: "Bớt được không?", reading: "벗 드억 콩", ko: "깎아 줄 수 있어요?" },
+  { local: "Không sao", reading: "콩 사오", ko: "괜찮아요" },
+];
+
+const BY_TIMEZONE: Record<string, DailyPhrase[]> = {
+  "Asia/Tokyo": JA,
+  "Asia/Taipei": ZH_TW,
+  "Asia/Bangkok": TH,
+  "Asia/Ho_Chi_Minh": VI,
+};
+const LANG: Record<string, string> = { "Asia/Tokyo": "ja", "Asia/Taipei": "zh-TW", "Asia/Bangkok": "th", "Asia/Ho_Chi_Minh": "vi" };
+
+/** 화면 읽기·글꼴용 lang 속성 */
+export function dailyPhraseLang(timezone: string): string | undefined {
+  return LANG[timezone];
+}
 
 /** dayIdx: 여행 Day (0부터). 여행 중이 아니면 null */
 export function dailyPhrase(timezone: string, dayIdx: number): DailyPhrase | null {
