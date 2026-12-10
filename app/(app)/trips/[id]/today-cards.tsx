@@ -376,6 +376,10 @@ export function TomorrowPreview({
   const holiday = holidayOn(trip.timezone, date);
   // 내일 예약 (항공 출발·도착, 체크인·아웃) — 전날 저녁에 공항 갈 시각까지 미리
   const events = bookingEventsOn(trip.bookings, date);
+  // 내일 숙소를 옮기면(체크아웃 + 다른 숙소 체크인) — 일본은 편의점·프런트에서 오늘 택배로 보내면 내일 다음 숙소에 도착
+  const moving =
+    events.some((e) => e.booking.kind === "stay" && e.label === "체크아웃") &&
+    events.some((e) => e.booking.kind === "stay" && e.label === "체크인");
   // 벚꽃 만개 무렵인데 내일 맑음 — 전날 밤에 '내일 꽃구경' 을 정하게
   const sakuraSunny =
     trip.timezone === "Asia/Tokyo" &&
@@ -414,6 +418,11 @@ export function TomorrowPreview({
           </button>
         )}
       </div>
+      {moving && (
+        <div className={cn("mb-2 text-micro text-[var(--color-amber)]", day.items.length === 0 && "mt-1.5")}>
+          내일 숙소 이동 — {trip.timezone === "Asia/Tokyo" ? "큰 짐은 오늘 택배(宅急便)로 다음 숙소에 보내면 몸만 이동 (숙소에 미리 말해 두기)" : "체크아웃 뒤 짐은 숙소·역 보관함에"}
+        </div>
+      )}
       {sakuraSunny && (
         <div className={cn("mb-2 flex items-center gap-1.5 text-micro text-[var(--color-danger)]", day.items.length === 0 && "mt-1.5")}>
           <Flower2 aria-hidden className="w-3.5 h-3.5" />
