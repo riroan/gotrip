@@ -24,6 +24,8 @@ import { haptic } from "@/lib/haptic";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import type { ExpenseCreateInput } from "@/lib/schemas/expense";
+import { placeLabel } from "@/lib/place-label";
+import { cashOnly } from "@/lib/weekday-notes";
 
 type Expense = TripDetail["expenses"][number];
 
@@ -131,7 +133,11 @@ export function ExpenseTab({
   const [category, setCategory] = useState<string | null>(prefill?.category ?? "food");
   const [memo, setMemo] = useState(prefill?.memo ?? "");
   // 현금 결제 — 직전 기록을 따라감 (현금 위주로 쓰는 사람은 매번 안 눌러도 되게)
-  const [cash, setCash] = useState(!!trip.expenses[trip.expenses.length - 1]?.cash);
+  // 메모에 '현금만' 인 장소에서 넘어온 기록('다녀왔어 → 쓴 돈 기록')이면 현금으로 — 지갑 잔액이 맞게
+  const [cash, setCash] = useState(
+    (!!prefill && trip.places.some((p) => placeLabel(p) === prefill.memo && cashOnly(p.notes))) ||
+      !!trip.expenses[trip.expenses.length - 1]?.cash,
+  );
   // 분류 필터 — 한 달 치 기록에서 '식비만', '생활만' 골라 보기
   const [catFilter, setCatFilter] = useState<string | null>(null);
   // 메모 검색 — 한 달이면 기록이 수백 건. "Suica 충전 얼마 했지?" 를 바로
