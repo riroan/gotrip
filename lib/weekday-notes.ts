@@ -191,6 +191,7 @@ const pm = (ap: string, h: string) => {
 };
 const to24h = (line: string) =>
   line
+    .replace(/(\d{1,2})\s*[시時]\s*(\d{2})\s*분?分?/g, "$1:$2") // "11時30分" / "11시 30분" → 11:30
     .replace(/(오전|오후|午前|午後)\s*(\d{1,2})/g, (_, ap: string, h: string) => pm(ap, h))
     .replace(/(\d{1,2})((?:[:：]\d{2})?)\s*([ap])\.?m\b\.?/gi, (_, h: string, mm: string, ap: string) => pm(ap, h) + mm);
 // 구글 지도 요일표 줄 — "수요일 오전 11:00~오후 9:00" / "水曜日 11:00～21:00" (영업 키워드 없이 요일로 시작)
