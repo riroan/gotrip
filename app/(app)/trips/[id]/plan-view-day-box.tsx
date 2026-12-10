@@ -412,6 +412,9 @@ function DayBoxImpl({
                     {closedOn(p.notes, day.date.slice(0, 10)) && (
                       <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">이 날 휴무</span>
                     )}
+                    {weather && /비|눈|뇌우|이슬비/.test(weather.label) && isOutdoor(p) && (
+                      <span className="ml-1.5 text-micro text-[var(--color-cyan)]">비 예보 · 야외</span>
+                    )}
                   </MenuItem>
                 ))}
               </MenuContent>
