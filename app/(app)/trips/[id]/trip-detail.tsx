@@ -25,6 +25,8 @@ import { formatDayMarker, timezoneCity } from "@/lib/trip-helpers";
 
 type Props = {
   initial: TripDetail;
+  // 서버가 이 화면을 그린 시각 — 서비스워커가 준 옛 화면이면 기기에 저장된 더 새 데이터가 이기게
+  renderedAt?: number;
   flash?: "created" | "updated" | null;
   initialTab?: TripTabValue;
 };
@@ -39,8 +41,8 @@ const BookingTab = dynamic(loadBooking, { loading: TabLoading });
 const ChecklistTab = dynamic(loadChecklist, { loading: TabLoading });
 const ExpenseTab = dynamic(loadExpense, { loading: TabLoading });
 
-export function TripDetailClient({ initial, flash, initialTab = "plan" }: Props) {
-  const { data: trip } = useTripData(initial.id, initial);
+export function TripDetailClient({ initial, renderedAt, flash, initialTab = "plan" }: Props) {
+  const { data: trip } = useTripData(initial.id, initial, renderedAt);
   const [tab, setTabState] = useState<TripTabValue>(initialTab);
   const tabRef = useRef(tab);
   // 탭을 URL(?tab=) 에 기록 — iOS 가 백그라운드 앱을 종료했다 다시 열어도 보던 탭 유지.

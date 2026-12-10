@@ -30,6 +30,11 @@ export default async function TripPage({
     (todayDayIndex(serialized.days, serialized.timezone) >= 0 ? "today" : "plan");
 
   return (
-    <TripDetailClient initial={serialized} flash={flash} initialTab={initialTab} />
+    <TripDetailClient initial={serialized} renderedAt={serverNow()} flash={flash} initialTab={initialTab} />
   );
+}
+
+// 서버 컴포넌트는 요청마다 한 번 그려짐 — 이 화면 데이터를 만든 시각 (클라이언트 캐시와 신선도 비교용)
+function serverNow() {
+  return Date.now();
 }

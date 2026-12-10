@@ -22,11 +22,15 @@ export * from "./trip-data/checklist";
 export * from "./trip-data/bookings";
 export * from "./trip-data/expenses";
 
-export function useTripData(tripId: number, initial: TripDetail) {
+export function useTripData(tripId: number, initial: TripDetail, renderedAt?: number) {
   return useQuery({
     queryKey: tripKey(tripId),
     queryFn: () => apiJson<TripDetail>(`/api/trips/${tripId}`),
     initialData: initial,
+    // 서버가 그린 시각으로 — 기본값(지금)이면 오프라인에서 서비스워커가 준 옛 화면 데이터가
+    // 기기에 저장된(오프라인 기록이 반영된) 캐시보다 '새것'으로 취급돼, 다시 연 앱에서 방금 적은
+    // 경비·일정이 안 보였음 (연결되면 전송은 되지만 날아간 줄 알고 또 적게 됨)
+    initialDataUpdatedAt: renderedAt,
     staleTime: 1000 * 30,
   });
 }
