@@ -1462,6 +1462,11 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
       }
     }
   });
+  // 출발 전엔 날짜 미정으로 모아 둔 곳도 — 예약 날짜가 방문 날을 정함 (dayIdx -2 = 미정)
+  if (todayIdx < 0) {
+    const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
+    for (const p of trip.places) if (!assigned.has(p.id) && needsReservation(p.notes)) due.push({ place: p, dayIdx: -2 });
+  }
   if (due.length === 0) return null;
   return (
     <section aria-label="예약 확인" className={cn(className, "rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-amber)_45%,var(--color-line))] bg-[var(--color-surface)] px-3 py-2.5")}>
@@ -1470,7 +1475,7 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
         {due.slice(0, todayIdx < 0 ? 8 : 4).map(({ place, dayIdx }) => (
           <li key={place.id} className="flex items-center gap-2 text-body-s min-w-0">
             <span className="shrink-0 font-mono text-micro tabular-nums text-[var(--color-text-3)]">
-              {dayIdx === todayIdx ? "오늘" : `D${dayIdx + 1}`}
+              {dayIdx === -2 ? "미정" : dayIdx === todayIdx ? "오늘" : `D${dayIdx + 1}`}
             </span>
             <span className="truncate">{placeLabel(place)}</span>
             <button
