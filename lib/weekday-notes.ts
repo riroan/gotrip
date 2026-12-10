@@ -76,15 +76,19 @@ export function garbageOn(rules: GarbageRule[], date: string): string[] {
 const CLOSED_KEY = /휴무일?|휴관일?|정기\s*휴일|쉬는\s*날|定休日?|休館日?/;
 const isJpHoliday = (date: string) => holidayOn("Asia/Tokyo", date)?.kind === "holiday";
 // 메모의 휴무 줄에서 쉬는 요일 (0=일)
+// 휴무 줄에서 휴무를 말하는 부분만 — 괄호 속 단서("(祝日の場合は翌日)")와 영업일 토막("월~금 영업, 토·일 휴무"의 앞)은 뺌.
+// 예전엔 휴무 키워드가 든 토막만 읽어서 "휴무: 월, 화" 의 화요일을 놓쳤음.
+function closedPart(line: string): string {
+  return line
+    .replace(/[(（][^)）]*[)）]/g, (g) => (CLOSED_KEY.test(g) ? g : " "))
+    .split(/[,，、/|]/)
+    .filter((seg) => CLOSED_KEY.test(seg) || !/영업|営業|오픈|open/i.test(seg))
+    .join(" ");
+}
 export function closedDays(notes: string | null): number[] {
   const line = notes?.split("\n").find((l) => CLOSED_KEY.test(l));
   if (!line) return [];
-  // "월~금 영업, 토·일 휴무" 처럼 한 줄에 영업일이 같이 있으면 휴무 키워드가 든 토막만 읽음
-  const part = line
-    .split(/[,，、()（）/|]/)
-    .filter((seg) => CLOSED_KEY.test(seg))
-    .join(" ");
-  return weekdaysIn(part.replace(new RegExp(CLOSED_KEY, "g"), ""));
+  return weekdaysIn(closedPart(line).replace(new RegExp(CLOSED_KEY, "g"), ""));
 }
 
 // "第2・第4火曜 定休" / "둘째·넷째 화요일 휴무" / "2·4째 주 화 휴무" — 그 달의 몇 번째 요일만 쉬는 가게. 없으면 매주.
@@ -104,7 +108,8 @@ export function closedOn(notes: string | null, date: string): boolean {
   if (!line) return false;
   const nth = nthWeeks(line);
   const onDay = (d: string) => closedDays(line).includes(weekdayOf(d)) && (nth.length === 0 || nth.includes(Math.ceil(+d.slice(8, 10) / 7)));
-  if (!hasHolidayShift(line)) return onDay(date);
+  // "日・祝 定休" / "일·공휴일 휴무" — 공휴일에도 쉼 (일본 공휴일 기준; 다른 나라 여행은 요일만)
+  if (!hasHolidayShift(line)) return onDay(date) || (/祝|공휴일/.test(closedPart(line)) && isJpHoliday(date));
   if (isJpHoliday(date)) return false;
   // 쉬는 요일이 공휴일이었으면 다음 날로 (연휴면 연휴 끝난 다음 날)
   let d = date;

@@ -765,7 +765,7 @@ describe("garbage schedule from notes", () => {
   });
 });
 
-import { closedOn } from "@/lib/weekday-notes";
+import { closedDays, closedOn } from "@/lib/weekday-notes";
 
 describe("closedOn (place regular holiday)", () => {
   it("matches the weekday of the date", () => {
@@ -835,6 +835,23 @@ describe("closedOn — nth weekday", () => {
       expect(closedOn(n, "2027-03-30")).toBe(false);
     }
     expect(closedOn("휴무: 화", "2027-03-02")).toBe(true);
+  });
+});
+
+describe("closedDays — lists and holidays", () => {
+  it("reads comma-separated days and skips parenthesised conditions", () => {
+    expect(closedDays("휴무: 월, 화")).toEqual([1, 2]);
+    expect(closedDays("定休日：月、火")).toEqual([1, 2]);
+    expect(closedDays("월~금 영업, 토·일 휴무")).toEqual([0, 6]);
+    expect(closedDays("火曜定休(祝日の場合は翌日)")).toEqual([2]);
+    expect(closedDays("영업 11-21 (월 휴무)")).toEqual([1]);
+  });
+  it("日・祝 定休 closes on Japanese holidays too", () => {
+    // 2027-03-22 월 = 춘분 대체휴일
+    expect(closedOn("日・祝 定休", "2027-03-22")).toBe(true);
+    expect(closedOn("휴무: 일·공휴일", "2027-03-22")).toBe(true);
+    expect(closedOn("휴무: 일", "2027-03-22")).toBe(false);
+    expect(closedOn("火曜定休(祝日の場合は営業)", "2027-03-22")).toBe(false);
   });
 });
 
