@@ -216,7 +216,12 @@ export function openHours(notes: string | null, date?: string): { open: number; 
   const out: { open: number; close: number }[] = [];
   for (const seg of segs) {
     if (wd != null) {
-      const days = weekdaysIn(seg);
+      // "平日 11-21, 土日祝 10-22" / "평일·주말" — 平日의 日 을 일요일로 읽지 않게 먼저 떼어 냄
+      const days = [
+        ...(/平日|평일/.test(seg) ? [1, 2, 3, 4, 5] : []),
+        ...(/週末|주말/.test(seg) ? [0, 6] : []),
+        ...weekdaysIn(seg.replace(/平日|평일|週末|주말|営業日|本日|毎日|매일/g, " ")),
+      ];
       if (days.length > 0 && !days.includes(wd)) continue;
     }
     for (const m of seg.matchAll(RANGE_RE)) {

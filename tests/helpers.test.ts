@@ -919,6 +919,13 @@ describe("openHours — per weekday", () => {
     expect(outsideHours(n, "21:30", "2027-03-03") !== null).toBe(true);
     expect(outsideHours(n, "21:30", "2027-03-06")).toBe(null);
     expect(openHours(n).length).toBe(2); // 날짜 없이는 전부
+    const jp = "営業時間 平日 11:00-21:00、土日祝 10:00-22:00";
+    expect(openHours(jp, "2027-03-03")).toEqual([{ open: 660, close: 1260 }]);
+    expect(openHours(jp, "2027-03-06")).toEqual([{ open: 600, close: 1320 }]);
+    const ko = "영업: 평일 11-21, 주말 10-22";
+    expect(openHours(ko, "2027-03-03")).toEqual([{ open: 660, close: 1260 }]);
+    expect(openHours(ko, "2027-03-07")).toEqual([{ open: 600, close: 1320 }]);
+    expect(openHours("営業日 11:00-20:00", "2027-03-03")).toEqual([{ open: 660, close: 1200 }]);
   });
   it("reads a Google Maps weekday table", () => {
     const n = "월요일 휴무일\n화요일 오전 11:00~오후 9:00\n수요일 오전 11:00~오후 3:00\n토요일 오전 10:00~오후 10:00";
