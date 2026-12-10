@@ -262,8 +262,17 @@ export function ExpenseTab({
     startEditRef.current = startEdit;
     deleteRef.current = deleteWithUndo;
   });
-  const onEditRow = useCallback((e: Expense) => startEditRef.current(e), []);
-  const onDeleteRow = useCallback((id: number, label: string) => deleteRef.current(id, label), []);
+  // 오프라인에서 막 적은(아직 서버에 없는, 음수 임시 id) 기록은 고치거나 지워도 보낼 곳이 없어
+  // 예전엔 '수정했어'만 뜨고 버려지거나, 지운 게 연결되면 되살아났음 → 연결된 뒤에 하라고 알림
+  const unsavedNotice = useCallback(
+    () => show({ variant: "info", title: "아직 저장 전인 기록이야", description: "인터넷이 연결돼 저장되면 고치거나 지울 수 있어" }),
+    [show],
+  );
+  const onEditRow = useCallback((e: Expense) => (e.id < 0 ? unsavedNotice() : startEditRef.current(e)), [unsavedNotice]);
+  const onDeleteRow = useCallback(
+    (id: number, label: string) => (id < 0 ? unsavedNotice() : deleteRef.current(id, label)),
+    [unsavedNotice],
+  );
   const visibleGroups = useMemo(
     () => (showAllDates || filtering ? byDate : byDate.slice(0, RECENT_DATES)),
     [showAllDates, filtering, byDate],
