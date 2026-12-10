@@ -22,7 +22,7 @@ import { useTripWeather } from "@/lib/hooks/use-weather";
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
-import { bookingEventsOn, bookingIsoToInput } from "@/lib/booking-time";
+import { bookingEventsOn, bookingIsoToInput, tripHour } from "@/lib/booking-time";
 import { HotelIcon, PlaneIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
@@ -478,7 +478,7 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
   // 숙소는 "못 간 곳" 이 아니라 돌아가 자는 곳 → 제외
   const left =
     today?.items.filter((it) => !it.visitedAt && placeById.get(it.placeId)?.category !== "stay") ?? [];
-  if (!today || !tomorrow || left.length === 0 || now.getHours() < 17) return null;
+  if (!today || !tomorrow || left.length === 0 || tripHour(trip.timezone, now) < 17) return null;
 
   function apply(next: TripDetail) {
     qc.setQueryData(tripKey(trip.id), next);
@@ -589,7 +589,7 @@ export function HomeBase({
   const wifiNote = noteValue(trip.notes, WIFI_KEY);
   // 밤에 숙소에서 멀리 나와 있으면 막차 — 일본 전철은 보통 0시 전후로 끊기고 심야 택시는 할증
   const awayKm = userLocation ? haversineKm(userLocation, stay) : null;
-  const h = now?.getHours() ?? 12;
+  const h = now ? tripHour(trip.timezone, now) : 12;
   const lastTrain = awayKm != null && awayKm > 2 ? (h >= 22 ? "late" : h < 4 ? "gone" : null) : null;
   const pill =
     "pressable shrink-0 inline-flex items-center justify-center h-11 px-3 rounded-[var(--radius-md)] text-caption font-semibold";
@@ -658,7 +658,7 @@ export function HomeBase({
 // 쓰레기 내놓는 날 — 여행 메모의 "쓰레기 — 종류: 요일" 줄에서. 일본은 수거일 아침(보통 8시)까지
 // 내놓아야 하니 오전엔 오늘 것, 저녁(17시~)엔 내일 아침 것을 미리 알려 줌. 그 외 시간엔 숨김.
 export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx: number; now: Date }) {
-  const h = now.getHours();
+  const h = tripHour(trip.timezone, now);
   const tomorrow = h >= 17;
   if (!tomorrow && h >= 12) return null;
   const day = trip.days[todayIdx + (tomorrow ? 1 : 0)];
@@ -718,7 +718,7 @@ export function TaxRefundReminder({ trip, todayIdx }: { trip: TripDetail; todayI
 
 // 주간 회고 — 2주+ 여행에서 WEEK 블록 마지막 날 저녁(17시~). 한 달이 흐려지지 않게 주마다 한 장.
 export function WeekRecap({ trip, todayIdx, now }: { trip: TripDetail; todayIdx: number; now: Date }) {
-  const r = now.getHours() >= 17 ? weekRecap(trip, todayIdx) : null;
+  const r = tripHour(trip.timezone, now) >= 17 ? weekRecap(trip, todayIdx) : null;
   if (!r) return null;
   const bestPlace = r.best ? trip.places.find((p) => p.id === r.best!.placeId) : null;
   const left = trip.days.length - todayIdx - 1;
@@ -897,7 +897,7 @@ export function NearbySaved({
 
 // 새 주 아침 — 2주+ 여행에서 WEEK 블록 첫날 오전. 이번 주 빈 날이 많고 날짜 미정 장소가 있으면 나눠 넣자고.
 export function WeekPlan({ trip, todayIdx, now, onGoPlan }: { trip: TripDetail; todayIdx: number; now: Date; onGoPlan?: () => void }) {
-  if (!onGoPlan || trip.days.length < 14 || todayIdx === 0 || todayIdx % 7 !== 0 || now.getHours() >= 12) return null;
+  if (!onGoPlan || trip.days.length < 14 || todayIdx === 0 || todayIdx % 7 !== 0 || tripHour(trip.timezone, now) >= 12) return null;
   const week = trip.days.slice(todayIdx, todayIdx + 7);
   const empty = week.filter((d) => d.items.length === 0).length;
   const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));

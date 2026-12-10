@@ -110,3 +110,9 @@ export function formatCountdown(min: number): string {
   const d = Math.floor(h / 24);
   return `${d}일${h % 24 ? ` ${h % 24}시간` : ""}`;
 }
+
+/** 여행지 시간대의 지금 '시' (0–23) — 저녁 알림·아침 카드처럼 시각대로 보여 줄 때 (기기 시간대 X) */
+export function tripHour(timeZone: string, now: Date): number {
+  const wall = wallClockNow(timeZone, now);
+  return wall ? Number(wall.slice(11, 13)) : now.getHours();
+}
