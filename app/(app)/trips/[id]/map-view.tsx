@@ -3,6 +3,7 @@
 // Map 뷰. @vis.gl/react-google-maps + @googlemaps/js-api-loader.
 // Day 선택별 동선 폴리라인 + 번호 핀 + Plan↔Map 양방향 동기화.
 // Map 이라는 이름은 globalThis.Map 과 충돌하므로 GMap 으로 alias
+import { DAY_ACCENTS as DAY_ACCENT_VARS } from "./plan-view-helpers";
 import { House } from "lucide-react";
 import {
   Map as GMap,
@@ -255,7 +256,8 @@ function DayTabs({
         ALL
       </button>
       {Array.from({ length: days }).map((_, i) => {
-        const accent = DAY_ACCENTS[i % DAY_ACCENTS.length];
+        // 칩 글자색은 테마를 따르는 CSS 변수 (지도 핀은 HEX 가 필요해 DAY_ACCENTS 그대로)
+        const accent = DAY_ACCENT_VARS[i % DAY_ACCENT_VARS.length];
         const active = value === i;
         return (
           <button

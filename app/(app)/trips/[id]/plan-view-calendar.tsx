@@ -45,7 +45,8 @@ export function MonthCalendar({
               className={cn(
                 "pressable h-10 flex flex-col items-center justify-center rounded-[var(--radius-sm)] tabular-nums text-caption",
                 idx === todayIdx ? "ring-1 ring-[var(--color-cyan)] text-[var(--color-cyan)] font-bold" : "hover:bg-[var(--color-elevated)]",
-                idx < todayIdx && "opacity-50",
+                // 지난 날 — 흐린 투명도 대신 보조 글자색 (라이트 테마에서 대비가 무너지던 것)
+                idx < todayIdx && "text-[var(--color-text-4)]",
                 holiday && idx !== todayIdx && (holiday.kind === "holiday" ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]"),
               )}
             >

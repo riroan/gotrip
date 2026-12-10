@@ -40,7 +40,8 @@ export const metadata: Metadata = {
   // 이 hint 가 없으면 input/select 의 native chrome 이 라이트 모드 기본값으로 떠
   // 페이지 다크 배경 위에 흰 박스가 박힘.
   other: {
-    "color-scheme": "dark",
+    // 라이트 테마(설정)도 있어 둘 다 허용 — 실제 값은 html 의 color-scheme(테마별)이 정함
+    "color-scheme": "dark light",
   },
 };
 
@@ -51,6 +52,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const THEME_SCRIPT = `try{var t=localStorage.getItem("gotrip:theme")||"dark";var d=document.documentElement;d.dataset.theme=t;var l=t==="light"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=l?"#f5f7fb":"#0a111e"}catch(e){}`;
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -58,7 +61,14 @@ export default function RootLayout({
     <html
       lang="ko"
       className={`h-full antialiased ${geistSans.variable} ${geistMono.variable}`}
+      data-theme="dark"
+      // 테마 스크립트가 하이드레이션 전에 data-theme 를 바꿈
+      suppressHydrationWarning
     >
+      <head>
+        {/* 화면 테마(다크/라이트/자동) — 첫 페인트 전에 적용해 깜빡임 없게. 상태바 색(theme-color)도 맞춤. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <ServiceWorkerRegister />
         {children}

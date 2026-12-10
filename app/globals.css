@@ -79,6 +79,77 @@
   --duration-slow: 360ms;
 }
 
+
+/* ─── 라이트 테마 — 햇빛 아래(여행 중 야외) 가독성. 설정 '화면 테마'에서 라이트 / 자동(기기 설정 따름).
+   기본은 다크. 토큰만 덮어써서 모든 화면이 따라옴. 대비는 흰 배경 기준 4.5:1 이상으로 고름. */
+:root[data-theme="light"] {
+  --color-app: #f5f7fb;
+  --color-surface: #ffffff;
+  --color-elevated: #edf0f6;
+  --color-overlay: #ffffff;
+  --color-text: #0b1220;
+  --color-text-2: #2c3547;
+  --color-text-3: #525c70;
+  --color-text-4: #5a6478;
+  --color-line: #dfe3ec;
+  --color-line-2: #c5ccda;
+  --color-cyan: #086358;
+  --color-violet: #6d4fd8;
+  --color-amber: #9a5b00;
+  --color-food: #c62a4f;
+  --color-sight: #1a7a45;
+  --color-cafe: #9a5b00;
+  --color-stay: #6d4fd8;
+  --color-danger: #c62a4f;
+  --color-warn: #9a5b00;
+  --color-ok: #1a7a45;
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.08);
+  --shadow-2: 0 2px 6px rgba(16, 24, 40, 0.1), 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-3: 0 10px 24px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.08);
+  --shadow-float: 0 16px 48px rgba(16, 24, 40, 0.18), 0 4px 12px rgba(16, 24, 40, 0.1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="auto"] {
+    --color-app: #f5f7fb;
+    --color-surface: #ffffff;
+    --color-elevated: #edf0f6;
+    --color-overlay: #ffffff;
+    --color-text: #0b1220;
+    --color-text-2: #2c3547;
+    --color-text-3: #525c70;
+    --color-text-4: #5a6478;
+    --color-line: #dfe3ec;
+    --color-line-2: #c5ccda;
+    --color-cyan: #086358;
+    --color-violet: #6d4fd8;
+    --color-amber: #9a5b00;
+    --color-food: #c62a4f;
+    --color-sight: #1a7a45;
+    --color-cafe: #9a5b00;
+    --color-stay: #6d4fd8;
+    --color-danger: #c62a4f;
+    --color-warn: #9a5b00;
+    --color-ok: #1a7a45;
+    --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.08);
+    --shadow-2: 0 2px 6px rgba(16, 24, 40, 0.1), 0 1px 2px rgba(16, 24, 40, 0.06);
+    --shadow-3: 0 10px 24px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.08);
+    --shadow-float: 0 16px 48px rgba(16, 24, 40, 0.18), 0 4px 12px rgba(16, 24, 40, 0.1);
+    color-scheme: light;
+  }
+}
+/* 라이트에선 overlay 가 흰색이라 .on-overlay 의 '밝게' 보정을 되돌림 */
+:root[data-theme="light"] .on-overlay {
+  --color-text-3: #525c70;
+  --color-text-4: #5a6478;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="auto"] .on-overlay {
+    --color-text-3: #525c70;
+    --color-text-4: #5a6478;
+  }
+}
+
 /* ─── base ───────────────────────────────────────────── */
 html {
   background: var(--color-app);

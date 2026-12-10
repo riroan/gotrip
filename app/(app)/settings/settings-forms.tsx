@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemePicker } from "@/components/theme-picker";
 import { useActionState, useState, useTransition } from "react";
 import { Button, buttonClass, Input, Label, useConfirm } from "@/components/ui";
 import { useToast } from "@/lib/toast";
@@ -97,6 +98,14 @@ export function SettingsForms({
       <TwoFactor enabled={totpEnabled} />
 
       {sharedTrips.length > 0 && <SharedLinks trips={sharedTrips} />}
+
+      <section>
+        <h2 className="text-title font-semibold mb-1.5">화면 테마</h2>
+        <p className="text-caption text-[var(--color-text-3)] mb-3">
+          햇빛 아래(여행 중 야외)에선 라이트가 잘 보여. 자동은 아이폰 설정을 따라가. 이 기기에만 저장.
+        </p>
+        <ThemePicker />
+      </section>
 
       <section>
         <h2 className="text-title font-semibold mb-1.5">내 데이터</h2>
