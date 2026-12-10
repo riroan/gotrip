@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMutationState } from "@tanstack/react-query";
+import { usePathname } from "next/navigation";
 
 function subscribeOnline(cb: () => void) {
   window.addEventListener("online", cb);
@@ -27,6 +28,10 @@ export function OfflineIndicator() {
   const pendingCount = useMutationState({
     filters: { predicate: (m) => m.state.isPaused },
   }).length;
+  // 여행 화면(일정·경비·준비물…)만 오프라인 기록이 대기열로 자동 저장됨. 여행 편집·새 여행·설정·로그인은
+  // 서버에 바로 보내야 해서 '자동 저장'이라고 하면 오해 → 그 화면에선 연결 후 다시 하라고.
+  const pathname = usePathname() ?? "";
+  const autoSaves = /^\/trips\/\d+\/?$/.test(pathname);
 
   return (
     <AnimatePresence>
@@ -54,7 +59,11 @@ export function OfflineIndicator() {
           <div className="bg-[color:var(--color-amber)] text-[color:var(--color-app)] text-center text-xs font-bold py-2 px-4 tracking-wide">
             {pendingCount > 0
               ? `오프라인 — 변경 ${pendingCount}건 대기 · 연결되면 자동 저장`
-              : "오프라인 — 저장된 일정 표시 중 · 변경은 연결되면 자동 저장"}
+              : autoSaves
+                ? "오프라인 — 저장된 일정 표시 중 · 변경은 연결되면 자동 저장"
+                : pathname === "/"
+                  ? "오프라인 — 저장된 여행 표시 중"
+                  : "오프라인 — 이 화면의 저장은 연결된 뒤에 돼"}
           </div>
         </motion.div>
       )}
