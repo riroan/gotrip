@@ -22,8 +22,26 @@ const MapViewDynamic = dynamic(
   },
 );
 
-class MapErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+// 키 인증 실패(도메인 제한·결제 문제)면 구글이 지도 칸에 영어/일반 오류 화면("죄송합니다…")을 그림.
+// 구글이 부르는 전역 gm_authFailure 로 알아채서 우리 안내로 바꿈. 다시 시도해도 안 되는 종류라 버튼 없음.
+let authFailed = false;
+const authListeners = new Set<() => void>();
+if (typeof window !== "undefined") {
+  (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => {
+    authFailed = true;
+    authListeners.forEach((f) => f());
+  };
+}
+
+class MapErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean; auth: boolean }> {
+  state = { failed: false, auth: authFailed };
+  private onAuth = () => this.setState({ auth: true });
+  componentDidMount() {
+    authListeners.add(this.onAuth);
+  }
+  componentWillUnmount() {
+    authListeners.delete(this.onAuth);
+  }
   static getDerivedStateFromError() {
     return { failed: true };
   }
@@ -31,6 +49,17 @@ class MapErrorBoundary extends Component<{ children: ReactNode }, { failed: bool
     console.warn("[map] 지도를 그리다 오류 — 지도 칸만 대체", error);
   }
   render() {
+    if (this.state.auth) {
+      return (
+        <div
+          role="status"
+          className="w-full h-full min-h-24 bg-[var(--color-surface)] flex flex-col items-center justify-center gap-2 px-6 text-center text-caption text-[var(--color-text-3)]"
+        >
+          <MapPinOff aria-hidden className="w-5 h-5" />
+          지금은 지도를 쓸 수 없어 — 일정·길찾기 버튼은 그대로 돼
+        </div>
+      );
+    }
     if (!this.state.failed) return this.props.children;
     return (
       <div
