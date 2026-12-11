@@ -3,8 +3,8 @@
 // 지도에서 가게 찾기 — 전체 지도 위 칩(라멘·카페…)이나 직접 입력으로, 지금 보이는 지도 범위에서 찾아
 // 핀으로 찍고 그 자리에서 일정에 넣기. 칩을 누를 때만 검색 (Places Text Search 1회 과금).
 import { AdvancedMarker, useMap } from "@vis.gl/react-google-maps";
-import { useEffect, useState } from "react";
-import { Search, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { RotateCw, Search, X } from "lucide-react";
 import { inferCategory, usePlacesAutocomplete, type KeywordResult } from "@/lib/hooks/use-places-autocomplete";
 import { useCreatePlace } from "@/lib/hooks/trip-data/places";
 import { nearbyKeywordsFor } from "@/lib/local-guide";
@@ -23,8 +23,11 @@ export function useStoreSearch(trip: TripDetail, dayIdx: number | "all", top: st
   const create = useCreatePlace(trip.id);
   const { show } = useToast();
   const loading = req != null && results == null;
+  const row = useRef<HTMLDivElement>(null);
   const run = (q: string) => {
     if (!q.trim()) return;
+    // 칩 줄을 오른쪽으로 밀어 놓고 눌러도 결과 칩(맨 앞)이 보이게
+    row.current?.scrollTo({ left: 0 });
     setSel(null);
     setResults(null);
     setReq({ q: q.trim(), n: Date.now() });
@@ -46,6 +49,7 @@ export function useStoreSearch(trip: TripDetail, dayIdx: number | "all", top: st
   const overlay = (
     <>
       <div
+        ref={row}
         role="group"
         aria-label="지도에서 가게 찾기"
         className="absolute left-0 right-0 px-3 flex gap-1.5 overflow-x-auto scrollbar-hidden"
@@ -77,8 +81,15 @@ export function useStoreSearch(trip: TripDetail, dayIdx: number | "all", top: st
             />
           </form>
         )}
-        {!req &&
-          nearbyKeywordsFor(trip.timezone).map((k) => (
+        {req && !loading && (
+          <button type="button" onClick={() => run(req.q)} className={chipClass(false, "shrink-0 backdrop-blur inline-flex items-center gap-1")} style={glass}>
+            <RotateCw aria-hidden className="w-3.5 h-3.5" />
+            여기서 다시
+          </button>
+        )}
+        {nearbyKeywordsFor(trip.timezone)
+          .filter((k) => k !== req?.q)
+          .map((k) => (
             <button key={k} type="button" onClick={() => run(k)} className={chipClass(false, "shrink-0 backdrop-blur")} style={glass}>
               {k}
             </button>
@@ -96,7 +107,14 @@ export function useStoreSearch(trip: TripDetail, dayIdx: number | "all", top: st
           }}
         >
           <div className="flex-1 min-w-0">
-            <div className="text-body-s font-semibold truncate">{sel.name}</div>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sel.name)}&query_place_id=${encodeURIComponent(sel.placeId)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="block text-body-s font-semibold truncate underline decoration-[var(--color-line-2)] underline-offset-2"
+            >
+              {sel.name}
+            </a>
             <div className="text-micro text-[var(--color-text-3)] truncate tabular-nums">
               {sel.rating != null && (
                 <span className="text-[var(--color-amber)]">
@@ -137,6 +155,9 @@ export function useStoreSearch(trip: TripDetail, dayIdx: number | "all", top: st
               {day ? `Day ${(dayIdx as number) + 1} 에 넣기` : "날짜 미정에 담기"}
             </button>
           )}
+          <button type="button" aria-label="닫기" onClick={() => setSel(null)} className="pressable tap-target shrink-0 -mr-1 text-[var(--color-text-3)]">
+            <X aria-hidden className="w-4 h-4" />
+          </button>
         </div>
       )}
     </>
@@ -181,11 +202,11 @@ function StorePins({
         return (
           <AdvancedMarker key={r.placeId} position={r} title={r.name} zIndex={active ? 20 : 5} onClick={() => onSelect(r)}>
             <span
-              className="flex items-center justify-center rounded-full border-2 text-[10px] font-bold tabular-nums transition-transform"
+              className="flex items-center justify-center rounded-full border-2 text-[11px] font-bold tabular-nums transition-transform"
               style={{
-                minWidth: 26,
-                height: 26,
-                padding: "0 4px",
+                minWidth: 32,
+                height: 32,
+                padding: "0 5px",
                 background: "#ffffff",
                 color: "#0a111e",
                 borderColor: active ? "#5eebdb" : "#0a111e",
