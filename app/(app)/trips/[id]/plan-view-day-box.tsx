@@ -356,7 +356,7 @@ function DayBoxImpl({
               {bookingEvents.map(({ booking, label, time }) => (
                 <li
                   key={`${booking.id}-${label}`}
-                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] text-micro bg-[var(--color-elevated)] border border-[var(--color-line)]"
+                  className="inline-flex max-w-full items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] text-micro bg-[var(--color-elevated)] border border-[var(--color-line)]"
                 >
                   {booking.kind === "flight" ? (
                     <PlaneIcon className="w-3.5 h-3.5" />
@@ -368,8 +368,8 @@ function DayBoxImpl({
                     <TrainIcon className="w-3.5 h-3.5" />
                   )}
                   <span className="font-mono tabular-nums font-semibold">{time}</span>
-                  <span className="text-[var(--color-text-3)]">{label}</span>
-                  <span className="truncate max-w-[9rem]">{booking.title}</span>
+                  <span className="shrink-0 whitespace-nowrap text-[var(--color-text-3)]">{label}</span>
+                  <span className="truncate min-w-0 max-w-[9rem]">{booking.title}</span>
                 </li>
               ))}
             </ul>

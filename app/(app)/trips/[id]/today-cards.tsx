@@ -60,7 +60,7 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
         return (
           <li
             key={`${booking.id}-${label}`}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]"
+            className="min-w-0 flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]"
           >
             <span
               aria-hidden
@@ -74,7 +74,7 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
                 <span className="font-mono font-semibold tabular-nums text-body-s">
                   {time}
                 </span>
-                <span className="text-micro font-semibold" style={{ color }}>
+                <span className="shrink-0 whitespace-nowrap text-micro font-semibold" style={{ color }}>
                   {label}
                 </span>
                 <span className="truncate text-body-s">{booking.title}</span>
