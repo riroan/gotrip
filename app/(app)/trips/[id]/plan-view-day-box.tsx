@@ -253,7 +253,7 @@ function DayBoxImpl({
         </div>
       )}
       {(day.items.length > 0 || weather || spent || (tripTitle && bookingEvents.length > 0)) && (
-        <div className="px-1 -mt-1.5 pb-2 flex items-center gap-2 text-micro font-mono text-[var(--color-text-4)] tracking-wider tabular-nums">
+        <div className="px-1 -mt-1.5 pb-2 flex items-center gap-2 text-micro font-mono text-[var(--color-text-4)] tabular-nums">
           <span className="flex-1 min-w-0">
           {weather && (
             <span title={weather.label} aria-label={`${weather.label} 최고 ${weather.max}도 최저 ${weather.min}도`}>
@@ -422,7 +422,7 @@ function DayBoxImpl({
                     timeWarning={timeWarnIds.has(it.id) && timeOrderSig !== timeOrderOk}
                     closed={
                       closedOn(place.notes, day.date.slice(0, 10))
-                        ? "이 날은 정기휴일 — 메모의 휴무 요일"
+                        ? "이 날은 정기휴일"
                         : timeZone === "Asia/Tokyo" && museumMaybeClosed(place, day.date.slice(0, 10))
                           ? "미술관·박물관은 월요일(공휴일이면 다음 날) 휴관 많음 — 확인"
                           : (() => {

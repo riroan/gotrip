@@ -180,7 +180,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             <h1 className="text-title font-bold tracking-tight truncate">
               {effective.title}
             </h1>
-            <p className="text-micro text-[var(--color-text-3)] font-mono mt-0.5 truncate">
+            <p className="text-micro text-[var(--color-text-3)] font-mono mt-0.5 whitespace-nowrap">
               {/* 폰에선 요일을 빼서 도시 이름까지 한 줄에 (아이콘 3개 옆에서 'T…' 로 잘리던 것) */}
               {[effective.startDate, effective.endDate].map((d, i) => {
                 const [md, wd] = formatDayMarker(d).split(" ");
@@ -191,8 +191,9 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
                     <span className="hidden sm:inline"> {wd}</span>
                   </span>
                 );
-              })}{" "}
-              · {timezoneCity(effective.timezone)}
+              })}
+              {/* 320px(아이폰 확대 모드)에선 도시를 빼서 날짜가 잘리지 않게 */}
+              <span className="hidden min-[360px]:inline"> · {timezoneCity(effective.timezone)}</span>
             </p>
           </div>
 
@@ -237,10 +238,13 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
 
         {/* stats — 한 줄 가로 스크롤. 좁은 폭에서 칩이 잘려도 가로 스크롤로 노출. */}
         <div className="-mx-1 px-1 flex flex-wrap items-center gap-2 text-micro font-mono tracking-wider uppercase text-[var(--color-text-3)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <Stat>
-            <b className="text-[var(--color-text)] font-semibold">{effective.days.length}</b>{" "}
-            days
-          </Stat>
+          {/* 여행 중엔 TODAY 칩(D4 · 귀국 D-26)이 기간을 알려 줘서 빼기 — 좁은 폰에서 칩이 두 줄 되던 것 */}
+          {todayIdx < 0 && (
+            <Stat>
+              <b className="text-[var(--color-text)] font-semibold">{effective.days.length}</b>{" "}
+              days
+            </Stat>
+          )}
           <Stat
             onClick={totalPlaces > 0 ? () => setMapDialogOpen(true) : undefined}
             label={`장소 ${totalPlaces}곳 — 전체 지도 열기`}

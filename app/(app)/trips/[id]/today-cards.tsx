@@ -247,7 +247,7 @@ export function NextUp({
       })()}
       {closedOn(place.notes, day.date.slice(0, 10)) ? (
         <div role="status" className="mt-0.5 flex items-center gap-2 text-caption font-semibold text-[var(--color-danger)]">
-          <span className="flex-1 min-w-0">오늘은 정기휴일일 수 있어 — 메모의 휴무 요일</span>
+          <span className="flex-1 min-w-0">오늘은 정기휴일일 수 있어</span>
           {postpone}
         </div>
       ) : (
@@ -346,7 +346,7 @@ export function NextUp({
             rel="noopener noreferrer"
             className={`${linkClass} bg-[var(--color-cyan)] text-[var(--color-app)]`}
           >
-            <TrainFront aria-hidden className="w-4 h-4 mr-1" />Google 지도 길찾기
+            <TrainFront aria-hidden className="w-4 h-4 mr-1" />Google 지도
           </a>
           <a
             href={appleDirectionsUrl(place, "transit")}
@@ -949,10 +949,10 @@ export function HomeBase({
   return (
     <section
       aria-label="숙소로 돌아가기"
-      className="mb-4 flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--color-line)]"
+      className="mb-4 flex flex-wrap items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--color-line)]"
     >
       <House aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-violet)]" />
-      <span className="flex-1 min-w-0">
+      <span className="flex-1 min-w-[9rem]">
         <span className="block truncate text-body-s">{placeLabel(stay)}</span>
         {checkout && (
           <span className="block truncate text-micro text-[var(--color-text-3)] tabular-nums">
@@ -979,6 +979,7 @@ export function HomeBase({
           </span>
         )}
       </span>
+      <span className="ml-auto flex gap-2">
       {canNavigate(stay) && (
         <a
           href={googleDirectionsUrl(stay, "transit")}
@@ -1004,6 +1005,7 @@ export function HomeBase({
           className={`${pill} bg-[var(--color-elevated)] border border-[var(--color-line)]`}
         />
       )}
+      </span>
     </section>
   );
 }

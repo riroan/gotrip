@@ -6,6 +6,7 @@
 // - todayIdx<0 → EmptyState (여행 전/후)
 // 설계: ~/.gstack/projects/gotrip/riroan-main-design-20260426-202305.md
 import { cn } from "@/lib/utils";
+import { useEffect, useRef, useState } from "react";
 import { ChevronUp } from "lucide-react";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { LocalGuideCard } from "./local-guide";
@@ -121,25 +122,17 @@ export function TodayView({
 
       {/* 오늘 Day 의 일정 — PlanView 재사용 (singleDayIdx 로 1개만, now 로 시각 상태) */}
       <div className="px-5 pt-5 pb-[calc(120px+env(safe-area-inset-bottom))] md:pb-28 md:max-w-3xl md:mx-auto md:w-full">
+        {/* 순서: 지금 할 일(다음 일정·오늘 예약·이동) → 오늘 일정 → 오늘 안에 챙길 것 → 내일.
+            예전엔 상황 카드가 최대 19개 일정 위에 쌓여 정작 오늘 일정이 몇 화면 아래로 밀렸음. */}
         <LocationNotice status={geo.status} onRetry={geo.refresh} />
         {now && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} onRecordExpense={onRecordExpense} />}
         <DayDone trip={trip} todayIdx={todayIdx} />
-        {now && <WeekRecap trip={trip} todayIdx={todayIdx} now={now} />}
-        {now && <WeekPlan trip={trip} todayIdx={todayIdx} now={now} onGoPlan={onGoPlan} />}
-        {now && <CarryOver trip={trip} todayIdx={todayIdx} now={now} />}
         <TodayBookings trip={trip} todayIdx={todayIdx} />
-        <ReservationDue trip={trip} todayIdx={todayIdx} />
-        <NearbySaved trip={trip} todayIdx={todayIdx} userLocation={userLocation} />
-        {now && <GarbageDay trip={trip} todayIdx={todayIdx} now={now} />}
-        <TodayRoutines trip={trip} todayIdx={todayIdx} onGoChecklist={onGoChecklist} />
-        <SakuraSeason trip={trip} todayIdx={todayIdx} />
-        <PollenDay trip={trip} todayIdx={todayIdx} />
-        <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} onRecordExpense={onRecordExpense} />
-        <TaxRefundReminder trip={trip} todayIdx={todayIdx} />
-        <WrapUp trip={trip} todayIdx={todayIdx} />
         <Arrival trip={trip} todayIdx={todayIdx} />
         <NoStayTonight trip={trip} todayIdx={todayIdx} onGoBooking={onGoBooking} />
-        <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />
+        {now && <CarryOver trip={trip} todayIdx={todayIdx} now={now} />}
+        {now && <GarbageDay trip={trip} todayIdx={todayIdx} now={now} />}
+        <TodayRoutines trip={trip} todayIdx={todayIdx} onGoChecklist={onGoChecklist} />
         <PlanView
           trip={trip}
           todayIdx={todayIdx}
@@ -149,10 +142,49 @@ export function TodayView({
           now={now}
           recordMode
         />
+        <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />
+        <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} onRecordExpense={onRecordExpense} />
+        <WrapUp trip={trip} todayIdx={todayIdx} />
+        <ReservationDue trip={trip} todayIdx={todayIdx} />
         <TomorrowPreview trip={trip} todayIdx={todayIdx} onGoPlan={onGoPlan} />
+        {/* 급하지 않은 참고 카드 — 접어 두고 펼쳐서 보기 */}
+        <MoreCards>
+          {now && <WeekRecap trip={trip} todayIdx={todayIdx} now={now} />}
+          {now && <WeekPlan trip={trip} todayIdx={todayIdx} now={now} onGoPlan={onGoPlan} />}
+          <NearbySaved trip={trip} todayIdx={todayIdx} userLocation={userLocation} />
+          <SakuraSeason trip={trip} todayIdx={todayIdx} />
+          <PollenDay trip={trip} todayIdx={todayIdx} />
+          <TaxRefundReminder trip={trip} todayIdx={todayIdx} />
+        </MoreCards>
         {/* 회화·환율·긴급 번호 — 헤더 버튼으로도 열리니 Today 에선 일정 아래 */}
         <LocalGuideCard timezone={trip.timezone} className="mt-4" dayIdx={todayIdx} months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
       </div>
     </div>
+  );
+}
+
+// 참고 카드 묶음 — 보여 줄 카드가 없으면 통째로 숨김. 카드는 접힌 상태에서도 그려 둬서 개수를 셈.
+function MoreCards({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const count = () => setN(el.childElementCount);
+    count();
+    const mo = new MutationObserver(count);
+    mo.observe(el, { childList: true });
+    return () => mo.disconnect();
+  }, []);
+  return (
+    <details className={cn("group mt-4", n === 0 && "hidden")}>
+      <summary className="pressable tap-target list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-1.5 text-caption font-semibold text-[var(--color-text-3)] hover:text-[var(--color-text-2)]">
+        <ChevronUp aria-hidden className="w-3.5 h-3.5 rotate-90 transition-transform group-open:rotate-180" />
+        참고할 것 {n}개 더 보기
+      </summary>
+      <div ref={ref} className="mt-3">
+        {children}
+      </div>
+    </details>
   );
 }

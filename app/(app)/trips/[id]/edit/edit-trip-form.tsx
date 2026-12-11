@@ -114,7 +114,7 @@ export function EditTripForm({ trip }: Props) {
       <section>
         {/* 2열 유지. min-w-0 덕분에 type=date 네이티브 picker 의 intrinsic min-width 에도
             그리드 셀이 자유롭게 줄어들어 가로 스크롤 안 남. */}
-        <div className="grid grid-cols-2 gap-3 mb-2">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 mb-2">
           <div className="min-w-0">
             <Label htmlFor="startDate">시작일</Label>
             <Input
