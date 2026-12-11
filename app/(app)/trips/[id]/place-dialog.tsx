@@ -5,7 +5,7 @@
 // 다시 탭해 통합 편집 시트(DayItemDialog) 로 진입.
 import { nearestWithin, regionOn } from "@/lib/weather-regions";
 import { nearbyKeywordsFor } from "@/lib/local-guide";
-import { ClipboardPaste, House, Link2, LocateFixed, Plus, Star, UtensilsCrossed } from "lucide-react";
+import { ClipboardPaste, House, Link2, LocateFixed, Plus, Search, Star } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   usePlacesAutocomplete,
@@ -23,6 +23,7 @@ import { toLayout } from "@/lib/trip-layout";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { searchBias } from "@/lib/search-bias";
+import { TZ_REGION } from "@/lib/timezone";
 import { formatKm, haversineKm } from "@/lib/geo";
 import { extractMapsUrls, looksLikeMapsUrl } from "@/lib/maps-url";
 import type { PlaceCreateInput } from "@/lib/schemas/place";
@@ -56,6 +57,8 @@ export function primeKeyboard() {
   el.focus();
   setTimeout(() => el.remove(), 1000);
 }
+
+const count = (s: string, re: RegExp) => s.match(re)?.length ?? 0;
 
 export function PlaceDialog({
   tripId,
@@ -122,7 +125,7 @@ export function PlaceDialog({
     debounceRef.current = setTimeout(() => {
       if (query.trim()) {
         const t = qc.getQueryData<TripDetail>(tripKey(tripId));
-        search(query, t ? searchBias(t.places, t.timezone) : null);
+        search(query, t ? searchBias(t.places, t.timezone, t.title) : null, t ? TZ_REGION[t.timezone]?.[1] : undefined);
       }
       else clear();
     }, 220);
@@ -148,7 +151,14 @@ export function PlaceDialog({
         createMut.mutate({
           dayId: dayId ?? null,
           name: inferredName,
-          address: details.address ?? p.secondaryText ?? null,
+          // 일본 번지 주소는 한국어로 요청해도 로마자("1-chōme-7-22 Dōtonbori, Chuo Ward…")로 옴 →
+          // 그럴 땐 검색 결과에 보였던 한글 주소("오사카부 오사카시 주오구 도톤보리 1 Chome−7−22")를 저장
+          address:
+            (details.address && count(details.address, /[A-Za-zÀ-ɏ]/g) > count(details.address, /[가-힣]/g) && /[가-힣]/.test(p.secondaryText)
+              ? p.secondaryText
+              : details.address) ||
+            p.secondaryText ||
+            null,
           lat: details.lat ?? null,
           lng: details.lng ?? null,
           category: inferCategory(details.types),
@@ -237,7 +247,7 @@ export function PlaceDialog({
       const t = cachedTrip;
       const results = await findByKeyword(q, {
         center: center ?? undefined,
-        bounds: center ? null : t ? searchBias(t.places, t.timezone) : null,
+        bounds: center ? null : t ? searchBias(t.places, t.timezone, t.title) : null,
       });
       setKw({ query: q, label, center, results });
     } finally {
@@ -315,7 +325,7 @@ export function PlaceDialog({
   const recentSuggestions = (() => {
     const t = cachedTrip;
     if (!recentQ.data || !t) return [];
-    const bias = searchBias(t.places, t.timezone);
+    const bias = searchBias(t.places, t.timezone, t.title);
     const have = new Set(t.places.map((p) => p.googlePlaceId).filter(Boolean));
     const haveName = new Set(t.places.map((p) => `${p.name}|${p.address ?? ""}`));
     return recentQ.data
@@ -729,7 +739,7 @@ export function PlaceDialog({
           </div>
         )}
 
-        {/* 검색어가 비어 있을 때: 종류 칩 — 누르면 검색어로 들어가고 아래 '파는 곳 찾기'가 뜸 */}
+        {/* 검색어가 비어 있을 때: 종류 칩 — 누르면 검색어로 들어가고 아래 '가게 찾기'가 뜸 */}
         {ready && query.trim().length === 0 && (
           <div className="mt-2">
             <div className="text-micro font-semibold text-[var(--color-text-2)] mb-1.5">근처에서 찾기</div>
@@ -761,10 +771,10 @@ export function PlaceDialog({
                 disabled={kwLoading}
                 className="pressable tap-target inline-flex items-center gap-1.5 max-w-full min-w-0 px-3 h-9 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption font-semibold whitespace-nowrap disabled:opacity-50"
               >
-                <UtensilsCrossed aria-hidden className="shrink-0 w-4 h-4" />
+                <Search aria-hidden className="shrink-0 w-4 h-4" />
                 {/* 긴 검색어는 말줄임 — 예전엔 글자 단위로 줄이 깨져 칩이 세 줄이 됐음 */}
                 <span className="min-w-0 truncate">&lsquo;{query.trim()}&rsquo;</span>
-                <span className="shrink-0">파는 곳 찾기</span>
+                <span className="shrink-0">가게 찾기</span>
                 <span className="shrink-0 font-normal text-[var(--color-text-3)]">
                   {dayCenter ? "· 이 날 장소 주변" : "· 여행지 근처"}
                 </span>

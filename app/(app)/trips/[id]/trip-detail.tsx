@@ -130,8 +130,11 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
     window.history.replaceState(null, "", url);
   }, [record]);
 
-  // 생성/수정 직후 한 번만 토스트
+  // 생성/수정 직후 한 번만 토스트 (effect 가 두 번 돌아도 한 번 — 개발 모드에서 토스트가 두 개 떴음)
+  const flashed = useRef(false);
   useEffect(() => {
+    if (flashed.current) return;
+    flashed.current = true;
     if (flash === "created") {
       show({
         variant: "success",

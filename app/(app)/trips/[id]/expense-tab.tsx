@@ -11,7 +11,7 @@ import {
   useDeleteExpenseWithUndo,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
-import { SwipeRow, chipClass } from "@/components/ui";
+import { SwipeRow, chipClass, useConfirm } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { defaultCurrency, expenseSummaryText, expensesToCsv, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { totalInKrw } from "@/lib/fx";
@@ -109,6 +109,7 @@ export function ExpenseTab({
 }) {
   const createMut = useCreateExpense(trip.id);
   const { show } = useToast();
+  const confirm = useConfirm();
   const deleteWithUndo = useDeleteExpenseWithUndo(trip.id);
   const updateMut = useUpdateExpense(trip.id);
   // 수정 중인 경비 id (목록에서 탭하면 위 입력폼이 수정 모드로)
@@ -262,10 +263,25 @@ export function ExpenseTab({
     currency !== "KRW" && amountNum > 0 && rates?.[currency] ? Math.round(amountNum * rates[currency]) : null;
   const krw = rates && totals.some(([c]) => c !== "KRW") ? totalInKrw(totals, rates) : null;
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     const n = Number(amount.replace(/,/g, ""));
     if (!Number.isFinite(n) || n <= 0) return;
+    if (n > 1e9) {
+      show({ variant: "error", title: "금액이 너무 커", description: "10억을 넘는 금액은 기록할 수 없어. 0 을 더 누르지 않았는지 봐줘." });
+      return;
+    }
+    // 0 을 몇 개 더 누른 실수 막기 — 원화로 500만 원쯤 넘으면 한 번 물어봄 (환율을 모르면 금액 그대로 비교)
+    const asKrw = currency === "KRW" ? n : rates?.[currency] ? n * rates[currency] : n;
+    if (asKrw >= 5_000_000) {
+      const ok = await confirm({
+        title: `${formatMoney(n, currency)} 맞아?`,
+        description: currency !== "KRW" && rates?.[currency] ? `원화로 약 ${formatMoney(Math.round(asKrw), "KRW")}` : undefined,
+        confirmLabel: "맞아, 기록",
+        tone: "warn",
+      });
+      if (!ok) return;
+    }
     const day = trip.days[dayIdx] ?? trip.days[0];
     haptic();
     const payload = {
@@ -518,21 +534,21 @@ export function ExpenseTab({
               <button
                 type="button"
                 onClick={() => setReceiptOpen(true)}
-                className="pressable tap-target text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+                className="pressable tap-target tap-text text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
               >
                 영수증
               </button>
               <button
                 type="button"
                 onClick={exportCsv}
-                className="pressable tap-target text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+                className="pressable tap-target tap-text text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
               >
                 CSV
               </button>
               <button
                 type="button"
                 onClick={shareSummary}
-                className="pressable tap-target text-micro text-[var(--color-cyan)]"
+                className="pressable tap-target tap-text text-micro text-[var(--color-cyan)]"
               >
                 정산 공유
               </button>

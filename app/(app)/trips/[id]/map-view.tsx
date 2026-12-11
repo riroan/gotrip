@@ -130,7 +130,7 @@ export function MapView({
         // 테마가 바뀌면 지도를 새로 그림 (colorScheme 은 생성 때만 적용)
         key={light ? "light" : "dark"}
         mapId="gotrip-dark"
-        defaultCenter={tzCenter(trip.timezone) ?? { lat: 35.01, lng: 135.77 }}
+        defaultCenter={tzCenter(trip.timezone, trip.title) ?? { lat: 35.01, lng: 135.77 }}
         defaultZoom={12}
         // compact (Plan/Today 상단 미니지도 strip): cooperative — 한 손가락 = 페이지 스크롤,
         // 두 손가락 = 지도 팬. iPhone PWA 에서 220px sticky strip 위에서 시작한 스크롤이
@@ -348,7 +348,8 @@ function DayPins({
       });
     }
     // 전체 보기에선 "날짜 미정" 장소도 회색 핀으로 — 어느 날에 넣을지 위치 보고 고르기 (Wanderlog).
-    if (selectedDayIdx === "all") {
+    // 고른 날이 비어 있을 때도 — 장소를 담기만 하고 날짜를 안 정했으면 지도가 빈 채 기본 도시에 머물렀음
+    if (selectedDayIdx === "all" || arr.length === 0) {
       const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
       for (const place of trip.places) {
         if (assigned.has(place.id) || place.lat == null || place.lng == null) continue;

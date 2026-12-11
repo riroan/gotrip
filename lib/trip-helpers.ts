@@ -1,6 +1,7 @@
 // Trip 도메인 공용 헬퍼.
 // 날짜 포맷·요일 라벨·"오늘이 어느 Day 인지" 등 trip 단위 화면에서 반복되는 함수들.
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import { TZ_REGION } from "@/lib/timezone";
 
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -88,7 +89,7 @@ export function tripStatus(
   };
 }
 
-// "Asia/Tokyo" → "Tokyo", "America/New_York" → "New York" (헤더·카드 표시용)
+// "Asia/Tokyo" → "일본" (헤더·카드 표시용). 표에 없는 시간대만 도시 이름 그대로 ("America/Chicago" → "Chicago")
 export function timezoneCity(tz: string): string {
-  return (tz.split("/").pop() ?? tz).replace(/_/g, " ");
+  return TZ_REGION[tz]?.[0] ?? (tz.split("/").pop() ?? tz).replace(/_/g, " ");
 }

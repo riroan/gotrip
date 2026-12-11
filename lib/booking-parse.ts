@@ -96,7 +96,10 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   if (r.kind === "flight") {
     if (route) r.title = `${route[1]} → ${route[2]}`;
     if (flightNo) r.code = `${flightNo[1]}${flightNo[2]}`;
-    if (ref) r.notes = `예약번호 ${ref}`;
+    // "좌석 23A" · "Seat: 23A" · "座席 23A"
+    const seat = /(?:좌석|座席|seat)(?:\s?(?:번호|番号|number|no\.?))?[ \t]*[:：]?[ \t]*(\d{1,2}[A-K])\b/i.exec(t)?.[1];
+    const notes = [ref && `예약번호 ${ref}`, seat && `좌석 ${seat.toUpperCase()}`].filter(Boolean).join(" · ");
+    if (notes) r.notes = notes;
     const term = /(?:터미널|terminal)\s?([0-9A-Z]{1,2})/i.exec(t);
     if (term) r.location = `터미널 ${term[1]}`;
   } else {

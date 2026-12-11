@@ -4,7 +4,7 @@ export const expenseCategory = z.enum(["food", "transport", "shopping", "stay", 
 
 export const expenseCreateSchema = z.object({
   tripId: z.number().int().positive(),
-  amount: z.number().finite().positive().max(1e12),
+  amount: z.number().finite().positive().max(1e9),
   currency: z.string().trim().regex(/^[A-Z]{3}$/, "통화 코드는 3글자 (예: JPY)"),
   category: expenseCategory.optional().nullable(),
   memo: z.string().trim().max(200).optional().nullable(),

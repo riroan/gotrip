@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { tripStatus, todayDayIndex, parseTripTab } from "@/lib/trip-helpers";
+import { tripStatus, todayDayIndex, parseTripTab, timezoneCity } from "@/lib/trip-helpers";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { footprint } from "@/lib/footprint";
 import { tripStats } from "@/lib/trip-stats";
@@ -276,7 +276,7 @@ describe("addMinutes", () => {
   });
 });
 
-import { searchBias } from "@/lib/search-bias";
+import { searchBias, tzCenter } from "@/lib/search-bias";
 
 describe("searchBias", () => {
   it("uses the bounds of existing places, else the timezone city", () => {
@@ -1618,5 +1618,22 @@ describe("tripStats", () => {
     expect(s.byCat[0]).toEqual(["food", 13000]);
     expect(s.years).toEqual([{ year: 2026, trips: 2, days: 9 }]);
     expect(s.perTrip[0].title).toBe("구마모토");
+  });
+});
+
+describe("QA 리포트 회귀", () => {
+  it("항공편 메일의 좌석을 메모에 넣음", () => {
+    const r = parseBookingText("대한항공 KE723\n인천(ICN) 12월 5일 09:10 → 오사카(KIX) 11:00\n예약번호 ABC123\n좌석 23A");
+    expect(r.notes).toBe("예약번호 ABC123 · 좌석 23A");
+  });
+  it("시간대 이름 대신 나라 이름", () => {
+    expect(timezoneCity("Asia/Tokyo")).toBe("일본");
+    expect(timezoneCity("America/Chicago")).toBe("Chicago");
+  });
+  it("제목에 도시가 있으면 지도·검색이 그 도시에서 시작", () => {
+    expect(Math.round(tzCenter("Asia/Tokyo", "오사카 3박")!.lat)).toBe(35); // 34.69
+    expect(tzCenter("Asia/Tokyo", "오사카 3박")!.lng < 136).toBe(true);
+    expect(tzCenter("Asia/Tokyo", "일본 여행")!.lng > 139).toBe(true);
+    expect(searchBias([], "Asia/Tokyo", "오사카 3박")!.east < 137).toBe(true);
   });
 });

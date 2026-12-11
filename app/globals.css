@@ -415,6 +415,12 @@ button,
       inset: -6px;
       border-radius: inherit;
     }
+    /* 글자만 있는 링크("+ 여행 메모", "영수증", "CSV") — 높이 18~20px 라 위아래를 더 넓혀 44px 로.
+       좌우는 옆 링크를 가리지 않게 6px 그대로. */
+    .tap-text::after {
+      top: -13px;
+      bottom: -13px;
+    }
   }
 }
 

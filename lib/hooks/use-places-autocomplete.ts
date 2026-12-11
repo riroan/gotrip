@@ -81,7 +81,8 @@ export function usePlacesAutocomplete(_options?: {
   }, [apiKey, placesLib]);
 
   // bias: 여행지 근처 결과 우선 (lib/search-bias.ts). 편향일 뿐 범위 밖 결과도 나옴.
-  const search = useCallback(async (input: string, bias?: google.maps.LatLngBoundsLiteral | null) => {
+  // region: 여행지 나라 코드 ("jp") — 지도 전체가 한국(KR) 기준이라 "숙소" 같은 일반 단어엔 한국 결과가 먼저 나왔음
+  const search = useCallback(async (input: string, bias?: google.maps.LatLngBoundsLiteral | null, region?: string) => {
     if (!autocompleteServiceRef.current || !sessionTokenRef.current) return;
     if (!input.trim()) {
       setState((s) => ({ ...s, predictions: [], loading: false }));
@@ -93,6 +94,7 @@ export function usePlacesAutocomplete(_options?: {
         input,
         sessionToken: sessionTokenRef.current,
         ...(bias ? { locationBias: bias } : {}),
+        ...(region ? { region } : {}),
         // 여행 앱 특성상 주소·POI 전부 허용
       });
       const predictions = (res.predictions ?? []).map((p) => ({
@@ -216,7 +218,11 @@ export function inferCategory(types: string[] | null | undefined): "food" | "sig
     t.has("art_gallery") ||
     t.has("amusement_park") ||
     t.has("zoo") ||
-    t.has("aquarium")
+    t.has("aquarium") ||
+    // 동네·거리("도톤보리", "아라시야마") — 여행에선 구경하러 가는 곳
+    t.has("neighborhood") ||
+    t.has("sublocality") ||
+    t.has("natural_feature")
   )
     return "sight";
   return "etc";

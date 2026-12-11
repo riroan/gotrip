@@ -44,8 +44,15 @@ export function NewTripForm() {
   const canProceed =
     step === 0 ? title.trim().length > 0 : step === 1 ? datesValid && isValidTimeZone(timezone) : true;
 
+  // 빈 채로 '다음'을 누르면 왜 안 넘어가는지 한 줄 (예전엔 버튼이 꺼져 있기만 해서 아무 반응이 없었음)
+  const [nudge, setNudge] = useState(false);
   const goNext = () => {
-    if (!canProceed) return;
+    if (!canProceed) {
+      setNudge(true);
+      if (step === 0) document.getElementById("title")?.focus();
+      return;
+    }
+    setNudge(false);
     setStep((s) => Math.min(2, s + 1));
   };
   const goPrev = () => {
@@ -243,6 +250,12 @@ export function NewTripForm() {
         </p>
       )}
 
+      {nudge && !canProceed && (
+        <p role="alert" className="text-body-s text-[var(--color-danger)]">
+          {step === 0 ? "여행 이름을 먼저 적어줘." : "시작일과 종료일을 골라줘 (종료일은 시작일 이후)."}
+        </p>
+      )}
+
       <div className="flex gap-2 pt-2">
         <Button
           type="button"
@@ -260,9 +273,9 @@ export function NewTripForm() {
             type="button"
             size="lg"
             full
-            disabled={!canProceed}
+            aria-disabled={!canProceed}
             onClick={goNext}
-            className="flex-1"
+            className={cn("flex-1", !canProceed && "opacity-50")}
           >
             다음
           </Button>

@@ -26,6 +26,29 @@ export const TZ_CITY_CHIPS: ReadonlyArray<[string, string]> = [
   ["시드니", "Australia/Sydney"],
 ];
 
+// 시간대 → [헤더에 보일 이름, Google 검색 지역 코드]. 시간대 이름의 도시("Tokyo")를 그대로 보여 주면
+// 오사카 여행도 "Tokyo" 로 보여서, 나라·권역 이름으로.
+export const TZ_REGION: Record<string, [string, string]> = {
+  "Asia/Seoul": ["한국", "kr"],
+  "Asia/Tokyo": ["일본", "jp"],
+  "Asia/Taipei": ["대만", "tw"],
+  "Asia/Shanghai": ["중국", "cn"],
+  "Asia/Hong_Kong": ["홍콩", "hk"],
+  "Asia/Ho_Chi_Minh": ["베트남", "vn"],
+  "Asia/Bangkok": ["태국", "th"],
+  "Asia/Singapore": ["싱가포르", "sg"],
+  "Asia/Manila": ["필리핀", "ph"],
+  "Asia/Makassar": ["발리", "id"],
+  "Pacific/Guam": ["괌", "gu"],
+  "Pacific/Saipan": ["사이판", "mp"],
+  "Pacific/Honolulu": ["하와이", "us"],
+  "Europe/London": ["영국", "uk"],
+  "Europe/Paris": ["유럽", "fr"],
+  "America/New_York": ["미국 동부", "us"],
+  "America/Los_Angeles": ["미국 서부", "us"],
+  "Australia/Sydney": ["호주", "au"],
+};
+
 // 여행 제목으로 시간대 추측 — "도쿄 한 달 살기" → Asia/Tokyo. 새 여행 폼에서 사용자가 직접
 // 고르기 전까지만 적용. 못 찾으면 null.
 const TZ_KEYWORDS: ReadonlyArray<[RegExp, string]> = [

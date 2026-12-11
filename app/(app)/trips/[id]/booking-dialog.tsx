@@ -148,6 +148,15 @@ export function BookingDialog({
     e.preventDefault();
     const trimmedTitle = title.trim();
     if (!trimmedTitle || endInvalid) return;
+    if (kind === "flight" && endLocal && endLocal < startLocal) {
+      const ok = await confirm({
+        title: "도착이 출발보다 일러. 이대로 저장할까?",
+        description: "날짜변경선을 넘는 비행이 아니면 도착 날짜·시간을 다시 확인해줘.",
+        confirmLabel: "이대로 저장",
+        tone: "warn",
+      });
+      if (!ok) return;
+    }
     const payload = {
       kind,
       title: trimmedTitle,

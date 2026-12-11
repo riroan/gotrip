@@ -6,6 +6,8 @@
 // - onOpenAutoFocus 차단 — 각 시트가 직접 focus 제어.
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion, AnimatePresence, useDragControls } from "motion/react";
+import { X } from "lucide-react";
+import { useEffect } from "react";
 import { useKeyboardInset, useVisualViewportHeight } from "@/lib/hooks/use-keyboard-inset";
 
 type Props = {
@@ -33,6 +35,19 @@ export function DraggableSheet({
   // 키보드가 떠 있으면 시트를 키보드 위로 올리고 높이도 보이는 영역에 맞춤 (iOS).
   const keyboardInset = useKeyboardInset();
   const visibleHeight = useVisualViewportHeight();
+
+  // Esc 로 닫기 — Radix 는 맨 위 레이어만 Esc 를 받는데, 방금 뜬 토스트가 그 맨 위라 시트가 안 닫혔음.
+  // 확인 창·메뉴가 떠 있을 땐 그쪽만 닫히게 둠.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.isComposing) return;
+      if (document.querySelector("[role=alertdialog], [role=menu], [role=listbox]")) return;
+      onOpenChange(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onOpenChange]);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -79,6 +94,12 @@ export function DraggableSheet({
                 >
                   <div className="w-10 h-1 rounded-full bg-[var(--color-text-4)]" />
                 </div>
+                <Dialog.Close
+                  aria-label="닫기"
+                  className="pressable tap-target absolute right-3 top-3 w-8 h-8 inline-flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+                >
+                  <X aria-hidden className="w-5 h-5" />
+                </Dialog.Close>
 
                 <div
                   style={{

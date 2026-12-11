@@ -381,7 +381,7 @@ function Shortcuts() {
             <span className="flex-1 min-w-0 text-body-s">
               {it.label} <span className="font-mono text-micro text-[var(--color-text-3)]">{it.path}</span>
             </span>
-            <button type="button" onClick={() => void copy(it.path)} className="pressable tap-target text-caption text-[var(--color-cyan)]">
+            <button type="button" onClick={() => void copy(it.path)} className="pressable tap-target tap-text text-caption text-[var(--color-cyan)]">
               주소 복사
             </button>
           </li>
