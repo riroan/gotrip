@@ -558,7 +558,8 @@ export function TomorrowPreview({
     <section aria-label="내일 일정" className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5">
       <div className={cn("flex items-baseline justify-between gap-2", day.items.length > 0 && "mb-2")}>
         <h2 className="text-caption font-semibold text-[var(--color-text-3)]">
-          내일 · {day.items.length > 0 ? `${day.items.length}곳` : "일정 없음"}
+          {/* 체크인 숙소만 있는 날은 곳 수를 안 셈 — 아래 예약 줄에 이미 나옴 */}
+          내일{rest.length > 0 ? ` · ${rest.length}곳` : day.items.length > 0 ? "" : " · 일정 없음"}
           {weather && (
             <span className="ml-1.5 font-normal tabular-nums" aria-label={`${weather.label} 최고 ${weather.max}도 최저 ${weather.min}도`}>
               <WeatherIcon label={weather.label} /> {weather.max}°/{weather.min}°
