@@ -11,7 +11,8 @@ import { useShareText } from "@/lib/hooks/use-share-text";
 import { dayShareText } from "@/lib/day-share";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import { WeatherIcon } from "@/components/weather-icon";
-import { memo } from "react";
+import { memo, useState } from "react";
+import { BookingDialog } from "./booking-dialog";
 import { useDroppable } from "@dnd-kit/core";
 import { cn } from "@/lib/utils";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
@@ -68,8 +69,7 @@ function DayBoxImpl({
   swapWithN,
   onSwapDays,
   compactEmpty,
-  // 숨김 처리된 DayJournal 이 사용 (아래 주석 블록). 다시 켜면 _ 떼기.
-  tripId: _tripId,
+  tripId,
 }: {
   day: TripDetail["days"][number];
   dayNumber: number;
@@ -125,6 +125,8 @@ function DayBoxImpl({
   onAssignPlace?: (placeId: number, dayId: number) => void;
 }) {
   const shareText = useShareText();
+  // "교통편 예약 없음" 을 누르면 그날 날짜로 교통 예약 창
+  const [moveOpen, setMoveOpen] = useState(false);
   const { isOver, setNodeRef } = useDroppable({ id: `day-${day.id}` });
   // 이전 장소 → 이 장소 직선거리 (index i 의 leg = items[i-1] → items[i]). 좌표 없으면 null.
   const legs = day.items.map((it, i) => {
@@ -243,7 +245,11 @@ function DayBoxImpl({
         >
           <TrainFront aria-hidden className="w-3.5 h-3.5" />
           {moveTo}
-          {!moveBooked && " — 교통편 예약 없음"}
+          {!moveBooked && (
+            <button type="button" onClick={() => setMoveOpen(true)} className="pressable tap-text relative underline decoration-dotted underline-offset-2">
+              — 교통편 예약 없음
+            </button>
+          )}
         </div>
       )}
       {sakuraFull && (
@@ -557,6 +563,14 @@ function DayBoxImpl({
           </button>
           </div>
         </>
+      )}
+      {moveOpen && moveTo && (
+        <BookingDialog
+          tripId={tripId}
+          open
+          onOpenChange={setMoveOpen}
+          mode={{ kind: "create", preset: { kind: "transport", title: moveTo, date: day.date.slice(0, 10), time: "10:00" } }}
+        />
       )}
     </section>
   );
