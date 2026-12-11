@@ -250,15 +250,18 @@ function BookingRow({
   const endStr = booking.endAt ? formatBookingTime(booking.endAt, booking.localTime) : null;
   // 숙박 중 — "6/29박 · 체크아웃까지 24일" (한 달 살기에서 지금 몇 밤째인지)
   let stayProgress: string | null = null;
-  if (booking.kind === "stay" && booking.endAt && todayISO) {
+  // 숙소 카드에 몇 박인지 — 날짜 두 개를 빼 보지 않아도
+  let nights = 0;
+  if (booking.kind === "stay" && booking.endAt) {
     const inD = bookingIsoToInput(booking.startAt, booking.localTime).slice(0, 10);
     const outD = bookingIsoToInput(booking.endAt, booking.localTime).slice(0, 10);
     const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
     const total = day(outD) - day(inD);
-    if (total > 1 && todayISO >= inD && todayISO < outD) {
+    nights = total;
+    if (todayISO && total > 1 && todayISO >= inD && todayISO < outD) {
       const left = day(outD) - day(todayISO);
       stayProgress = `숙박 중 · ${day(todayISO) - day(inD) + 1}/${total}박 · ${left === 1 ? "내일 체크아웃" : `체크아웃까지 ${left}일`}`;
-    } else if (total > 1 && todayISO === outD) {
+    } else if (todayISO && total > 1 && todayISO === outD) {
       stayProgress = "오늘 체크아웃";
     }
   }
@@ -313,6 +316,7 @@ function BookingRow({
               </span>
             </>
           )}
+          {nights > 0 && <span className="font-sans tracking-normal text-micro text-[var(--color-text-3)] whitespace-nowrap">· {nights}박</span>}
         </div>
         {stayProgress && (
           <div className="text-micro font-semibold text-[var(--color-cyan)]">{stayProgress}</div>
