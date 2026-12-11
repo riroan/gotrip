@@ -55,12 +55,28 @@ export function sakuraTrip(dates: string[], near: (iso: string) => { lat: number
   return null;
 }
 
-/** 좌표에서 60km 안 대도시 이름 (도쿄·교토·오사카·후쿠오카) — '교토로 이동' 같은 표시용 */
+// 이동 표시용 이름만 — 벚꽃 평년값은 없음 ("다른 지역으로 이동" 대신 "오카야마로 이동")
+const MORE_CITIES = [
+  { name: "오카야마", lat: 34.6551, lng: 133.9195 },
+  { name: "돗토리", lat: 35.5011, lng: 134.2351 },
+  { name: "히로시마", lat: 34.3853, lng: 132.4553 },
+  { name: "고베", lat: 34.6901, lng: 135.1955 },
+  { name: "나라", lat: 34.6851, lng: 135.8048 },
+  { name: "나고야", lat: 35.1815, lng: 136.9066 },
+  { name: "가나자와", lat: 36.5613, lng: 136.6562 },
+  { name: "나가사키", lat: 32.7503, lng: 129.8779 },
+  { name: "구마모토", lat: 32.8032, lng: 130.7079 },
+  { name: "가고시마", lat: 31.5966, lng: 130.5571 },
+  { name: "센다이", lat: 38.2682, lng: 140.8694 },
+  { name: "삿포로", lat: 43.0618, lng: 141.3545 },
+];
+
+/** 좌표에서 60km 안 가장 가까운 도시 이름 — '교토로 이동' 같은 표시용 */
 export function nearCity(pt: { lat: number; lng: number } | null | undefined): string | null {
   if (!pt) return null;
   // 교토·오사카는 43km 거리 — 먼저 걸리는 도시가 아니라 가장 가까운 도시
   let best: { name: string; km: number } | null = null;
-  for (const c of CITIES) {
+  for (const c of [...CITIES, ...MORE_CITIES]) {
     const km = haversineKm(pt, c) ?? Infinity;
     if (km <= 60 && (!best || km < best.km)) best = { name: c.name, km };
   }
