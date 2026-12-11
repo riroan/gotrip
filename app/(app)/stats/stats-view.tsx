@@ -149,10 +149,13 @@ export function StatsView({ stats }: { stats: TripStats }) {
                     {year} · {y.trips}번 · {y.days}일
                   </div>
                 )}
-                <Link href={`/trips/${t.id}`} className="pressable flex items-baseline gap-2 py-1.5 border-t border-[var(--color-line)]">
-                  <span className="flex-1 min-w-0 truncate">{t.title}</span>
-                  <span className="shrink-0 text-micro text-[var(--color-text-3)] tabular-nums">
-                    {md(t.startDate)}–{md(t.endDate)} · {t.days}일
+                {/* 날짜는 이름 아래 줄에 — 한 줄에 다 넣으면 좁은 폰에서 여행 이름이 "오사카…" 로 잘림 */}
+                <Link href={`/trips/${t.id}`} className="pressable flex items-center gap-2 py-1.5 border-t border-[var(--color-line)]">
+                  <span className="flex-1 min-w-0">
+                    <span className="block truncate">{t.title}</span>
+                    <span className="block text-micro text-[var(--color-text-3)] tabular-nums">
+                      {md(t.startDate)}–{md(t.endDate)} · {t.days}일
+                    </span>
                   </span>
                   {main && t.spent > 0 && <span className="shrink-0 text-body-s tabular-nums">{formatMoney(t.spent, main)}</span>}
                 </Link>
