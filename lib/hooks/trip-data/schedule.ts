@@ -63,6 +63,14 @@ export function useUpdateTripWallet(tripId: number) {
   });
 }
 
+// 여행 시간대 — 헤더의 한 번 탭 고치기.
+export function useUpdateTripTimezone(tripId: number) {
+  return useTripMutation("updateTripTimezone", tripId, {
+    errorTitle: "시간대 저장 실패",
+    optimistic: (trip, timezone) => ({ ...trip, timezone }),
+  });
+}
+
 // 여행 메모 — 낙관적, 오프라인 대기열.
 export function useUpdateTripNotes(tripId: number) {
   return useTripMutation("updateTripNotes", tripId, {

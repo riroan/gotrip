@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { withUser, idParam, parseBody, notFound, map, type IdCtx } from "@/lib/api";
 import { serializeTrip, TRIP_DETAIL_INCLUDE } from "@/lib/serialize-trip";
+import { isValidTimeZone } from "@/lib/timezone";
 
 // GET /api/trips/[id] — client refetch 용 JSON.
 // 서버 컴포넌트가 초기 로드하고, 드래그·편집 후 invalidate 로 재조회.
@@ -21,6 +22,8 @@ const patchSchema = z.object({
   budgetAmount: z.number().positive().max(1e12).nullable().optional(),
   budgetCurrency: z.string().regex(/^[A-Z]{3}$/).nullable().optional(),
   walletCashIn: z.number().min(0).max(1e12).nullable().optional(),
+  // 헤더의 "시간대 바꾸기" 한 번 탭 (제목은 일본인데 시간대가 한국일 때)
+  timezone: z.string().max(64).refine(isValidTimeZone).optional(),
 });
 
 export const PATCH = withUser<IdCtx>(async (req, userId, ctx) => {
@@ -33,9 +36,11 @@ export const PATCH = withUser<IdCtx>(async (req, userId, ctx) => {
       budgetAmount: body.budgetAmount,
       budgetCurrency: body.budgetCurrency,
       walletCashIn: body.walletCashIn,
+      timezone: body.timezone,
     },
   });
   if (res.count === 0) throw notFound();
+  if (body.timezone) revalidatePath("/");
   return NextResponse.json({ ok: true });
 });
 

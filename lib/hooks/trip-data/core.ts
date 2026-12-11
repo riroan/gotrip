@@ -235,6 +235,8 @@ export const tripMutationFns = {
   // 절대값으로 보냄 — 오프라인 대기열이 재전송해도 두 번 더해지지 않게
   updateTripWallet: (tripId: number, walletCashIn: number | null) =>
     apiJson<unknown>(`/api/trips/${tripId}`, { method: "PATCH", body: { walletCashIn } }),
+  updateTripTimezone: (tripId: number, timezone: string) =>
+    apiJson<unknown>(`/api/trips/${tripId}`, { method: "PATCH", body: { timezone } }),
   updateTripNotes: (tripId: number, notes: string | null) =>
     apiJson<unknown>(`/api/trips/${tripId}`, { method: "PATCH", body: { notes } }),
   createExpense: (tripId: number, input: Omit<ExpenseCreateInput, "tripId">) =>

@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { APIProvider } from "@vis.gl/react-google-maps";
-import { useTripData, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { useTripData, useUpdateTripTimezone, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { PlanView } from "./plan-view";
 import dynamic from "next/dynamic";
 import { TripNotes } from "./trip-notes";
@@ -22,6 +22,7 @@ import { iconButtonClass } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { formatDayMarker, timezoneCity } from "@/lib/trip-helpers";
+import { guessTimeZone } from "@/lib/timezone";
 
 type Props = {
   initial: TripDetail;
@@ -269,6 +270,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             render={(label) => <Stat className="normal-case">{label}</Stat>}
           />
         </div>
+        <TzNudge tripId={effective.id} title={effective.title} timezone={effective.timezone} />
         <TripNotes tripId={effective.id} notes={effective.notes} longStay={effective.days.length >= 14} timezone={effective.timezone} />
         </div>
       </div>
@@ -450,6 +452,35 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
     <APIProvider apiKey={mapsApiKey} language="ko" region="KR">
       {content}
     </APIProvider>
+  );
+}
+
+// 제목은 "간사이 1달"인데 시간대가 한국 — 시간대가 틀리면 통화·현지 가이드·근처 찾기 칩이 전부 한국 기준이 됨.
+// 제목에서 추측한 시간대와 다를 때만 한 줄로 묻고, 한 번 탭으로 고침. "아니야" 는 이 기기에서 다시 안 물음.
+// "일본" → "일본으로", "호주" → "호주로" (받침 없거나 ㄹ 받침이면 "로")
+function ro(word: string): string {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  const jong = code >= 0 && code <= 11171 ? code % 28 : 0;
+  return `${word}${jong === 0 || jong === 8 ? "로" : "으로"}`;
+}
+
+function TzNudge({ tripId, title, timezone }: { tripId: number; title: string; timezone: string }) {
+  const guess = guessTimeZone(title);
+  const [dismissed, setDismissed] = useLocalStorageString(`gotrip:tz-nudge:${tripId}`);
+  const update = useUpdateTripTimezone(tripId);
+  if (!guess || guess === timezone || dismissed != null) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-micro text-[var(--color-text-3)]">
+      <span>
+        시간대가 {ro(timezoneCity(timezone))} 돼 있어 — {timezoneCity(guess)} 여행 아니야?
+      </span>
+      <button type="button" onClick={() => update.mutate(guess)} className="pressable tap-target tap-text font-semibold text-[var(--color-cyan)]">
+        {ro(timezoneCity(guess))} 바꾸기
+      </button>
+      <button type="button" onClick={() => setDismissed("1")} className="pressable tap-target tap-text">
+        아니야
+      </button>
+    </div>
   );
 }
 
