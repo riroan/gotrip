@@ -542,7 +542,7 @@ export function PlaceDialog({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
-              ready ? "장소·주소 검색 또는 구글 지도 링크 붙여넣기" : (error ?? "Places 로딩 중…")
+              ready ? "장소·주소 검색, 구글 지도 링크" : (error ?? "Places 로딩 중…")
             }
             // Places 가 안 떠도(키·쿼터 문제) 구글 지도 링크 붙여넣기는 가능하게 입력은 열어 둠
             autoComplete="off"
