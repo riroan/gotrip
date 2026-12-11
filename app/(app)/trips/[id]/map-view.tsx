@@ -22,6 +22,7 @@ import { DirectionsMenu } from "./directions-menu";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { tzCenter } from "@/lib/search-bias";
 import { haversineKm } from "@/lib/geo";
+import { bookingIsoToInput } from "@/lib/booking-time";
 import { useStoreSearch } from "./map-store-search";
 
 // 이보다 멀면 "도시를 옮긴 날"로 보고 전체 지도에서 이음
@@ -351,9 +352,31 @@ function DayPins({
         });
       });
     }
+    const empty = arr.length === 0;
+    // 고른 날 밤에 묵는 숙소는 그날 일정에 없어도 집 핀으로 — 한 달 살기는 대부분의 날이 숙소에서 시작하는데
+    // 숙소는 체크인 날에만 들어 있어서 나머지 날 지도엔 집이 없었음 (빈 날은 도시 한가운데만 보였음)
+    if (selectedDayIdx !== "all") {
+      const iso = trip.days[selectedDayIdx]?.date.slice(0, 10);
+      const d10 = (v: string, local: boolean) => bookingIsoToInput(v, local).slice(0, 10);
+      const b = iso && trip.bookings.find((b) => b.kind === "stay" && b.endAt && d10(b.startAt, b.localTime) <= iso && iso < d10(b.endAt, b.localTime));
+      const home = b && trip.places.find((p) => p.category === "stay" && p.name === b.title && p.lat != null && p.lng != null);
+      if (home && !arr.some((p) => p.placeId === home.id)) {
+        arr.push({
+          key: `home-${home.id}`,
+          placeId: home.id,
+          dayIdx: -1,
+          order: -1,
+          lat: home.lat!,
+          lng: home.lng!,
+          color: DAY_ACCENTS[selectedDayIdx % DAY_ACCENTS.length],
+          name: placeLabel(home),
+          stay: true,
+        });
+      }
+    }
     // 전체 보기에선 "날짜 미정" 장소도 회색 핀으로 — 어느 날에 넣을지 위치 보고 고르기 (Wanderlog).
     // 고른 날이 비어 있을 때도 — 장소를 담기만 하고 날짜를 안 정했으면 지도가 빈 채 기본 도시에 머물렀음
-    if (selectedDayIdx === "all" || arr.length === 0) {
+    if (selectedDayIdx === "all" || empty) {
       const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
       for (const place of trip.places) {
         if (assigned.has(place.id) || place.lat == null || place.lng == null) continue;
