@@ -21,6 +21,7 @@ import { DAY_ACCENTS, BRAND } from "@/lib/brand-colors";
 import { DirectionsMenu } from "./directions-menu";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { tzCenter } from "@/lib/search-bias";
+import { useStoreSearch } from "./map-store-search";
 
 type Props = {
   trip: TripDetail;
@@ -44,6 +45,8 @@ type Props = {
   fullscreen?: boolean;
   // Day 칩 줄 숨김 — Today 탭처럼 오늘로 고정된 지도에서 눌러도 안 바뀌는 칩이 헷갈렸음
   hideDayTabs?: boolean;
+  // 발자취 재생 — 핀을 순서대로 앞에서 N개만 그림 (지도 범위는 전체 기준이라 흔들리지 않음)
+  reveal?: number;
 };
 
 
@@ -59,6 +62,7 @@ export function MapView({
   userLocation,
   fullscreen,
   hideDayTabs,
+  reveal,
 }: Props) {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   const light = useLightTheme();
@@ -67,6 +71,8 @@ export function MapView({
   const controlled = dayIdx !== undefined && onDayIdxChange !== undefined;
   const selectedDayIdx = controlled ? dayIdx : internalDayIdx;
   const setSelectedDayIdx = controlled ? onDayIdxChange : setInternalDayIdx;
+  // 지도에서 가게 찾기 — 큰 지도(전체 화면)에서만
+  const store = useStoreSearch(trip, selectedDayIdx, hideDayTabs ? "0.75rem" : "3.5rem");
 
   if (!apiKey) {
     if (compact) {
@@ -146,7 +152,9 @@ export function MapView({
           selectedDayIdx={selectedDayIdx}
           selectedPlaceId={selectedPlaceId}
           onSelectPlace={onSelectPlace}
+          reveal={reveal}
         />
+        {!compact && store.pins}
         {userLocation && (
           <AdvancedMarker
             position={userLocation}
@@ -197,7 +205,8 @@ export function MapView({
       )}
 
       {/* 선택된 핀 정보 카드 — compact 외(Map 탭/fullscreen Dialog) 에서 표시 */}
-      {!compact && selectedPlaceId != null && (
+      {!compact && store.overlay}
+      {!compact && !store.active && selectedPlaceId != null && (
         <SelectedCard
           trip={trip}
           placeId={selectedPlaceId}
@@ -290,11 +299,13 @@ function DayPins({
   selectedDayIdx,
   selectedPlaceId,
   onSelectPlace,
+  reveal,
 }: {
   trip: TripDetail;
   selectedDayIdx: number | "all";
   selectedPlaceId: number | null;
   onSelectPlace: (id: number | null) => void;
+  reveal?: number;
 }) {
   const map = useMap();
 
@@ -356,6 +367,7 @@ function DayPins({
     }
     return arr;
   }, [visibleDayIdxs, selectedDayIdx, trip]);
+  const shown = useMemo(() => (reveal == null ? pins : pins.slice(0, reveal)), [pins, reveal]);
 
   // fitBounds — 선택된 pin 있으면 거기로 강조, 없으면 전체
   useEffect(() => {
@@ -371,6 +383,12 @@ function DayPins({
       }
     }
     if (pins.length === 0) return;
+    // 한 곳뿐이면 fitBounds 가 끝까지 당겨 빈 화면처럼 보임 → 동네가 보이는 줌으로
+    if (pins.length === 1) {
+      map.setCenter({ lat: pins[0].lat, lng: pins[0].lng });
+      map.setZoom(15);
+      return;
+    }
     const bounds = new google.maps.LatLngBounds();
     for (const p of pins) bounds.extend({ lat: p.lat, lng: p.lng });
     map.fitBounds(bounds, { top: 60, bottom: 40, left: 40, right: 40 });
@@ -381,7 +399,7 @@ function DayPins({
     const lines: google.maps.Polyline[] = [];
     const byDay = new Map<number, Array<{ lat: number; lng: number }>>();
     const accentByDay = new Map<number, string>();
-    for (const p of pins) {
+    for (const p of shown) {
       if (p.dayIdx < 0) continue; // 날짜 미정 핀은 동선 선 없음
       if (!byDay.has(p.dayIdx)) byDay.set(p.dayIdx, []);
       byDay.get(p.dayIdx)!.push({ lat: p.lat, lng: p.lng });
@@ -409,11 +427,11 @@ function DayPins({
     return () => {
       for (const l of lines) l.setMap(null);
     };
-  }, [map, pins]);
+  }, [map, shown]);
 
   return (
     <>
-      {pins.map((p) => {
+      {shown.map((p) => {
         const active = selectedPlaceId === p.placeId;
         return (
           <AdvancedMarker
