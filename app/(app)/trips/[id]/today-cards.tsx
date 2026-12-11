@@ -592,7 +592,7 @@ export function TomorrowPreview({
       {regionChangesOn(trip, date) && !events.some((e) => e.booking.kind === "transport" || e.booking.kind === "flight") && (
         <div className={cn("mb-2 text-micro text-[var(--color-amber)]", day.items.length === 0 && "mt-1.5")}>
           내일 {moveLabel} 이동 —{" "}
-          <button type="button" onClick={() => setMoveOpen(true)} className="pressable tap-text relative underline decoration-dotted underline-offset-2">
+          <button type="button" onClick={() => setMoveOpen(true)} className="pressable tap-target tap-text underline decoration-dotted underline-offset-2">
             교통편 예약이 없어
           </button>
           {trip.timezone === "Asia/Tokyo" ? " (신칸센 지정석은 스마트EX·역 매표기에서 미리, 자유석은 당일 OK)" : ""}

@@ -246,7 +246,7 @@ function DayBoxImpl({
           <TrainFront aria-hidden className="w-3.5 h-3.5" />
           {moveTo}
           {!moveBooked && (
-            <button type="button" onClick={() => setMoveOpen(true)} className="pressable tap-text relative underline decoration-dotted underline-offset-2">
+            <button type="button" onClick={() => setMoveOpen(true)} className="pressable tap-target tap-text underline decoration-dotted underline-offset-2">
               — 교통편 예약 없음
             </button>
           )}
