@@ -186,7 +186,7 @@ function DayItemRowImpl({
           <div className="flex-1 min-w-0">
             <div
               className={cn(
-                "text-body-s font-medium truncate leading-tight",
+                "text-body-s font-medium line-clamp-2 leading-tight",
                 timeState === "past" && "line-through",
               )}
             >
