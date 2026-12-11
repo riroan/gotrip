@@ -52,7 +52,7 @@ export const TZ_REGION: Record<string, [string, string]> = {
 // 여행 제목으로 시간대 추측 — "도쿄 한 달 살기" → Asia/Tokyo. 새 여행 폼에서 사용자가 직접
 // 고르기 전까지만 적용. 못 찾으면 null.
 const TZ_KEYWORDS: ReadonlyArray<[RegExp, string]> = [
-  [/일본|도쿄|오사카|교토|후쿠오카|삿포로|홋카이도|오키나와|나고야|고베|요코하마|가나자와|하코네|tokyo|osaka|kyoto|japan/i, "Asia/Tokyo"],
+  [/일본|도쿄|오사카|교토|후쿠오카|삿포로|홋카이도|오키나와|나고야|고베|요코하마|가나자와|하코네|간사이|칸사이|간토|규슈|큐슈|시코쿠|히로시마|오카야마|돗토리|구마모토|나가사키|가고시마|유후인|벳푸|센다이|니가타|마쓰야마|다카마쓰|tokyo|osaka|kyoto|kansai|kyushu|fukuoka|sapporo|okinawa|hiroshima|japan/i, "Asia/Tokyo"],
   [/대만|타이베이|타이페이|가오슝|타이중|taipei|taiwan/i, "Asia/Taipei"],
   [/태국|방콕|치앙마이|푸켓|파타야|bangkok|thailand/i, "Asia/Bangkok"],
   [/베트남|다낭|호치민|하노이|나트랑|냐짱|푸꾸옥|호이안|vietnam|danang|hanoi/i, "Asia/Ho_Chi_Minh"],

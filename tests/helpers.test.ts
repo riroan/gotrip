@@ -1635,5 +1635,7 @@ describe("QA 리포트 회귀", () => {
     expect(tzCenter("Asia/Tokyo", "오사카 3박")!.lng < 136).toBe(true);
     expect(tzCenter("Asia/Tokyo", "일본 여행")!.lng > 139).toBe(true);
     expect(searchBias([], "Asia/Tokyo", "오사카 3박")!.east < 137).toBe(true);
+    expect(guessTimeZone("간사이 1달")).toBe("Asia/Tokyo");
+    expect(tzCenter("Asia/Seoul", "간사이 1달")!.lng > 135).toBe(true);
   });
 });
