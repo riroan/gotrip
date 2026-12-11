@@ -422,6 +422,8 @@ function DayPins({
     map.fitBounds(bounds, { top: 60, bottom: 40, left: 40, right: 40 });
   }, [map, pins, selectedPlaceId]);
 
+  // 밝은 지도에선 연한 회색 점선이 안 보여서 진하게
+  const lightMap = useLightTheme();
   useEffect(() => {
     if (!map) return;
     const lines: google.maps.Polyline[] = [];
@@ -466,7 +468,7 @@ function DayPins({
         strokeOpacity: 0,
         icons: [
           {
-            icon: { path: "M 0,-1 0,1", strokeColor: "#aab2c5", strokeOpacity: 1, scale: 3 },
+            icon: { path: "M 0,-1 0,1", strokeColor: lightMap ? "#5b6478" : "#aab2c5", strokeOpacity: 1, scale: 3 },
             offset: "0",
             repeat: "12px",
           },
@@ -478,7 +480,7 @@ function DayPins({
     return () => {
       for (const l of lines) l.setMap(null);
     };
-  }, [map, shown]);
+  }, [map, shown, lightMap]);
 
   return (
     <>
