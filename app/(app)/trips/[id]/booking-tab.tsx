@@ -400,7 +400,7 @@ function NextBookingCountdown({ bookings, timezone }: { bookings: Booking[]; tim
         <Icon className="w-5 h-5" />
       </span>
       <div className="flex-1 min-w-0 text-body-s">
-        <div className="font-semibold truncate">{best.b.title}</div>
+        <div className="font-semibold line-clamp-2">{best.b.title}</div>
         <div className="text-[var(--color-text-2)]">{verb}까지</div>
       </div>
       <span className="shrink-0 font-mono font-bold tabular-nums" style={{ color }}>

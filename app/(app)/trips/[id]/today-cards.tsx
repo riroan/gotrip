@@ -528,6 +528,8 @@ export function TomorrowPreview({
   const weather = allWeather[day?.date.slice(0, 10) ?? ""];
   const moveItem = useMoveItem(trip);
   const addToDay = useAddToDay(trip);
+  // "교통편 예약이 없어" 를 누르면 내일 날짜로 교통 예약 창
+  const [moveOpen, setMoveOpen] = useState(false);
   if (!day) return null;
   const wet = isWet(weather);
   const date = day.date.slice(0, 10);
@@ -545,6 +547,8 @@ export function TomorrowPreview({
   if (day.items.length === 0 && !weather && !holiday && events.length === 0) return null;
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   // 체크인 예약으로 이미 위에 나온 숙소는 장소 줄에서 한 번 더 보이지 않게 ("지도에 올리기"로 만든 숙소)
+  const moveCity = nearCity(regionOn(trip, date));
+  const moveLabel = moveCity ? `${moveCity}로` : "다른 지역으로";
   const rest = day.items.filter((it) => {
     const p = placeById.get(it.placeId);
     return !(p?.category === "stay" && events.some((e) => e.booking.title === p.name));
@@ -587,11 +591,19 @@ export function TomorrowPreview({
       {/* 내일 다른 도시(80km+)로 가는데 교통 예약이 없으면 — 신칸센 지정석은 미리 */}
       {regionChangesOn(trip, date) && !events.some((e) => e.booking.kind === "transport" || e.booking.kind === "flight") && (
         <div className={cn("mb-2 text-micro text-[var(--color-amber)]", day.items.length === 0 && "mt-1.5")}>
-          내일 {(() => {
-            const c = nearCity(regionOn(trip, date));
-            return c ? `${c}로` : "다른 지역으로";
-          })()} 이동 — 교통편 예약이 없어
+          내일 {moveLabel} 이동 —{" "}
+          <button type="button" onClick={() => setMoveOpen(true)} className="pressable tap-text relative underline decoration-dotted underline-offset-2">
+            교통편 예약이 없어
+          </button>
           {trip.timezone === "Asia/Tokyo" ? " (신칸센 지정석은 스마트EX·역 매표기에서 미리, 자유석은 당일 OK)" : ""}
+          {moveOpen && (
+            <BookingDialog
+              tripId={trip.id}
+              open
+              onOpenChange={setMoveOpen}
+              mode={{ kind: "create", preset: { kind: "transport", title: `${moveLabel} 이동`, date, time: "10:00" } }}
+            />
+          )}
         </div>
       )}
       {/* 내일 현금만 받는 곳이 있고 지갑 현금을 기록 중이면 — 남은 현금을 보고 오늘 ATM 들를지 */}
