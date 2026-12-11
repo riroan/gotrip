@@ -106,7 +106,7 @@ export function ChecklistDialog({
           />
         </div>
 
-        <div className="sticky bottom-0 z-10 -mx-5 px-5 pt-2 pb-3 bg-[var(--color-overlay)] flex gap-2 pt-2">
+        <div className="sticky bottom-[calc(-2rem-env(safe-area-inset-bottom))] z-10 -mx-5 px-5 pt-2 pb-[calc(2.75rem+env(safe-area-inset-bottom))] bg-[var(--color-overlay)] flex gap-2 pt-2">
           {isEdit && (
             <Button
               type="button"

@@ -547,7 +547,7 @@ export function TomorrowPreview({
   const shown = day.items.slice(0, 3);
   return (
     <section aria-label="내일 일정" className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5">
-      <div className={cn("flex items-baseline justify-between", day.items.length > 0 && "mb-2")}>
+      <div className={cn("flex items-baseline justify-between gap-2", day.items.length > 0 && "mb-2")}>
         <h2 className="text-caption font-semibold text-[var(--color-text-3)]">
           내일 · {day.items.length > 0 ? `${day.items.length}곳` : "일정 없음"}
           {weather && (
@@ -573,7 +573,7 @@ export function TomorrowPreview({
           <button
             type="button"
             onClick={onGoPlan}
-            className="pressable tap-target text-micro text-[var(--color-cyan)] px-1"
+            className="pressable tap-target shrink-0 whitespace-nowrap text-micro text-[var(--color-cyan)] px-1"
           >
             Plan 에서 보기
           </button>
@@ -648,7 +648,7 @@ export function TomorrowPreview({
             const by = flightOut ? airportBy(time, domestic) : null;
             return (
               <li key={`${booking.id}-${label}`} className="flex items-baseline gap-2 text-body-s min-w-0">
-                <span className="w-11 shrink-0 font-mono tabular-nums text-[var(--color-amber)]">{time}</span>
+                <span className="w-11 shrink-0 whitespace-nowrap font-mono tabular-nums text-[var(--color-amber)]">{time}</span>
                 <span className="min-w-0 truncate">
                   {booking.title} <span className="text-micro text-[var(--color-text-3)]">{label}</span>
                 </span>
@@ -665,7 +665,7 @@ export function TomorrowPreview({
           if (!p) return null;
           return (
             <li key={it.id} className="flex items-baseline gap-2 text-body-s min-w-0">
-              <span className="w-11 shrink-0 font-mono tabular-nums text-[var(--color-text-3)]">
+              <span className="w-11 shrink-0 whitespace-nowrap font-mono tabular-nums text-[var(--color-text-3)]">
                 {it.startTime ?? "·"}
               </span>
               <span className="truncate">{placeLabel(p)}</span>

@@ -167,6 +167,9 @@ html {
    15/16 로 축소되고 body 는 14.06px 이 됐었음. html 은 브라우저 기본 16px 유지. */
 body {
   font-size: var(--text-body);
+  /* 한글이 낱말 중간("체/크")에서 꺾이지 않게. 띄어쓰기 없는 긴 글(일본 주소)은 break-word 가 받아 줌 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 html,
