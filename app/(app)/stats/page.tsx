@@ -28,7 +28,8 @@ export default async function StatsPage() {
       visited: t.days.reduce((a, d) => a + d._count.items, 0),
       expenses: t.expenses,
     })),
-    new Date().toISOString().slice(0, 10),
+    // ponytail: 오늘을 한국·일본 시각(UTC+9)으로 — UTC 로 세면 아침 9시 전까지 하루 모자람. 다른 시간대 여행까지 맞추려면 여행별 timezone 으로
+    new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date()),
   );
   return <StatsView stats={stats} />;
 }
