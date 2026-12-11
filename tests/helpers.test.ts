@@ -1539,6 +1539,7 @@ describe("weatherRegions", () => {
     expect(regionChangesOn(trip, "2027-03-05")).toBe(false); // 교토→오사카 같은 지역
     expect(regionChangesOn(trip, "2027-03-01")).toBe(false);
     expect(nearCity({ lat: 35.01, lng: 135.77 })).toBe("교토");
+    expect(nearCity({ lat: 34.738, lng: 135.514 })).toBe("오사카"); // 교토에서 60km 안이지만 오사카가 더 가까움
     expect(nearCity({ lat: 43.06, lng: 141.35 })).toBe(null); // 삿포로
     expect(weatherRegions({ places: [], days: [day("2027-03-01", [])] })).toEqual([]);
     expect(weatherRegions({ places: [], days: [day("2027-03-01", [])], timezone: "Asia/Tokyo" })).toEqual([

@@ -58,6 +58,11 @@ export function sakuraTrip(dates: string[], near: (iso: string) => { lat: number
 /** 좌표에서 60km 안 대도시 이름 (도쿄·교토·오사카·후쿠오카) — '교토로 이동' 같은 표시용 */
 export function nearCity(pt: { lat: number; lng: number } | null | undefined): string | null {
   if (!pt) return null;
-  const c = CITIES.find((c) => (haversineKm(pt, c) ?? Infinity) <= 60);
-  return c?.name ?? null;
+  // 교토·오사카는 43km 거리 — 먼저 걸리는 도시가 아니라 가장 가까운 도시
+  let best: { name: string; km: number } | null = null;
+  for (const c of CITIES) {
+    const km = haversineKm(pt, c) ?? Infinity;
+    if (km <= 60 && (!best || km < best.km)) best = { name: c.name, km };
+  }
+  return best?.name ?? null;
 }
