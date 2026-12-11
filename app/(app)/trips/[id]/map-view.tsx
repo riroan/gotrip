@@ -359,7 +359,10 @@ function DayPins({
       const iso = trip.days[selectedDayIdx]?.date.slice(0, 10);
       const d10 = (v: string, local: boolean) => bookingIsoToInput(v, local).slice(0, 10);
       const b = iso && trip.bookings.find((b) => b.kind === "stay" && b.endAt && d10(b.startAt, b.localTime) <= iso && iso < d10(b.endAt, b.localTime));
-      const home = b && trip.places.find((p) => p.category === "stay" && p.name === b.title && p.lat != null && p.lng != null);
+      // 예약과 이름이 같은 숙소("지도에 올리기"로 만든 것), 없으면 체크인 날 일정에 직접 넣은 숙소
+      const stays = trip.places.filter((p) => p.category === "stay" && p.lat != null && p.lng != null);
+      const inDay = b ? trip.days.find((d) => d.date.slice(0, 10) === d10(b.startAt, b.localTime)) : undefined;
+      const home = b && (stays.find((p) => p.name === b.title) ?? stays.find((p) => inDay?.items.some((it) => it.placeId === p.id)));
       if (home && !arr.some((p) => p.placeId === home.id)) {
         arr.push({
           key: `home-${home.id}`,
