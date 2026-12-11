@@ -273,7 +273,6 @@ export function NewTripForm() {
             type="button"
             size="lg"
             full
-            aria-disabled={!canProceed}
             onClick={goNext}
             className={cn("flex-1", !canProceed && "opacity-50")}
           >
