@@ -21,7 +21,11 @@ import { DAY_ACCENTS, BRAND } from "@/lib/brand-colors";
 import { DirectionsMenu } from "./directions-menu";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { tzCenter } from "@/lib/search-bias";
+import { haversineKm } from "@/lib/geo";
 import { useStoreSearch } from "./map-store-search";
+
+// 이보다 멀면 "도시를 옮긴 날"로 보고 전체 지도에서 이음
+const CITY_HOP_KM = 30;
 
 type Props = {
   trip: TripDetail;
@@ -424,6 +428,29 @@ function DayPins({
       });
       poly.setMap(map);
       lines.push(poly);
+    }
+    // 도시를 옮기는 날 잇기 — 앞 날 마지막 핀 → 다음 날(핀 있는) 첫 핀이 멀 때만, 회색 가는 점선.
+    // 같은 도시 안은 안 이음: 그 사이엔 숙소에서 잤으니 실제 동선이 아니고, 한 달 살기면 선만 수십 개.
+    // 하루만 볼 땐 byDay 가 하나라 자연히 안 그려짐.
+    const days = [...byDay.values()];
+    for (let i = 1; i < days.length; i++) {
+      const from = days[i - 1][days[i - 1].length - 1];
+      const to = days[i][0];
+      if ((haversineKm(from, to) ?? 0) < CITY_HOP_KM) continue;
+      const hop = new google.maps.Polyline({
+        path: [from, to],
+        geodesic: true,
+        strokeOpacity: 0,
+        icons: [
+          {
+            icon: { path: "M 0,-1 0,1", strokeColor: "#aab2c5", strokeOpacity: 1, scale: 3 },
+            offset: "0",
+            repeat: "12px",
+          },
+        ],
+      });
+      hop.setMap(map);
+      lines.push(hop);
     }
     return () => {
       for (const l of lines) l.setMap(null);
