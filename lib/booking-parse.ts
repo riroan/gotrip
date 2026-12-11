@@ -134,6 +134,14 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
       // 에어비앤비: 숙소 이름 칸이 없고 "호스트: Makiko 님" 만 있음
       const host = /호스트\s*[:：]\s*(\S+)|hosted by\s+(\S+)/i.exec(t);
       if (!r.title && host) r.title = `에어비앤비 — 호스트 ${host[1] ?? host[2]}`;
+      // 숙소 단어가 없는 이름 ("도미인 프리미엄 난바") — 체크인 줄 바로 앞의, 라벨·숫자뿐이 아닌 짧은 줄
+      // ponytail: 추측이라 틀릴 수 있음 — 저장 전에 제목 칸에서 고치는 전제. 사이트별 규칙은 틀린 사례가 쌓이면
+      if (!r.title) {
+        const ls = t.split("\n").map((l) => l.trim()).filter(Boolean);
+        const at = ls.findIndex((l) => /체크인|check[- ]?in|チェックイン/i.test(l));
+        const guess = ls.slice(0, Math.max(at, 0)).reverse().find((l) => l.length >= 3 && l.length <= 60 && !/[:：]|^\S+\.(com|net|jp|kr)$|^[\d\s.,-]+$|예약|확정|확인|booking|confirm|予約/i.test(l));
+        if (guess) r.title = guess;
+      }
       const labeled2 = /(?:주소|address|住所|所在地)\s*[:：]?\s*(.+)/i.exec(t)?.[1]?.trim();
       // 라벨 없는 주소 — 우편번호(〒, 810-0005)가 든 가장 긴 줄. "주소 복사하기" 같은 버튼 글자는 주소가 아님
       const postal = t

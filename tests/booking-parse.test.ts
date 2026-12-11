@@ -3,6 +3,14 @@ import { expect } from "./expect";
 import { parseBookingText } from "@/lib/booking-parse";
 
 describe("parseBookingText", () => {
+  it("숙소 단어가 없는 이름은 체크인 줄 앞의 줄에서 (Booking.com)", () => {
+    const r = parseBookingText(
+      "Booking.com\n확인 번호: 4321.987.654\nPIN 코드: 1234\n도미인 프리미엄 난바\n체크인\n3월 20일 (토)\n15:00부터\n체크아웃\n3월 25일 (목)\n11:00까지",
+      2027,
+    );
+    expect(r.title).toBe("도미인 프리미엄 난바");
+    expect(r.end).toBe("2027-03-25T11:00");
+  });
   it("체크인엔 시각, 체크아웃은 날짜만 (じゃらん) — 체크아웃 11:00", () => {
     const r = parseBookingText(
       "予約番号：0AB12CD3\n宿名：ホテル日航奈良\nチェックイン日：2027年3月25日(木) 15:00\nチェックアウト日：2027年3月27日(土)\n住所：〒630-8122 奈良県奈良市三条本町8-1",
