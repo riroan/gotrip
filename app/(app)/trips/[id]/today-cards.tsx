@@ -101,6 +101,10 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
                   {booking.location && <LocationLink location={booking.location} kind={booking.kind} />}
                 </div>
               )}
+              {/* 메모 — 좌석·체크인 방법(열쇠 보관함)처럼 그 순간 필요한 것 */}
+              {booking.notes && label !== "체크아웃" && label !== "도착" && (
+                <div className="mt-0.5 text-micro text-[var(--color-text-3)] line-clamp-2 break-words">{booking.notes}</div>
+              )}
             </div>
           </li>
         );

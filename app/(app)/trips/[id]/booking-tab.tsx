@@ -336,6 +336,10 @@ function BookingRow({
             )}
           </div>
         )}
+        {/* 메모 — 좌석·무료 취소 기한·결제일처럼 적어 둔 걸 편집 창을 열지 않고도 (두 줄까지) */}
+        {booking.notes && (
+          <p className="text-micro text-[var(--color-text-3)] line-clamp-2 whitespace-pre-line break-words">{booking.notes}</p>
+        )}
         {/* 숙소·식당: 택시 기사에게 보여줄 주소 화면 */}
         {(booking.kind === "stay" || booking.kind === "activity") && booking.location && (
           <div className="flex flex-wrap items-center gap-2">
