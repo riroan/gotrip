@@ -292,7 +292,7 @@ function BookingRow({
               onClick();
             }}
             aria-label={`${booking.title} 편집`}
-            className="flex-1 min-w-0 min-h-10 truncate text-left text-body text-[var(--color-text)] font-semibold"
+            className="flex-1 min-w-0 min-h-10 line-clamp-2 text-left text-body text-[var(--color-text)] font-semibold"
           >
             {booking.title}
           </button>
