@@ -22,6 +22,7 @@ import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
+import { StayToMap } from "./stay-to-map";
 
 type Booking = TripDetail["bookings"][number];
 
@@ -51,10 +52,15 @@ export function BookingTab({
   timezone,
   tripStart,
   tripEnd,
+  places,
+  days,
 }: {
   tripId: number;
   bookings: Booking[];
   timezone: string;
+  /** 숙소 예약을 지도(Plan 의 숙소 장소)에 올리는 버튼용 */
+  places: TripDetail["places"];
+  days: TripDetail["days"];
   /** 여행 첫날·마지막 날 (YYYY-MM-DD…) — 숙소 없는 밤 계산 */
   tripStart?: string;
   tripEnd?: string;
@@ -200,6 +206,7 @@ export function BookingTab({
                   past={isBookingPast(b, timezone)}
                   todayISO={todayISO}
                   onClick={() => setMode({ kind: "edit", item: b })}
+                  toMap={b.kind === "stay" && <StayToMap tripId={tripId} booking={b} places={places} days={days} />}
                 />
               </SwipeRow>
             </Fragment>
@@ -222,12 +229,14 @@ function BookingRow({
   past,
   todayISO,
   onClick,
+  toMap,
 }: {
   booking: Booking;
   todayISO?: string | null;
   // 이미 끝난 예약 — 흐리게 (다가오는 예약이 눈에 띄게)
   past: boolean;
   onClick: () => void;
+  toMap?: React.ReactNode;
 }) {
   const { Icon, color, label } = kindMeta(booking.kind);
   // 티켓에 적힌 현지 시각 그대로 (lib/booking-time.ts).
@@ -329,12 +338,15 @@ function BookingRow({
         )}
         {/* 숙소·식당: 택시 기사에게 보여줄 주소 화면 */}
         {(booking.kind === "stay" || booking.kind === "activity") && booking.location && (
-          <ShowAddressButton
-            name={booking.title}
-            address={booking.location}
-            label={<><CarTaxiFront aria-hidden className="w-4 h-4 mr-1 shrink-0" />주소 크게</>}
-            className="pressable tap-target self-start mt-1 px-2.5 h-8 rounded-[var(--radius-sm)] border border-[var(--color-line)] text-caption text-[var(--color-text-2)]"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <ShowAddressButton
+              name={booking.title}
+              address={booking.location}
+              label={<><CarTaxiFront aria-hidden className="w-4 h-4 mr-1 shrink-0" />주소 크게</>}
+              className="pressable tap-target self-start mt-1 px-2.5 h-8 rounded-[var(--radius-sm)] border border-[var(--color-line)] text-caption text-[var(--color-text-2)]"
+            />
+            {toMap}
+          </div>
         )}
       </div>
     </div>
