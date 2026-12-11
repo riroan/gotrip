@@ -145,7 +145,9 @@ export function PlaceDialog({
           setAddingId(null);
           return;
         }
-        const inferredName = details.name || p.mainText;
+        // 주소를 붙여 넣어 찾으면 Google 이 우편번호("810-0005")를 이름으로 줌 → 내가 친 글자를 이름으로
+        const postalOnly = /^〒?\s?\d{3}-?\d{4}$/.test((details.name || p.mainText).trim());
+        const inferredName = (postalOnly && query.trim().slice(0, 100)) || details.name || p.mainText;
         // dayId 를 함께 보내 서버가 한 요청에서 그 Day 끝에 넣음. 응답을 기다리지 않음 — 오프라인이면
         // 대기열에 남고 화면엔 임시로 바로 보임 (예전엔 오프라인에서 여기서 멈춰 일정에 안 들어갔음)
         createMut.mutate({
@@ -183,7 +185,7 @@ export function PlaceDialog({
     },
     // appendPlaceToTargetDay 는 closure 로 dayId/qc 참조
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [addingId, getDetails, createMut, show, clear, dayId],
+    [addingId, getDetails, createMut, show, clear, dayId, query],
   );
 
   // ---- 메뉴·종류로 가게 찾기 (Text Search) ----
