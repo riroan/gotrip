@@ -469,7 +469,7 @@ export function DayItemDialog({
         </div>
 
         {/* 저장은 시트 아래에 붙여 둠 — 메모·종류·링크 아래까지 스크롤하지 않아도 */}
-        <div className="sticky bottom-[calc(-2rem-env(safe-area-inset-bottom))] z-10 -mx-5 px-5 pt-2 pb-[calc(2.75rem+env(safe-area-inset-bottom))] bg-[var(--color-overlay)]">
+        <div className="sticky bottom-[calc(-2rem-env(safe-area-inset-bottom))] -mb-[calc(2rem+env(safe-area-inset-bottom))] z-10 -mx-5 px-5 pt-2 pb-[calc(2.75rem+env(safe-area-inset-bottom))] bg-[var(--color-overlay)]">
           <Button type="submit" size="md" full disabled={pending || unsaved}>
             {pending ? "저장 중…" : "저장"}
           </Button>
