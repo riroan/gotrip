@@ -77,7 +77,7 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
                 <span className="shrink-0 whitespace-nowrap text-micro font-semibold" style={{ color }}>
                   {label}
                 </span>
-                <span className="truncate text-body-s">{booking.title}</span>
+                <span className="min-w-0 line-clamp-2 text-body-s">{booking.title}</span>
               </div>
               {/* 오늘 비행기 출발 — 공항 도착 권장 시각 (국내선 1시간·국제선 2시간 전) */}
               {booking.kind === "flight" && label === "출발" && (() => {
