@@ -139,7 +139,7 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
       if (!r.title) {
         const ls = t.split("\n").map((l) => l.trim()).filter(Boolean);
         const at = ls.findIndex((l) => /체크인|check[- ]?in|チェックイン/i.test(l));
-        const guess = ls.slice(0, Math.max(at, 0)).reverse().find((l) => l.length >= 3 && l.length <= 60 && !/[:：]|^\S+\.(com|net|jp|kr)$|^[\d\s.,-]+$|예약|확정|확인|booking|confirm|予約/i.test(l));
+        const guess = ls.slice(0, Math.max(at, 0)).reverse().find((l) => l.length >= 3 && l.length <= 60 && !/[:：]|^\S+\.(com|net|jp|kr)$|^[\d\s.,-]+$|예약|확정|확인|세부|정보|내역|일정|안내|booking|confirm|details|reservation|itinerary|予約|詳細/i.test(l));
         if (guess) r.title = guess;
       }
       const labeled2 = /(?:주소|address|住所|所在地)\s*[:：]?\s*(.+)/i.exec(t)?.[1]?.trim();
