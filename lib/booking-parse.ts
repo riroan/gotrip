@@ -163,6 +163,11 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   const uniq = [...new Set(stamps)];
   if (uniq[0]) r.start = uniq[0];
   if (uniq[1] && uniq[1] > uniq[0]) r.end = uniq[1];
+  // 체크인엔 시각이 있는데 체크아웃은 날짜만 (じゃらん "チェックアウト日：3月27日") — 체크인 뒤의 첫 날짜를 11:00 으로
+  if (r.kind === "stay" && r.start && !r.end) {
+    const later = dates.map((d) => d.date!).find((d) => d > r.start!.slice(0, 10));
+    if (later) r.end = `${later}T11:00`;
+  }
   // 체크아웃 날짜 없이 '2泊·2박·2 nights' 만 있으면 체크인 + n일 (체크아웃 시각은 보통 11:00 — 확인 전제)
   const nights = /(\d{1,2})\s*(?:泊|박|nights?)/i.exec(t);
   if (r.kind === "stay" && r.start && !r.end && nights) {

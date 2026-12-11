@@ -3,6 +3,14 @@ import { expect } from "./expect";
 import { parseBookingText } from "@/lib/booking-parse";
 
 describe("parseBookingText", () => {
+  it("체크인엔 시각, 체크아웃은 날짜만 (じゃらん) — 체크아웃 11:00", () => {
+    const r = parseBookingText(
+      "予約番号：0AB12CD3\n宿名：ホテル日航奈良\nチェックイン日：2027年3月25日(木) 15:00\nチェックアウト日：2027年3月27日(土)\n住所：〒630-8122 奈良県奈良市三条本町8-1",
+      2027,
+    );
+    expect(r.start).toBe("2027-03-25T15:00");
+    expect(r.end).toBe("2027-03-27T11:00");
+  });
   it("keeps the checkout of a stay that crosses the new year (explicit years)", () => {
     const r = parseBookingText(
       "호텔 난바 오리엔탈\n체크인: 2026년 12월 5일 (토) 15:00 이후\n체크아웃: 2027년 1월 3일 (일) 10:00 이전",
