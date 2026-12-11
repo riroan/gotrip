@@ -72,6 +72,10 @@ export default async function HomePage({
             <MapIcon aria-hidden className="w-3.5 h-3.5 self-center" />
             전체 지도
           </Link>
+          {/* 모든 여행을 합친 숫자 — 날 수·쓴 돈·단골 */}
+          <Link href="/stats" className="tap-target inline-flex items-center gap-1 text-caption font-semibold text-[var(--color-cyan)]">
+            결산
+          </Link>
           <span className="text-micro tracking-wider uppercase text-[var(--color-text-4)] font-mono">
             {trips.length}
           </span>

@@ -3,6 +3,7 @@ import { expect } from "./expect";
 import { tripStatus, todayDayIndex, parseTripTab } from "@/lib/trip-helpers";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { footprint } from "@/lib/footprint";
+import { tripStats } from "@/lib/trip-stats";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { bookingIsoToInput, formatBookingTime, wallClockToIso } from "@/lib/booking-time";
 import { guessTimeZone } from "@/lib/timezone";
@@ -1593,5 +1594,29 @@ describe("footprint", () => {
   const none = footprint({ days: days.map((d) => ({ ...d, items: d.items.map((i) => ({ ...i, visitedAt: null })) })), places });
   expect(none.visitedOnly).toBe(false);
   expect(none.days.length).toBe(2);
+  });
+});
+
+describe("tripStats", () => {
+  it("시작한 여행만 합산 — 날 수·단골·가장 큰 지출·연도별", () => {
+    const e = (amount: number, memo: string | null, category = "food", currency = "JPY") => ({ amount, currency, category, memo });
+    const s = tripStats(
+      [
+        { id: 1, title: "오사카", startDate: "2026-05-25T00:00:00Z", endDate: "2026-05-30T00:00:00Z", places: 4, visited: 3, expenses: [e(500, "LAWSON", "living"), e(4000, "SUSHIRO"), e(300, "lawson ", "living")] },
+        { id: 2, title: "구마모토", startDate: "2026-12-09T00:00:00Z", endDate: "2026-12-20T00:00:00Z", places: 2, visited: 0, expenses: [e(9000, "WAGYU"), e(200, "LAWSON", "living"), e(10000, null, "stay", "KRW")] },
+        { id: 3, title: "아직 안 간 여행", startDate: "2027-03-01T00:00:00Z", endDate: "2027-03-30T00:00:00Z", places: 9, visited: 0, expenses: [e(99999, "미리 낸 숙소", "stay")] },
+      ],
+      "2026-12-11",
+    );
+    expect(s.trips).toBe(2);
+    expect(s.days).toBe(6 + 3); // 여행 중인 건 오늘까지
+    expect(s.places).toBe(6);
+    expect(s.main).toBe("JPY");
+    expect(s.regulars).toEqual([{ name: "LAWSON", count: 3, trips: 2 }]);
+    expect(s.biggest).toMatchObject({ name: "WAGYU", amount: 9000, trip: "구마모토" });
+    expect(s.priciest?.title).toBe("구마모토");
+    expect(s.byCat[0]).toEqual(["food", 13000]);
+    expect(s.years).toEqual([{ year: 2026, trips: 2, days: 9 }]);
+    expect(s.perTrip[0].title).toBe("구마모토");
   });
 });
