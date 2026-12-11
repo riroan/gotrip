@@ -544,7 +544,12 @@ export function TomorrowPreview({
   // 일정 없는 날(한 달 살기엔 흔함)도 날씨·공휴일·예약만은 — 내일 뭐 할지 정할 때 필요
   if (day.items.length === 0 && !weather && !holiday && events.length === 0) return null;
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
-  const shown = day.items.slice(0, 3);
+  // 체크인 예약으로 이미 위에 나온 숙소는 장소 줄에서 한 번 더 보이지 않게 ("지도에 올리기"로 만든 숙소)
+  const rest = day.items.filter((it) => {
+    const p = placeById.get(it.placeId);
+    return !(p?.category === "stay" && events.some((e) => e.booking.title === p.name));
+  });
+  const shown = rest.slice(0, 3);
   return (
     <section aria-label="내일 일정" className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5">
       <div className={cn("flex items-baseline justify-between gap-2", day.items.length > 0 && "mb-2")}>
@@ -649,9 +654,9 @@ export function TomorrowPreview({
             return (
               <li key={`${booking.id}-${label}`} className="flex items-baseline gap-2 text-body-s min-w-0">
                 <span className="w-11 shrink-0 whitespace-nowrap font-mono tabular-nums text-[var(--color-amber)]">{time}</span>
-                <span className="min-w-0 truncate">
-                  {booking.title} <span className="text-micro text-[var(--color-text-3)]">{label}</span>
-                </span>
+                {/* 라벨을 앞에 — 긴 숙소 이름 뒤에 두면 잘려서 체크인인지 체크아웃인지 안 보였음 */}
+                <span className="shrink-0 whitespace-nowrap text-micro text-[var(--color-text-3)]">{label}</span>
+                <span className="min-w-0 truncate">{booking.title}</span>
                 {/* 새벽 출발이면 공항엔 오늘 밤에 — '내일' 카드라 그대로 쓰면 내일 밤으로 읽힘 */}
                 {by && <span className="shrink-0 text-micro text-[var(--color-amber)]">공항 {by.prevDay ? "오늘 밤 " : ""}{by.time}까지</span>}
               </li>
@@ -721,9 +726,9 @@ export function TomorrowPreview({
           );
         })}
       </ol>
-      {day.items.length > shown.length && (
+      {rest.length > shown.length && (
         <div className="mt-1 text-micro text-[var(--color-text-4)]">
-          외 {day.items.length - shown.length}곳
+          외 {rest.length - shown.length}곳
         </div>
       )}
     </section>
