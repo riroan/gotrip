@@ -91,7 +91,7 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   // 식당·체험 예약 메일 (TableCheck·食べログ·ホットペッパー·캐치테이블): 인원 수나 가게 이름 칸이 있으면
   else if (/\d\s*名様?|ご来店|来店日時|ご?予約日時|予約人数|店舗名|店名|인원\s*[:：]?\s*\d|\d\s*명\s*예약|매장명|party of \d|table for \d|guests?\s*[:：]\s*\d/i.test(t)) r.kind = "activity";
 
-  const ref = /(?:예약\s?번호|확인\s?번호|예약\s?코드|확인\s?코드|予約番号|confirmation(?:\s?(?:number|no\.?|code))?|booking\s?(?:ref(?:erence)?|number|no\.?|code)|reservation\s?(?:number|no\.?|code)|pnr)[ \t]*[:：#]?[ \t]*((?=[A-Z0-9.-]*\d)[A-Z0-9][A-Z0-9.-]{4,20})/i.exec(t)?.[1]?.replace(/\.$/, "");
+  const ref = /(?:예약\s?번호|확인\s?번호|예약\s?코드|확인\s?코드|予約番号|confirmation(?:\s?(?:number|no\.?|code))?|booking\s?(?:ref(?:erence)?|number|no\.?|code)|reservation\s?(?:number|no\.?|code)|pnr)[ \t]*[:：#]?[ \t]*\n?[ \t]*((?=[A-Z0-9.-]*\d)[A-Z0-9][A-Z0-9.-]{4,20})/i.exec(t)?.[1]?.replace(/\.$/, "");
 
   if (r.kind === "flight") {
     if (route) r.title = `${route[1]} → ${route[2]}`;
@@ -131,7 +131,17 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
         t.split("\n").map((l) => l.trim()).find((l) => /호텔|hotel|resort|inn\b|hostel|료칸|ryokan|ホテル|旅館/i.test(l) && l.length <= 80 && !/체크|check|チェック/i.test(l));
       // "Your booking is confirmed! Hotel …" 같은 인사말 앞부분은 떼기
       if (line) r.title = line.replace(/^(숙소|호텔명?|hotel(?: name)?)\s*[:：]\s*/i, "").replace(/^.*?(?:confirmed|확정|완료|予約|thank you|감사)[^!！]*[!！]\s+/i, "").slice(0, 100);
-      const addr = /(?:주소|address|住所|所在地)\s*[:：]?\s*(.+)/i.exec(t)?.[1]?.trim();
+      // 에어비앤비: 숙소 이름 칸이 없고 "호스트: Makiko 님" 만 있음
+      const host = /호스트\s*[:：]\s*(\S+)|hosted by\s+(\S+)/i.exec(t);
+      if (!r.title && host) r.title = `에어비앤비 — 호스트 ${host[1] ?? host[2]}`;
+      const labeled2 = /(?:주소|address|住所|所在地)\s*[:：]?\s*(.+)/i.exec(t)?.[1]?.trim();
+      // 라벨 없는 주소 — 우편번호(〒, 810-0005)가 든 가장 긴 줄. "주소 복사하기" 같은 버튼 글자는 주소가 아님
+      const postal = t
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => /〒|(?<![\d-])\d{3}-\d{4}(?![\d-])/.test(l) && l.length >= 10 && l.length <= 200)
+        .sort((a, b) => b.length - a.length)[0];
+      const addr = labeled2 && /\d/.test(labeled2) ? labeled2 : (postal ?? labeled2);
       if (addr) r.location = addr.slice(0, 200);
     }
   }

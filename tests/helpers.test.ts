@@ -1639,3 +1639,28 @@ describe("QA 리포트 회귀", () => {
     expect(tzCenter("Asia/Seoul", "간사이 1달")!.lng > 135).toBe(true);
   });
 });
+
+describe("parseBookingText — 예약 화면을 그대로 복사", () => {
+  it("아고다: 예약 번호가 다음 줄, 주소는 라벨 없이 우편번호 줄", () => {
+    const r = parseBookingText(
+      "고객님의 예약은 확정되었습니다\n예약 번호\n1801248898\n2027년 3월 16일 화요일 - 2027년 3월 18일 목요일\n사쿠라 호텔 하카타 (SAKURA HOTEL HAKATA)\n숙소 전화번호\n+81927916033\n후쿠오카시 주오구 키요카와 2초메 6-5 후쿠오카 일본 810-0005\n체크인\n2027년 3월 16일 화요일\n15:00\n2박\n체크아웃\n2027년 3월 18일 목요일\n10:00",
+      2027,
+    );
+    expect(r.kind).toBe("stay");
+    expect(r.code).toBe("1801248898");
+    expect(r.location).toBe("후쿠오카시 주오구 키요카와 2초메 6-5 후쿠오카 일본 810-0005");
+    expect(r.start).toBe("2027-03-16T15:00");
+    expect(r.end).toBe("2027-03-18T10:00");
+  });
+  it("에어비앤비: 호스트 이름으로 제목, 예약 코드, 주소", () => {
+    const r = parseBookingText(
+      "호스트: Makiko 님\n체크인\n3월 21일 (일)\n오후 3:00\n체크아웃\n4월 8일 (목)\n오전 11:00\n찾아가는 방법\n3-chōme-3-10 Nishiawaji\n예약 코드\nHMSEHAS8FJ\n3-chōme-3-10 Nishiawaji neko neko apartment302, Higashiyodogawa Ward, Osaka, Osaka 533-0031, 일본\n주소 복사하기",
+      2027,
+    );
+    expect(r.title).toBe("에어비앤비 — 호스트 Makiko");
+    expect(r.code).toBe("HMSEHAS8FJ");
+    expect(r.location).toBe("3-chōme-3-10 Nishiawaji neko neko apartment302, Higashiyodogawa Ward, Osaka, Osaka 533-0031, 일본");
+    expect(r.start).toBe("2027-03-21T15:00");
+    expect(r.end).toBe("2027-04-08T11:00");
+  });
+});
