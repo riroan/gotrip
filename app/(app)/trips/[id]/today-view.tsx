@@ -14,7 +14,7 @@ import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { PlanView } from "./plan-view";
 import { OutOfRangeView } from "./today-out-of-range";
 import { CarryOver, DayDone, GarbageDay, HomeBase, LocationNotice, NearbySaved, NextUp, TaxRefundReminder,
-  WrapUp, Arrival, NoStayTonight, TodayBookings, ReservationDue, TodayRoutines, SakuraSeason,
+  WrapUp, Arrival, NoStayTonight, CancelDue, TodayBookings, ReservationDue, TodayRoutines, SakuraSeason,
   PollenDay, TodaySpend, TomorrowPreview, WeekPlan, WeekRecap } from "./today-cards";
 import { LazyMapView } from "./map-view-lazy";
 import { useGeolocation } from "@/lib/hooks/use-geolocation";
@@ -146,6 +146,7 @@ export function TodayView({
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} onRecordExpense={onRecordExpense} />
         <WrapUp trip={trip} todayIdx={todayIdx} />
         <ReservationDue trip={trip} todayIdx={todayIdx} />
+        <CancelDue trip={trip} withinDays={7} onGoBooking={onGoBooking} />
         <TomorrowPreview trip={trip} todayIdx={todayIdx} onGoPlan={onGoPlan} />
         {/* 급하지 않은 참고 카드 — 접어 두고 펼쳐서 보기 */}
         <MoreCards>

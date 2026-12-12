@@ -28,7 +28,8 @@ import { isIndoor, isOutdoor, isSunny, isWet } from "@/lib/weather";
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
-import { bookingEventsOn, bookingIsoToInput, isMovingDay, reservedFor, tripHour, wallClockNow } from "@/lib/booking-time";
+import { bookingEventsOn, bookingIsoToInput, freeCancelDaysLeft, isMovingDay, reservedFor, tripHour, wallClockNow } from "@/lib/booking-time";
+import { localDateIn } from "@/lib/hooks/use-trip-local-date";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
@@ -1442,6 +1443,37 @@ export function Arrival({ trip, todayIdx }: { trip: TripDetail; todayIdx: number
 }
 
 // 오늘 밤 묵을 숙소 예약이 없음 — 숙소를 넣어 두는 사람에게만 (도시를 옮기는 날·연장한 기간)
+// 메모에 '무료 취소 3/10까지'라고 적어 둔 예약 — 마감이 다가오면 (지나면 취소 수수료).
+// 출발 전엔 2주 전부터, 여행 중엔 일주일 전부터 (여행 중에 잡은 다음 숙소).
+export function CancelDue({ trip, withinDays, onGoBooking, className = "mb-4" }: { trip: TripDetail; withinDays: number; onGoBooking?: () => void; className?: string }) {
+  const hydrated = useHydrated();
+  if (!hydrated) return null;
+  const today = localDateIn(trip.timezone);
+  const due = trip.bookings
+    .flatMap((b) => {
+      const c = freeCancelDaysLeft(b, today);
+      return c && c.left <= withinDays ? [{ b, ...c }] : [];
+    })
+    .sort((a, b) => a.left - b.left);
+  if (due.length === 0) return null;
+  return (
+    <button
+      type="button"
+      onClick={onGoBooking}
+      className={cn("pressable w-full text-left rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 flex flex-col gap-1", className)}
+    >
+      <span className="text-caption font-semibold text-[var(--color-text-3)]">무료 취소 마감</span>
+      {due.map(({ b, date, left }) => (
+        <span key={b.id} className="flex items-baseline gap-2 text-body-s min-w-0">
+          <span className="shrink-0 font-mono tabular-nums font-semibold text-[var(--color-amber)]">{left === 0 ? "오늘" : `D-${left}`}</span>
+          <span className="min-w-0 truncate">{b.title}</span>
+          <span className="shrink-0 ml-auto text-micro text-[var(--color-text-3)] tabular-nums">{formatDayMarker(date)}</span>
+        </span>
+      ))}
+    </button>
+  );
+}
+
 export function NoStayTonight({ trip, todayIdx, onGoBooking }: { trip: TripDetail; todayIdx: number; onGoBooking?: () => void }) {
   // 화면이 붙은 뒤에만 — 예전 방식(기기 시간대) 예약은 서버(UTC)와 날짜가 달라질 수 있음
   const hydrated = useHydrated();
