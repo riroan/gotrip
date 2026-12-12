@@ -1851,3 +1851,24 @@ describe("stayHomeOn 이름이 조금 다른 숙소", () => {
     expect(stayHomeOn({ ...trip, bookings: [{ ...trip.bookings[0], title: "" }] }, "2027-03-17")).toBe(undefined);
   });
 });
+
+describe("weatherRegions 빈 날", () => {
+  it("먼 당일치기 다음의 빈 날은 그날 묵는 숙소 지역", () => {
+    const trip = {
+      days: [
+        { date: "2027-03-16", items: [{ placeId: 1 }] },
+        { date: "2027-03-17", items: [{ placeId: 3 }] }, // 히로시마 당일치기
+        { date: "2027-03-18", items: [] }, // 후쿠오카에서 쉬는 날
+      ],
+      bookings: [{ kind: "stay", title: "후쿠오카 호텔", startAt: "2027-03-16T15:00:00.000Z", endAt: "2027-03-20T10:00:00.000Z", localTime: true }],
+      places: [
+        { id: 1, name: "후쿠오카 호텔", category: "stay", lat: 33.59, lng: 130.42 },
+        { id: 3, name: "평화기념공원", category: null, lat: 34.39, lng: 132.45 },
+      ],
+    };
+    const regions = weatherRegions(trip);
+    expect(regions.find((r) => r.dates.includes("2027-03-18"))?.lat).toBe(33.6);
+    // 예약 정보가 없으면 예전처럼 앞날
+    expect(weatherRegions({ ...trip, bookings: undefined }).find((r) => r.dates.includes("2027-03-18"))?.lat).toBe(34.4);
+  });
+});

@@ -3,6 +3,7 @@
 // (장소 없는 날은 앞날 — 한 달 살기의 빈 날은 보통 숙소 근처), 80km 안쪽 날끼리 한 지역으로 묶음.
 // ponytail: 지역 수 제한 없음 (지역마다 요청 1번 — 여행에서 5곳 넘는 일은 드묾).
 import { haversineKm } from "./geo";
+import { stayHomeOn } from "./day-hops";
 
 type Pt = { lat: number | null; lng: number | null };
 export type WeatherRegion = { lat: number; lng: number; dates: string[] };
@@ -33,9 +34,10 @@ const TZ_CITY: Record<string, { lat: number; lng: number }> = {
 };
 
 export function weatherRegions(trip: {
-  places: (Pt & { id: number })[];
+  places: (Pt & { id: number; name?: string; category?: string | null })[];
   days: { date: string; items: { placeId: number }[] }[];
   timezone?: string;
+  bookings?: Parameters<typeof stayHomeOn>[0]["bookings"];
 }): WeatherRegion[] {
   const byId = new Map(trip.places.map((p) => [p.id, p]));
   const centers = trip.days.map((d) => medoid(d.items.map((it) => byId.get(it.placeId) ?? { lat: null, lng: null })));
@@ -44,9 +46,11 @@ export function weatherRegions(trip: {
   const regions: WeatherRegion[] = [];
   let prev = fallback;
   trip.days.forEach((d, i) => {
-    const c = centers[i] ?? prev;
-    prev = c;
     const date = d.date.slice(0, 10);
+    // 빈 날은 그날 밤 묵는 숙소 — 앞날만 따르면 먼 당일치기(히로시마) 다음의 빈 날들이 계속 히로시마 날씨였음
+    const home = trip.bookings && stayHomeOn({ ...trip, bookings: trip.bookings } as Parameters<typeof stayHomeOn>[0], date);
+    const c = centers[i] ?? (home ? { lat: home.lat!, lng: home.lng! } : prev);
+    prev = c;
     const near = regions.find((r) => (haversineKm(r, c) ?? Infinity) <= REGION_KM);
     if (near) near.dates.push(date);
     else regions.push({ lat: r1(c.lat), lng: r1(c.lng), dates: [date] });

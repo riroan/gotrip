@@ -4,16 +4,9 @@ import { useQueries } from "@tanstack/react-query";
 import { weatherRegions } from "@/lib/weather-regions";
 import type { DayWeather } from "@/lib/weather";
 
-type Pt = { lat: number | null; lng: number | null };
-
 // 여행 전체 기간 예보. 도쿄 2주 + 교토 2주처럼 지역이 나뉘면 날마다 그날 장소 쪽 날씨 (weatherRegions).
 // PlanView·Today 카드들이 같은 queryKey 를 써서 지역마다 요청은 1번.
-export function useTripWeather(trip: {
-  places: (Pt & { id: number })[];
-  days: { date: string; items: { placeId: number }[] }[];
-  /** 좌표 있는 장소가 없을 때 대표 도시 (weatherRegions) */
-  timezone?: string;
-}): Record<string, DayWeather> {
+export function useTripWeather(trip: Parameters<typeof weatherRegions>[0]): Record<string, DayWeather> {
   const regions = weatherRegions(trip);
   const results = useQueries({
     queries: regions.map((r) => ({
