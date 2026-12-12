@@ -13,7 +13,7 @@ import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repe
 import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noHoursThatDay, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
-import { moveOn, withinReach } from "@/lib/day-hops";
+import { moveInfo, withinReach } from "@/lib/day-hops";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
@@ -551,7 +551,8 @@ export function TomorrowPreview({
   if (day.items.length === 0 && !weather && !holiday && events.length === 0) return null;
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   // 체크인 예약으로 이미 위에 나온 숙소는 장소 줄에서 한 번 더 보이지 않게 ("지도에 올리기"로 만든 숙소)
-  const moveLabel = moveOn(trip, date);
+  const move = moveInfo(trip, date);
+  const moveLabel = move?.label ?? null;
   const rest = day.items.filter((it) => {
     const p = placeById.get(it.placeId);
     return !(p?.category === "stay" && events.some((e) => e.booking.title === p.name));
@@ -600,6 +601,19 @@ export function TomorrowPreview({
             교통편 예약이 없어
           </button>
           {trip.timezone === "Asia/Tokyo" ? " (신칸센 지정석은 스마트EX·역 매표기에서 미리, 자유석은 당일 OK)" : ""}
+          {move?.from && move.to && (
+            <>
+              {" · "}
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${move.from.lat},${move.from.lng}&destination=${move.to.lat},${move.to.lng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pressable tap-target tap-text underline decoration-dotted underline-offset-2"
+              >
+                경로 보기
+              </a>
+            </>
+          )}
           {moveOpen && (
             <BookingDialog
               tripId={trip.id}
