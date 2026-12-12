@@ -593,8 +593,9 @@ export const PlanView = memo(function PlanView({
                     const m = moveInfo(trip, d.date.slice(0, 10));
                     return {
                       moveTo: m?.label,
+                      // 지난 날의 경로는 볼 일이 없음
                       moveRoute:
-                        m?.from && m.to
+                        idx >= todayIdx && m?.from && m.to
                           ? `https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${m.from.lat},${m.from.lng}&destination=${m.to.lat},${m.to.lng}`
                           : undefined,
                     };
