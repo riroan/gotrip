@@ -1779,3 +1779,12 @@ describe("freeCancelUntil", () => {
     expect(freeCancelDaysLeft(b, "2027-03-11")).toBe(null);
   });
 });
+
+describe("parseBookingText 무료 취소 줄", () => {
+  it("취소 기한을 체크인으로 읽지 않고 메모로", () => {
+    const r = parseBookingText("사쿠라 호텔 하카타\n무료 취소: 3월 10일 23:59까지\n체크인 3월 16일 15:00\n체크아웃 3월 18일 10:00", 2027);
+    expect(r.start).toBe("2027-03-16T15:00");
+    expect(r.end).toBe("2027-03-18T10:00");
+    expect(r.notes).toBe("무료 취소 3/10까지");
+  });
+});

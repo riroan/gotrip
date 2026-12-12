@@ -155,6 +155,13 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   }
 
   // 날짜·시각을 글 순서대로 엮기: 시각은 바로 앞(없으면 가장 가까운) 날짜에 붙임
+  // "무료 취소: 3월 10일 23:59까지" 줄은 체크인 날짜가 아님 — 날짜 찾기에서 빼고 메모로 (예약 카드가 마감 D-day 를 보여 줌)
+  const cancelLine = t.split("\n").find((l) => /무료\s*취소|free cancell?ation|無料キャンセル|キャンセル無料/i.test(l) && /\d/.test(l));
+  const cancelBy = cancelLine ? dateTokens(cancelLine, fallbackYear, anchor)[0]?.date : undefined;
+  if (cancelLine && cancelBy) {
+    r.notes = [r.notes, `무료 취소 ${Number(cancelBy.slice(5, 7))}/${Number(cancelBy.slice(8, 10))}까지`].filter(Boolean).join(" · ");
+    return { ...parseBookingText(t.replace(cancelLine, ""), fallbackYear, anchor), notes: r.notes };
+  }
   const dates = dateTokens(t, fallbackYear, anchor).sort((a, b) => a.at - b.at);
   const times = timeTokens(t).filter((tt) => !dates.some((d) => tt.at >= d.at && tt.at < d.at + 4));
   const stamps: string[] = [];
