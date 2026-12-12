@@ -1819,3 +1819,19 @@ describe("withinReach", () => {
     expect(withinReach(trip, ohori, "2027-04-08")).toBe(true);
   });
 });
+
+import { stayMinutes } from "@/app/(app)/trips/[id]/plan-view-helpers";
+describe("stayMinutes", () => {
+  it("안 적으면 2시간, 다음 일정이 더 이르면 그때까지, 적었으면 그대로", () => {
+    const items = [
+      { startTime: "11:00", durationMin: null },
+      { startTime: null, durationMin: null },
+      { startTime: "12:30", durationMin: 45 },
+      { startTime: "15:00", durationMin: null },
+    ];
+    expect(stayMinutes(items, 0)).toBe(90);
+    expect(stayMinutes(items, 1)).toBe(null);
+    expect(stayMinutes(items, 2)).toBe(45);
+    expect(stayMinutes(items, 3)).toBe(120);
+  });
+});

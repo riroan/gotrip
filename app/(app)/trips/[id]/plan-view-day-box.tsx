@@ -19,6 +19,7 @@ import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { isIndoor, isOutdoor, isWet, type DayWeather } from "@/lib/weather";
 import {
   computeItemTimeState,
+  stayMinutes,
   dayMarker,
   type ItemTimeState,
 } from "./plan-view-helpers";
@@ -416,7 +417,7 @@ function DayBoxImpl({
                   now && isToday
                     ? computeItemTimeState(
                         it.startTime,
-                        it.durationMin,
+                        stayMinutes(day.items, i),
                         day.date,
                         now,
                         timeZone,

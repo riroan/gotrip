@@ -35,6 +35,18 @@ export { formatDayMarker as dayMarker } from "@/lib/trip-helpers";
 // 자정 넘는 일정은 end 를 23:59 로 cap (다음 Day 로 안 흘러가게).
 export type ItemTimeState = "past" | "now" | "upcoming";
 
+/**
+ * 머무는 시간 — 안 적은 곳은 2시간(다음 시각 있는 일정이 더 이르면 그때까지).
+ * 기본 1시간이면 11:00 공원이 12:00 에 '지남'이 돼 Today 의 '지금' 카드(길찾기)가 사라졌음.
+ */
+export function stayMinutes(items: Array<{ startTime: string | null; durationMin: number | null }>, i: number): number | null {
+  const it = items[i];
+  if (!it?.startTime || it.durationMin != null) return it?.durationMin ?? null;
+  const min = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const next = items.slice(i + 1).find((x) => x.startTime)?.startTime;
+  return next && next > it.startTime ? Math.min(120, min(next) - min(it.startTime)) : 120;
+}
+
 export function computeItemTimeState(
   startTime: string | null,
   durationMin: number | null,

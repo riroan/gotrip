@@ -32,7 +32,7 @@ import { bookingEventsOn, bookingIsoToInput, isMovingDay, reservedFor, tripHour,
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
-import { computeItemTimeState } from "./plan-view-helpers";
+import { computeItemTimeState, stayMinutes } from "./plan-view-helpers";
 import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
 import { placeLabel } from "@/lib/place-label";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
@@ -199,11 +199,7 @@ export function NextUp({
   let found: { item: (typeof day.items)[number]; state: "now" | "upcoming" } | null = null;
   for (const [i, item] of day.items.entries()) {
     if (item.visitedAt) continue;
-    // 머무는 시간을 안 적은 곳은 2시간(다음 일정이 더 이르면 그때)까지 '지금' — 기본 1시간이면
-    // 11:00 공원이 12:00 에 카드에서 사라져 길찾기 버튼이 없었음
-    const nextAt = day.items.slice(i + 1).find((x) => x.startTime)?.startTime;
-    const gap = item.startTime && nextAt && nextAt > item.startTime ? mins(nextAt) - mins(item.startTime) : 120;
-    const state = computeItemTimeState(item.startTime, item.durationMin ?? Math.min(120, gap), day.date, now, trip.timezone);
+    const state = computeItemTimeState(item.startTime, stayMinutes(day.items, i), day.date, now, trip.timezone);
     if (state !== "past") {
       found = { item, state };
       break;
