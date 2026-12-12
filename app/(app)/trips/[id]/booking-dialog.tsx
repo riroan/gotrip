@@ -396,7 +396,7 @@ export function BookingDialog({
             maxLength={2000}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="좌석, 체크인, 기타…"
+            placeholder="좌석, 무료 취소 3/10까지, 기타…"
           />
         </div>
 
