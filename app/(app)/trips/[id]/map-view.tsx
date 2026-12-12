@@ -21,8 +21,7 @@ import { DAY_ACCENTS, BRAND } from "@/lib/brand-colors";
 import { DirectionsMenu } from "./directions-menu";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { tzCenter } from "@/lib/search-bias";
-import { haversineKm } from "@/lib/geo";
-import { bookingIsoToInput } from "@/lib/booking-time";
+import { dayHops, stayHomeOn } from "@/lib/day-hops";
 import { useStoreSearch } from "./map-store-search";
 
 // 이보다 멀면 "도시를 옮긴 날"로 보고 전체 지도에서 이음
@@ -357,12 +356,7 @@ function DayPins({
     // 숙소는 체크인 날에만 들어 있어서 나머지 날 지도엔 집이 없었음 (빈 날은 도시 한가운데만 보였음)
     if (selectedDayIdx !== "all") {
       const iso = trip.days[selectedDayIdx]?.date.slice(0, 10);
-      const d10 = (v: string, local: boolean) => bookingIsoToInput(v, local).slice(0, 10);
-      const b = iso && trip.bookings.find((b) => b.kind === "stay" && b.endAt && d10(b.startAt, b.localTime) <= iso && iso < d10(b.endAt, b.localTime));
-      // 예약과 이름이 같은 숙소("지도에 올리기"로 만든 것), 없으면 체크인 날 일정에 직접 넣은 숙소
-      const stays = trip.places.filter((p) => p.category === "stay" && p.lat != null && p.lng != null);
-      const inDay = b ? trip.days.find((d) => d.date.slice(0, 10) === d10(b.startAt, b.localTime)) : undefined;
-      const home = b && (stays.find((p) => p.name === b.title) ?? stays.find((p) => inDay?.items.some((it) => it.placeId === p.id)));
+      const home = iso ? stayHomeOn(trip, iso) : undefined;
       if (home && !arr.some((p) => p.placeId === home.id)) {
         arr.push({
           key: `home-${home.id}`,
@@ -457,14 +451,18 @@ function DayPins({
       poly.setMap(map);
       lines.push(poly);
     }
-    // 도시를 옮기는 날 잇기 — 앞 날 마지막 핀 → 다음 날(핀 있는) 첫 핀이 멀 때만, 회색 가는 점선.
-    // 같은 도시 안은 안 이음: 그 사이엔 숙소에서 잤으니 실제 동선이 아니고, 한 달 살기면 선만 수십 개.
-    // 하루만 볼 땐 byDay 가 하나라 자연히 안 그려짐.
-    const days = [...byDay.values()];
-    for (let i = 1; i < days.length; i++) {
-      const from = days[i - 1][days[i - 1].length - 1];
-      const to = days[i][0];
-      if ((haversineKm(from, to) ?? 0) < CITY_HOP_KM) continue;
+    // 도시를 옮기는 길 잇기 (전체 보기만) — 전날 묵은 숙소 → 그날 첫 핀, 당일치기면 마지막 핀 → 숙소. 회색 가는 점선.
+    // 같은 도시 안(30km 미만)은 안 이음: 한 달 살기면 선만 수십 개. 규칙은 lib/day-hops.
+    // 발자취 재생 중엔 핀이 하나씩 늘어나므로 돌아오는 선은 다 보인 뒤에만.
+    const homePt = (i: number) => {
+      const p = trip.days[i] && stayHomeOn(trip, trip.days[i].date.slice(0, 10));
+      return p ? { lat: p.lat!, lng: p.lng! } : null;
+    };
+    const hops =
+      selectedDayIdx === "all"
+        ? dayHops(trip.days.map((_, i) => ({ pins: byDay.get(i) ?? [], homeBefore: homePt(i - 1), home: reveal == null ? homePt(i) : null })), CITY_HOP_KM)
+        : [];
+    for (const [from, to] of hops) {
       const hop = new google.maps.Polyline({
         path: [from, to],
         geodesic: true,
@@ -483,7 +481,7 @@ function DayPins({
     return () => {
       for (const l of lines) l.setMap(null);
     };
-  }, [map, shown, lightMap]);
+  }, [map, shown, lightMap, trip, selectedDayIdx, reveal]);
 
   return (
     <>

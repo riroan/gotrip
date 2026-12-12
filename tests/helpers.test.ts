@@ -1666,3 +1666,40 @@ describe("parseBookingText — 예약 화면을 그대로 복사", () => {
     expect(r.end).toBe("2027-04-08T11:00");
   });
 });
+
+import { dayHops, stayHomeOn } from "@/lib/day-hops";
+
+describe("dayHops — 전체 지도에서 날 사이를 잇는 선", () => {
+  const fukuokaHotel = { lat: 33.581, lng: 130.41 };
+  const tenjin = { lat: 33.591, lng: 130.399 };
+  const hiroshima = { lat: 34.3853, lng: 132.4553 };
+  const okayamaHotel = { lat: 34.6609, lng: 133.9202 };
+
+  it("당일치기 다음 날 이동은 숙소에서 출발 (히로시마→오카야마가 아니라 후쿠오카 숙소→오카야마)", () => {
+    const hops = dayHops([
+      { pins: [fukuokaHotel, tenjin], homeBefore: null, home: fukuokaHotel },
+      { pins: [hiroshima], homeBefore: fukuokaHotel, home: fukuokaHotel },
+      { pins: [okayamaHotel], homeBefore: fukuokaHotel, home: okayamaHotel },
+    ]);
+    expect(hops).toEqual([
+      [fukuokaHotel, hiroshima], // 당일치기 가는 길
+      [hiroshima, fukuokaHotel], // 돌아오는 길
+      [fukuokaHotel, okayamaHotel], // 체크아웃하고 이동
+    ]);
+  });
+
+  it("같은 도시 안에서는 안 잇고, 숙소를 모르면 앞 날 마지막 핀에서", () => {
+    expect(dayHops([{ pins: [tenjin], home: fukuokaHotel }, { pins: [tenjin], homeBefore: fukuokaHotel, home: fukuokaHotel }])).toEqual([]);
+    expect(dayHops([{ pins: [tenjin] }, { pins: [] }, { pins: [hiroshima] }])).toEqual([[tenjin, hiroshima]]);
+  });
+
+  it("stayHomeOn — 그 밤을 덮는 예약의 숙소 (체크아웃 날 밤은 아님)", () => {
+    const trip = {
+      days: [{ date: "2027-03-16T00:00:00.000Z", items: [{ placeId: 1 }] }],
+      bookings: [{ kind: "stay", title: "사쿠라 호텔", startAt: "2027-03-16T15:00:00.000Z", endAt: "2027-03-18T10:00:00.000Z", localTime: true }],
+      places: [{ id: 1, name: "Sakura Hotel", category: "stay", lat: 33.58, lng: 130.41 }],
+    };
+    expect(stayHomeOn(trip, "2027-03-17")?.id).toBe(1); // 이름이 달라도 체크인 날 일정의 숙소
+    expect(stayHomeOn(trip, "2027-03-18")).toBe(undefined);
+  });
+});
