@@ -1750,3 +1750,14 @@ describe("sakuraTrip — 꽃구경 명소는 만개 때 있는 도시", () => {
     expect(sakuraTrip(["2027-03-16"], () => fukuoka)?.city).toBe("후쿠오카");
   });
 });
+
+import { noHoursThatDay as noHoursOn, closedOn as closedOnDay } from "@/lib/weekday-notes";
+
+describe("영업시간 — 휴무와 한 줄에 적은 메모", () => {
+  it("'휴무: 일 · 영업: 9:00-18:00' 의 월요일은 영업일 (휴무 요일을 영업 요일로 읽지 않음)", () => {
+    const n = "휴무: 일 · 영업: 9:00-18:00";
+    expect(noHoursOn(n, "2027-03-22")).toBe(false); // 월
+    expect(closedOnDay(n, "2027-03-21")).toBe(true); // 일
+    expect(noHoursOn("영업: 화~일 11-21", "2027-03-22")).toBe(true); // 요일을 적은 영업시간은 그대로
+  });
+});

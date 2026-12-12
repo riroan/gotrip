@@ -220,7 +220,13 @@ export function openHours(notes: string | null, date?: string): { open: number; 
       const days = [
         ...(/平日|평일/.test(seg) ? [1, 2, 3, 4, 5] : []),
         ...(/週末|주말/.test(seg) ? [0, 6] : []),
-        ...weekdaysIn(seg.replace(/平日|평일|週末|주말|営業日|本日|毎日|매일/g, " ")),
+        // "휴무: 일 · 영업: 9:00-18:00" 처럼 한 줄에 같이 적으면 휴무 요일(일)을 영업 요일로 읽어
+        // 다른 요일마다 "영업시간이 없어" 경고가 떴음 — 휴무 토막의 요일은 빼고 봄
+        ...weekdaysIn(
+          seg
+            .replace(new RegExp(`(?:${CLOSED_KEY.source})\\s*[:：]?[\\s일월화수목금토日月火水木金土요曜祝공휴·・~〜-]*`, "g"), " ")
+            .replace(/平日|평일|週末|주말|営業日|本日|毎日|매일/g, " "),
+        ),
       ];
       if (days.length > 0 && !days.includes(wd)) continue;
     }
