@@ -6,7 +6,7 @@
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
-import { CalendarDays, ChevronDown, Flower2, Route, Share, TrainFront, Wallet } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight, Flower2, Route, Share, TrainFront, Wallet } from "lucide-react";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { dayShareText } from "@/lib/day-share";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
@@ -43,6 +43,7 @@ function DayBoxImpl({
   holiday,
   sakuraFull,
   moveTo,
+  moveRoute,
   home,
   city,
   moveBooked,
@@ -84,6 +85,8 @@ function DayBoxImpl({
   sakuraFull?: boolean;
   /** 전날과 다른 지역(80km+)으로 옮기는 날 — '교토로 이동' */
   moveTo?: string;
+  // 그 이동의 대중교통 경로 (구글 지도) — 어느 열차를 탈지·얼마나 걸리는지 보고 예약
+  moveRoute?: string;
   // 그날 밤 묵는 도시 — 여러 도시를 도는 여행에서만 (빈 날이 어느 도시인지)
   city?: string;
   // 그날 밤 묵는 숙소 — 빈 날의 "날짜 미정에서 고르기"를 숙소에서 가까운 순으로
@@ -257,6 +260,17 @@ function DayBoxImpl({
             <button type="button" onClick={() => setMoveOpen(true)} className="pressable tap-target tap-text underline decoration-dotted underline-offset-2">
               — 교통편 예약 없음
             </button>
+          )}
+          {moveRoute && (
+            <a
+              href={moveRoute}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pressable tap-target shrink-0 ml-auto inline-flex items-center font-normal text-[var(--color-text-3)]"
+            >
+              경로
+              <ChevronRight aria-hidden className="w-3.5 h-3.5" />
+            </a>
           )}
         </div>
       )}

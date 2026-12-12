@@ -60,7 +60,7 @@ import { bookingEventsOn, reservedFor } from "@/lib/booking-time";
 import { isSunny } from "@/lib/weather";
 import { weatherRegions } from "@/lib/weather-regions";
 import { nearCity, sakuraOn } from "@/lib/sakura";
-import { moveOn, stayHomeOn, withinReach } from "@/lib/day-hops";
+import { moveInfo, stayHomeOn, withinReach } from "@/lib/day-hops";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
 type Props = {
@@ -588,7 +588,16 @@ export const PlanView = memo(function PlanView({
                     trip.timezone === "Asia/Tokyo" &&
                     sakuraOn(d.date.slice(0, 10), weatherRegionList.find((r) => r.dates.includes(d.date.slice(0, 10))) ?? null)?.phase === "full"
                   }
-                  moveTo={moveOn(trip, d.date.slice(0, 10)) ?? undefined}
+                  {...(() => {
+                    const m = moveInfo(trip, d.date.slice(0, 10));
+                    return {
+                      moveTo: m?.label,
+                      moveRoute:
+                        m?.from && m.to
+                          ? `https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${m.from.lat},${m.from.lng}&destination=${m.to.lat},${m.to.lng}`
+                          : undefined,
+                    };
+                  })()}
                   home={stayHomeOn(trip, d.date.slice(0, 10))}
                   city={stayCities?.[idx] ?? undefined}
                   // 지난 날은 '교통편 예약 없음' 경고를 안 띄움 (이미 다녀온 이동)

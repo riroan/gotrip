@@ -68,6 +68,11 @@ export function dayHops(days: Array<{ pins: Pt[]; homeBefore?: Pt | null; home?:
  * 숙소를 모르는 날은 그날 장소의 지역이 전날과 달라졌는지로.
  */
 export function moveOn(trip: Trip, iso: string): string | null {
+  return moveInfo(trip, iso)?.label ?? null;
+}
+
+/** moveOn 의 라벨 + 어디서 어디로 (숙소 기준일 때만 — 교통 경로 검색 링크용) */
+export function moveInfo(trip: Trip, iso: string): { label: string; from?: Pt; to?: Pt } | null {
   const i = trip.days.findIndex((d) => d.date.slice(0, 10) === iso);
   if (i <= 0) return null;
   const to = (pt: { lat: number | null; lng: number | null } | null | undefined) => {
@@ -77,7 +82,8 @@ export function moveOn(trip: Trip, iso: string): string | null {
   const prev = stayHomeOn(trip, trip.days[i - 1].date.slice(0, 10));
   const home = stayHomeOn(trip, iso);
   if (prev && home) {
-    if (prev.id !== home.id && (haversineKm(prev, home) ?? 0) >= 30) return to(home);
+    const pt = (p: { lat: number | null; lng: number | null }) => ({ lat: p.lat!, lng: p.lng! });
+    if (prev.id !== home.id && (haversineKm(prev, home) ?? 0) >= 30) return { label: to(home), from: pt(prev), to: pt(home) };
     const byId = new Map(trip.places.map((p) => [p.id, p]));
     let far: Trip["places"][number] | null = null;
     let farKm = 80;
@@ -88,7 +94,7 @@ export function moveOn(trip: Trip, iso: string): string | null {
     }
     if (!far) return null;
     const c = nearCity({ lat: far.lat!, lng: far.lng! });
-    return c ? `${c} 당일치기` : "먼 곳 당일치기";
+    return { label: c ? `${c} 당일치기` : "먼 곳 당일치기", from: pt(home), to: pt(far) };
   }
-  return regionChangesOn(trip, iso) ? to(regionOn(trip, iso)) : null;
+  return regionChangesOn(trip, iso) ? { label: to(regionOn(trip, iso)) } : null;
 }

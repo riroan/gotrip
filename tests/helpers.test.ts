@@ -1872,3 +1872,24 @@ describe("weatherRegions 빈 날", () => {
     expect(weatherRegions({ ...trip, bookings: undefined }).find((r) => r.dates.includes("2027-03-18"))?.lat).toBe(34.4);
   });
 });
+
+import { moveInfo } from "@/lib/day-hops";
+describe("moveInfo", () => {
+  it("숙소를 옮기는 날은 어젯밤 숙소 → 오늘 밤 숙소", () => {
+    const trip = {
+      days: [{ date: "2027-03-17", items: [] }, { date: "2027-03-18", items: [] }],
+      bookings: [
+        { kind: "stay", title: "후쿠오카 호텔", startAt: "2027-03-16T15:00:00.000Z", endAt: "2027-03-18T10:00:00.000Z", localTime: true },
+        { kind: "stay", title: "오카야마 호텔", startAt: "2027-03-18T16:00:00.000Z", endAt: "2027-03-19T10:00:00.000Z", localTime: true },
+      ],
+      places: [
+        { id: 1, name: "후쿠오카 호텔", category: "stay", lat: 33.59, lng: 130.42 },
+        { id: 2, name: "오카야마 호텔", category: "stay", lat: 34.66, lng: 133.92 },
+      ],
+    };
+    const m = moveInfo(trip, "2027-03-18");
+    expect(m?.label).toBe("오카야마로 이동");
+    expect(m?.from?.lat).toBe(33.59);
+    expect(m?.to?.lat).toBe(34.66);
+  });
+});
