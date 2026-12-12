@@ -120,7 +120,7 @@ export function MonthCalendar({
               {labels && (
                 <span
                   className={cn(
-                    "h-3 max-w-full truncate text-[9px] leading-3 font-normal",
+                    "h-3 max-w-full truncate text-[10px] max-[359px]:text-[9px] leading-3 font-normal",
                     noStay?.[idx] ? "text-[var(--color-amber)]" : cityStart?.[idx] ? "text-[var(--color-text-3)]" : "text-[var(--color-cyan)]",
                   )}
                 >
