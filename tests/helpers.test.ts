@@ -1788,3 +1788,12 @@ describe("parseBookingText 무료 취소 줄", () => {
     expect(r.notes).toBe("무료 취소 3/10까지");
   });
 });
+
+describe("ics 무료 취소 마감", () => {
+  it("label 이 있으면 그 이름의 종일 일정", () => {
+    const ics = bookingsToIcs("t", [], new Date("2026-12-12T00:00:00Z"), [{ id: 3, title: "사쿠라 호텔", date: "2027-03-10", label: "무료 취소 마감" }]);
+    expect(ics).toContain("SUMMARY:⏰ 사쿠라 호텔 무료 취소 마감");
+    expect(ics).toContain("UID:gotrip-cancel-3@gotrip");
+    expect(ics).toContain("DTSTART;VALUE=DATE:20270310");
+  });
+});

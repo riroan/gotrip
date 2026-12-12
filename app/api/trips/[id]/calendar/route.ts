@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { withUser, idParam, notFound, type IdCtx } from "@/lib/api";
 import { bookingsToIcs } from "@/lib/ics";
 import { serializeBooking } from "@/lib/serialize-trip";
+import { freeCancelDaysLeft } from "@/lib/booking-time";
 import { needsReservation, reservationOpens } from "@/lib/weekday-notes";
 
 // GET /api/trips/[id]/calendar — 예약 전체를 .ics 로. iOS Safari/PWA 에서 열면 캘린더 "모두 추가" 시트.
@@ -26,7 +27,14 @@ export const GET = withUser<IdCtx>(async (_req, userId, ctx) => {
     const date = reservationOpens(p.notes, visit);
     return date ? [{ id: p.id, title: p.alias ?? p.name, date }] : [];
   });
-  const ics = bookingsToIcs(trip.title, trip.bookings.map(serializeBooking), new Date(), opens);
+  // 예약 메모의 '무료 취소 3/10까지' — 마감일도 캘린더에 (지난 마감은 빼고)
+  const bookings = trip.bookings.map(serializeBooking);
+  const today = new Date().toISOString().slice(0, 10);
+  const cancels = bookings.flatMap((b) => {
+    const c = freeCancelDaysLeft(b, today);
+    return c ? [{ id: b.id, title: b.title, date: c.date, label: "무료 취소 마감" }] : [];
+  });
+  const ics = bookingsToIcs(trip.title, bookings, new Date(), [...opens, ...cancels]);
   const filename = encodeURIComponent(`${trip.title.replace(/[\\/:*?"<>|]/g, "_")} 예약.ics`);
   return new NextResponse(ics, {
     headers: {

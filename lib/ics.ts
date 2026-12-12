@@ -53,7 +53,7 @@ export function bookingsToIcs(
   tripTitle: string,
   bookings: IcsBooking[],
   now = new Date(),
-  opens: { id: number; title: string; date: string }[] = [],
+  opens: { id: number; title: string; date: string; label?: string }[] = [],
 ): string {
   const dtstamp = `${stamp(now.toISOString())}Z`;
   const lines = [
@@ -85,17 +85,19 @@ export function bookingsToIcs(
     lines.push("END:VEVENT");
   }
   for (const o of opens) {
+    // label: '무료 취소 마감' 처럼 다른 종류의 날짜 일정 (기본은 예약 오픈)
+    const what = o.label ?? "예약 오픈";
     const next = new Date(Date.parse(`${o.date}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
     lines.push(
       "BEGIN:VEVENT",
-      `UID:gotrip-opens-${o.id}@gotrip`,
+      `UID:gotrip-${o.label ? "cancel" : "opens"}-${o.id}@gotrip`,
       `DTSTAMP:${dtstamp}`,
       `DTSTART;VALUE=DATE:${o.date.replace(/-/g, "")}`,
       `DTEND;VALUE=DATE:${next.replace(/-/g, "")}`,
-      `SUMMARY:${escapeIcs(`🎟️ ${o.title} 예약 오픈`)}`,
+      `SUMMARY:${escapeIcs(`${o.label ? "⏰" : "🎟️"} ${o.title} ${what}`)}`,
       "BEGIN:VALARM",
       "ACTION:DISPLAY",
-      `DESCRIPTION:${escapeIcs(`${o.title} 예약 오픈`)}`,
+      `DESCRIPTION:${escapeIcs(`${o.title} ${what}`)}`,
       "TRIGGER:PT9H",
       "END:VALARM",
       "END:VEVENT",
