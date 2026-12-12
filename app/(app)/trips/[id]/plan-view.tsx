@@ -624,7 +624,10 @@ export const PlanView = memo(function PlanView({
                     };
                   })()}
                   home={stayHomeOn(trip, d.date.slice(0, 10))}
-                  city={stayCities?.[idx] ?? undefined}
+                  // 묵는 도시 ↔ 그날 다녀오는 도시 (먼 당일치기는 아래 '○○ 당일치기' 줄이 이미 말해 줌)
+                  city={
+                    [stayCities?.[idx], !moveInfo(trip, d.date.slice(0, 10)) && outCities[idx]].filter(Boolean).join(" ↔ ") || undefined
+                  }
                   // 지난 날은 '교통편 예약 없음' 경고를 안 띄움 (이미 다녀온 이동)
                   moveBooked={idx < todayIdx || bookingEventsOn(trip.bookings, d.date.slice(0, 10)).some((e) => e.booking.kind === "transport" || e.booking.kind === "flight")}
                   isCollapsed={!!collapsed[d.id]}
