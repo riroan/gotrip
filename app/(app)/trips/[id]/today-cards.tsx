@@ -514,7 +514,7 @@ function useMoveItem(trip: TripDetail) {
   };
 }
 
-const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const mins = (t: string) => { const [h, m] = t.split(":"); return (Number(h) || 0) * 60 + (Number(m) || 0); };
 
 export function TomorrowPreview({
   trip,

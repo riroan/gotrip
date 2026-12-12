@@ -42,9 +42,10 @@ export type ItemTimeState = "past" | "now" | "upcoming";
 export function stayMinutes(items: Array<{ startTime: string | null; durationMin: number | null }>, i: number): number | null {
   const it = items[i];
   if (!it?.startTime || it.durationMin != null) return it?.durationMin ?? null;
-  const min = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const min = (t: string) => { const [h, m] = t.split(":"); return (Number(h) || 0) * 60 + (Number(m) || 0); };
   const next = items.slice(i + 1).find((x) => x.startTime)?.startTime;
-  return next && next > it.startTime ? Math.min(120, min(next) - min(it.startTime)) : 120;
+  const gap = next ? min(next) - min(it.startTime) : 0;
+  return gap > 0 ? Math.min(120, gap) : 120;
 }
 
 export function computeItemTimeState(
