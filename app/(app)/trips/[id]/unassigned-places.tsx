@@ -12,6 +12,7 @@ import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { isIndoor, isOutdoor, isSunny, isWet, type DayWeather } from "@/lib/weather";
 import { bookingIsoToInput, reservedFor } from "@/lib/booking-time";
 import { closedOn, museumMaybeClosed } from "@/lib/weekday-notes";
+import { nearCity } from "@/lib/sakura";
 import { holidayOn } from "@/lib/holidays";
 import { cn } from "@/lib/utils";
 import { WeatherIcon } from "@/components/weather-icon";
@@ -53,6 +54,9 @@ function UnassignedPlacesImpl({
   if (places.length === 0) return null;
   const COLLAPSED = 4;
   const shown = showAll || places.length <= COLLAPSED + 1 ? places : places.slice(0, COLLAPSED);
+  // 여러 도시에 걸쳐 있으면 도시 이름을 한글로 — 주소가 "姫路市本町" 처럼 일본어라 어디인지 한눈에 안 보임
+  const cityOf = (p: (typeof places)[number]) => (p.lat != null && p.lng != null ? nearCity({ lat: p.lat, lng: p.lng }) : null);
+  const multiCity = new Set(places.map(cityOf).filter(Boolean)).size >= 2;
   return (
     <section
       aria-label="날짜 미정 장소"
@@ -78,8 +82,8 @@ function UnassignedPlacesImpl({
                 className="pressable flex-1 min-w-0 text-left"
               >
                 <div className="text-body-s font-medium truncate">{label}</div>
-                {(sub || p.notes) && (
-                  <div className="text-micro text-[var(--color-text-3)] truncate">{[sub, p.notes?.split("\n").join(" · ")].filter(Boolean).join(" — ")}</div>
+                {(sub || p.notes || (multiCity && cityOf(p))) && (
+                  <div className="text-micro text-[var(--color-text-3)] truncate">{[[multiCity && cityOf(p), sub].filter(Boolean).join(" · "), p.notes?.split("\n").join(" · ")].filter(Boolean).join(" — ")}</div>
                 )}
               </button>
               <Menu>
