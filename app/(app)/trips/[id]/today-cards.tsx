@@ -633,6 +633,7 @@ export function TomorrowPreview({
           (p) =>
             !assigned.has(p.id) &&
             (sunny ? isOutdoor(p) : isIndoor(p)) &&
+            withinReach(trip, p, date) &&
             !closedOn(p.notes, date) &&
             !(trip.timezone === "Asia/Tokyo" && museumMaybeClosed(p, date)),
         );
