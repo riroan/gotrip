@@ -13,7 +13,7 @@ import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repe
 import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noHoursThatDay, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
-import { moveInfo, withinReach } from "@/lib/day-hops";
+import { moveInfo, stayHomeOn, withinReach } from "@/lib/day-hops";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
@@ -640,24 +640,29 @@ export function TomorrowPreview({
           내일 숙소 이동 — {trip.timezone === "Asia/Tokyo" ? "큰 짐은 오늘 택배(宅急便)로 다음 숙소에 보내면 몸만 이동 (숙소에 미리 말해 두기)" : "체크아웃 뒤 짐은 숙소·역 보관함에"}
         </div>
       )}
-      {/* 빈 내일이 맑으면 날짜 미정 야외(공원·정원), 비면 실내(미술관·수족관) 중 하나 넣기 */}
-      {day.items.length === 0 && (isSunny(weather) || isWet(weather)) && (() => {
-        const sunny = isSunny(weather);
+      {/* 빈 내일이 맑으면 날짜 미정 야외(공원·정원), 비면 실내(미술관·수족관), 흐리면 숙소에서 가까운 곳 중 하나 넣기 */}
+      {day.items.length === 0 && (() => {
         const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
-        const fit = trip.places.filter(
+        const pool = trip.places.filter(
           (p) =>
             !assigned.has(p.id) &&
-            (sunny ? isOutdoor(p) : isIndoor(p)) &&
+            p.category !== "stay" &&
             withinReach(trip, p, date) &&
             !closedOn(p.notes, date) &&
             !(trip.timezone === "Asia/Tokyo" && museumMaybeClosed(p, date)),
         );
+        const byWeather = isSunny(weather) ? pool.filter(isOutdoor) : isWet(weather) ? pool.filter(isIndoor) : [];
+        const sunny = byWeather.length > 0 && isSunny(weather);
+        // 날씨에 딱 맞는 게 없거나 흐린 날 — 비 오는 날 야외만 빼고 숙소에서 가까운 순
+        const home = stayHomeOn(trip, date);
+        const far = (p: (typeof pool)[number]) => (home && haversineKm(home, p)) ?? 0;
+        const fit = byWeather.length > 0 ? byWeather : pool.filter((p) => !(isWet(weather) && isOutdoor(p))).sort((a, b) => far(a) - far(b));
         if (fit.length === 0) return null;
         const first = fit[0];
         return (
           <div className="mt-1.5 mb-2 flex items-center gap-2 text-micro text-[var(--color-text-2)]">
             <span className="min-w-0 truncate">
-              내일 {sunny ? "맑음" : "비"} — 날짜 미정 {sunny ? "야외" : "실내"} {fit.length}곳
+              {byWeather.length > 0 ? `내일 ${sunny ? "맑음" : "비"} — 날짜 미정 ${sunny ? "야외" : "실내"}` : "날짜 미정"} {fit.length}곳
               {fit.length > 1 && ` (${fit.slice(1, 3).map((p) => placeLabel(p)).join(" · ")}${fit.length > 3 ? " …" : ""})`}
             </span>
             <button
