@@ -559,7 +559,16 @@ export const PlanView = memo(function PlanView({
                   dayNumber={idx + 1}
                   accent={accent}
                   isToday={idx === todayIdx}
-                  holiday={holidayOn(trip.timezone, d.date.slice(0, 10))}
+                  holiday={(() => {
+                    const on = (i: number) => (trip.days[i] ? holidayOn(trip.timezone, trip.days[i].date.slice(0, 10)) : null);
+                    const h = on(idx);
+                    if (h?.kind !== "season") return h;
+                    // 봄방학처럼 2주 가까이 이어지는 시기는 첫날(과 오늘)에만 — 예전엔 12일 내내 같은 줄이 반복됐음
+                    if (on(idx - 1)?.name === h.name && idx !== todayIdx) return null;
+                    let end = idx;
+                    while (on(end + 1)?.name === h.name) end++;
+                    return end > idx ? { ...h, name: `${h.name} (${formatDayMarker(trip.days[end].date)}까지)` } : h;
+                  })()}
                   sakuraFull={
                     trip.timezone === "Asia/Tokyo" &&
                     sakuraOn(d.date.slice(0, 10), weatherRegionList.find((r) => r.dates.includes(d.date.slice(0, 10))) ?? null)?.phase === "full"
