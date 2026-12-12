@@ -18,7 +18,8 @@ import { Button, EmptyState } from "@/components/ui";
 import { type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { formatMoney, totalsByCurrency } from "@/lib/money";
-import { bookingEventsOn, bookingIsoToInput, formatBookingTime } from "@/lib/booking-time";
+import { bookingEventsOn, bookingIsoToInput, formatBookingTime, freeCancelDaysLeft } from "@/lib/booking-time";
+import { localDateIn } from "@/lib/hooks/use-trip-local-date";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { placeLabel } from "@/lib/place-label";
 import { closedOn } from "@/lib/weekday-notes";
@@ -189,6 +190,29 @@ function PreTrip({
           </span>
         </button>
       )}
+      {/* 메모에 '무료 취소 3/10까지'라고 적어 둔 예약 — 마감 2주 전부터 (지나면 취소 수수료) */}
+      {hydrated && (() => {
+        const today = localDateIn(trip.timezone);
+        const due = trip.bookings
+          .flatMap((b) => {
+            const c = freeCancelDaysLeft(b, today);
+            return c && c.left <= 14 ? [{ b, ...c }] : [];
+          })
+          .sort((a, b) => a.left - b.left);
+        if (due.length === 0) return null;
+        return (
+          <button type="button" onClick={onGoBooking} className={card}>
+            <span className="text-caption font-semibold text-[var(--color-text-3)]">무료 취소 마감</span>
+            {due.map(({ b, date, left }) => (
+              <span key={b.id} className="flex items-baseline gap-2 text-body-s min-w-0">
+                <span className="shrink-0 font-mono tabular-nums font-semibold text-[var(--color-amber)]">{left === 0 ? "오늘" : `D-${left}`}</span>
+                <span className="min-w-0 truncate">{b.title}</span>
+                <span className="shrink-0 ml-auto text-micro text-[var(--color-text-3)] tabular-nums">{formatDayMarker(date)}</span>
+              </span>
+            ))}
+          </button>
+        );
+      })()}
       <ReservationDue trip={trip} todayIdx={-1} className="" />
       {trip.days.length >= 7 && <SpecialDays trip={trip} />}
       {trip.timezone === "Asia/Tokyo" && <SakuraSpots trip={trip} />}

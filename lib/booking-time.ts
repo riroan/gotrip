@@ -134,3 +134,25 @@ export function tripHour(timeZone: string, now: Date): number {
   const wall = wallClockNow(timeZone, now);
   return wall ? Number(wall.slice(11, 13)) : now.getHours();
 }
+
+// 메모에 적은 "무료 취소 12/2 23:59까지" · "3월 10일까지 무료 취소" → 마감 날짜(YYYY-MM-DD).
+// 연도는 안 적으니 예약 시작일 이전의 가장 가까운 그 날짜로.
+export function freeCancelUntil(notes: string | null | undefined, startDate: string): string | null {
+  const m = notes?.match(
+    /무료\s*취소[^\d\n]{0,6}(\d{1,2})\s*[/.월]\s*(\d{1,2})|(\d{1,2})\s*[/.월]\s*(\d{1,2})일?\s*(?:\d{1,2}:\d{2}\s*)?까지\s*무료\s*취소/,
+  );
+  if (!m) return null;
+  const mo = Number(m[1] ?? m[3]);
+  const d = Number(m[2] ?? m[4]);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  const md = `${pad(mo)}-${pad(d)}`;
+  const y = Number(startDate.slice(0, 4));
+  return `${md <= startDate.slice(5, 10) ? y : y - 1}-${md}`;
+}
+
+// 마감이 아직 안 지났으면 며칠 남았는지 (오늘 = 0), 지났거나 안 적혔으면 null
+export function freeCancelDaysLeft(b: BookingLike & { notes?: string | null }, today: string): { date: string; left: number } | null {
+  const date = freeCancelUntil(b.notes, bookingIsoToInput(b.startAt, b.localTime).slice(0, 10));
+  if (!date || date < today) return null;
+  return { date, left: Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000) };
+}

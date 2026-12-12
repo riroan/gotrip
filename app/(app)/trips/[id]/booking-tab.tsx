@@ -12,6 +12,7 @@ import {
   isBookingPast,
   minutesUntilStart,
   formatCountdown,
+  freeCancelDaysLeft,
 } from "@/lib/booking-time";
 import { Fragment } from "react";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
@@ -248,6 +249,7 @@ function BookingRow({
       ? airportBy(bookingIsoToInput(booking.startAt, booking.localTime).slice(11, 16), domestic)
       : null;
   const endStr = booking.endAt ? formatBookingTime(booking.endAt, booking.localTime) : null;
+  const cancel = todayISO ? freeCancelDaysLeft(booking, todayISO) : null;
   // 숙박 중 — "6/29박 · 체크아웃까지 24일" (한 달 살기에서 지금 몇 밤째인지)
   let stayProgress: string | null = null;
   // 숙소 카드에 몇 박인지 — 날짜 두 개를 빼 보지 않아도
@@ -343,6 +345,12 @@ function BookingRow({
         {/* 메모 — 좌석·무료 취소 기한·결제일처럼 적어 둔 걸 편집 창을 열지 않고도 (두 줄까지) */}
         {booking.notes && (
           <p className="text-micro text-[var(--color-text-3)] line-clamp-2 whitespace-pre-line break-words">{booking.notes}</p>
+        )}
+        {/* 메모에 적은 무료 취소 기한 — 한 달 살기는 숙소를 여러 곳 잡아 두고 마감 전에 정리 */}
+        {cancel && (
+          <div className={cn("text-micro font-semibold", cancel.left <= 7 ? "text-[var(--color-amber)]" : "text-[var(--color-text-2)]")}>
+            무료 취소 마감 {cancel.left === 0 ? "오늘" : `D-${cancel.left}`} · {formatDayMarker(cancel.date)}
+          </div>
         )}
         {/* 숙소·식당: 택시 기사에게 보여줄 주소 화면 */}
         {(booking.kind === "stay" || booking.kind === "activity") && booking.location && (

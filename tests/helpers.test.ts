@@ -1761,3 +1761,21 @@ describe("영업시간 — 휴무와 한 줄에 적은 메모", () => {
     expect(noHoursOn("영업: 화~일 11-21", "2027-03-22")).toBe(true); // 요일을 적은 영업시간은 그대로
   });
 });
+
+import { freeCancelUntil, freeCancelDaysLeft } from "@/lib/booking-time";
+describe("freeCancelUntil", () => {
+  it("메모의 무료 취소 기한을 예약 시작 이전 날짜로", () => {
+    expect(freeCancelUntil("아고다 · 무료 취소 3/10 23:59까지", "2027-03-16")).toBe("2027-03-10");
+    expect(freeCancelUntil("3월 10일까지 무료 취소", "2027-03-16")).toBe("2027-03-10");
+    // 1월 숙박의 12월 마감은 전해
+    expect(freeCancelUntil("무료취소: 12.28", "2027-01-05")).toBe("2026-12-28");
+    expect(freeCancelUntil("환불 불가", "2027-03-16")).toBe(null);
+    expect(freeCancelUntil(null, "2027-03-16")).toBe(null);
+  });
+  it("지난 마감은 null, 남았으면 일수", () => {
+    const b = { kind: "stay", startAt: "2027-03-16T15:00:00.000Z", endAt: null, localTime: true, notes: "무료 취소 3/10까지" };
+    expect(freeCancelDaysLeft(b, "2027-03-07")?.left).toBe(3);
+    expect(freeCancelDaysLeft(b, "2027-03-10")?.left).toBe(0);
+    expect(freeCancelDaysLeft(b, "2027-03-11")).toBe(null);
+  });
+});
