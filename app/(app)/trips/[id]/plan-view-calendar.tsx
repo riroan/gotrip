@@ -97,7 +97,7 @@ export function MonthCalendar({
               key={d.id}
               type="button"
               onClick={() => onJump(idx)}
-              aria-label={`Day ${idx + 1} ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일${holiday ? ` ${holiday.name}` : ""}${n ? ` 장소 ${n}곳` : ""}${sakura === "full" ? " 벚꽃 만개 무렵(평년)" : sakura === "blooming" ? " 벚꽃 피기 시작(평년)" : ""}${wet ? ` ${weather![d.date.slice(0, 10)].label} 예보` : ""}${shut[idx] ? " 휴무인 곳 있음" : ""}`}
+              aria-label={`Day ${idx + 1} ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일${holiday ? ` ${holiday.name}` : ""}${n ? ` 장소 ${n}곳` : ""}${sakura === "full" ? " 벚꽃 만개 무렵(평년)" : sakura === "blooming" ? " 벚꽃 피기 시작(평년)" : ""}${wet ? ` ${weather![d.date.slice(0, 10)].label} 예보` : ""}${shut[idx] ? " 휴무인 곳 있음" : ""}${noStay?.[idx] ? " 숙소 예약 없음" : cityStart?.[idx] ? ` ${cityStart[idx]} 숙박 시작` : outCities?.[idx] ? ` ${outCities[idx]} 가는 날` : ""}`}
               aria-current={idx === todayIdx ? "date" : undefined}
               className={cn(
                 "pressable flex flex-col items-center justify-center rounded-[var(--radius-sm)] tabular-nums text-caption",
