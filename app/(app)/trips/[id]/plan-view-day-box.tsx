@@ -44,6 +44,7 @@ function DayBoxImpl({
   sakuraFull,
   moveTo,
   home,
+  city,
   moveBooked,
   tripTitle,
   spent,
@@ -83,6 +84,8 @@ function DayBoxImpl({
   sakuraFull?: boolean;
   /** 전날과 다른 지역(80km+)으로 옮기는 날 — '교토로 이동' */
   moveTo?: string;
+  // 그날 밤 묵는 도시 — 여러 도시를 도는 여행에서만 (빈 날이 어느 도시인지)
+  city?: string;
   // 그날 밤 묵는 숙소 — 빈 날의 "날짜 미정에서 고르기"를 숙소에서 가까운 순으로
   home?: { lat: number | null; lng: number | null };
   /** 그날 교통편(열차·항공) 예약이 있는지 — 없으면 경고 */
@@ -201,6 +204,7 @@ function DayBoxImpl({
               TODAY
             </span>
           )}
+          {city && <span className="min-w-0 truncate text-micro text-[var(--color-text-4)]">{city}</span>}
         </button>
         {canOptimize && !isCollapsed && (
           <button

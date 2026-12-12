@@ -59,7 +59,7 @@ import { useTripWeather } from "@/lib/hooks/use-weather";
 import { bookingEventsOn, reservedFor } from "@/lib/booking-time";
 import { isSunny } from "@/lib/weather";
 import { weatherRegions } from "@/lib/weather-regions";
-import { sakuraOn } from "@/lib/sakura";
+import { nearCity, sakuraOn } from "@/lib/sakura";
 import { moveOn, stayHomeOn, withinReach } from "@/lib/day-hops";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
@@ -240,6 +240,14 @@ export const PlanView = memo(function PlanView({
     return map;
   }, [trip.days]);
 
+  // 날마다 묵는 도시 — 두 도시 이상 도는 여행에서만 Day 헤더에 (한 도시면 전부 같은 글자라 소음)
+  const stayCities = useMemo(() => {
+    const cities = trip.days.map((d) => {
+      const h = stayHomeOn(trip, d.date.slice(0, 10));
+      return h ? nearCity({ lat: h.lat!, lng: h.lng! }) : null;
+    });
+    return new Set(cities.filter(Boolean)).size >= 2 ? cities : null;
+  }, [trip]);
   const reach = useCallback((p: TripDetail["places"][number], iso: string) => withinReach(trip, p, iso), [trip]);
   const placeById = useMemo(() => {
     const m = new Map<number, TripDetail["places"][number]>();
@@ -577,6 +585,7 @@ export const PlanView = memo(function PlanView({
                   }
                   moveTo={moveOn(trip, d.date.slice(0, 10)) ?? undefined}
                   home={stayHomeOn(trip, d.date.slice(0, 10))}
+                  city={stayCities?.[idx] ?? undefined}
                   // 지난 날은 '교통편 예약 없음' 경고를 안 띄움 (이미 다녀온 이동)
                   moveBooked={idx < todayIdx || bookingEventsOn(trip.bookings, d.date.slice(0, 10)).some((e) => e.booking.kind === "transport" || e.booking.kind === "flight")}
                   isCollapsed={!!collapsed[d.id]}
