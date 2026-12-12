@@ -1541,6 +1541,8 @@ describe("weatherRegions", () => {
     expect(regionChangesOn(trip, "2027-03-01")).toBe(false);
     expect(nearCity({ lat: 35.01, lng: 135.77 })).toBe("교토");
     expect(nearCity({ lat: 34.738, lng: 135.514 })).toBe("오사카"); // 교토에서 60km 안이지만 오사카가 더 가까움
+    expect(nearCity({ lat: 34.8394, lng: 134.6939 })).toBe("히메지"); // 고베(48km)가 아니라
+    expect(nearCity({ lat: 34.3955, lng: 132.4536 })).toBe("히로시마"); // 평화공원 — 미야지마가 아니라
     expect(nearCity({ lat: 34.66, lng: 133.92 })).toBe("오카야마");
     expect(nearCity({ lat: 26.21, lng: 127.68 })).toBe(null); // 오키나와 — 표에 없음
     expect(weatherRegions({ places: [], days: [day("2027-03-01", [])] })).toEqual([]);
