@@ -42,6 +42,7 @@ function DayBoxImpl({
   holiday,
   sakuraFull,
   moveTo,
+  home,
   moveBooked,
   tripTitle,
   spent,
@@ -81,6 +82,8 @@ function DayBoxImpl({
   sakuraFull?: boolean;
   /** 전날과 다른 지역(80km+)으로 옮기는 날 — '교토로 이동' */
   moveTo?: string;
+  // 그날 밤 묵는 숙소 — 빈 날의 "날짜 미정에서 고르기"를 숙소에서 가까운 순으로
+  home?: { lat: number | null; lng: number | null };
   /** 그날 교통편(열차·항공) 예약이 있는지 — 없으면 경고 */
   moveBooked?: boolean;
   /** '이 날 일정 보내기' 글 머리 */
@@ -503,13 +506,15 @@ function DayBoxImpl({
                       const o = placeById.get(it.placeId);
                       return o ? haversineKm(p, o) : null;
                     }).filter((k): k is number => k != null);
-                    return { p, km: kms.length ? Math.min(...kms) : null };
+                    // 빈 날(계획 세울 때 대부분)은 그날 묵는 숙소에서의 거리로 — 예전엔 기준이 없어 순서도 거리도 안 나왔음
+                    const fromHome = kms.length === 0 && home ? haversineKm(p, home) : null;
+                    return { p, km: kms.length ? Math.min(...kms) : fromHome, fromHome: fromHome != null };
                   })
                   .sort((a, b) => (a.km == null ? (b.km == null ? 0 : 1) : b.km == null ? -1 : a.km - b.km))
-                  .map(({ p, km }) => (
+                  .map(({ p, km, fromHome }) => (
                   <MenuItem key={p.id} onSelect={() => onAssignPlace(p.id, day.id)}>
                     {placeLabel(p)}
-                    {km != null && <span className="ml-1.5 text-micro text-[var(--color-text-3)] tabular-nums">{formatKm(km)}</span>}
+                    {km != null && <span className="ml-1.5 text-micro text-[var(--color-text-3)] tabular-nums">{fromHome && "숙소에서 "}{formatKm(km)}</span>}
                     {closedOn(p.notes, day.date.slice(0, 10)) && (
                       <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">이 날 휴무</span>
                     )}

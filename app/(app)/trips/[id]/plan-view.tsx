@@ -60,7 +60,7 @@ import { bookingEventsOn, reservedFor } from "@/lib/booking-time";
 import { isSunny } from "@/lib/weather";
 import { weatherRegions } from "@/lib/weather-regions";
 import { sakuraOn } from "@/lib/sakura";
-import { moveOn } from "@/lib/day-hops";
+import { moveOn, stayHomeOn } from "@/lib/day-hops";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
 type Props = {
@@ -565,6 +565,7 @@ export const PlanView = memo(function PlanView({
                     sakuraOn(d.date.slice(0, 10), weatherRegionList.find((r) => r.dates.includes(d.date.slice(0, 10))) ?? null)?.phase === "full"
                   }
                   moveTo={moveOn(trip, d.date.slice(0, 10)) ?? undefined}
+                  home={stayHomeOn(trip, d.date.slice(0, 10))}
                   moveBooked={bookingEventsOn(trip.bookings, d.date.slice(0, 10)).some((e) => e.booking.kind === "transport" || e.booking.kind === "flight")}
                   isCollapsed={!!collapsed[d.id]}
                   onToggleCollapse={toggleCollapse}
