@@ -4,6 +4,7 @@
 // 검색 결과 탭 → 즉시 저장 (단일 경로). 카테고리/메모 등 세부 편집은 추가된 row 를
 // 다시 탭해 통합 편집 시트(DayItemDialog) 로 진입.
 import { nearestWithin, regionOn } from "@/lib/weather-regions";
+import { stayHomeOn } from "@/lib/day-hops";
 import { nearbyKeywordsFor } from "@/lib/local-guide";
 import { ClipboardPaste, House, Link2, LocateFixed, Plus, Search, Star } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -216,7 +217,10 @@ export function PlaceDialog({
   const stays = cachedTrip?.places.filter((p) => p.category === "stay" && p.lat != null && p.lng != null) ?? [];
   const dayDate = cachedTrip?.days.find((d) => d.id === dayId)?.date.slice(0, 10);
   const stayRef = dayCenter ?? (cachedTrip && dayDate ? regionOn(cachedTrip, dayDate) : null);
-  const stayPlace = nearestWithin(stayRef, stays, 80) ?? stays[0] ?? null;
+  // 그날 밤 묵는 숙소(예약 기준)가 가장 정확 — 이동하는 날엔 그날 장소의 중심이 떠나는 도시일 수 있음
+  const stayPlace = (cachedTrip && dayDate ? stayHomeOn(cachedTrip, dayDate) : undefined) ?? nearestWithin(stayRef, stays, 80) ?? stays[0] ?? null;
+  // 이 날 있는 곳 — "다시 가기"에서 다른 도시 장소를 빼는 기준
+  const hereRef = stayPlace ?? stayRef;
   async function runKeywordSearch(where: "area" | "me" | "stay") {
     const q = query.trim();
     if (!q) return;
@@ -295,7 +299,8 @@ export function PlaceDialog({
     const count = new Map<number, number>();
     for (const d of t.days) for (const it of d.items) count.set(it.placeId, (count.get(it.placeId) ?? 0) + 1);
     return t.places
-      .filter((p) => !inDay.has(p.id) && count.has(p.id))
+      // 여러 도시를 도는 여행 — 오사카 날에 후쿠오카 호텔·히로시마를 권하지 않게 (80km 밖은 제외, 위치 모르는 곳은 둠)
+      .filter((p) => !inDay.has(p.id) && count.has(p.id) && !(hereRef && p.lat != null && p.lng != null && (haversineKm(hereRef, p) ?? 0) > 80))
       .sort((a, b) => count.get(b.id)! - count.get(a.id)!)
       .slice(0, 8);
   })();
