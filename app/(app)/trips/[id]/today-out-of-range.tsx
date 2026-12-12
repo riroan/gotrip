@@ -1,6 +1,8 @@
 "use client";
 
 // Today 탭: 오늘이 여행 기간 밖일 때 — 출발 전(할 일 카드)·여행 후(회고)·그 외 안내.
+import { useState } from "react";
+import { BookingDialog } from "./booking-dialog";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { cn } from "@/lib/utils";
@@ -198,6 +200,7 @@ function PreTrip({
 
 // 여행 중 공휴일·연휴 — 가게 휴무·붐빔·미술관 휴관을 몇 달 전 계획 때 미리 (춘분 3/21·대체휴일 3/22·봄방학)
 function SpecialDays({ trip }: { trip: TripDetail }) {
+  const [booking, setBooking] = useState<{ title: string; date: string } | null>(null);
   // 다른 지역(80km+)으로 옮기는 날 — 교통편 예약이 없으면 같이 (신칸센 지정석은 미리)
   const moves = trip.days
     .map((d) => d.date.slice(0, 10))
@@ -205,7 +208,7 @@ function SpecialDays({ trip }: { trip: TripDetail }) {
       const label = moveOn(trip, iso);
       if (!label) return [];
       const booked = bookingEventsOn(trip.bookings, iso).some((e) => e.booking.kind === "transport" || e.booking.kind === "flight");
-      return [{ from: iso, to: iso, kind: "move" as const, name: `${label}${booked ? "" : " — 교통편 예약 없음"}` }];
+      return [{ from: iso, to: iso, kind: "move" as const, name: `${label}${booked ? "" : " — 교통편 예약 없음"}`, book: booked ? undefined : label }];
     });
   // 메모의 휴무 요일에 걸린 일정 — 출발 전에 다른 날로 옮기기
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
@@ -241,11 +244,26 @@ function SpecialDays({ trip }: { trip: TripDetail }) {
                 h.kind === "holiday" || h.kind === "closed" ? "text-[var(--color-danger)]" : h.kind === "move" ? "text-[var(--color-cyan)]" : "text-[var(--color-amber)]",
               )}
             >
-              {h.name}
+              {/* 교통편이 없는 이동일은 눌러서 그날 날짜·교통으로 채운 예약 창 */}
+              {"book" in h && typeof h.book === "string" ? (
+                <button type="button" onClick={() => setBooking({ title: String(h.book), date: h.from })} className="pressable py-1 -my-1 text-left underline decoration-dotted underline-offset-2">
+                  {h.name}
+                </button>
+              ) : (
+                h.name
+              )}
             </span>
           </li>
         ))}
       </ul>
+      {booking && (
+        <BookingDialog
+          tripId={trip.id}
+          open
+          onOpenChange={(v) => !v && setBooking(null)}
+          mode={{ kind: "create", preset: { kind: "transport", title: booking.title, date: booking.date, time: "10:00" } }}
+        />
+      )}
     </section>
   );
 }
