@@ -956,6 +956,9 @@ export function HomeBase({
       ? { name: stayBooking.title, alias: null, address: stayBooking.location, lat: null, lng: null, googlePlaceId: null }
       : null);
   if (!stay) return null;
+  // 이미 체크아웃한(또는 아직 체크인 전인) 숙소 — 예약 기간이 오늘을 안 걸치면 '돌아가기'가 아님
+  // (귀국 날·숙소 없는 밤에 어제 나온 집으로 안내하던 것). 오늘 일정에 넣어 둔 숙소는 그대로.
+  if (stayPlace && !todayIds.has(stayPlace.id) && stayBookings.some((b) => b.title === stayPlace.name && b !== stayBooking)) return null;
   let checkout: { date: string; nights: number; time: string } | null = null;
   if (stayBooking?.endAt && today) {
     const endAt = bookingIsoToInput(stayBooking.endAt, stayBooking.localTime);
