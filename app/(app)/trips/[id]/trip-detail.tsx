@@ -370,6 +370,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
               <PlanView
                 trip={effective}
                 todayIdx={todayIdx}
+                over={localDate > effective.endDate.slice(0, 10)}
                 selectedPlaceId={selectedPlaceId}
                 onFocusMap={focusMap}
                 onActiveDayChange={onSpyDay}

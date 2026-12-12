@@ -76,6 +76,8 @@ type Props = {
   // Today 탭에서 사용: 단일 Day 만 렌더 (다른 Day 안 그림).
   // undefined 면 모든 Day 렌더 (Plan 탭 기본).
   singleDayIdx?: number;
+  // 끝난 여행 — 교통편 경고·경로 링크·'숙소 ?' 같은 '앞으로 할 일' 표시를 끔
+  over?: boolean;
   // Today 탭에서 사용: 현재 시각 기준으로 item 시각 상태 계산 (past/now/upcoming).
   // undefined 면 시각 상태 적용 안 함 (Plan 탭 기본).
   now?: Date | null;
@@ -86,6 +88,7 @@ type Props = {
 export const PlanView = memo(function PlanView({
   trip,
   todayIdx,
+  over,
   selectedPlaceId,
   onFocusMap,
   onActiveDayChange,
@@ -524,7 +527,7 @@ export const PlanView = memo(function PlanView({
             sakuraNear={(iso) => weatherRegionList.find((r) => r.dates.includes(iso)) ?? null}
             todayIdx={todayIdx}
             cities={stayCities}
-            noStay={noStay}
+            noStay={over ? undefined : noStay}
             outCities={outCities}
             onJump={(idx) => {
               const d = trip.days[idx];
@@ -618,7 +621,7 @@ export const PlanView = memo(function PlanView({
                       moveTo: m?.label,
                       // 지난 날의 경로는 볼 일이 없음
                       moveRoute:
-                        idx >= todayIdx && m?.from && m.to
+                        !over && idx >= todayIdx && m?.from && m.to
                           ? `https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${m.from.lat},${m.from.lng}&destination=${m.to.lat},${m.to.lng}`
                           : undefined,
                     };
@@ -629,7 +632,7 @@ export const PlanView = memo(function PlanView({
                     [stayCities?.[idx], !moveInfo(trip, d.date.slice(0, 10)) && outCities[idx]].filter(Boolean).join(" ↔ ") || undefined
                   }
                   // 지난 날은 '교통편 예약 없음' 경고를 안 띄움 (이미 다녀온 이동)
-                  moveBooked={idx < todayIdx || bookingEventsOn(trip.bookings, d.date.slice(0, 10)).some((e) => e.booking.kind === "transport" || e.booking.kind === "flight")}
+                  moveBooked={over || idx < todayIdx || bookingEventsOn(trip.bookings, d.date.slice(0, 10)).some((e) => e.booking.kind === "transport" || e.booking.kind === "flight")}
                   isCollapsed={!!collapsed[d.id]}
                   onToggleCollapse={toggleCollapse}
                   placeById={placeById}
