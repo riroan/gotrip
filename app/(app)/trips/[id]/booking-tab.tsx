@@ -13,6 +13,7 @@ import {
   minutesUntilStart,
   formatCountdown,
   freeCancelDaysLeft,
+  bookingEventsOn,
 } from "@/lib/booking-time";
 import { Fragment } from "react";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
@@ -28,7 +29,7 @@ import { StayToMap } from "./stay-to-map";
 type Booking = TripDetail["bookings"][number];
 
 // gap: 숙소 없는 밤 구간에서 열면 숙소·체크인/아웃을 미리 채움
-type Mode = { kind: "create"; gap?: { from: string; to: string } } | { kind: "edit"; item: Booking };
+type Mode = { kind: "create"; gap?: { from: string; to: string }; preset?: { kind: "flight"; title: string; date: string; time: string } } | { kind: "edit"; item: Booking };
 
 type KindMeta = {
   Icon: React.ComponentType<{ className?: string }>;
@@ -82,6 +83,11 @@ export function BookingTab({
   // 화면이 붙은 뒤에만 — 예전 방식(기기 시간대) 예약은 서버(UTC)와 날짜가 달라질 수 있음
   const hydrated = useHydrated();
   const gaps = hydrated && tripStart && tripEnd ? stayGaps(tripStart, tripEnd, bookings) : [];
+  const noReturn =
+    hydrated &&
+    !!tripEnd &&
+    bookings.some((b) => b.kind === "flight") &&
+    !bookingEventsOn(bookings, tripEnd.slice(0, 10)).some((e) => e.booking.kind === "flight");
   // 여행지 기준 오늘 날짜 — 숙박 중 표시용 (서버 렌더에선 null)
   const nowMin = useNowMinute();
   let todayISO: string | null = null;
@@ -156,6 +162,16 @@ export function BookingTab({
                 .join(" · ")}
             </span>
             <span className="block text-micro text-[var(--color-cyan)]">숙소 추가하기</span>
+          </button>
+        )}
+        {/* 가는 편만 넣었을 때 — 귀국편이 있어야 마지막 날 공항 갈 시각이 나옴 */}
+        {noReturn && tripEnd && todayISO && todayISO <= tripEnd.slice(0, 10) && (
+          <button
+            type="button"
+            onClick={() => setMode({ kind: "create", preset: { kind: "flight", title: "귀국편", date: tripEnd.slice(0, 10), time: "10:00" } })}
+            className="pressable tap-target self-start text-left text-caption text-[var(--color-text-2)]"
+          >
+            귀국편 예약이 없어 — <span className="text-[var(--color-cyan)]">추가하기</span>
           </button>
         )}
         {pastCount >= 3 && (
