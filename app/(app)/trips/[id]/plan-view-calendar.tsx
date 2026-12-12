@@ -21,7 +21,10 @@ export function MonthCalendar({
   sakuraNear,
   weather,
   closedDay,
+  cities,
 }: {
+  /** 날마다 묵는 도시 (여러 도시를 도는 여행만) — 도시가 바뀌는 첫날 칸에 이름: "언제부터 오사카지?" */
+  cities?: (string | null)[] | null;
   days: TripDetail["days"];
   timezone: string;
   todayIdx: number;
@@ -46,6 +49,7 @@ export function MonthCalendar({
   const anyWet = days.some((d) => wetOn(d.date.slice(0, 10)));
   const shut = days.map((d) => !!closedDay?.(d));
   const hol = days.map((d) => holidayOn(timezone, d.date.slice(0, 10))?.kind);
+  const cityStart = cities?.map((c, i) => (c && c !== cities[i - 1] ? c : null));
   return (
     <div role="group" aria-label="날짜로 이동" className="mb-3 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-2">
       <button
@@ -89,7 +93,8 @@ export function MonthCalendar({
               aria-label={`Day ${idx + 1} ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일${holiday ? ` ${holiday.name}` : ""}${n ? ` 장소 ${n}곳` : ""}${sakura === "full" ? " 벚꽃 만개 무렵(평년)" : sakura === "blooming" ? " 벚꽃 피기 시작(평년)" : ""}${wet ? ` ${weather![d.date.slice(0, 10)].label} 예보` : ""}${shut[idx] ? " 휴무인 곳 있음" : ""}`}
               aria-current={idx === todayIdx ? "date" : undefined}
               className={cn(
-                "pressable h-10 flex flex-col items-center justify-center rounded-[var(--radius-sm)] tabular-nums text-caption",
+                "pressable flex flex-col items-center justify-center rounded-[var(--radius-sm)] tabular-nums text-caption",
+                cityStart ? "h-[3.25rem]" : "h-10",
                 idx === todayIdx ? "ring-1 ring-[var(--color-cyan)] text-[var(--color-cyan)] font-bold" : "hover:bg-[var(--color-elevated)]",
                 // 지난 날 — 흐린 투명도 대신 보조 글자색 (라이트 테마에서 대비가 무너지던 것)
                 idx < todayIdx && "text-[var(--color-text-4)]",
@@ -105,6 +110,9 @@ export function MonthCalendar({
                 {wet && <span className="w-1 h-1 rounded-full bg-[var(--color-cyan)]" />}
                 {shut[idx] && <span className="w-1 h-1 rounded-full bg-[var(--color-danger)]" />}
               </span>
+              {cityStart && (
+                <span className="h-3 max-w-full truncate text-[9px] leading-3 font-normal text-[var(--color-text-3)]">{cityStart[idx] ?? ""}</span>
+              )}
             </button>
           );
         })}

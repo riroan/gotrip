@@ -502,6 +502,7 @@ export const PlanView = memo(function PlanView({
             }
             sakuraNear={(iso) => weatherRegionList.find((r) => r.dates.includes(iso)) ?? null}
             todayIdx={todayIdx}
+            cities={stayCities}
             onJump={(idx) => {
               const d = trip.days[idx];
               if (collapsed[d.id]) toggleCollapse(d.id);
