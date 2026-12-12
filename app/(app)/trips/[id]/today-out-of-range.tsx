@@ -26,7 +26,7 @@ import { sakuraTrip } from "@/lib/sakura";
 import { moveOn } from "@/lib/day-hops";
 import { stayGaps } from "@/lib/stay-gaps";
 import { holidaysIn } from "@/lib/holidays";
-import { weatherRegions } from "@/lib/weather-regions";
+import { nearestWithin, weatherRegions } from "@/lib/weather-regions";
 import { useCreatePlace } from "@/lib/hooks/trip-data/places";
 import { useToast } from "@/lib/toast";
 
@@ -484,7 +484,10 @@ function SakuraSpots({ trip }: { trip: TripDetail }) {
     (iso) => regions.find((r) => r.dates.includes(iso)) ?? null,
   );
   if (!sakura) return null;
-  const have = new Set(trip.places.map((p) => p.name));
+  const names = new Set(trip.places.map((p) => p.name));
+  const pinned = trip.places.flatMap((p) => (p.lat != null && p.lng != null ? [{ lat: p.lat, lng: p.lng }] : []));
+  // 이름이 달라도(구글 검색으로 넣은 "오사카 성") 500m 안에 이미 있으면 담은 것 — 같은 곳을 두 번 담지 않게
+  const have = (name: string, lat: number, lng: number) => names.has(name) || !!nearestWithin({ lat, lng }, pinned, 0.5);
   return (
     <section aria-label="벚꽃 명소" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4">
       <div className="text-caption font-semibold text-[var(--color-text-3)]">{sakura.city} 꽃구경 명소 — 날짜 미정으로 담아 두기</div>
@@ -495,7 +498,7 @@ function SakuraSpots({ trip }: { trip: TripDetail }) {
             <span className="flex-1 min-w-0 text-body-s truncate">
               {name} <span className="text-micro text-[var(--color-text-4)]">{ja}</span>
             </span>
-            {have.has(name) ? (
+            {have(name, lat, lng) ? (
               <span className="shrink-0 inline-flex items-center gap-1 px-2 text-micro text-[var(--color-text-3)]">
                 <Check aria-hidden className="w-3.5 h-3.5" />
                 담음
