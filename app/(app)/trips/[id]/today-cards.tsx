@@ -690,9 +690,12 @@ export function TomorrowPreview({
           const at = shown.slice(0, i + 1).findLast((x) => x.startTime)?.startTime;
           return (
             <li key={it.id} style={{ order: at ? mins(at) : 0 }} className="flex items-baseline gap-2 text-body-s min-w-0">
-              <span className="w-11 shrink-0 whitespace-nowrap font-mono tabular-nums text-[var(--color-text-3)]">
-                {it.startTime ?? "·"}
-              </span>
+              {/* 시각 있는 줄이 하나도 없으면 시각 칸 없이 — '·' 뒤로 빈칸만 넓게 남았음 */}
+              {(events.length > 0 || shown.some((x) => x.startTime)) && (
+                <span className="w-11 shrink-0 whitespace-nowrap font-mono tabular-nums text-[var(--color-text-3)]">
+                  {it.startTime ?? "·"}
+                </span>
+              )}
               <span className="truncate">{placeLabel(p)}</span>
               {(() => {
                 // 휴무면 문 여는 첫날로, 비 오는데 공원·정원 같은 야외면 예보상 맑은 첫날로 미루기 (한 달 살기는 날이 넉넉함)
