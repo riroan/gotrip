@@ -1797,3 +1797,24 @@ describe("ics 무료 취소 마감", () => {
     expect(ics).toContain("DTSTART;VALUE=DATE:20270310");
   });
 });
+
+import { withinReach } from "@/lib/day-hops";
+describe("withinReach", () => {
+  it("그날 밤 숙소가 다른 도시면 false, 숙소를 모르면 true", () => {
+    const trip = {
+      days: [{ date: "2027-03-17", items: [] }, { date: "2027-03-18", items: [] }, { date: "2027-04-08", items: [] }],
+      bookings: [
+        { kind: "stay", title: "후쿠오카 호텔", startAt: "2027-03-16T15:00:00.000Z", endAt: "2027-03-18T10:00:00.000Z", localTime: true },
+        { kind: "stay", title: "오카야마 호텔", startAt: "2027-03-18T16:00:00.000Z", endAt: "2027-03-19T10:00:00.000Z", localTime: true },
+      ],
+      places: [
+        { id: 1, name: "후쿠오카 호텔", category: "stay", lat: 33.59, lng: 130.42 },
+        { id: 2, name: "오카야마 호텔", category: "stay", lat: 34.66, lng: 133.92 },
+      ],
+    };
+    const ohori = { lat: 33.586, lng: 130.376 };
+    expect(withinReach(trip, ohori, "2027-03-17")).toBe(true);
+    expect(withinReach(trip, ohori, "2027-03-18")).toBe(false);
+    expect(withinReach(trip, ohori, "2027-04-08")).toBe(true);
+  });
+});

@@ -13,7 +13,7 @@ import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repe
 import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noHoursThatDay, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
-import { moveOn } from "@/lib/day-hops";
+import { moveOn, withinReach } from "@/lib/day-hops";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
@@ -216,7 +216,7 @@ export function NextUp({
   // 휴무(메모)·휴관일 듯(미술관 월요일)일 때 — 문 여는 가장 가까운 뒷날로 미루기 (헛걸음하기 전에)
   const openIdx = trip.days.findIndex((d, i) => {
     const iso = d.date.slice(0, 10);
-    return i > todayIdx && !closedOn(place.notes, iso) && !(trip.timezone === "Asia/Tokyo" && museumMaybeClosed(place, iso));
+    return i > todayIdx && withinReach(trip, place, iso) && !closedOn(place.notes, iso) && !(trip.timezone === "Asia/Tokyo" && museumMaybeClosed(place, iso));
   });
   const postpone =
     openIdx > 0 ? (
@@ -715,6 +715,8 @@ export function TomorrowPreview({
                 const to = trip.days.findIndex(
                   (d, i) =>
                     i > todayIdx + 1 &&
+                    // 그날엔 이미 다른 도시에 있으면 미룰 날이 아님 (후쿠오카 공원을 오사카 가 있는 날로 미루던 것)
+                    withinReach(trip, p, d.date.slice(0, 10)) &&
                     !shut(d.date.slice(0, 10)) &&
                     (!rainOut || isSunny(allWeather[d.date.slice(0, 10)])),
                 );

@@ -60,7 +60,7 @@ import { bookingEventsOn, reservedFor } from "@/lib/booking-time";
 import { isSunny } from "@/lib/weather";
 import { weatherRegions } from "@/lib/weather-regions";
 import { sakuraOn } from "@/lib/sakura";
-import { moveOn, stayHomeOn } from "@/lib/day-hops";
+import { moveOn, stayHomeOn, withinReach } from "@/lib/day-hops";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
 type Props = {
@@ -240,6 +240,7 @@ export const PlanView = memo(function PlanView({
     return map;
   }, [trip.days]);
 
+  const reach = useCallback((p: TripDetail["places"][number], iso: string) => withinReach(trip, p, iso), [trip]);
   const placeById = useMemo(() => {
     const m = new Map<number, TripDetail["places"][number]>();
     for (const p of trip.places) m.set(p.id, p);
@@ -457,6 +458,7 @@ export const PlanView = memo(function PlanView({
             bookings={trip.bookings}
             weather={weather}
             timezone={trip.timezone}
+            reach={reach}
           />
         )}
 

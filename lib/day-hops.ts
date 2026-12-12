@@ -25,6 +25,15 @@ export function stayHomeOn<T extends Trip>(trip: T, iso: string): T["places"][nu
 }
 
 /**
+ * 그날 밤 숙소에서 maxKm 안이면 true (숙소를 모르는 날은 true).
+ * 휴무·비라서 "Day N 으로 미루기"·"맑은 날" 추천이 이미 다른 도시로 옮긴 날을 고르지 않게.
+ */
+export function withinReach(trip: Trip, p: { lat: number | null; lng: number | null }, iso: string, maxKm = 80): boolean {
+  const h = stayHomeOn(trip, iso);
+  return !h || (haversineKm(h, p) ?? 0) < maxKm;
+}
+
+/**
  * days: 여행의 날 순서대로. pins = 그날 지도에 보이는 핀(순서대로), homeBefore = 전날 밤 숙소, home = 그날 밤 숙소.
  * 돌려주는 선: [출발, 도착]. minKm 보다 가까우면(같은 도시) 안 그림.
  *  - 그날 첫 핀으로: 전날 밤 숙소에서 (숙소를 모르면 앞 날 마지막 핀에서)

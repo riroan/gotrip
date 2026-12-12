@@ -27,7 +27,10 @@ function UnassignedPlacesImpl({
   weather,
   timezone,
   bookings,
+  reach = () => true,
 }: {
+  /** 그날 묵는 곳에서 갈 만한 거리인지 — '맑은 날'·'비 오는 날' 추천이 다른 도시에 있는 날을 고르지 않게 */
+  reach?: (p: TripDetail["places"][number], iso: string) => boolean;
   places: TripDetail["places"];
   days: TripDetail["days"];
   /** 메뉴 맨 위 '가까운 날' 추천용 (이미 잡힌 장소 좌표) */
@@ -93,9 +96,9 @@ function UnassignedPlacesImpl({
                   {(() => {
                     const near = placeById ? nearestDay(p, days, placeById, fromIdx) : null;
                     // 공원·정원 같은 야외는 예보상 맑은 첫날도 (꽃구경 명소 담아 둔 것)
-                    const sunnyIdx = isOutdoor(p) ? days.findIndex((d, i) => i >= fromIdx && isSunny(weather?.[d.date.slice(0, 10)]) && !closedOn(p.notes, d.date.slice(0, 10))) : -1;
+                    const sunnyIdx = isOutdoor(p) ? days.findIndex((d, i) => i >= fromIdx && isSunny(weather?.[d.date.slice(0, 10)]) && reach(p, d.date.slice(0, 10)) && !closedOn(p.notes, d.date.slice(0, 10))) : -1;
                     // 미술관·수족관 같은 실내는 비 예보 첫날 (비 오는 날 할 거리)
-                    const wetIdx = isIndoor(p) ? days.findIndex((d, i) => i >= fromIdx && isWet(weather?.[d.date.slice(0, 10)]) && !closedOn(p.notes, d.date.slice(0, 10))) : -1;
+                    const wetIdx = isIndoor(p) ? days.findIndex((d, i) => i >= fromIdx && isWet(weather?.[d.date.slice(0, 10)]) && reach(p, d.date.slice(0, 10)) && !closedOn(p.notes, d.date.slice(0, 10))) : -1;
                     // 예약 탭에 이 장소의 식당·체험 예약이 있으면 그 날 (예약이 방문 날을 정함)
                     const booked = bookings?.find((b) => b.kind === "activity" && reservedFor([b], [p.name, p.alias]));
                     const bookedAt = booked ? bookingIsoToInput(booked.startAt, booked.localTime) : null;
