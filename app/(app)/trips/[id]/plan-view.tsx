@@ -658,6 +658,7 @@ export const PlanView = memo(function PlanView({
       />
 
       <DayItemDialog
+        reach={reach}
         japan={trip.timezone === "Asia/Tokyo"}
         tripId={trip.id}
         open={itemDialog.open}

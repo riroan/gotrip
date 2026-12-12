@@ -51,6 +51,8 @@ type Props = {
   onRemoveFromDay?: (itemId: number) => void;
   /** 일본 여행 — 휴무 칩 옆 '공휴일이면 다음 날' (미술관 관례) */
   japan?: boolean;
+  /** 그날 묵는 곳에서 갈 만한 거리인지 — 옮길 날 달력에서 다른 도시에 있는 날을 흐리게 */
+  reach?: (p: TripDetail["places"][number], iso: string) => boolean;
 };
 
 export function DayItemDialog({
@@ -65,6 +67,7 @@ export function DayItemDialog({
   onMoveToDay,
   onRemoveFromDay,
   japan,
+  reach,
 }: Props) {
   const currentDayId = days?.find((d) => d.items.some((it) => it.id === item?.id))?.id;
   const updateItem = useUpdateDayItem(tripId);
@@ -503,6 +506,8 @@ export function DayItemDialog({
                 const iso = d.date.slice(0, 10);
                 const shut = !!place && (closedOn(place.notes, iso) || (!!japan && museumMaybeClosed(place, iso)));
                 const hol = japan ? holidayOn("Asia/Tokyo", iso)?.kind : undefined;
+                // 그날엔 다른 도시에 묵음 (오사카 장소를 후쿠오카 날로) — 누를 순 있되 흐리게
+                const far = !!place && !!reach && !reach(place, iso);
                 return (
                   <button
                     key={d.id}
@@ -512,9 +517,10 @@ export function DayItemDialog({
                       onMoveToDay(item.id, d.id);
                       onOpenChange(false);
                     }}
-                    aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} 로 옮기기${shut ? " (휴무)" : ""}`}
+                    aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} 로 옮기기${shut ? " (휴무)" : ""}${far ? " (다른 도시)" : ""}`}
                     className={cn(
                       "pressable h-11 flex flex-col items-center justify-center rounded-[var(--radius-sm)] leading-tight",
+                      far && !current && "opacity-40",
                       current
                         ? "bg-[var(--color-cyan)] text-[var(--color-app)] font-bold"
                         : "border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:bg-[var(--color-elevated)]",
