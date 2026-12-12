@@ -175,6 +175,7 @@ export const PlanView = memo(function PlanView({
       const vh = window.innerHeight;
       let bestIdx = 0;
       let bestOverlap = -Infinity;
+      let aligned = -1;
       trip.days.forEach((d, idx) => {
         const el = dayRefs.current.get(d.id);
         if (!el) return;
@@ -184,7 +185,11 @@ export const PlanView = memo(function PlanView({
           bestOverlap = overlap;
           bestIdx = idx;
         }
+        // 지도 띠 바로 아래에 머리가 걸린 Day 가 우선 — 달력·칩으로 뛰어간 Day 가 빈 날(짧은 박스)이면
+        // 아래의 긴 Day 가 더 많이 겹쳐서 지도가 다음 날을 보여 줬음
+        if (aligned < 0 && r.top >= stickyBottom - 8 && r.top <= stickyBottom + 56) aligned = idx;
       });
+      if (aligned >= 0) bestIdx = aligned;
       if (bestIdx !== lastReportedDayIdx.current) {
         lastReportedDayIdx.current = bestIdx;
         cb(bestIdx);
