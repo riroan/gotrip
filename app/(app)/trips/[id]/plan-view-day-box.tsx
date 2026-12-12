@@ -500,7 +500,8 @@ function DayBoxImpl({
                     compactRow ? "flex-1 min-w-0 px-2 truncate border border-[var(--color-line)]" : "w-full mt-1.5",
                   )}
                 >
-                  날짜 미정에서 고르기 ({unassignedPlaces.length})
+                  {/* 아주 좁은 폰(320px)에선 반쪽 버튼에 다 안 들어가 잘렸음 */}
+                  날짜 미정<span className={cn(compactRow && "max-[359px]:hidden")}>에서 고르기</span> ({unassignedPlaces.length})
                 </button>
               </MenuTrigger>
               <MenuContent align="center">
