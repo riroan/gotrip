@@ -624,6 +624,26 @@ export function TomorrowPreview({
           )}
         </div>
       )}
+      {/* 내일 첫 일정이 숙소에서 멀면(교토·나라 당일치기) — 전날 밤에 몇 시에 나설지 보게 경로 링크 */}
+      {!moveLabel && (() => {
+        const home = stayHomeOn(trip, trip.days[todayIdx].date.slice(0, 10));
+        const first = rest.map((it) => placeById.get(it.placeId)).find((p) => p && p.category !== "stay" && p.lat != null && p.lng != null);
+        const km = home && first ? haversineKm(home, first) : null;
+        if (!home || !first || km == null || km < 15) return null;
+        return (
+          <div className="mb-2 text-micro text-[var(--color-text-2)]">
+            첫 일정 {placeLabel(first)} — 숙소에서 {formatKm(km)} ·{" "}
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${home.lat},${home.lng}&destination=${first.lat},${first.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pressable tap-target tap-text whitespace-nowrap text-[var(--color-cyan)] underline decoration-dotted underline-offset-2"
+            >
+              경로 보기
+            </a>
+          </div>
+        );
+      })()}
       {/* 내일 현금만 받는 곳이 있고 지갑 현금을 기록 중이면 — 남은 현금을 보고 오늘 ATM 들를지 */}
       {(() => {
         const n = day.items.filter((it) => !it.visitedAt && cashOnly(placeById.get(it.placeId)?.notes ?? null)).length;
