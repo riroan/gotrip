@@ -202,7 +202,7 @@ function PreTrip({
 
 // 여행 중 공휴일·연휴 — 가게 휴무·붐빔·미술관 휴관을 몇 달 전 계획 때 미리 (춘분 3/21·대체휴일 3/22·봄방학)
 function SpecialDays({ trip }: { trip: TripDetail }) {
-  const [booking, setBooking] = useState<{ title: string; date: string } | { gap: { from: string; to: string } } | null>(null);
+  const [booking, setBooking] = useState<{ title: string; date: string; flight?: boolean } | { gap: { from: string; to: string } } | null>(null);
   const [all, setAll] = useState(false);
   // 숙소 예약이 없는 밤 — 예약 탭까지 안 가도 보이게 (숙소를 하나라도 넣은 여행에서만)
   const gaps = stayGaps(trip.startDate, trip.endDate, trip.bookings).map((g) => ({
@@ -237,14 +237,22 @@ function SpecialDays({ trip }: { trip: TripDetail }) {
       const at = bookingIsoToInput(b.startAt, b.localTime);
       return { from: at.slice(0, 10), to: at.slice(0, 10), kind: "move" as const, name: `${b.title} ${at.slice(11, 16)} 예약` };
     });
-  const list = [...holidaysIn(trip.timezone, trip.days.map((d) => d.date.slice(0, 10))), ...moves, ...shut, ...booked, ...gaps].sort((a, b) => a.from.localeCompare(b.from));
+  // 가는 편만 넣고 귀국편은 안 넣은 경우 — 마지막 날 공항 갈 시각 안내가 안 나옴
+  const last = trip.endDate.slice(0, 10);
+  const out = trip.bookings.find((b) => b.kind === "flight");
+  const back =
+    out && !bookingEventsOn(trip.bookings, last).some((e) => e.booking.kind === "flight")
+      ? [{ from: last, to: last, kind: "move" as const, name: "귀국 — 항공편 예약 없음", book: "귀국편", flight: true }]
+      : [];
+  // 귀국편은 날짜순에 넣으면 '더 보기' 뒤로 숨어서 맨 위에
+  const list = [...back, ...[...holidaysIn(trip.timezone, trip.days.map((d) => d.date.slice(0, 10))), ...moves, ...shut, ...booked, ...gaps].sort((a, b) => a.from.localeCompare(b.from))];
   if (list.length === 0) return null;
   return (
     <section className={card}>
       <span className="text-caption font-semibold text-[var(--color-text-3)]">여행 중 알아 둘 날</span>
       <ul className="space-y-0.5">
         {(all ? list : list.slice(0, 8)).map((h) => (
-          <li key={`${h.kind}${h.from}${h.name}`} className="flex items-baseline gap-2 text-body-s">
+          <li key={`${h.kind}${h.from}${h.name}`} className="flex items-start gap-2 text-body-s">
             <span className="shrink-0 font-mono tabular-nums text-[var(--color-text-3)]">
               {formatDayMarker(h.from)}
               {h.to !== h.from && `–${formatDayMarker(h.to).split(" ")[0]}`}
@@ -257,7 +265,7 @@ function SpecialDays({ trip }: { trip: TripDetail }) {
             >
               {/* 교통편이 없는 이동일은 눌러서 그날 날짜·교통으로 채운 예약 창 */}
               {"book" in h && typeof h.book === "string" ? (
-                <button type="button" onClick={() => setBooking({ title: String(h.book), date: h.from })} className="pressable py-1 -my-1 text-left underline decoration-dotted underline-offset-2">
+                <button type="button" onClick={() => setBooking({ title: String(h.book), date: h.from, flight: "flight" in h })} className="pressable py-1 -my-1 text-left underline decoration-dotted underline-offset-2">
                   {h.name}
                 </button>
               ) : "gap" in h ? (
@@ -282,7 +290,7 @@ function SpecialDays({ trip }: { trip: TripDetail }) {
           tripId={trip.id}
           open
           onOpenChange={(v) => !v && setBooking(null)}
-          mode={"gap" in booking ? { kind: "create", gap: booking.gap } : { kind: "create", preset: { kind: "transport", title: booking.title, date: booking.date, time: "10:00" } }}
+          mode={"gap" in booking ? { kind: "create", gap: booking.gap } : { kind: "create", preset: { kind: booking.flight ? "flight" : "transport", title: booking.title, date: booking.date, time: "10:00" } }}
         />
       )}
     </section>
