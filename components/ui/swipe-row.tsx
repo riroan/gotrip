@@ -67,6 +67,9 @@ export function SwipeRow({
     if (target === 0) {
       applyTransform(0, true);
       setOpen(false);
+      // 닫히는 동안엔 삭제 패널이 보여야 함 (아래 visibility) — 트랜지션 뒤에 숨김
+      setInteracting(true);
+      window.setTimeout(() => setInteracting(false), 240);
     } else {
       applyTransform(-openDistance, true);
       setOpen(true);
@@ -147,7 +150,8 @@ export function SwipeRow({
       <div
         className="absolute inset-y-0 right-0 flex items-stretch overflow-hidden
                    [border-top-right-radius:inherit] [border-bottom-right-radius:inherit]"
-        style={{ width: actionWidth }}
+        // 닫혀 있을 땐 아예 안 그림 — 카드 테두리가 반투명이라 뒤의 빨간 패널이 테두리를 따라 비쳐 보였음
+        style={{ width: actionWidth, visibility: open || interacting ? "visible" : "hidden" }}
         // 닫혀 있을 땐 숨긴 삭제 버튼이 탭(키보드) 포커스도 받지 않게 — aria-hidden 만으로는 포커스됨.
         // 키보드 사용자는 편집 시트의 삭제를 씀.
         aria-hidden={!open}
