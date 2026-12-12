@@ -127,7 +127,9 @@ export function formatCountdown(min: number): string {
   if (h < 24) return `${h}시간${min % 60 ? ` ${min % 60}분` : ""}`;
   const d = Math.floor(h / 24);
   // 일주일 넘게 남았으면 시간은 군더더기 ("93일 23시간")
-  return `${d}일${d < 7 && h % 24 ? ` ${h % 24}시간` : ""}`;
+  // (반올림 — Today 의 '여행 시작까지 94일'과 같은 숫자가 되게)
+  if (d >= 7) return `${Math.round(min / 1440)}일`;
+  return `${d}일${h % 24 ? ` ${h % 24}시간` : ""}`;
 }
 
 /** 여행지 시간대의 지금 '시' (0–23) — 저녁 알림·아침 카드처럼 시각대로 보여 줄 때 (기기 시간대 X) */

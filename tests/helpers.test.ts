@@ -303,7 +303,7 @@ describe("booking countdown", () => {
     expect(formatCountdown(45)).toBe("45분");
     expect(formatCountdown(90)).toBe("1시간 30분");
     expect(formatCountdown(2 * 1440 + 180)).toBe("2일 3시간");
-    expect(formatCountdown(93 * 1440 + 23 * 60)).toBe("93일");
+    expect(formatCountdown(93 * 1440 + 23 * 60)).toBe("94일");
   });
 });
 
