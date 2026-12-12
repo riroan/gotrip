@@ -48,11 +48,14 @@ export function sakuraOn(
 
 /** 여행 기간이 평년 벚꽃 시기(개화 2주 전~만개 열흘 뒤)와 겹치면 그 도시·명소 (출발 전 '명소 담기'용) */
 export function sakuraTrip(dates: string[], near: (iso: string) => { lat: number; lng: number } | null) {
+  // 만개 때 있는 도시가 우선 — 첫 도시(개화 전)에서 며칠 묵고 옮기면 꽃은 다음 도시에서 봄
+  const rank: Record<SakuraPhase, number> = { full: 3, blooming: 2, falling: 1, soon: 0 };
+  let best: NonNullable<ReturnType<typeof sakuraOn>> | null = null;
   for (const d of dates) {
     const s = sakuraOn(d, near(d));
-    if (s) return { city: s.city, bloom: s.bloom, full: s.full, spots: s.spots };
+    if (s && (!best || rank[s.phase] > rank[best.phase])) best = s;
   }
-  return null;
+  return best && { city: best.city, bloom: best.bloom, full: best.full, spots: best.spots };
 }
 
 // 이동 표시용 이름만 — 벚꽃 평년값은 없음 ("다른 지역으로 이동" 대신 "오카야마로 이동")

@@ -1739,3 +1739,14 @@ describe("moveOn — 그날 어디로 가는지 (숙소 기준)", () => {
     expect(moveOn(noStay, "2027-03-20")).toBe(null);
   });
 });
+
+
+describe("sakuraTrip — 꽃구경 명소는 만개 때 있는 도시", () => {
+  it("후쿠오카(개화 전)에서 시작해 오사카에서 만개를 맞으면 오사카", () => {
+    const fukuoka = { lat: 33.59, lng: 130.4 };
+    const osaka = { lat: 34.69, lng: 135.5 };
+    const dates = ["2027-03-16", "2027-03-17", "2027-03-28", "2027-04-03", "2027-04-05"];
+    expect(sakuraTrip(dates, (iso) => (iso < "2027-03-20" ? fukuoka : osaka))?.city).toBe("오사카");
+    expect(sakuraTrip(["2027-03-16"], () => fukuoka)?.city).toBe("후쿠오카");
+  });
+});
