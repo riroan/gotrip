@@ -15,6 +15,7 @@ type Props = {
   trip: TripDetail;
   selectedPlaceId: number | null;
   onSelectPlace: (id: number | null) => void;
+  initialDayIdx?: number | "all";
 };
 
 export function MapFullscreenDialog({
@@ -23,6 +24,7 @@ export function MapFullscreenDialog({
   trip,
   selectedPlaceId,
   onSelectPlace,
+  initialDayIdx,
 }: Props) {
   // swipe-down to dismiss — 지도 자체는 panning 이 필요하므로 dialog 전체를 draggable
   // 하게 만들 수 없음. 상단 drag handle 영역에서만 drag y 를 받아 닫기 트리거.
@@ -136,6 +138,7 @@ export function MapFullscreenDialog({
                       onOpenChange(false);
                     }}
                     fullscreen
+                    initialDayIdx={initialDayIdx}
                   />
                 </div>
               </motion.div>

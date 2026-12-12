@@ -443,6 +443,11 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
         trip={effective}
         selectedPlaceId={selectedPlaceId}
         onSelectPlace={setSelectedPlaceId}
+        // "지도에서 보기"로 고른 곳의 날 → Today 탭이면 오늘 → Plan 에서 보던 날
+        initialDayIdx={(() => {
+          const placeDay = selectedPlaceId == null ? -1 : effective.days.findIndex((d) => d.items.some((it) => it.placeId === selectedPlaceId));
+          return placeDay >= 0 ? placeDay : tab === "today" && todayIdx >= 0 ? todayIdx : activeDayIdx;
+        })()}
       />
     </div>
   );

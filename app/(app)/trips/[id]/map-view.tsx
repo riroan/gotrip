@@ -47,6 +47,8 @@ type Props = {
   // SelectedCard 는 보임 (큰 공간이라). 외부 Dialog 의 닫기 버튼이 따로 있어
   // expand 버튼은 안 그림.
   fullscreen?: boolean;
+  // 전체 화면을 열 때 보여 줄 Day — 예전엔 늘 Day 1 이라 보던 날·"지도에서 보기"로 고른 곳이 안 나왔음
+  initialDayIdx?: number | "all";
   // Day 칩 줄 숨김 — Today 탭처럼 오늘로 고정된 지도에서 눌러도 안 바뀌는 칩이 헷갈렸음
   hideDayTabs?: boolean;
   // 발자취 재생 — 핀을 순서대로 앞에서 N개만 그림 (지도 범위는 전체 기준이라 흔들리지 않음)
@@ -65,12 +67,13 @@ export function MapView({
   onDayIdxChange,
   userLocation,
   fullscreen,
+  initialDayIdx,
   hideDayTabs,
   reveal,
 }: Props) {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   const light = useLightTheme();
-  const [internalDayIdx, setInternalDayIdx] = useState<number | "all">(0);
+  const [internalDayIdx, setInternalDayIdx] = useState<number | "all">(initialDayIdx ?? 0);
   // controlled 면 외부 prop, 아니면 내부 state.
   const controlled = dayIdx !== undefined && onDayIdxChange !== undefined;
   const selectedDayIdx = controlled ? dayIdx : internalDayIdx;
@@ -157,6 +160,8 @@ export function MapView({
           selectedPlaceId={selectedPlaceId}
           onSelectPlace={onSelectPlace}
           reveal={reveal}
+          // 전체 화면은 위에 Day 칩 + 가게 찾기 줄이 덮여 있어 핀이 그 밑에 숨었음
+          topPad={fullscreen && !hideDayTabs ? 150 : 60}
         />
         {!compact && store.pins}
         {userLocation && (
@@ -304,7 +309,9 @@ function DayPins({
   selectedPlaceId,
   onSelectPlace,
   reveal,
+  topPad,
 }: {
+  topPad: number;
   trip: TripDetail;
   selectedDayIdx: number | "all";
   selectedPlaceId: number | null;
@@ -416,8 +423,8 @@ function DayPins({
     }
     const bounds = new google.maps.LatLngBounds();
     for (const p of pins) bounds.extend({ lat: p.lat, lng: p.lng });
-    map.fitBounds(bounds, { top: 60, bottom: 40, left: 40, right: 40 });
-  }, [map, pins, selectedPlaceId]);
+    map.fitBounds(bounds, { top: topPad, bottom: 40, left: 40, right: 40 });
+  }, [map, pins, selectedPlaceId, topPad]);
 
   // 밝은 지도에선 연한 회색 점선이 안 보여서 진하게
   const lightMap = useLightTheme();
