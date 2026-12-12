@@ -18,7 +18,7 @@ import { holidayOn, holidaysIn } from "@/lib/holidays";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { useQueryClient } from "@tanstack/react-query";
-import { tripKey, useLayoutMutation, useUpdateDayItem, useUpdatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { tripKey, useLayoutMutation, useRemoveDayItem, useUpdateDayItem, useUpdatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useToast } from "@/lib/toast";
 import { toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
@@ -428,6 +428,7 @@ export function DayDone({ trip, todayIdx }: { trip: TripDetail; todayIdx: number
 function useAddToDay(trip: TripDetail) {
   const qc = useQueryClient();
   const layoutMut = useLayoutMutation(trip.id);
+  const removeItem = useRemoveDayItem(trip.id);
   const { show } = useToast();
   return (placeId: number, dayIdx: number, title: string) => {
     const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
@@ -446,28 +447,29 @@ function useAddToDay(trip: TripDetail) {
           : d,
       ),
     });
-    qc.setQueryData(tripKey(trip.id), withItem(prev));
+    // 바로 저장 — 예전엔 토스트(5초)가 닫힐 때 저장해서 그 전에 앱을 닫으면 사라졌음
+    const next = withItem(prev);
+    qc.setQueryData(tripKey(trip.id), next);
+    const saved = layoutMut.mutateAsync(toLayout(next)).catch(() => null); // 실패 토스트는 훅이 띄움
     haptic();
-    let undone = false;
     show({
       variant: "success",
       title,
       duration: 5000,
       action: {
         label: "되돌리기",
-        onClick: () => {
-          undone = true;
+        onClick: async () => {
           const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
           qc.setQueryData(tripKey(trip.id), {
             ...cur,
-            days: cur.days.map((d, i) => (i === dayIdx ? { ...d, items: d.items.filter((it) => it.id !== tempId) } : d)),
+            days: cur.days.map((d, i) => (i === dayIdx ? { ...d, items: d.items.filter((it) => it.placeId !== placeId) } : d)),
           });
+          // layout 저장은 빠진 항목을 지우지 않음 — 저장이 끝나 진짜 id 가 생기면 그 항목을 뺌
+          await saved;
+          await qc.refetchQueries({ queryKey: tripKey(trip.id) });
+          const it = qc.getQueryData<TripDetail>(tripKey(trip.id))?.days[dayIdx]?.items.find((x) => x.placeId === placeId);
+          if (it) removeItem.mutate(it.id);
         },
-      },
-      onClose: () => {
-        if (undone) return;
-        const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-        layoutMut.mutate(toLayout(cur));
       },
     });
   };
