@@ -207,7 +207,8 @@ function DayBoxImpl({
               TODAY
             </span>
           )}
-          {city && <span className="min-w-0 truncate text-micro text-[var(--color-text-4)]">{city}</span>}
+          {/* 좁은 폰에선 TODAY 배지 옆에 자리가 없어 "오카…" 로 잘림 — 오늘은 생략 */}
+          {city && <span className={cn("min-w-0 truncate text-micro text-[var(--color-text-4)]", isToday && "max-[359px]:hidden")}>{city}</span>}
         </button>
         {canOptimize && !isCollapsed && (
           <button
