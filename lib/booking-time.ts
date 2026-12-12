@@ -139,7 +139,7 @@ export function tripHour(timeZone: string, now: Date): number {
 // 연도는 안 적으니 예약 시작일 이전의 가장 가까운 그 날짜로.
 export function freeCancelUntil(notes: string | null | undefined, startDate: string): string | null {
   const m = notes?.match(
-    /무료\s*취소[^\d\n]{0,6}(\d{1,2})\s*[/.월]\s*(\d{1,2})|(\d{1,2})\s*[/.월]\s*(\d{1,2})일?\s*(?:\d{1,2}:\d{2}\s*)?까지\s*무료\s*취소/,
+    /무료\s*취소(?!\s*불가)[^\d\n]{0,6}(\d{1,2})\s*[/.월]\s*(\d{1,2})|(\d{1,2})\s*[/.월]\s*(\d{1,2})일?\s*(?:\d{1,2}:\d{2}\s*)?까지\s*무료\s*취소/,
   );
   if (!m) return null;
   const mo = Number(m[1] ?? m[3]);

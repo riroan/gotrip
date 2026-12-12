@@ -1770,6 +1770,7 @@ describe("freeCancelUntil", () => {
     // 1월 숙박의 12월 마감은 전해
     expect(freeCancelUntil("무료취소: 12.28", "2027-01-05")).toBe("2026-12-28");
     expect(freeCancelUntil("환불 불가", "2027-03-16")).toBe(null);
+    expect(freeCancelUntil("무료 취소 불가 · 3/10 결제", "2027-03-16")).toBe(null);
     expect(freeCancelUntil(null, "2027-03-16")).toBe(null);
   });
   it("지난 마감은 null, 남았으면 일수", () => {

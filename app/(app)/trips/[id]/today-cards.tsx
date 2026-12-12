@@ -197,9 +197,13 @@ export function NextUp({
   const rain = useTripWeather(trip)[day?.date.slice(0, 10) ?? ""]?.rain;
   if (!day) return null;
   let found: { item: (typeof day.items)[number]; state: "now" | "upcoming" } | null = null;
-  for (const item of day.items) {
+  for (const [i, item] of day.items.entries()) {
     if (item.visitedAt) continue;
-    const state = computeItemTimeState(item.startTime, item.durationMin, day.date, now, trip.timezone);
+    // 머무는 시간을 안 적은 곳은 2시간(다음 일정이 더 이르면 그때)까지 '지금' — 기본 1시간이면
+    // 11:00 공원이 12:00 에 카드에서 사라져 길찾기 버튼이 없었음
+    const nextAt = day.items.slice(i + 1).find((x) => x.startTime)?.startTime;
+    const gap = item.startTime && nextAt && nextAt > item.startTime ? mins(nextAt) - mins(item.startTime) : 120;
+    const state = computeItemTimeState(item.startTime, item.durationMin ?? Math.min(120, gap), day.date, now, trip.timezone);
     if (state !== "past") {
       found = { item, state };
       break;
