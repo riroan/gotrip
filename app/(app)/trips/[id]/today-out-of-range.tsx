@@ -22,8 +22,8 @@ import { bookingEventsOn, bookingIsoToInput, formatBookingTime } from "@/lib/boo
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { placeLabel } from "@/lib/place-label";
 import { closedOn } from "@/lib/weekday-notes";
-import { sakuraTrip } from "@/lib/sakura";
-import { moveOn } from "@/lib/day-hops";
+import { nearCity, sakuraTrip } from "@/lib/sakura";
+import { moveOn, stayHomeOn } from "@/lib/day-hops";
 import { stayGaps } from "@/lib/stay-gaps";
 import { holidaysIn } from "@/lib/holidays";
 import { nearestWithin, weatherRegions } from "@/lib/weather-regions";
@@ -188,6 +188,20 @@ function PreTrip({
             {" · "}
             {trip.budgetAmount && trip.budgetCurrency ? `예산 ${formatMoney(trip.budgetAmount, trip.budgetCurrency)}` : "예산 아직"}
           </span>
+          {/* 도시별 박 수 — 여러 도시를 도는 여행의 뼈대 */}
+          {(() => {
+            const runs: [string, number][] = [];
+            for (const d of trip.days.slice(0, -1)) {
+              const h = stayHomeOn(trip, d.date.slice(0, 10));
+              const c = h ? nearCity({ lat: h.lat!, lng: h.lng! }) : null;
+              if (!c) continue;
+              if (runs.at(-1)?.[0] === c) runs.at(-1)![1]++;
+              else runs.push([c, 1]);
+            }
+            return runs.length >= 2 ? (
+              <span className="text-body-s text-[var(--color-text-2)] tabular-nums">{runs.map(([c, n]) => `${c} ${n}박`).join(" → ")}</span>
+            ) : null;
+          })()}
         </button>
       )}
       <CancelDue trip={trip} withinDays={14} onGoBooking={onGoBooking} className="" />
