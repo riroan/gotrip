@@ -21,7 +21,13 @@ export function stayHomeOn<T extends Trip>(trip: T, iso: string): T["places"][nu
   if (!b) return undefined;
   const stays = trip.places.filter((p) => p.category === "stay" && p.lat != null && p.lng != null);
   const inDay = trip.days.find((d) => d.date.slice(0, 10) === d10(b.startAt, b.localTime));
-  return stays.find((p) => p.name === b.title) ?? stays.find((p) => inDay?.items.some((it) => it.placeId === p.id));
+  // 이름이 꼭 같지 않아도 — 예약은 "사쿠라 호텔 하카타", 검색해 넣은 장소는 "사쿠라 호텔 하카타 (Sakura Hotel Hakata)"
+  const like = (p: { name: string }) => b.title.length >= 2 && p.name.length >= 2 && (p.name.includes(b.title) || b.title.includes(p.name));
+  return (
+    stays.find((p) => p.name === b.title) ??
+    stays.find((p) => inDay?.items.some((it) => it.placeId === p.id)) ??
+    stays.find(like)
+  );
 }
 
 /**

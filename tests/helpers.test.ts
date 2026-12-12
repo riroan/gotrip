@@ -1836,3 +1836,18 @@ describe("stayMinutes", () => {
     expect(stayMinutes(items, 3)).toBe(120);
   });
 });
+
+describe("stayHomeOn 이름이 조금 다른 숙소", () => {
+  it("체크인 날 일정에 없어도 이름이 포함 관계면 그 숙소", () => {
+    const trip = {
+      days: [{ date: "2027-03-16", items: [] }],
+      bookings: [{ kind: "stay", title: "사쿠라 호텔 하카타", startAt: "2027-03-16T15:00:00.000Z", endAt: "2027-03-18T10:00:00.000Z", localTime: true }],
+      places: [
+        { id: 1, name: "돗토리 호텔", category: "stay", lat: 35.5, lng: 134.2 },
+        { id: 2, name: "사쿠라 호텔 하카타 (Sakura Hotel Hakata)", category: "stay", lat: 33.59, lng: 130.42 },
+      ],
+    };
+    expect(stayHomeOn(trip, "2027-03-17")?.id).toBe(2);
+    expect(stayHomeOn({ ...trip, bookings: [{ ...trip.bookings[0], title: "" }] }, "2027-03-17")).toBe(undefined);
+  });
+});
