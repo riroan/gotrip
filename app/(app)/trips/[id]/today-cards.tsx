@@ -1041,9 +1041,19 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
   const day = trip.days[todayIdx + (tomorrow ? 1 : 0)];
   if (!day) return null;
   const rules = parseGarbage(trip.notes);
+  // 지금 묵는 숙소 예약 — 호텔(일주일 미만)에선 쓰레기를 내놓을 일이 없으니 숨기고,
+  // 안내는 긴 숙소(에어비앤비)에 들어간 첫 사흘에. 숙소 예약이 없는 여행은 예전처럼 여행 첫 사흘.
+  const iso = day.date.slice(0, 10);
+  const dayN = (v: string) => Date.parse(`${v.slice(0, 10)}T00:00:00Z`) / 86_400_000;
+  const stay = trip.bookings
+    .filter((b) => b.kind === "stay" && b.endAt)
+    .map((b) => ({ s: bookingIsoToInput(b.startAt, b.localTime), e: bookingIsoToInput(b.endAt!, b.localTime) }))
+    .find((b) => b.s.slice(0, 10) <= iso && iso <= b.e.slice(0, 10));
+  if (stay && dayN(stay.e) - dayN(stay.s) < 7) return null;
   // 한 달 살기 첫 사흘(동네 익히는 때)만 — 규칙을 적어 두면 알려 준다는 걸 한 번 알려 줌
   if (rules.length === 0) {
-    if (trip.timezone !== "Asia/Tokyo" || trip.days.length < 14 || todayIdx > 2) return null;
+    const sinceIn = stay ? dayN(iso) - dayN(stay.s) : todayIdx;
+    if (trip.timezone !== "Asia/Tokyo" || trip.days.length < 14 || sinceIn > 2) return null;
     return (
       <p className="mb-4 flex items-start gap-2 text-micro text-[var(--color-text-3)]">
         <Trash2 aria-hidden className="w-3.5 h-3.5 mt-px shrink-0" />
@@ -1054,7 +1064,7 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
       </p>
     );
   }
-  const kinds = garbageOn(rules, day.date.slice(0, 10));
+  const kinds = garbageOn(rules, iso);
   if (kinds.length === 0) return null;
   return (
     <div
