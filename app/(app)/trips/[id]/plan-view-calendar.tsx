@@ -23,7 +23,10 @@ export function MonthCalendar({
   closedDay,
   cities,
   noStay,
+  outCities,
 }: {
+  /** 묵는 도시 밖으로 나가는 날의 그 도시 (당일치기) */
+  outCities?: (string | null)[];
   /** 숙소 예약이 없는 밤 — 칸 아래 '숙소 ?' */
   noStay?: boolean[];
   /** 날마다 묵는 도시 (여러 도시를 도는 여행만) — 도시가 바뀌는 첫날 칸에 이름: "언제부터 오사카지?" */
@@ -53,7 +56,7 @@ export function MonthCalendar({
   const shut = days.map((d) => !!closedDay?.(d));
   const hol = days.map((d) => holidayOn(timezone, d.date.slice(0, 10))?.kind);
   const cityStart = cities?.map((c, i) => (c && c !== cities[i - 1] ? c : null));
-  const labels = !!cityStart || !!noStay?.some(Boolean);
+  const labels = !!cityStart || !!noStay?.some(Boolean) || !!outCities?.some(Boolean);
   return (
     <div role="group" aria-label="날짜로 이동" className="mb-3 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-2">
       <button
@@ -115,8 +118,13 @@ export function MonthCalendar({
                 {shut[idx] && <span className="w-1 h-1 rounded-full bg-[var(--color-danger)]" />}
               </span>
               {labels && (
-                <span className={cn("h-3 max-w-full truncate text-[9px] leading-3 font-normal", noStay?.[idx] ? "text-[var(--color-amber)]" : "text-[var(--color-text-3)]")}>
-                  {noStay?.[idx] ? "숙소 ?" : (cityStart?.[idx] ?? "")}
+                <span
+                  className={cn(
+                    "h-3 max-w-full truncate text-[9px] leading-3 font-normal",
+                    noStay?.[idx] ? "text-[var(--color-amber)]" : cityStart?.[idx] ? "text-[var(--color-text-3)]" : "text-[var(--color-cyan)]",
+                  )}
+                >
+                  {noStay?.[idx] ? "숙소 ?" : (cityStart?.[idx] ?? outCities?.[idx] ?? "")}
                 </span>
               )}
             </button>

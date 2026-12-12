@@ -254,6 +254,21 @@ export const PlanView = memo(function PlanView({
     });
     return new Set(cities.filter(Boolean)).size >= 2 ? cities : null;
   }, [trip]);
+  // 묵는 도시 밖으로 나가는 날 (오사카에 묵으며 교토·나라) — 달력 칸에 그 도시 이름: "교토는 언제 가지?"
+  const outCities = useMemo(() => {
+    const byId = new Map(trip.places.map((p) => [p.id, p]));
+    return trip.days.map((d) => {
+      const h = stayHomeOn(trip, d.date.slice(0, 10));
+      const hc = h && nearCity({ lat: h.lat!, lng: h.lng! });
+      if (!hc) return null;
+      for (const it of d.items) {
+        const p = byId.get(it.placeId);
+        const c = p && p.category !== "stay" && p.lat != null && p.lng != null ? nearCity({ lat: p.lat, lng: p.lng }) : null;
+        if (c && c !== hc) return c;
+      }
+      return null;
+    });
+  }, [trip]);
   // 숙소 예약이 없는 밤 (숙소를 하나라도 넣은 여행) — 달력 칸에 '숙소 ?'
   const noStay = useMemo(() => {
     const gaps = stayGaps(trip.startDate, trip.endDate, trip.bookings);
@@ -510,6 +525,7 @@ export const PlanView = memo(function PlanView({
             todayIdx={todayIdx}
             cities={stayCities}
             noStay={noStay}
+            outCities={outCities}
             onJump={(idx) => {
               const d = trip.days[idx];
               if (collapsed[d.id]) toggleCollapse(d.id);
