@@ -468,7 +468,15 @@ function DayPins({
     const hops =
       selectedDayIdx === "all"
         ? dayHops(trip.days.map((_, i) => ({ pins: byDay.get(i) ?? [], homeBefore: homePt(i - 1), home: reveal == null ? homePt(i) : null })), CITY_HOP_KM)
-        : [];
+        : (() => {
+            // 하루만 볼 때: 같은 숙소에서 다녀오는 먼 당일치기(30km+)는 숙소 → 첫 핀 한 줄
+            // (전체 보기엔 선이 있는데 그날만 보면 집 핀과 핀이 따로 떠 있었음). 숙소를 옮기는 날은 그날 동선이 이미 이음.
+            const h = homePt(selectedDayIdx);
+            const prev = homePt(selectedDayIdx - 1);
+            return h && prev && h.lat === prev.lat && h.lng === prev.lng
+              ? dayHops([{ pins: byDay.get(selectedDayIdx) ?? [], homeBefore: h }], CITY_HOP_KM)
+              : [];
+          })();
     for (const [from, to] of hops) {
       const hop = new google.maps.Polyline({
         path: [from, to],
