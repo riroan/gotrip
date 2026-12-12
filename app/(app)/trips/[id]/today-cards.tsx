@@ -1063,10 +1063,12 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
   // 안내는 긴 숙소(에어비앤비)에 들어간 첫 사흘에. 숙소 예약이 없는 여행은 예전처럼 여행 첫 사흘.
   const iso = day.date.slice(0, 10);
   const dayN = (v: string) => Date.parse(`${v.slice(0, 10)}T00:00:00Z`) / 86_400_000;
-  const stay = trip.bookings
+  const stays = trip.bookings
     .filter((b) => b.kind === "stay" && b.endAt)
-    .map((b) => ({ s: bookingIsoToInput(b.startAt, b.localTime), e: bookingIsoToInput(b.endAt!, b.localTime) }))
-    .find((b) => b.s.slice(0, 10) <= iso && iso <= b.e.slice(0, 10));
+    .map((b) => ({ s: bookingIsoToInput(b.startAt, b.localTime), e: bookingIsoToInput(b.endAt!, b.localTime) }));
+  // 오늘 밤 묵는 곳 우선 — 호텔 체크아웃 날 = 에어비앤비 체크인 날이면 에어비앤비 기준
+  const stay =
+    stays.find((b) => b.s.slice(0, 10) <= iso && iso < b.e.slice(0, 10)) ?? stays.find((b) => b.e.slice(0, 10) === iso);
   if (stay && dayN(stay.e) - dayN(stay.s) < 7) return null;
   // 한 달 살기 첫 사흘(동네 익히는 때)만 — 규칙을 적어 두면 알려 준다는 걸 한 번 알려 줌
   if (rules.length === 0) {
