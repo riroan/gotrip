@@ -61,6 +61,7 @@ import { isSunny } from "@/lib/weather";
 import { weatherRegions } from "@/lib/weather-regions";
 import { nearCity, sakuraOn } from "@/lib/sakura";
 import { moveInfo, stayHomeOn, withinReach } from "@/lib/day-hops";
+import { stayGaps } from "@/lib/stay-gaps";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
 type Props = {
@@ -252,6 +253,11 @@ export const PlanView = memo(function PlanView({
       return h ? nearCity({ lat: h.lat!, lng: h.lng! }) : null;
     });
     return new Set(cities.filter(Boolean)).size >= 2 ? cities : null;
+  }, [trip]);
+  // 숙소 예약이 없는 밤 (숙소를 하나라도 넣은 여행) — 달력 칸에 '숙소 ?'
+  const noStay = useMemo(() => {
+    const gaps = stayGaps(trip.startDate, trip.endDate, trip.bookings);
+    return trip.days.map((d) => gaps.some((g) => g.from <= d.date.slice(0, 10) && d.date.slice(0, 10) <= g.to));
   }, [trip]);
   const reach = useCallback((p: TripDetail["places"][number], iso: string) => withinReach(trip, p, iso), [trip]);
   const placeById = useMemo(() => {
@@ -503,6 +509,7 @@ export const PlanView = memo(function PlanView({
             sakuraNear={(iso) => weatherRegionList.find((r) => r.dates.includes(iso)) ?? null}
             todayIdx={todayIdx}
             cities={stayCities}
+            noStay={noStay}
             onJump={(idx) => {
               const d = trip.days[idx];
               if (collapsed[d.id]) toggleCollapse(d.id);

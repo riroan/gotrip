@@ -22,7 +22,10 @@ export function MonthCalendar({
   weather,
   closedDay,
   cities,
+  noStay,
 }: {
+  /** 숙소 예약이 없는 밤 — 칸 아래 '숙소 ?' */
+  noStay?: boolean[];
   /** 날마다 묵는 도시 (여러 도시를 도는 여행만) — 도시가 바뀌는 첫날 칸에 이름: "언제부터 오사카지?" */
   cities?: (string | null)[] | null;
   days: TripDetail["days"];
@@ -50,6 +53,7 @@ export function MonthCalendar({
   const shut = days.map((d) => !!closedDay?.(d));
   const hol = days.map((d) => holidayOn(timezone, d.date.slice(0, 10))?.kind);
   const cityStart = cities?.map((c, i) => (c && c !== cities[i - 1] ? c : null));
+  const labels = !!cityStart || !!noStay?.some(Boolean);
   return (
     <div role="group" aria-label="날짜로 이동" className="mb-3 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-2">
       <button
@@ -94,7 +98,7 @@ export function MonthCalendar({
               aria-current={idx === todayIdx ? "date" : undefined}
               className={cn(
                 "pressable flex flex-col items-center justify-center rounded-[var(--radius-sm)] tabular-nums text-caption",
-                cityStart ? "h-[3.25rem]" : "h-10",
+                labels ? "h-[3.25rem]" : "h-10",
                 idx === todayIdx ? "ring-1 ring-[var(--color-cyan)] text-[var(--color-cyan)] font-bold" : "hover:bg-[var(--color-elevated)]",
                 // 지난 날 — 흐린 투명도 대신 보조 글자색 (라이트 테마에서 대비가 무너지던 것)
                 idx < todayIdx && "text-[var(--color-text-4)]",
@@ -110,8 +114,10 @@ export function MonthCalendar({
                 {wet && <span className="w-1 h-1 rounded-full bg-[var(--color-cyan)]" />}
                 {shut[idx] && <span className="w-1 h-1 rounded-full bg-[var(--color-danger)]" />}
               </span>
-              {cityStart && (
-                <span className="h-3 max-w-full truncate text-[9px] leading-3 font-normal text-[var(--color-text-3)]">{cityStart[idx] ?? ""}</span>
+              {labels && (
+                <span className={cn("h-3 max-w-full truncate text-[9px] leading-3 font-normal", noStay?.[idx] ? "text-[var(--color-amber)]" : "text-[var(--color-text-3)]")}>
+                  {noStay?.[idx] ? "숙소 ?" : (cityStart?.[idx] ?? "")}
+                </span>
               )}
             </button>
           );
