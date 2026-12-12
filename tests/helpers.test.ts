@@ -1667,7 +1667,7 @@ describe("parseBookingText — 예약 화면을 그대로 복사", () => {
   });
 });
 
-import { dayHops, stayHomeOn } from "@/lib/day-hops";
+import { dayHops, moveOn, stayHomeOn } from "@/lib/day-hops";
 
 describe("dayHops — 전체 지도에서 날 사이를 잇는 선", () => {
   const fukuokaHotel = { lat: 33.581, lng: 130.41 };
@@ -1701,5 +1701,41 @@ describe("dayHops — 전체 지도에서 날 사이를 잇는 선", () => {
     };
     expect(stayHomeOn(trip, "2027-03-17")?.id).toBe(1); // 이름이 달라도 체크인 날 일정의 숙소
     expect(stayHomeOn(trip, "2027-03-18")).toBe(undefined);
+  });
+});
+
+describe("moveOn — 그날 어디로 가는지 (숙소 기준)", () => {
+  const place = (id: number, name: string, lat: number, lng: number, category = "sight") => ({ id, name, lat, lng, category });
+  const stay = (title: string, from: string, to: string) => ({ kind: "stay", title, startAt: `${from}T15:00:00.000Z`, endAt: `${to}T10:00:00.000Z`, localTime: true });
+  const trip = {
+    timezone: "Asia/Tokyo",
+    places: [
+      place(1, "후쿠오카 호텔", 33.581, 130.41, "stay"),
+      place(2, "오호리 공원", 33.5861, 130.3763),
+      place(3, "히로시마 평화공원", 34.3955, 132.4536),
+      place(4, "오카야마 호텔", 34.6609, 133.9202, "stay"),
+      place(5, "고라쿠엔", 34.6679, 133.9361),
+      place(6, "돗토리 호텔", 35.4935, 134.2282, "stay"),
+    ],
+    days: [
+      { date: "2027-03-16T00:00:00.000Z", items: [{ placeId: 1 }] },
+      { date: "2027-03-17T00:00:00.000Z", items: [{ placeId: 3 }] }, // 당일치기
+      { date: "2027-03-18T00:00:00.000Z", items: [{ placeId: 2 }, { placeId: 4 }] }, // 아침 후쿠오카 → 오카야마
+      { date: "2027-03-19T00:00:00.000Z", items: [{ placeId: 5 }, { placeId: 6 }] }, // 아침 오카야마 → 돗토리
+      { date: "2027-03-20T00:00:00.000Z", items: [] },
+    ],
+    bookings: [stay("후쿠오카 호텔", "2027-03-16", "2027-03-18"), stay("오카야마 호텔", "2027-03-18", "2027-03-19"), stay("돗토리 호텔", "2027-03-19", "2027-03-21")],
+  };
+  it("당일치기 · 이동하는 날 · 머무는 날", () => {
+    expect(moveOn(trip, "2027-03-16")).toBe(null);
+    expect(moveOn(trip, "2027-03-17")).toBe("히로시마 당일치기");
+    expect(moveOn(trip, "2027-03-18")).toBe("오카야마로 이동"); // 예전엔 "후쿠오카로 이동"
+    expect(moveOn(trip, "2027-03-19")).toBe("돗토리로 이동"); // 예전엔 "오카야마로 이동"
+    expect(moveOn(trip, "2027-03-20")).toBe(null);
+  });
+  it("숙소 예약이 없으면 그날 장소의 지역이 바뀌는 날", () => {
+    const noStay = { ...trip, bookings: [] };
+    expect(moveOn(noStay, "2027-03-17")).toBe("히로시마로 이동");
+    expect(moveOn(noStay, "2027-03-20")).toBe(null);
   });
 });

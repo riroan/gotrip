@@ -3,9 +3,12 @@
 // (후쿠오카 숙박 중 히로시마 당일치기 → 다음 날 오카야마: 히로시마→오카야마가 아니라 후쿠오카 숙소→오카야마)
 import { bookingIsoToInput } from "@/lib/booking-time";
 import { haversineKm } from "@/lib/geo";
+import { nearCity } from "@/lib/sakura";
+import { regionChangesOn, regionOn } from "@/lib/weather-regions";
 
 type Pt = { lat: number; lng: number };
 type Trip = {
+  timezone?: string;
   days: Array<{ date: string; items: Array<{ placeId: number }> }>;
   bookings: Array<{ kind: string; title: string; startAt: string; endAt: string | null; localTime: boolean }>;
   places: Array<{ id: number; name: string; category: string | null; lat: number | null; lng: number | null }>;
@@ -41,4 +44,36 @@ export function dayHops(days: Array<{ pins: Pt[]; homeBefore?: Pt | null; home?:
     last = end;
   }
   return out;
+}
+
+/**
+ * 그날(YYYY-MM-DD) 다른 도시로 가는지 — "오카야마로 이동" / "히로시마 당일치기" / 아니면 null.
+ * 숙소를 알면 숙소 기준: 어젯밤 숙소와 오늘 밤 숙소가 다르면(30km+) 이동, 같은데 그날 장소가 숙소에서 멀면(80km+) 당일치기.
+ * (장소 중심으로만 보면 '아침에 후쿠오카 구경하고 오카야마로 가는 날'이 "후쿠오카로 이동", 다음 날이 "오카야마로 이동"으로 하루 밀렸음)
+ * 숙소를 모르는 날은 그날 장소의 지역이 전날과 달라졌는지로.
+ */
+export function moveOn(trip: Trip, iso: string): string | null {
+  const i = trip.days.findIndex((d) => d.date.slice(0, 10) === iso);
+  if (i <= 0) return null;
+  const to = (pt: { lat: number | null; lng: number | null } | null | undefined) => {
+    const c = pt && pt.lat != null && pt.lng != null ? nearCity({ lat: pt.lat, lng: pt.lng }) : null;
+    return c ? `${c}로 이동` : "다른 지역으로 이동";
+  };
+  const prev = stayHomeOn(trip, trip.days[i - 1].date.slice(0, 10));
+  const home = stayHomeOn(trip, iso);
+  if (prev && home) {
+    if (prev.id !== home.id && (haversineKm(prev, home) ?? 0) >= 30) return to(home);
+    const byId = new Map(trip.places.map((p) => [p.id, p]));
+    let far: Trip["places"][number] | null = null;
+    let farKm = 80;
+    for (const it of trip.days[i].items) {
+      const p = byId.get(it.placeId);
+      const km = p ? haversineKm(home, p) : null;
+      if (p && km != null && km >= farKm) [far, farKm] = [p, km];
+    }
+    if (!far) return null;
+    const c = nearCity({ lat: far.lat!, lng: far.lng! });
+    return c ? `${c} 당일치기` : "먼 곳 당일치기";
+  }
+  return regionChangesOn(trip, iso) ? to(regionOn(trip, iso)) : null;
 }

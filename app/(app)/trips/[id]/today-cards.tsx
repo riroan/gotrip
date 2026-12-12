@@ -12,7 +12,8 @@ import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
 import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noHoursThatDay, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
-import { SAKURA_FORECAST_URL, nearCity, sakuraOn } from "@/lib/sakura";
+import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
+import { moveOn } from "@/lib/day-hops";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
@@ -22,7 +23,7 @@ import { useToast } from "@/lib/toast";
 import { toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
-import { nearestWithin, regionChangesOn, regionOn } from "@/lib/weather-regions";
+import { nearestWithin, regionOn } from "@/lib/weather-regions";
 import { isIndoor, isOutdoor, isSunny, isWet } from "@/lib/weather";
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
@@ -547,8 +548,7 @@ export function TomorrowPreview({
   if (day.items.length === 0 && !weather && !holiday && events.length === 0) return null;
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   // 체크인 예약으로 이미 위에 나온 숙소는 장소 줄에서 한 번 더 보이지 않게 ("지도에 올리기"로 만든 숙소)
-  const moveCity = nearCity(regionOn(trip, date));
-  const moveLabel = moveCity ? `${moveCity}로` : "다른 지역으로";
+  const moveLabel = moveOn(trip, date);
   const rest = day.items.filter((it) => {
     const p = placeById.get(it.placeId);
     return !(p?.category === "stay" && events.some((e) => e.booking.title === p.name));
@@ -590,9 +590,9 @@ export function TomorrowPreview({
         )}
       </div>
       {/* 내일 다른 도시(80km+)로 가는데 교통 예약이 없으면 — 신칸센 지정석은 미리 */}
-      {regionChangesOn(trip, date) && !events.some((e) => e.booking.kind === "transport" || e.booking.kind === "flight") && (
+      {moveLabel && !events.some((e) => e.booking.kind === "transport" || e.booking.kind === "flight") && (
         <div className={cn("mb-2 text-micro text-[var(--color-amber)]", day.items.length === 0 && "mt-1.5")}>
-          내일 {moveLabel} 이동 —{" "}
+          내일 {moveLabel} —{" "}
           <button type="button" onClick={() => setMoveOpen(true)} className="pressable tap-target tap-text underline decoration-dotted underline-offset-2">
             교통편 예약이 없어
           </button>
@@ -602,7 +602,7 @@ export function TomorrowPreview({
               tripId={trip.id}
               open
               onOpenChange={setMoveOpen}
-              mode={{ kind: "create", preset: { kind: "transport", title: `${moveLabel} 이동`, date, time: "10:00" } }}
+              mode={{ kind: "create", preset: { kind: "transport", title: moveLabel, date, time: "10:00" } }}
             />
           )}
         </div>

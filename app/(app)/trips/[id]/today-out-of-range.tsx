@@ -20,9 +20,10 @@ import { bookingEventsOn, bookingIsoToInput, formatBookingTime } from "@/lib/boo
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { placeLabel } from "@/lib/place-label";
 import { closedOn } from "@/lib/weekday-notes";
-import { nearCity, sakuraTrip } from "@/lib/sakura";
+import { sakuraTrip } from "@/lib/sakura";
+import { moveOn } from "@/lib/day-hops";
 import { holidaysIn } from "@/lib/holidays";
-import { regionChangesOn, weatherRegions } from "@/lib/weather-regions";
+import { weatherRegions } from "@/lib/weather-regions";
 import { useCreatePlace } from "@/lib/hooks/trip-data/places";
 import { useToast } from "@/lib/toast";
 
@@ -197,15 +198,14 @@ function PreTrip({
 
 // 여행 중 공휴일·연휴 — 가게 휴무·붐빔·미술관 휴관을 몇 달 전 계획 때 미리 (춘분 3/21·대체휴일 3/22·봄방학)
 function SpecialDays({ trip }: { trip: TripDetail }) {
-  const regions = weatherRegions(trip);
   // 다른 지역(80km+)으로 옮기는 날 — 교통편 예약이 없으면 같이 (신칸센 지정석은 미리)
   const moves = trip.days
     .map((d) => d.date.slice(0, 10))
-    .filter((iso) => regionChangesOn(trip, iso))
-    .map((iso) => {
-      const city = nearCity(regions.find((r) => r.dates.includes(iso)));
+    .flatMap((iso) => {
+      const label = moveOn(trip, iso);
+      if (!label) return [];
       const booked = bookingEventsOn(trip.bookings, iso).some((e) => e.booking.kind === "transport" || e.booking.kind === "flight");
-      return { from: iso, to: iso, kind: "move" as const, name: `${city ? `${city}로` : "다른 지역으로"} 이동${booked ? "" : " — 교통편 예약 없음"}` };
+      return [{ from: iso, to: iso, kind: "move" as const, name: `${label}${booked ? "" : " — 교통편 예약 없음"}` }];
     });
   // 메모의 휴무 요일에 걸린 일정 — 출발 전에 다른 날로 옮기기
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
