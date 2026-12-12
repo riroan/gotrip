@@ -657,7 +657,8 @@ export function TomorrowPreview({
         const home = stayHomeOn(trip, date);
         const far = (p: (typeof pool)[number]) => (home && haversineKm(home, p)) ?? 0;
         const fit = byWeather.length > 0 ? byWeather : pool.filter((p) => !(isWet(weather) && isOutdoor(p))).sort((a, b) => far(a) - far(b));
-        if (fit.length === 0) return null;
+        // 귀국 날엔 날씨와 상관없이 '아무 데나' 권하지 않음
+        if (fit.length === 0 || (byWeather.length === 0 && todayIdx + 1 === trip.days.length - 1)) return null;
         const first = fit[0];
         return (
           <div className="mt-1.5 mb-2 flex items-center gap-2 text-micro text-[var(--color-text-2)]">
