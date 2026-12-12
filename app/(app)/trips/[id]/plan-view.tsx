@@ -577,7 +577,8 @@ export const PlanView = memo(function PlanView({
                   }
                   moveTo={moveOn(trip, d.date.slice(0, 10)) ?? undefined}
                   home={stayHomeOn(trip, d.date.slice(0, 10))}
-                  moveBooked={bookingEventsOn(trip.bookings, d.date.slice(0, 10)).some((e) => e.booking.kind === "transport" || e.booking.kind === "flight")}
+                  // 지난 날은 '교통편 예약 없음' 경고를 안 띄움 (이미 다녀온 이동)
+                  moveBooked={idx < todayIdx || bookingEventsOn(trip.bookings, d.date.slice(0, 10)).some((e) => e.booking.kind === "transport" || e.booking.kind === "flight")}
                   isCollapsed={!!collapsed[d.id]}
                   onToggleCollapse={toggleCollapse}
                   placeById={placeById}
