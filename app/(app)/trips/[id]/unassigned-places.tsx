@@ -142,6 +142,10 @@ function UnassignedPlacesImpl({
                         {d.items.length > 0 && (
                           <span className="ml-1.5 text-micro text-[var(--color-text-4)] tabular-nums">{d.items.length}곳</span>
                         )}
+                        {/* 그날 묵는 곳에서 80km 넘게 떨어진 날 (후쿠오카에 있는 날에 교토 장소) */}
+                        {!reach(p, d.date.slice(0, 10)) && (
+                          <span className="ml-1.5 text-micro text-[var(--color-text-4)]">다른 도시</span>
+                        )}
                         {closedOn(p.notes, d.date.slice(0, 10)) ? (
                           <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">휴무</span>
                         ) : (
