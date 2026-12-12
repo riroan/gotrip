@@ -514,6 +514,8 @@ function useMoveItem(trip: TripDetail) {
   };
 }
 
+const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
 export function TomorrowPreview({
   trip,
   todayIdx,
@@ -658,14 +660,17 @@ export function TomorrowPreview({
           맑고 평년 벚꽃 만개 무렵 — 꽃구경하기 좋은 날
         </div>
       )}
+      {/* 예약과 장소를 시각 순으로 한 줄로 — 예전엔 예약 먼저라 10:00 → 14:00 → 09:30 처럼 읽혔음.
+          시각 없는 곳은 Plan 순서대로 앞 장소 바로 뒤 (CSS order 만 바꿈) */}
+      <div className="flex flex-col gap-1">
       {events.length > 0 && (
-        <ul className="mb-2 space-y-1" aria-label="내일 예약">
+        <ul className="contents" aria-label="내일 예약">
           {events.map(({ booking, label, time }) => {
             const flightOut = booking.kind === "flight" && label === "출발";
             const domestic = flightOut && isDomesticRoute(`${booking.title} ${booking.location ?? ""}`);
             const by = flightOut ? airportBy(time, domestic) : null;
             return (
-              <li key={`${booking.id}-${label}`} className="flex items-baseline gap-2 text-body-s min-w-0">
+              <li key={`${booking.id}-${label}`} style={{ order: mins(time) }} className="flex items-baseline gap-2 text-body-s min-w-0">
                 <span className="w-11 shrink-0 whitespace-nowrap font-mono tabular-nums text-[var(--color-amber)]">{time}</span>
                 {/* 라벨을 앞에 — 긴 숙소 이름 뒤에 두면 잘려서 체크인인지 체크아웃인지 안 보였음 */}
                 <span className="shrink-0 whitespace-nowrap text-micro text-[var(--color-text-3)]">{label}</span>
@@ -677,12 +682,13 @@ export function TomorrowPreview({
           })}
         </ul>
       )}
-      <ol className="space-y-1">
-        {shown.map((it) => {
+      <ol className="contents">
+        {shown.map((it, i) => {
           const p = placeById.get(it.placeId);
           if (!p) return null;
+          const at = shown.slice(0, i + 1).findLast((x) => x.startTime)?.startTime;
           return (
-            <li key={it.id} className="flex items-baseline gap-2 text-body-s min-w-0">
+            <li key={it.id} style={{ order: at ? mins(at) : 0 }} className="flex items-baseline gap-2 text-body-s min-w-0">
               <span className="w-11 shrink-0 whitespace-nowrap font-mono tabular-nums text-[var(--color-text-3)]">
                 {it.startTime ?? "·"}
               </span>
@@ -739,6 +745,7 @@ export function TomorrowPreview({
           );
         })}
       </ol>
+      </div>
       {rest.length > shown.length && (
         <div className="mt-1 text-micro text-[var(--color-text-4)]">
           외 {rest.length - shown.length}곳
