@@ -253,7 +253,7 @@ export function NextUp({
       })()}
       {closedOn(place.notes, day.date.slice(0, 10)) ? (
         <div role="status" className="mt-0.5 flex items-center gap-2 text-caption font-semibold text-[var(--color-danger)]">
-          <span className="flex-1 min-w-0">오늘은 정기휴일일 수 있어</span>
+          <span className="flex-1 min-w-0">오늘은 휴무일 수 있어</span>
           {postpone}
         </div>
       ) : (

@@ -452,7 +452,7 @@ function DayBoxImpl({
                     timeWarning={timeWarnIds.has(it.id) && timeOrderSig !== timeOrderOk}
                     closed={
                       closedOn(place.notes, day.date.slice(0, 10))
-                        ? "이 날은 정기휴일"
+                        ? "이 날은 휴무"
                         : timeZone === "Asia/Tokyo" && museumMaybeClosed(place, day.date.slice(0, 10))
                           ? "미술관·박물관은 월요일(공휴일이면 다음 날) 휴관 많음 — 확인"
                           : (() => {

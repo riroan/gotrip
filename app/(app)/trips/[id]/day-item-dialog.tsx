@@ -203,7 +203,7 @@ export function DayItemDialog({
           const to = days.findIndex((d, i) => i > cur && !shut(d.date.slice(0, 10)));
           return (
             <p role="status" className="flex items-center gap-2 text-caption font-semibold text-[var(--color-danger)]">
-              <span className="flex-1 min-w-0">이 날은 정기휴일이야</span>
+              <span className="flex-1 min-w-0">이 날은 휴무야</span>
               {to >= 0 && (
                 <button
                   type="button"

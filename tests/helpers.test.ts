@@ -791,6 +791,30 @@ describe("garbage schedule from notes", () => {
 import { closedDays, closedOn } from "@/lib/weekday-notes";
 
 describe("closedOn (place regular holiday)", () => {
+  it("reads date-specific closures (임시 휴무·연말연시)", () => {
+    expect(closedOn("휴무: 3/25", "2027-03-25")).toBe(true);
+    expect(closedOn("휴무: 3/25", "2027-03-26")).toBe(false);
+    expect(closedOn("임시휴무 3/25~27", "2027-03-27")).toBe(true);
+    expect(closedOn("임시휴무 3/25~27", "2027-03-28")).toBe(false);
+    expect(closedOn("휴무: 12/29-1/3", "2026-12-30")).toBe(true);
+    expect(closedOn("휴무: 12/29-1/3", "2027-01-02")).toBe(true);
+    expect(closedOn("휴무: 12/29-1/3", "2027-01-04")).toBe(false);
+    expect(closedOn("臨時休業 3月25日", "2027-03-25")).toBe(true);
+    // 날짜 뒤 요일은 그날의 요일 — 매주 휴무가 아님 (2027-04-01 은 목)
+    expect(closedOn("휴무: 3/25 목", "2027-04-01")).toBe(false);
+    expect(closedDays("휴무: 3/25(목)")).toEqual([]);
+    // 요일 휴무와 같이 적어도 둘 다
+    expect(closedOn("휴무: 월, 3/25", "2027-03-22")).toBe(true); // 월
+    expect(closedOn("휴무: 월, 3/25", "2027-03-25")).toBe(true);
+    expect(closedOn("휴무: 월, 3/25", "2027-03-23")).toBe(false);
+    // 요일 칩을 눌러도 날짜 휴무는 남음
+    expect(toggleClosedDay("휴무: 월, 3/25", 2)).toBe("휴무: 월·화, 3/25");
+    expect(toggleClosedDay("휴무: 월, 3/25", 1)).toBe("휴무: 3/25");
+    expect(toggleClosedDay("휴무: 월", 1)).toBe("");
+    // 영업시간·셋째 주 표기는 날짜가 아님
+    expect(closedOn("휴무: 화 · 영업: 11:00-21:00", "2027-11-21")).toBe(false);
+    expect(closedOn("第2・第4火曜 定休", "2027-02-04")).toBe(false);
+  });
   it("matches the weekday of the date", () => {
     expect(closedOn("라멘 맛집\n휴무: 화", "2027-01-05")).toBe(true); // 화
     expect(closedOn("휴무: 화", "2027-01-06")).toBe(false);
