@@ -248,9 +248,34 @@ export function usePlanActions(
         rating: null,
       });
       qc.setQueryData(tripKey(trip.id), next);
-      layoutMut.mutate(toLayout(next));
+      const saved = layoutMut.mutateAsync(toLayout(next)).catch(() => null); // 실패 토스트는 훅이 띄움
+      haptic();
+      // 30일 목록에서 옆 날을 잘못 누르기 쉬움 — 어느 날에 들어갔는지 알리고 되돌리기
+      show({
+        variant: "success",
+        title: `Day ${next.days.indexOf(day) + 1} 에 넣었어`,
+        duration: 5000,
+        action: {
+          label: "되돌리기",
+          onClick: async () => {
+            const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+            qc.setQueryData<TripDetail>(tripKey(trip.id), {
+              ...cur,
+              days: cur.days.map((d) => (d.id === dayId ? { ...d, items: d.items.filter((it) => it.placeId !== placeId) } : d)),
+            });
+            // layout 저장은 빠진 항목을 지우지 않음 — 저장이 끝나 진짜 id 가 생기면 그 항목을 뺌
+            await saved;
+            await qc.refetchQueries({ queryKey: tripKey(trip.id) });
+            const it = qc
+              .getQueryData<TripDetail>(tripKey(trip.id))
+              ?.days.find((d) => d.id === dayId)
+              ?.items.find((x) => x.placeId === placeId);
+            if (it) removeMutate(it.id);
+          },
+        },
+      });
     },
-    [trip, qc, layoutMut],
+    [trip, qc, layoutMut, show, removeMutate],
   );
 
   // 별점 set — visited 가 아니면 자동 visited 처리도 같이 (UI 상 별점 자체가 visited 일 때만 노출됨)
