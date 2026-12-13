@@ -871,9 +871,11 @@ export function TodaySpend({
           )}
           {todayLeft != null && trip.budgetCurrency && (
             <span className={cn("block text-micro tabular-nums", todayLeft < 0 ? "text-[var(--color-danger)]" : "text-[var(--color-text-3)]")}>
+              {/* 마지막 날엔 남은 예산이 통째로 오늘 몫 — '오늘 예산 26만엔' 은 하루치로 읽혀 어색했음 */}
+              {todayIdx === trip.days.length - 1 ? "" : "오늘 "}
               {todayLeft >= 0
-                ? `오늘 예산 ${formatMoney(Math.round(todayLeft), trip.budgetCurrency)} 남음`
-                : `오늘 예산 ${formatMoney(Math.round(-todayLeft), trip.budgetCurrency)} 넘음`}
+                ? `예산 ${formatMoney(Math.round(todayLeft), trip.budgetCurrency)} 남음`
+                : `예산 ${formatMoney(Math.round(-todayLeft), trip.budgetCurrency)} 넘음`}
             </span>
           )}
           {wallet != null && (
