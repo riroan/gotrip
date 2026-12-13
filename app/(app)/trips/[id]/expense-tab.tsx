@@ -17,6 +17,7 @@ import { defaultCurrency, expenseSummaryText, expensesToCsv, formatMoney, isTaxF
 import { totalInKrw } from "@/lib/fx";
 import { BudgetCard } from "./budget-card";
 import { WalletCard } from "./wallet-card";
+import { TravelWalletImport } from "./travelwallet-import";
 import { ReceiptDialog } from "./receipt";
 import { useKrwRates } from "@/lib/hooks/use-fx";
 import { useShareText } from "@/lib/hooks/use-share-text";
@@ -512,6 +513,8 @@ export function ExpenseTab({
       <BudgetCard trip={trip} />
       {/* 지갑 현금 — ATM 인출 − 현금 경비 */}
       <WalletCard trip={trip} />
+      {/* 카드 결제는 이용내역 엑셀로 한 번에 — 매번 손으로 안 적게 */}
+      <TravelWalletImport trip={trip} />
 
       {receiptOpen && (
         <ReceiptDialog
