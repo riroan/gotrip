@@ -85,6 +85,28 @@ describe("parseBookingText tickets", () => {
   });
 });
 
+describe("parseBookingText bus and English ticket", () => {
+  it("reads a highway bus booking as transport", () => {
+    const r = parseBookingText("윌러 익스프레스 고속버스\n3월 21일 08:30 돗토리역 출발 → 11:45 오사카 우메다 도착\n예약번호 W12345678", 2027);
+    expect(r.kind).toBe("transport");
+    expect(r.title).toBe("윌러 익스프레스 고속버스");
+    expect(r.code).toBe("W12345678");
+    expect(r.start).toBe("2027-03-21T08:30");
+    expect(r.end).toBe("2027-03-21T11:45");
+  });
+  it("keeps a restaurant mail that mentions a bus stop as a restaurant", () => {
+    const r = parseBookingText("[캐치테이블] 예약 확정\n매장명: 야키니쿠 만푸쿠\n3월 24일 (수) 오후 7:00\n인원: 2명\n버스 정류장 바로 앞", 2027);
+    expect(r.kind).toBe("activity");
+    expect(r.title).toBe("야키니쿠 만푸쿠");
+  });
+  it("reads an English day pass", () => {
+    const r = parseBookingText("Universal Studios Japan\n1 Day Studio Pass\nDate of visit: Mar 30, 2027\nBooking No. 123456789012", 2026);
+    expect(r.kind).toBe("activity");
+    expect(r.title).toBe("Universal Studios Japan");
+    expect(r.start).toBe("2027-03-30T09:00");
+  });
+});
+
 describe("parseBookingText anchor", () => {
   it("puts a lone January return flight after a December trip start", () => {
     const r = parseBookingText("7C1301 KIX → ICN 1월 3일 12:00 - 14:00", 2026, "2026-12-05");

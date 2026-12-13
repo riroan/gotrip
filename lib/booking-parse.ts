@@ -74,6 +74,10 @@ function timeTokens(text: string): Tok[] {
   return out;
 }
 
+// 라벨·인사말·번호·날짜가 아닌 첫 짧은 줄
+const firstNameLine = (t: string) =>
+  t.split("\n").map((l) => l.trim()).find((l) => l.length >= 3 && l.length <= 60 && !/[:：]|^[\d\s.,/-]+$|\d{1,2}[:：]\d{2}|예약|확정|확인|내역|안내|바우처|booking|confirm|reservation|voucher|予約/i.test(l));
+
 /** anchor: 여행 시작일(YYYY-MM-DD…) — 연도 없는 날짜가 그보다 한참 이르면 다음 해로 */
 export function parseBookingText(text: string, fallbackYear = new Date().getFullYear(), anchor?: string): ParsedBooking {
   const r: ParsedBooking = {};
@@ -95,9 +99,11 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   else if (/\d\s*名様?|ご来店|来店日時|ご?予約日時|予約人数|店舗名|店名|인원\s*[:：]?\s*\d|\d\s*명\s*예약|매장명|party of \d|table for \d|guests?\s*[:：]\s*\d/i.test(t)) r.kind = "activity";
 
   // 입장권·투어 바우처 (Klook·KKday·공식 사이트 티켓)
-  else if (/입장권|이용권|티켓|투어|바우처|이용일|voucher|e-?ticket|admission|klook|kkday/i.test(t)) r.kind = "activity";
+  else if (/입장권|이용권|티켓|투어|바우처|이용일|voucher|e-?ticket|\btickets?\b|\bpass\b|date of visit|admission|klook|kkday/i.test(t)) r.kind = "activity";
+  // 고속버스·페리 — 식당·입장권 글에 '버스 정류장' 이 섞여 있을 수 있어 맨 마지막에
+  else if (/버스|\bbus\b|バス|페리|ferry|フェリー/i.test(t)) r.kind = "transport";
 
-  const ref = /(?:예약\s?번호|확인\s?번호|예약\s?코드|확인\s?코드|바우처\s?번호|주문\s?번호|voucher(?:\s?(?:number|no\.?|code))?|予約番号|confirmation(?:\s?(?:number|no\.?|code))?|booking\s?(?:ref(?:erence)?|number|no\.?|code)|reservation\s?(?:number|no\.?|code)|pnr)[ \t]*[:：#]?[ \t]*\n?[ \t]*((?=[A-Z0-9.-]*\d)[A-Z0-9][A-Z0-9.-]{4,20})/i.exec(t)?.[1]?.replace(/\.$/, "");
+  const ref = /(?:예약\s?번호|확인\s?번호|예약\s?코드|확인\s?코드|確認番号|바우처\s?번호|주문\s?번호|voucher(?:\s?(?:number|no\.?|code))?|予約番号|confirmation(?:\s?(?:number|no\.?|code))?|booking\s?(?:ref(?:erence)?|number|no\.?|code)|reservation\s?(?:number|no\.?|code)|pnr)[ \t]*[:：#]?[ \t]*\n?[ \t]*((?=[A-Z0-9.-]*\d)[A-Z0-9][A-Z0-9.-]{4,20})/i.exec(t)?.[1]?.replace(/\.$/, "");
 
   if (r.kind === "flight") {
     if (route) r.title = `${route[1]} → ${route[2]}`;
@@ -125,14 +131,13 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
       const to = /([一-龥ぁ-んァ-ヶー]{1,8})\s*(?:\d{1,2}月\d{1,2}日\s*)?[（(]?\s*\d{1,2}[:：]\d{2}\s*着/.exec(t)?.[1];
       if (from && to && from !== to) r.title += ` ${from}→${to}`;
     }
+    // 열차 이름이 없는 교통편 (고속버스·페리) — 회사·노선 이름이 든 첫 줄
+    if (r.kind === "transport" && !trainName) r.title = firstNameLine(t);
     if (r.kind === "activity") {
       const shop = /(?:店舗名|店名|ご予約店舗|매장명|매장|restaurant)\s*[:：]\s*(.+)/i.exec(t)?.[1]?.trim();
       if (shop) r.title = shop.slice(0, 100);
       // 이름 칸이 없으면 (입장권·바우처) 첫 줄 중 라벨·인사말·번호가 아닌 짧은 줄 — 추측이라 저장 전에 고치는 전제
-      if (!r.title) {
-        const guess = t.split("\n").map((l) => l.trim()).find((l) => l.length >= 3 && l.length <= 60 && !/[:：]|^[\d\s.,/-]+$|예약|확정|확인|내역|안내|바우처|booking|confirm|reservation|voucher|予約/i.test(l));
-        if (guess) r.title = guess;
-      }
+      if (!r.title) r.title = firstNameLine(t);
       const party = /(\d{1,2})\s*名様?|인원\s*[:：]?\s*(\d{1,2})|(\d{1,2})\s*명|party of (\d{1,2})|table for (\d{1,2})|guests?\s*[:：]\s*(\d{1,2})/i.exec(t);
       const n = party?.slice(1).find(Boolean);
       if (n) r.notes = `${n}명`;
