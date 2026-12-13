@@ -93,14 +93,16 @@ const joinWeekdayRows = (notes: string | null) =>
 const closedLine = (notes: string | null) =>
   joinWeekdayRows(notes).split("\n").filter((l) => CLOSED_KEY.test(l) && !IRREGULAR.test(l)).join(" , ");
 // "휴무: 3/25" / "임시휴무 3/25~27" / "12/29-1/3 휴무" / "臨時休業 3月25日" — 날짜로 적은 휴무 (임시 휴업·연말연시).
-// 날짜 바로 뒤 요일("3/25 목", "3/25(목)")은 그날의 요일일 뿐 — 매주 목요일 휴무로 읽지 않게 같이 뗌.
-const CLOSED_DATE = /(?<![\d.])(\d{1,2})(?:[/.]|月\s*)(\d{1,2})日?(?:\s*[~〜～\-–]\s*(?:(\d{1,2})(?:[/.]|月\s*))?(\d{1,2})日?)?(?![\d.:])(?:\s*[(（]?[일월화수목금토日月火水木金土][)）]?(?:요일|曜日?)?)?/g;
+// 점 표기("9.30")는 시각과 헷갈려 안 받음. 날짜 바로 뒤 요일("3/25 목", "3/25(목)")은 그날의 요일일 뿐 — 매주 목요일 휴무로 읽지 않게 같이 뗌.
+const CLOSED_DATE = /(?<![\d.:/])(\d{1,2})(?:\/|月\s*)(\d{1,2})日?(?:\s*[~〜～\-–]\s*(?:(\d{1,2})(?:\/|月\s*))?(\d{1,2})日?)?(?![\d.:/])(?:\s*[(（]?[일월화수목금토日月火水木金土][)）]?(?:요일|曜日?)?)?/g;
 function closedDateRanges(line: string): { from: number; to: number }[] {
   const out: { from: number; to: number }[] = [];
   for (const m of line.matchAll(CLOSED_DATE)) {
     const m2 = m[3] ? +m[3] : +m[1];
     const d2 = m[4] ? +m[4] : +m[2];
     if (+m[1] < 1 || +m[1] > 12 || m2 < 1 || m2 > 12 || +m[2] < 1 || +m[2] > 31 || d2 < 1 || d2 > 31) continue;
+    // "3/25~27" 처럼 끝이 날짜만이면 같은 달 뒤쪽 날이어야 함
+    if (!m[3] && m[4] && d2 < +m[2]) continue;
     out.push({ from: +m[1] * 100 + +m[2], to: m2 * 100 + d2 });
   }
   return out;

@@ -812,6 +812,8 @@ describe("closedOn (place regular holiday)", () => {
     expect(toggleClosedDay("휴무: 월, 3/25", 1)).toBe("휴무: 3/25");
     expect(toggleClosedDay("휴무: 월", 1)).toBe("");
     // 영업시간·셋째 주 표기는 날짜가 아님
+    expect(closedOn("휴관: 월 · 관람 9.30-17.00", "2027-10-05")).toBe(false);
+    expect(closedOn("휴관: 월 · 관람 9.30~10.30", "2027-10-05")).toBe(false);
     expect(closedOn("휴무: 화 · 영업: 11:00-21:00", "2027-11-21")).toBe(false);
     expect(closedOn("第2・第4火曜 定休", "2027-02-04")).toBe(false);
   });
