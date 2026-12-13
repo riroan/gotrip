@@ -99,6 +99,10 @@ describe("parseBookingText bus and English ticket", () => {
     expect(r.kind).toBe("activity");
     expect(r.title).toBe("야키니쿠 만푸쿠");
   });
+  it("labels KTX with 호 and reads 'Order No'", () => {
+    expect(parseBookingText("KTX 123 서울 → 부산\n2027년 3월 15일 08:00 ~ 10:40", 2026).title).toBe("KTX 123호");
+    expect(parseBookingText("Osaka Castle Museum e-Ticket\n2027/03/23\nOrder No: 55512345", 2026).code).toBe("55512345");
+  });
   it("reads an English day pass", () => {
     const r = parseBookingText("Universal Studios Japan\n1 Day Studio Pass\nDate of visit: Mar 30, 2027\nBooking No. 123456789012", 2026);
     expect(r.kind).toBe("activity");

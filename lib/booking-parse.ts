@@ -103,7 +103,7 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   // 고속버스·페리 — 식당·입장권 글에 '버스 정류장' 이 섞여 있을 수 있어 맨 마지막에
   else if (/버스|\bbus\b|バス|페리|ferry|フェリー/i.test(t)) r.kind = "transport";
 
-  const ref = /(?:예약\s?번호|확인\s?번호|예약\s?코드|확인\s?코드|確認番号|바우처\s?번호|주문\s?번호|voucher(?:\s?(?:number|no\.?|code))?|予約番号|confirmation(?:\s?(?:number|no\.?|code))?|booking\s?(?:ref(?:erence)?|number|no\.?|code)|reservation\s?(?:number|no\.?|code)|pnr)[ \t]*[:：#]?[ \t]*\n?[ \t]*((?=[A-Z0-9.-]*\d)[A-Z0-9][A-Z0-9.-]{4,20})/i.exec(t)?.[1]?.replace(/\.$/, "");
+  const ref = /(?:예약\s?번호|확인\s?번호|예약\s?코드|확인\s?코드|確認番号|바우처\s?번호|주문\s?번호|voucher(?:\s?(?:number|no\.?|code))?|order\s?(?:number|no\.?|id)|予約番号|confirmation(?:\s?(?:number|no\.?|code))?|booking\s?(?:ref(?:erence)?|number|no\.?|code)|reservation\s?(?:number|no\.?|code)|pnr)[ \t]*[:：#]?[ \t]*\n?[ \t]*((?=[A-Z0-9.-]*\d)[A-Z0-9][A-Z0-9.-]{4,20})/i.exec(t)?.[1]?.replace(/\.$/, "");
 
   if (r.kind === "flight") {
     if (route) r.title = `${route[1]} → ${route[2]}`;
@@ -122,7 +122,7 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   } else {
     if (ref) r.code = ref;
     if (r.kind === "transport" && trainName) {
-      r.title = `${trainName[1]} ${trainName[2]}${/[가-힣]/.test(trainName[0]) ? "호" : "号"}`;
+      r.title = `${trainName[1]} ${trainName[2]}${/[가-힣]|KTX|SRT/i.test(trainName[0]) ? "호" : "号"}`;
       // 7号車 5番A席 · 7호차 5A
       const seat = /(\d{1,2})\s?(?:号車|호차)\s*(\d{1,2})\s?番?\s?([A-E])\s?席?/.exec(t);
       if (seat) r.notes = `${seat[1]}호차 ${seat[2]}${seat[3]}`;
