@@ -143,7 +143,7 @@ export function TodayView({
           recordMode
         />
         {/* 빈 오늘(한 달 살기엔 흔함) — 날씨에 맞는 날짜 미정 장소 하나를 한 번에 넣기 */}
-        <EmptyDaySuggest trip={trip} dayIdx={todayIdx} word="오늘" className="mt-2 mb-1 px-1" />
+        {now && <EmptyDaySuggest trip={trip} dayIdx={todayIdx} word="오늘" className="mt-2 mb-1 px-1" />}
         <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} onRecordExpense={onRecordExpense} />
         <WrapUp trip={trip} todayIdx={todayIdx} />

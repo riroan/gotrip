@@ -527,11 +527,15 @@ export function EmptyDaySuggest({ trip, dayIdx, word, className = "mt-1.5 mb-2" 
   if (!day || day.items.length > 0) return null;
   const date = day.date.slice(0, 10);
   const weather = allWeather[date];
+  // 오늘 제안은 저녁 6시 전까지만, 지금 문 닫은 곳은 빼고
+  const wall = word === "오늘" ? wallClockNow(trip.timezone, new Date())?.slice(11, 16) : undefined;
+  if (wall && wall >= "18:00") return null;
   const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
   const pool = trip.places.filter(
     (p) =>
       !assigned.has(p.id) &&
       p.category !== "stay" &&
+      !(wall && outsideHours(p.notes, wall, date)) &&
       withinReach(trip, p, date) &&
       !closedOn(p.notes, date) &&
       !(trip.timezone === "Asia/Tokyo" && museumMaybeClosed(p, date)),
