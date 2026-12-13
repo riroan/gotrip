@@ -8,6 +8,9 @@ add("TW", "TPE TSA KHH RMQ TNN HUN MZG KNH");
 add("TH", "BKK DMK HKT CNX USM KBV HDY CEI UTH UBP");
 add("VN", "SGN HAN DAD CXR PQC HPH VCA HUI DLI VII");
 
+/** 아는 공항 코드인지 — 예약 글에서 화살표 없이 적힌 경로("KIX 출발 … ICN 도착")를 읽을 때 */
+export const isAirport = (code: string) => code in COUNTRY;
+
 /** 제목 등에서 'ICN → KIX' 경로를 찾아 국내선인지 (판단 불가면 false) */
 export function isDomesticRoute(text: string): boolean {
   const m = /\b([A-Z]{3})\s*(?:→|->|–|—|-|~|to)\s*([A-Z]{3})\b/.exec(text);

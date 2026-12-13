@@ -1,6 +1,8 @@
 // 예약 확인 메일·문자 텍스트 → 예약 입력칸 추정값. 사람이 확인하고 고치는 전제의 "대충 채우기".
 // 시각은 티켓에 적힌 벽시계 그대로 ("YYYY-MM-DDTHH:mm").
 
+import { isAirport } from "@/lib/airports";
+
 export type ParsedBooking = {
   kind?: "flight" | "stay" | "transport" | "activity";
   title?: string;
@@ -96,6 +98,11 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
 
   if (r.kind === "flight") {
     if (route) r.title = `${route[1]} → ${route[2]}`;
+    else {
+      // 화살표 없이 "오사카(간사이) KIX 출발 … 서울(인천) ICN 도착" — 아는 공항 코드 두 개를 나온 순서대로
+      const codes = [...new Set([...t.matchAll(/\b[A-Z]{3}\b/g)].map((m) => m[0]).filter(isAirport))];
+      if (codes.length === 2) r.title = `${codes[0]} → ${codes[1]}`;
+    }
     if (flightNo) r.code = `${flightNo[1]}${flightNo[2]}`;
     // "좌석 23A" · "Seat: 23A" · "座席 23A"
     const seat = /(?:좌석|座席|seat)(?:\s?(?:번호|番号|number|no\.?))?[ \t]*[:：]?[ \t]*(\d{1,2}[A-K])\b/i.exec(t)?.[1];

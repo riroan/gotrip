@@ -60,6 +60,16 @@ describe("parseBookingText", () => {
   });
 });
 
+describe("parseBookingText flight route without an arrow", () => {
+  it("takes two known airport codes in order of appearance (제주항공)", () => {
+    const r = parseBookingText("제주항공 7C1401\n2027.04.09(금) 14:10 오사카(간사이) KIX 출발\n2027.04.09(금) 16:05 서울(인천) ICN 도착\n예약번호: K9XY2Z", 2026);
+    expect(r.kind).toBe("flight");
+    expect(r.title).toBe("KIX → ICN");
+    expect(r.start).toBe("2027-04-09T14:10");
+    expect(r.end).toBe("2027-04-09T16:05");
+  });
+});
+
 describe("parseBookingText anchor", () => {
   it("puts a lone January return flight after a December trip start", () => {
     const r = parseBookingText("7C1301 KIX → ICN 1월 3일 12:00 - 14:00", 2026, "2026-12-05");
