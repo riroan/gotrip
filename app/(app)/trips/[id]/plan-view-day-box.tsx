@@ -293,11 +293,12 @@ function DayBoxImpl({
                 <span className="text-[var(--color-cyan)]"> · 비 {weather.rain.from}–{weather.rain.to + 1}시</span>
               )}
               {isToday && weather.sunset && <> · 일몰 {weather.sunset}</>}
-              {day.items.length > 0 && " · "}
             </span>
           )}
           {day.items.length > 0 && (
             <>
+              {/* 줄이 꺾이면 '·' 이 다음 줄 앞에 — 줄 끝에 '·' 만 남았음 */}
+              {weather && " ·\u00A0"}
               {span ? <>{span} · </> : null}
               {day.items.length}곳
               {totalKm >= 0.05 && <> · {formatKm(totalKm)}</>}
