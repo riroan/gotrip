@@ -65,6 +65,12 @@ describe("parseBookingText anchor", () => {
     const r = parseBookingText("7C1301 KIX → ICN 1월 3일 12:00 - 14:00", 2026, "2026-12-05");
     expect(r.start).toBe("2027-01-03T12:00");
   });
+  it("moves every year-less date into the trip's year (Airbnb, 내년 3월 여행)", () => {
+    const r = parseBookingText("예약이 확정되었습니다\n오사카 아파트 302호\n체크인\n3월 21일 (일)\n오후 4:00\n체크아웃\n4월 8일 (목)\n오전 10:00\n예약 코드\nHMABCD1234", 2026, "2027-03-16");
+    expect(r.start).toBe("2027-03-21T16:00");
+    expect(r.end).toBe("2027-04-08T10:00");
+    expect(r.code).toBe("HMABCD1234");
+  });
   it("keeps dates near the trip start as they are", () => {
     const r = parseBookingText("7C1302 ICN → KIX 12월 5일 08:00 - 09:50", 2026, "2026-12-05");
     expect(r.start).toBe("2026-12-05T08:00");

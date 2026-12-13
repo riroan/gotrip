@@ -44,7 +44,8 @@ function dateTokens(text: string, year: number, anchor?: string): Tok[] {
   const first = out[0];
   if (first && !first.yearGiven && anchor) {
     const monthBefore = new Date(Date.parse(`${anchor.slice(0, 10)}T00:00:00Z`) - 31 * 86400000).toISOString().slice(0, 10);
-    if (first.date! < monthBefore) first.date = `${+first.date!.slice(0, 4) + 1}${first.date!.slice(4)}`;
+    // 뒤의 연도 없는 날짜도 같이 — 안 그러면 '3월 21일 체크인 · 4월 8일 체크아웃' 의 체크아웃만 올해로 남아 버려졌음
+    if (first.date! < monthBefore) for (const x of out) if (!x.yearGiven) x.date = `${+x.date!.slice(0, 4) + 1}${x.date!.slice(4)}`;
   }
   // 연도 없는 날짜가 앞 날짜보다 이르면 해를 넘긴 것 (12월 5일 체크인 → 1월 3일 체크아웃)
   for (let i = 1; i < out.length; i++) {
