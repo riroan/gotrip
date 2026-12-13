@@ -527,9 +527,9 @@ export function EmptyDaySuggest({ trip, dayIdx, word, className = "mt-1.5 mb-2" 
   if (!day || day.items.length > 0) return null;
   const date = day.date.slice(0, 10);
   const weather = allWeather[date];
-  // 오늘 제안은 저녁 6시 전까지만, 지금 문 닫은 곳은 빼고
+  // 오늘 제안은 오후 5시 전까지만 (그 뒤엔 '오늘 못 간 곳' 카드가 나오는 시간), 지금 문 닫은 곳은 빼고
   const wall = word === "오늘" ? wallClockNow(trip.timezone, new Date())?.slice(11, 16) : undefined;
-  if (wall && wall >= "18:00") return null;
+  if (wall && wall >= "17:00") return null;
   const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
   const pool = trip.places.filter(
     (p) =>
@@ -915,9 +915,12 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
   const today = trip.days[todayIdx];
   const tomorrow = trip.days[todayIdx + 1];
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
-  // 숙소는 "못 간 곳" 이 아니라 돌아가 자는 곳 → 제외
+  // 숙소는 "못 간 곳" 이 아니라 돌아가 자는 곳 → 제외. 아직 시각이 안 된 일정(19:00 저녁 예약)도 못 간 게 아님
+  const wall = wallClockNow(trip.timezone, now)?.slice(11, 16) ?? "";
   const left =
-    today?.items.filter((it) => !it.visitedAt && placeById.get(it.placeId)?.category !== "stay") ?? [];
+    today?.items.filter(
+      (it) => !it.visitedAt && placeById.get(it.placeId)?.category !== "stay" && !(it.startTime && it.startTime > wall),
+    ) ?? [];
   if (!today || !tomorrow || left.length === 0 || tripHour(trip.timezone, now) < 17) return null;
 
   function apply(next: TripDetail) {
