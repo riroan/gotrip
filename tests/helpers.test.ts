@@ -785,6 +785,12 @@ describe("garbage schedule from notes", () => {
     expect(garbageOn(rules, "2027-01-06")).toEqual(["캔·병·페트"]); // 수
     expect(garbageOn(rules, "2027-01-05")).toEqual(["병"]); // 화
     expect(garbageOn(rules, "2027-01-09")).toEqual([]); // 토
+    // 월 2회 — 첫째·셋째 수요일만 (2027-03-03 첫째 수, 03-10 둘째 수, 03-17 셋째 수)
+    const twice = parseGarbage("쓰레기 — 안 타는 쓰레기: 첫째·셋째 수\nゴミ 不燃: 第2・第4水曜");
+    expect(garbageOn(twice, "2027-03-03")).toEqual(["안 타는 쓰레기"]);
+    expect(garbageOn(twice, "2027-03-10")).toEqual(["不燃"]);
+    expect(garbageOn(twice, "2027-03-17")).toEqual(["안 타는 쓰레기"]);
+    expect(garbageOn(twice, "2027-03-31")).toEqual([]); // 다섯째 수
   });
 });
 

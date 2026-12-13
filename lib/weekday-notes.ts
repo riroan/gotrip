@@ -2,7 +2,7 @@
 // 1) 여행 메모의 "쓰레기 — 타는 쓰레기: 월·목" 줄에서 요일별 배출 일정.
 // 한 달 살기 틀(trip-notes)이 이 형식으로 칸을 만들어 둠. 일본은 아침 8시까지 내놓아야 해서
 // Today 에 "오늘 아침" / 저녁엔 "내일 아침" 으로 미리 알려 주는 데 씀.
-// ponytail: '첫째·셋째 수' 같은 격주 규칙은 매주로 읽음 — 필요해지면 n번째 주 파싱 추가.
+// '첫째·셋째 수' / '第1・第3水曜' 처럼 그 달의 몇 번째 요일만인 규칙도 읽음 (안 타는 쓰레기가 월 2회인 동네).
 
 import { holidayOn } from "@/lib/holidays";
 
@@ -43,7 +43,7 @@ export function weekdaysIn(input: string): number[] {
 
 const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 
-export type GarbageRule = { kind: string; days: number[] };
+export type GarbageRule = { kind: string; days: number[]; nth?: number[] };
 
 // "<접두어> — 이름: 요일" 줄들. 쓰레기와 매주 할 일(빨래·장보기)이 같은 형식.
 function parseRules(notes: string | null, prefix: string): GarbageRule[] {
@@ -53,7 +53,9 @@ function parseRules(notes: string | null, prefix: string): GarbageRule[] {
     const m = re.exec(line);
     if (!m) continue;
     const days = weekdaysIn(m[2]);
-    if (days.length) rules.push({ kind: m[1].trim(), days });
+    // "第1" 의 숫자·"첫째" 는 요일이 아님 — 몇 번째 주인지만 따로 읽음
+    const nth = nthWeeks(m[2]);
+    if (days.length) rules.push({ kind: m[1].trim(), days, ...(nth.length ? { nth } : {}) });
   }
   return rules;
 }
@@ -65,7 +67,8 @@ export const parseRoutines = (notes: string | null) => parseRules(notes, "매주
 // 그 날(YYYY-MM-DD)에 해당하는 규칙 이름 (쓰레기 종류·할 일)
 export function garbageOn(rules: GarbageRule[], date: string): string[] {
   const wd = weekdayOf(date);
-  return rules.filter((r) => r.days.includes(wd)).map((r) => r.kind);
+  const week = Math.ceil(+date.slice(8, 10) / 7);
+  return rules.filter((r) => r.days.includes(wd) && (!r.nth || r.nth.includes(week))).map((r) => r.kind);
 }
 
 // 2) 장소 메모의 "휴무: 화" / "월요일 휴무" / "정기휴일: 월·화" / "定休日: 水" — 일본 식당·가게는 요일 휴무가 흔함.
