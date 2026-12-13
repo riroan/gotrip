@@ -94,7 +94,10 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   // 식당·체험 예약 메일 (TableCheck·食べログ·ホットペッパー·캐치테이블): 인원 수나 가게 이름 칸이 있으면
   else if (/\d\s*名様?|ご来店|来店日時|ご?予約日時|予約人数|店舗名|店名|인원\s*[:：]?\s*\d|\d\s*명\s*예약|매장명|party of \d|table for \d|guests?\s*[:：]\s*\d/i.test(t)) r.kind = "activity";
 
-  const ref = /(?:예약\s?번호|확인\s?번호|예약\s?코드|확인\s?코드|予約番号|confirmation(?:\s?(?:number|no\.?|code))?|booking\s?(?:ref(?:erence)?|number|no\.?|code)|reservation\s?(?:number|no\.?|code)|pnr)[ \t]*[:：#]?[ \t]*\n?[ \t]*((?=[A-Z0-9.-]*\d)[A-Z0-9][A-Z0-9.-]{4,20})/i.exec(t)?.[1]?.replace(/\.$/, "");
+  // 입장권·투어 바우처 (Klook·KKday·공식 사이트 티켓)
+  else if (/입장권|이용권|티켓|투어|바우처|이용일|voucher|e-?ticket|admission|klook|kkday/i.test(t)) r.kind = "activity";
+
+  const ref = /(?:예약\s?번호|확인\s?번호|예약\s?코드|확인\s?코드|바우처\s?번호|주문\s?번호|voucher(?:\s?(?:number|no\.?|code))?|予約番号|confirmation(?:\s?(?:number|no\.?|code))?|booking\s?(?:ref(?:erence)?|number|no\.?|code)|reservation\s?(?:number|no\.?|code)|pnr)[ \t]*[:：#]?[ \t]*\n?[ \t]*((?=[A-Z0-9.-]*\d)[A-Z0-9][A-Z0-9.-]{4,20})/i.exec(t)?.[1]?.replace(/\.$/, "");
 
   if (r.kind === "flight") {
     if (route) r.title = `${route[1]} → ${route[2]}`;
@@ -125,6 +128,11 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
     if (r.kind === "activity") {
       const shop = /(?:店舗名|店名|ご予約店舗|매장명|매장|restaurant)\s*[:：]\s*(.+)/i.exec(t)?.[1]?.trim();
       if (shop) r.title = shop.slice(0, 100);
+      // 이름 칸이 없으면 (입장권·바우처) 첫 줄 중 라벨·인사말·번호가 아닌 짧은 줄 — 추측이라 저장 전에 고치는 전제
+      if (!r.title) {
+        const guess = t.split("\n").map((l) => l.trim()).find((l) => l.length >= 3 && l.length <= 60 && !/[:：]|^[\d\s.,/-]+$|예약|확정|확인|내역|안내|바우처|booking|confirm|reservation|voucher|予約/i.test(l));
+        if (guess) r.title = guess;
+      }
       const party = /(\d{1,2})\s*名様?|인원\s*[:：]?\s*(\d{1,2})|(\d{1,2})\s*명|party of (\d{1,2})|table for (\d{1,2})|guests?\s*[:：]\s*(\d{1,2})/i.exec(t);
       const n = party?.slice(1).find(Boolean);
       if (n) r.notes = `${n}명`;

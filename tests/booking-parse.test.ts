@@ -70,6 +70,21 @@ describe("parseBookingText flight route without an arrow", () => {
   });
 });
 
+describe("parseBookingText tickets", () => {
+  it("reads an admission ticket voucher (Klook·KKday)", () => {
+    const k = parseBookingText("Klook 예약 확정\n유니버설 스튜디오 재팬 1일 입장권\n이용일: 2027년 3월 30일\n예약 번호: KLK12345678", 2026);
+    expect(k.kind).toBe("activity");
+    expect(k.title).toBe("유니버설 스튜디오 재팬 1일 입장권");
+    expect(k.code).toBe("KLK12345678");
+    expect(k.start).toBe("2027-03-30T09:00");
+    const d = parseBookingText("teamLab Botanical Garden Osaka\n날짜: 2027/03/26 18:30\n바우처 번호 : 26KK123456", 2026);
+    expect(d.kind).toBe("activity");
+    expect(d.title).toBe("teamLab Botanical Garden Osaka");
+    expect(d.code).toBe("26KK123456");
+    expect(d.start).toBe("2027-03-26T18:30");
+  });
+});
+
 describe("parseBookingText anchor", () => {
   it("puts a lone January return flight after a December trip start", () => {
     const r = parseBookingText("7C1301 KIX → ICN 1월 3일 12:00 - 14:00", 2026, "2026-12-05");
