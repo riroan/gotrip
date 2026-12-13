@@ -519,6 +519,49 @@ function useMoveItem(trip: TripDetail) {
 
 const mins = (t: string) => { const [h, m] = t.split(":"); return (Number(h) || 0) * 60 + (Number(m) || 0); };
 
+// 빈 날이 맑으면 날짜 미정 야외(공원·정원), 비면 실내(미술관·수족관), 흐리면 숙소에서 가까운 곳 중 하나 넣기
+export function EmptyDaySuggest({ trip, dayIdx, word, className = "mt-1.5 mb-2" }: { trip: TripDetail; dayIdx: number; word: "오늘" | "내일"; className?: string }) {
+  const addToDay = useAddToDay(trip);
+  const allWeather = useTripWeather(trip);
+  const day = trip.days[dayIdx];
+  if (!day || day.items.length > 0) return null;
+  const date = day.date.slice(0, 10);
+  const weather = allWeather[date];
+  const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
+  const pool = trip.places.filter(
+    (p) =>
+      !assigned.has(p.id) &&
+      p.category !== "stay" &&
+      withinReach(trip, p, date) &&
+      !closedOn(p.notes, date) &&
+      !(trip.timezone === "Asia/Tokyo" && museumMaybeClosed(p, date)),
+  );
+  const byWeather = isSunny(weather) ? pool.filter(isOutdoor) : isWet(weather) ? pool.filter(isIndoor) : [];
+  const sunny = byWeather.length > 0 && isSunny(weather);
+  // 날씨에 딱 맞는 게 없거나 흐린 날 — 비 오는 날 야외만 빼고 숙소에서 가까운 순
+  const home = stayHomeOn(trip, date);
+  const far = (p: (typeof pool)[number]) => (home && haversineKm(home, p)) ?? 0;
+  const fit = byWeather.length > 0 ? byWeather : pool.filter((p) => !(isWet(weather) && isOutdoor(p))).sort((a, b) => far(a) - far(b));
+  // 귀국 날엔 날씨와 상관없이 '아무 데나' 권하지 않음
+  if (fit.length === 0 || (byWeather.length === 0 && dayIdx === trip.days.length - 1)) return null;
+  const first = fit[0];
+  return (
+    <div className={cn("flex items-center gap-2 text-micro text-[var(--color-text-2)]", className)}>
+      <span className="min-w-0 truncate">
+        {byWeather.length > 0 ? `${word} ${sunny ? "맑음" : "비"} — 날짜 미정 ${sunny ? "야외" : "실내"}` : "날짜 미정"} {fit.length}곳
+        {fit.length > 1 && ` (${fit.slice(1, 3).map((p) => placeLabel(p)).join(" · ")}${fit.length > 3 ? " …" : ""})`}
+      </span>
+      <button
+        type="button"
+        onClick={() => addToDay(first.id, dayIdx, `${placeLabel(first)} — ${word} 일정에 넣었어`)}
+        className="pressable tap-target shrink-0 ml-auto max-w-[45%] truncate px-1 font-semibold text-[var(--color-cyan)]"
+      >
+        + {placeLabel(first)}
+      </button>
+    </div>
+  );
+}
+
 export function TomorrowPreview({
   trip,
   todayIdx,
@@ -533,7 +576,6 @@ export function TomorrowPreview({
   const allWeather = useTripWeather(trip);
   const weather = allWeather[day?.date.slice(0, 10) ?? ""];
   const moveItem = useMoveItem(trip);
-  const addToDay = useAddToDay(trip);
   // "교통편 예약이 없어" 를 누르면 내일 날짜로 교통 예약 창
   const [moveOpen, setMoveOpen] = useState(false);
   if (!day) return null;
@@ -562,17 +604,27 @@ export function TomorrowPreview({
   const shown = rest.slice(0, 3);
   return (
     <section aria-label="내일 일정" className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5">
-      <div className={cn("flex items-baseline justify-between gap-2", day.items.length > 0 && "mb-2")}>
+      <div className={cn("flow-root", day.items.length > 0 && "mb-2")}>
+        {/* float — 제목이 두 줄이 되면 둘째 줄은 버튼 아래로 카드 폭을 다 씀 (320px 에서 3줄로 꺾였음) */}
+        {onGoPlan && (
+          <button
+            type="button"
+            onClick={onGoPlan}
+            className="pressable tap-target float-right ml-2 whitespace-nowrap text-micro text-[var(--color-cyan)] px-1"
+          >
+            Plan 에서 보기
+          </button>
+        )}
         <h2 className="text-caption font-semibold text-[var(--color-text-3)]">
           {/* 체크인 숙소만 있는 날은 곳 수를 안 셈 — 아래 예약 줄에 이미 나옴 */}
           내일{rest.length > 0 ? ` · ${rest.length}곳` : day.items.length > 0 ? "" : " · 일정 없음"}
           {weather && (
-            <span className="ml-1.5 font-normal tabular-nums" aria-label={`${weather.label} 최고 ${weather.max}도 최저 ${weather.min}도`}>
+            <span className="ml-1.5 whitespace-nowrap font-normal tabular-nums" aria-label={`${weather.label} 최고 ${weather.max}도 최저 ${weather.min}도`}>
               <WeatherIcon label={weather.label} /> {weather.max}°/{weather.min}°
             </span>
           )}
           {wet && (
-            <span className="ml-1.5 font-normal text-[var(--color-cyan)]">
+            <span className="ml-1.5 whitespace-nowrap font-normal text-[var(--color-cyan)]">
               · 우산 챙겨
               {weather.rain && !(weather.rain.from <= 8 && weather.rain.to >= 21) && ` (${weather.rain.from}–${weather.rain.to + 1}시)`}
             </span>
@@ -585,15 +637,6 @@ export function TomorrowPreview({
             </span>
           )}
         </h2>
-        {onGoPlan && (
-          <button
-            type="button"
-            onClick={onGoPlan}
-            className="pressable tap-target shrink-0 whitespace-nowrap text-micro text-[var(--color-cyan)] px-1"
-          >
-            Plan 에서 보기
-          </button>
-        )}
       </div>
       {/* 내일 다른 도시(80km+)로 가는데 교통 예약이 없으면 — 신칸센 지정석은 미리 */}
       {moveLabel && !events.some((e) => e.booking.kind === "transport" || e.booking.kind === "flight") && (
@@ -662,42 +705,7 @@ export function TomorrowPreview({
           내일 숙소 이동 — {trip.timezone === "Asia/Tokyo" ? "큰 짐은 오늘 택배(宅急便)로 다음 숙소에 보내면 몸만 이동 (숙소에 미리 말해 두기)" : "체크아웃 뒤 짐은 숙소·역 보관함에"}
         </div>
       )}
-      {/* 빈 내일이 맑으면 날짜 미정 야외(공원·정원), 비면 실내(미술관·수족관), 흐리면 숙소에서 가까운 곳 중 하나 넣기 */}
-      {day.items.length === 0 && (() => {
-        const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
-        const pool = trip.places.filter(
-          (p) =>
-            !assigned.has(p.id) &&
-            p.category !== "stay" &&
-            withinReach(trip, p, date) &&
-            !closedOn(p.notes, date) &&
-            !(trip.timezone === "Asia/Tokyo" && museumMaybeClosed(p, date)),
-        );
-        const byWeather = isSunny(weather) ? pool.filter(isOutdoor) : isWet(weather) ? pool.filter(isIndoor) : [];
-        const sunny = byWeather.length > 0 && isSunny(weather);
-        // 날씨에 딱 맞는 게 없거나 흐린 날 — 비 오는 날 야외만 빼고 숙소에서 가까운 순
-        const home = stayHomeOn(trip, date);
-        const far = (p: (typeof pool)[number]) => (home && haversineKm(home, p)) ?? 0;
-        const fit = byWeather.length > 0 ? byWeather : pool.filter((p) => !(isWet(weather) && isOutdoor(p))).sort((a, b) => far(a) - far(b));
-        // 귀국 날엔 날씨와 상관없이 '아무 데나' 권하지 않음
-        if (fit.length === 0 || (byWeather.length === 0 && todayIdx + 1 === trip.days.length - 1)) return null;
-        const first = fit[0];
-        return (
-          <div className="mt-1.5 mb-2 flex items-center gap-2 text-micro text-[var(--color-text-2)]">
-            <span className="min-w-0 truncate">
-              {byWeather.length > 0 ? `내일 ${sunny ? "맑음" : "비"} — 날짜 미정 ${sunny ? "야외" : "실내"}` : "날짜 미정"} {fit.length}곳
-              {fit.length > 1 && ` (${fit.slice(1, 3).map((p) => placeLabel(p)).join(" · ")}${fit.length > 3 ? " …" : ""})`}
-            </span>
-            <button
-              type="button"
-              onClick={() => addToDay(first.id, todayIdx + 1, `${placeLabel(first)} — 내일 일정에 넣었어`)}
-              className="pressable tap-target shrink-0 ml-auto max-w-[45%] truncate px-1 font-semibold text-[var(--color-cyan)]"
-            >
-              + {placeLabel(first)}
-            </button>
-          </div>
-        );
-      })()}
+      {day.items.length === 0 && <EmptyDaySuggest trip={trip} dayIdx={todayIdx + 1} word="내일" />}
       {sakuraSunny && (
         <div className={cn("mb-2 flex items-center gap-1.5 text-micro text-[var(--color-danger)]", day.items.length === 0 && "mt-1.5")}>
           <Flower2 aria-hidden className="w-3.5 h-3.5" />
