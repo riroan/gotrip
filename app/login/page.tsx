@@ -1,4 +1,7 @@
 import { Suspense } from "react";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { GATE_EMAIL_HEADER } from "@/lib/gate";
 import { LoginForm } from "./login-form";
 import { BrandMark } from "@/components/ui";
 
@@ -6,7 +9,7 @@ export const metadata = {
   title: "로그인 · gotrip",
 };
 
-type SearchParams = Promise<{ next?: string; error?: string }>;
+type SearchParams = Promise<{ next?: string; error?: string; gate?: string }>;
 
 // ?error= 는 정해진 코드만 — URL 의 글자를 그대로 띄우면 "계정 잠김, OO 로 연락" 같은
 // 피싱 문구를 앱 화면에 심는 링크를 만들 수 있음.
@@ -19,7 +22,12 @@ export default async function LoginPage({
 }: {
   searchParams: SearchParams;
 }) {
-  const { next, error } = await searchParams;
+  const { next, error, gate } = await searchParams;
+
+  // Google 로그인 입구를 통과해 왔으면 비밀번호 없이 바로 (끊긴 세션도 여기서 새로 굽는다)
+  if (gate !== "0" && (await headers()).get(GATE_EMAIL_HEADER)) {
+    redirect(`/api/auth/gate${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+  }
 
   return (
     <main className="min-h-dvh flex flex-col px-6 pt-16 pb-12 relative overflow-hidden">

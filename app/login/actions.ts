@@ -11,6 +11,7 @@ import {
 import { rateLimitHit, rateLimitReset, rateLimitStatus } from "@/lib/rate-limit";
 import { setSessionCookie } from "@/lib/session-cookie";
 import { verifyTotp } from "@/lib/totp";
+import { isSafeInternalPath } from "@/lib/gate";
 import { clientIp, LOGIN_FAIL_LIMIT, LOGIN_WINDOW_MS, loginRateKey } from "@/lib/client-ip";
 
 // needCode: 비밀번호는 맞았고 2단계 인증 코드가 필요 → 폼이 코드 칸을 보여줌
@@ -71,20 +72,4 @@ export async function loginAction(
   // next 경로 open-redirect 방지: 내부 경로 (/ 로 시작, //로 시작 안 함)만 허용
   const target = isSafeInternalPath(next) ? next! : "/";
   redirect(target);
-}
-
-// 브라우저는 "/\evil.com" 의 백슬래시를 슬래시로 바꿔 "//evil.com"(프로토콜 상대 URL)로 해석 →
-// 백슬래시·제어문자를 거부하고, 마지막으로 실제 URL 파싱 결과의 origin 이 바뀌지 않는지 확인.
-function isSafeInternalPath(p: string | undefined): boolean {
-  if (!p) return false;
-  if (!p.startsWith("/")) return false;
-  if (p.startsWith("//")) return false;
-  if (p.includes("\\")) return false;
-  if (/[\u0000-\u001f\u007f]/.test(p)) return false;
-  try {
-    const base = "http://gotrip.internal";
-    return new URL(p, base).origin === base;
-  } catch {
-    return false;
-  }
 }
