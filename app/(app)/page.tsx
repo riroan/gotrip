@@ -83,7 +83,7 @@ export default async function HomePage({
       </div>
 
       {ongoing.length > 0 && (
-        <ul className="grid gap-3 lg:grid-cols-2 mb-7">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 mb-7">
           {ongoing.map(({ trip, status }) => (
             <TripCard key={trip.id} trip={trip} status={status} today={todaySummaries.get(trip.id)} />
           ))}
@@ -93,7 +93,7 @@ export default async function HomePage({
       {upcoming.length > 0 && (
         <section className="mb-7">
           <SectionLabel>다가오는 여행</SectionLabel>
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {upcoming.map(({ trip, status }) => (
               <TripCard key={trip.id} trip={trip} status={status} />
             ))}
@@ -116,7 +116,7 @@ export default async function HomePage({
               </svg>
               지난 여행 {past.length}
             </summary>
-            <ul className="grid gap-3 lg:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {past.map(({ trip, status }) => (
                 <TripCard key={trip.id} trip={trip} status={status} />
               ))}
@@ -125,7 +125,7 @@ export default async function HomePage({
         ) : (
           <section>
             <SectionLabel>지난 여행</SectionLabel>
-            <ul className="grid gap-3 lg:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {past.map(({ trip, status }) => (
                 <TripCard key={trip.id} trip={trip} status={status} />
               ))}

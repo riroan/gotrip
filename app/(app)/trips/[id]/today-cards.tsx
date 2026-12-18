@@ -47,7 +47,7 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
   if (events.length === 0) return null;
   const moving = isMovingDay(events);
   return (
-    <ul className="mb-4 grid gap-2" aria-label="오늘의 예약">
+    <ul className="mb-4 grid grid-cols-1 gap-2" aria-label="오늘의 예약">
       {events.map(({ booking, label, time }) => {
         const Icon =
           booking.kind === "flight" ? PlaneIcon : booking.kind === "stay" ? HotelIcon : booking.kind === "activity" ? ReserveIcon : TrainIcon;

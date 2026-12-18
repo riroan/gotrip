@@ -96,7 +96,7 @@ export function DraggableSheet({
                 </div>
                 <Dialog.Close
                   aria-label="닫기"
-                  className="pressable tap-target absolute right-3 top-3 w-8 h-8 inline-flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+                  className="pressable tap-target absolute z-20 right-3 top-3 w-8 h-8 inline-flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)]"
                 >
                   <X aria-hidden className="w-5 h-5" />
                 </Dialog.Close>

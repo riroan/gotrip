@@ -110,8 +110,8 @@ function LocalGuideSheet({
       title={`${guide.country} 가이드`}
       srDescription="상황별 현지 회화와 생활 정보"
     >
-      {/* 탭·상황 바로가기는 스크롤해도 위에 고정 */}
-      <div className="sticky top-0 z-10 -mx-5 px-5 pt-1 pb-3 mb-1 bg-[var(--color-overlay)] flex flex-col gap-2">
+      {/* 탭·상황 바로가기는 스크롤해도 위에 고정 — pt-4: 붙었을 때 시트 오른쪽 위 닫기(X) 버튼 아래로 내려오게 */}
+      <div className="sticky top-0 z-10 -mx-5 px-5 pt-4 pb-3 mb-1 bg-[var(--color-overlay)] flex flex-col gap-2">
         <div role="tablist" aria-label="가이드" className="grid grid-cols-3 gap-1 p-1 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
           {(
             [
