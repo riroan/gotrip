@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import { chipClass, DraggableSheet } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { localGuideFor, seasonTipsFor, type GuideIcon, type Line, type LocalGuide, type Phrase, type ReadGroup, type ReadIcon } from "@/lib/local-guide";
+import { climateFor, localGuideFor, seasonTipsFor, type GuideIcon, type Line, type LocalGuide, type Phrase, type ReadGroup, type ReadIcon } from "@/lib/local-guide";
 import { AddressScreen } from "./show-address";
 import { FxCalculator } from "./fx-calculator";
 import { PhraseBuilder } from "./phrase-builder";
@@ -299,12 +299,23 @@ function LocalGuideSheet({
               <h3 className="flex items-center gap-1.5 text-body-s font-semibold">
                 <CalendarDays aria-hidden className="w-4 h-4 text-[var(--color-cyan)]" />
                 이 여행 시기 {guide.country}
+                {climateFor(timezone, seasons[0].month) && <span className="text-micro font-normal text-[var(--color-text-3)]">기온은 도쿄 평년</span>}
               </h3>
               <ul className="mt-1.5 flex flex-col gap-1.5">
                 {seasons.map((t) => (
                   <li key={t.month} className="flex gap-2 text-caption text-[var(--color-text-2)] leading-relaxed">
                     <span className="shrink-0 w-8 font-mono font-semibold text-[var(--color-text)]">{t.month}월</span>
-                    <span>{t.text}</span>
+                    <span>
+                      {(() => {
+                        const c = climateFor(timezone, t.month);
+                        return c && (
+                          <b className="block font-semibold tabular-nums text-[var(--color-text)]">
+                            낮 {c.max}° · 아침 {c.min}° — {c.wear}
+                          </b>
+                        );
+                      })()}
+                      {t.text}
+                    </span>
                   </li>
                 ))}
               </ul>
