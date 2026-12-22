@@ -38,6 +38,8 @@ import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
 import { computeItemTimeState, stayMinutes } from "./plan-view-helpers";
 import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
+import { noPickup } from "@/lib/garbage";
+import { GarbageSheet } from "./garbage-lookup";
 import { departAt, leaveHint } from "@/lib/day-plan";
 import { placeLabel } from "@/lib/place-label";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
@@ -1165,6 +1167,7 @@ export function HomeBase({
 // 쓰레기 내놓는 날 — 여행 메모의 "쓰레기 — 종류: 요일" 줄에서. 일본은 수거일 아침(보통 8시)까지
 // 내놓아야 하니 오전엔 오늘 것, 저녁(17시~)엔 내일 아침 것을 미리 알려 줌. 그 외 시간엔 숨김.
 export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx: number; now: Date }) {
+  const [open, setOpen] = useState(false);
   const h = tripHour(trip.timezone, now);
   const tomorrow = h >= 17;
   if (!tomorrow && h >= 12) return null;
@@ -1206,8 +1209,20 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
       <Trash2 aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-ok)]" />
       <span className="flex-1 min-w-0 text-body-s">
         {tomorrow ? "내일 아침" : "오늘 아침"} <b>{kinds.join(" · ")}</b> 내놓는 날
-        <span className="block text-micro text-[var(--color-text-3)]">보통 8시까지 · 정해진 봉투·장소에</span>
+        {trip.timezone === "Asia/Tokyo" && noPickup(iso) ? (
+          <span className="block text-micro text-[var(--color-amber)]">연말연시엔 안 걷는 동네가 많아 — 안내문 확인</span>
+        ) : (
+          <span className="block text-micro text-[var(--color-text-3)]">보통 8시까지 · 정해진 봉투·장소에</span>
+        )}
       </span>
+      {trip.timezone === "Asia/Tokyo" && (
+        <>
+          <button type="button" onClick={() => setOpen(true)} className="pressable tap-target shrink-0 px-1 text-caption text-[var(--color-cyan)]">
+            분류 찾기
+          </button>
+          <GarbageSheet open={open} onOpenChange={setOpen} notes={trip.notes} timezone={trip.timezone} />
+        </>
+      )}
     </div>
   );
 }

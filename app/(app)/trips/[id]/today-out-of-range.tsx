@@ -209,7 +209,7 @@ function PreTrip({
       {trip.days.length >= 7 && <SpecialDays trip={trip} />}
       {trip.timezone === "Asia/Tokyo" && <SakuraSpots trip={trip} />}
       {hydrated && <PrepTimeline trip={trip} daysUntil={daysUntil} />}
-      <LocalGuideCard timezone={trip.timezone}  months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
+      <LocalGuideCard timezone={trip.timezone} notes={trip.notes}  months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
     </div>
   );
 }

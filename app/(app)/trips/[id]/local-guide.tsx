@@ -17,8 +17,11 @@ export function LocalGuideCard({
   variant = "card",
   months = [],
   dayIdx = -1,
+  notes = null,
 }: {
   timezone: string;
+  /** 여행 메모 — 쓰레기 수거 요일 */
+  notes?: string | null;
   className?: string;
   /** 여행이 걸친 달 (1–12) — 생활 정보 맨 위 '여행 시기' 팁 */
   months?: number[];
@@ -86,7 +89,7 @@ export function LocalGuideCard({
           <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
         </button>
       )}
-      {loaded && <LocalGuideSheet timezone={timezone} months={months} open={open} onOpenChange={setOpen} />}
+      {loaded && <LocalGuideSheet timezone={timezone} notes={notes} months={months} open={open} onOpenChange={setOpen} />}
     </>
   );
 }

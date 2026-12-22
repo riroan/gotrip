@@ -8,6 +8,8 @@ import {
   Bath,
   CalendarDays,
   ChevronDown,
+  ChevronRight,
+  ChevronLeft,
   Ear,
   Hand,
   House,
@@ -22,6 +24,7 @@ import {
   Siren,
   Star,
   Toilet,
+  Trash2,
   TrainFront,
   UtensilsCrossed,
   Volume2,
@@ -35,6 +38,7 @@ import { AddressScreen } from "./show-address";
 import { FxCalculator } from "./fx-calculator";
 import { PhraseBuilder } from "./phrase-builder";
 import { speak as speakText, useCanSpeak } from "@/lib/speak";
+import { GarbageLookup } from "./garbage-lookup";
 import { useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
 
 const READ_ICONS: Record<ReadIcon, LucideIcon> = {
@@ -64,11 +68,13 @@ const ICONS: Record<GuideIcon, LucideIcon> = {
 // 시간대만 받아 콘텐츠를 여기서 고름 (카드 쪽은 콘텐츠를 import 하지 않게)
 export default function LocalGuideSheetFor({
   timezone,
+  notes,
   months,
   open,
   onOpenChange,
 }: {
   timezone: string;
+  notes: string | null;
   months: number[];
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -76,11 +82,13 @@ export default function LocalGuideSheetFor({
   const guide = localGuideFor(timezone);
   const today = useTripLocalDate(timezone);
   if (!guide) return null;
-  return <LocalGuideSheet guide={guide} today={today} open={open} onOpenChange={onOpenChange} months={months} seasons={seasonTipsFor(timezone, months)} />;
+  return <LocalGuideSheet guide={guide} timezone={timezone} notes={notes} today={today} open={open} onOpenChange={onOpenChange} months={months} seasons={seasonTipsFor(timezone, months)} />;
 }
 
 function LocalGuideSheet({
   guide,
+  timezone,
+  notes,
   today,
   open,
   onOpenChange,
@@ -88,6 +96,8 @@ function LocalGuideSheet({
   seasons,
 }: {
   guide: LocalGuide;
+  timezone: string;
+  notes: string | null;
   /** 여행지 기준 오늘 */
   today: string;
   open: boolean;
@@ -96,6 +106,7 @@ function LocalGuideSheet({
   seasons: { month: number; text: string }[];
 }) {
   const [view, setView] = useState<"talk" | "read" | "fx" | "info">("talk");
+  const [garbage, setGarbage] = useState(false); // 생활 안의 쓰레기 분류 찾기
   const [shown, setShown] = useState<Pick<Phrase, "local" | "reading"> | null>(null);
   const canSpeak = useCanSpeak();
   // 자주 쓰는 문장 ★ — 한 달 살면 매일 쓰는 몇 마디(봉투 괜찮아요 등)를 맨 위로. 이 기기에만 저장.
@@ -188,6 +199,14 @@ function LocalGuideSheet({
 
       {view === "read" ? (
         <ReadTable groups={guide.read ?? []} lang={guide.lang} onShow={setShown} />
+      ) : view === "info" && garbage ? (
+        <div className="pb-4">
+          <button type="button" onClick={() => setGarbage(false)} className="pressable -ml-1 h-10 px-1 inline-flex items-center gap-1 text-caption text-[var(--color-text-2)]">
+            <ChevronLeft aria-hidden className="w-4 h-4" />
+            생활 정보
+          </button>
+          <GarbageLookup notes={notes} timezone={timezone} />
+        </div>
       ) : view === "fx" ? (
         <FxCalculator currency={guide.currency} onSpeak={canSpeak ? (local) => speak({ local }) : undefined} />
       ) : view === "talk" ? (
@@ -279,6 +298,20 @@ function LocalGuideSheet({
                   </li>
                 ))}
               </ul>
+            </li>
+          )}
+          {timezone === "Asia/Tokyo" && (
+            <li>
+              <button
+                type="button"
+                onClick={() => setGarbage(true)}
+                className="pressable w-full min-h-12 px-3 py-2 flex items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-left"
+              >
+                <Trash2 aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-cyan)]" />
+                <span className="shrink-0 text-body-s font-semibold">쓰레기 분류 찾기</span>
+                <span className="flex-1 min-w-0 truncate text-caption text-[var(--color-text-3)]">우산·배터리는 어디에?</span>
+                <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
+              </button>
             </li>
           )}
           {inSeason && (
