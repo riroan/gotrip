@@ -2,10 +2,12 @@
 // 회화: 직원에게 화면을 크게 보여주거나(읽기는 한국어로), 기기 음성으로 들려주기 용.
 // 정보는 바뀔 수 있는 것(제도·번호)만 짧게. 출처가 확실한 것만 넣음.
 
-export type Phrase = { local: string; reading: string; ko: string };
+type Line = { local: string; reading: string; ko: string };
+/** replies: 점원이 묻는 말이면 바로 할 대답 (누르면 크게·소리로) */
+export type Phrase = Line & { replies?: Line[] };
 export type PhraseGroup = { title: string; icon: GuideIcon; phrases: Phrase[] };
 export type InfoItem = { title: string; body: string; tel?: { label: string; number: string }[] };
-export type GuideIcon = "hand" | "food" | "shop" | "train" | "home" | "health" | "alert" | "info";
+export type GuideIcon = "hand" | "food" | "shop" | "train" | "home" | "health" | "alert" | "info" | "ear";
 
 export type LocalGuide = {
   country: string;
@@ -41,6 +43,26 @@ const JAPAN: LocalGuide = {
       ],
     },
     {
+      // 회화책은 '내가 할 말' 뿐인데 정작 막히는 건 계산대에서 들리는 말 — 뜻 + 바로 할 대답
+      title: "점원이 하는 말",
+      icon: "ear",
+      phrases: [
+        { local: "袋はご利用ですか？", reading: "후쿠로와 고리요데스카", ko: "봉투 필요하세요?", replies: [{ local: "お願いします", reading: "오네가이시마스", ko: "네, 주세요" }, { local: "大丈夫です", reading: "다이죠부데스", ko: "괜찮아요" }] },
+        { local: "温めますか？", reading: "아타타메마스카", ko: "데워 드릴까요?", replies: [{ local: "お願いします", reading: "오네가이시마스", ko: "네, 주세요" }, { local: "そのままで", reading: "소노마마데", ko: "그냥 주세요" }] },
+        { local: "お箸はおつけしますか？", reading: "오하시와 오츠케시마스카", ko: "젓가락 넣어 드릴까요?", replies: [{ local: "一つください", reading: "히토츠 쿠다사이", ko: "하나 주세요" }, { local: "大丈夫です", reading: "다이죠부데스", ko: "괜찮아요" }] },
+        { local: "ポイントカードはお持ちですか？", reading: "포인토 카도와 오모치데스카", ko: "포인트카드 있으세요?", replies: [{ local: "ないです", reading: "나이데스", ko: "없어요" }] },
+        { local: "レシートはご利用ですか？", reading: "레시토와 고리요데스카", ko: "영수증 필요하세요?", replies: [{ local: "お願いします", reading: "오네가이시마스", ko: "네, 주세요" }, { local: "大丈夫です", reading: "다이죠부데스", ko: "괜찮아요" }] },
+        { local: "お支払い方法は？", reading: "오시하라이 호호와", ko: "뭘로 계산하세요?", replies: [{ local: "カードで", reading: "카도데", ko: "카드로요" }, { local: "現金で", reading: "겐킨데", ko: "현금으로요" }, { local: "交通系ICで", reading: "코츠케이 아이시데", ko: "교통카드로요" }] },
+        { local: "画面をタッチしてください", reading: "가멘오 탓치시테 쿠다사이", ko: "화면을 눌러 주세요 (술·담배 살 때 '20살 이상' 확인)" },
+        { local: "何名様ですか？", reading: "난메이사마데스카", ko: "몇 분이세요?", replies: [{ local: "一人です", reading: "히토리데스", ko: "한 명" }, { local: "二人です", reading: "후타리데스", ko: "두 명" }, { local: "三人です", reading: "산닌데스", ko: "세 명" }] },
+        { local: "店内でお召し上がりですか？", reading: "텐나이데 오메시아가리데스카", ko: "드시고 가세요?", replies: [{ local: "店内で", reading: "텐나이데", ko: "먹고 가요" }, { local: "持ち帰りで", reading: "모치카에리데", ko: "포장이요" }] },
+        { local: "ご注文はお決まりですか？", reading: "고츄몬와 오키마리데스카", ko: "주문하시겠어요?", replies: [{ local: "これをください", reading: "코레오 쿠다사이", ko: "이거 주세요" }, { local: "もう少し待ってください", reading: "모 스코시 맛테 쿠다사이", ko: "조금만 더 볼게요" }] },
+        { local: "以上でよろしいですか？", reading: "이죠데 요로시이데스카", ko: "이게 다인가요?", replies: [{ local: "はい、以上です", reading: "하이, 이죠데스", ko: "네, 다예요" }] },
+        { local: "お会計はご一緒ですか？", reading: "오카이케와 고잇쇼데스카", ko: "계산 같이 하세요?", replies: [{ local: "一緒で", reading: "잇쇼데", ko: "같이요" }, { local: "別々で", reading: "베츠베츠데", ko: "따로요" }] },
+        { local: "ただいま満席です", reading: "타다이마 만세키데스", ko: "지금은 자리가 없어요", replies: [{ local: "待ちます", reading: "마치마스", ko: "기다릴게요" }, { local: "また来ます", reading: "마타 키마스", ko: "다시 올게요" }] },
+      ],
+    },
+    {
       title: "식당·카페",
       icon: "food",
       phrases: [
@@ -55,6 +77,24 @@ const JAPAN: LocalGuide = {
         { local: "えび・かにのアレルギーがあります", reading: "에비 카니노 아레루기가 아리마스", ko: "새우·게 알레르기가 있어요" },
         { local: "カードは使えますか？", reading: "카도와 츠카에마스카", ko: "카드 되나요?" },
         { local: "お会計お願いします", reading: "오카이케 오네가이시마스", ko: "계산할게요" },
+      ],
+    },
+    {
+      title: "라멘·스시·이자카야",
+      icon: "food",
+      phrases: [
+        { local: "麺は硬めで", reading: "멘와 카타메데", ko: "면은 꼬들하게요" },
+        { local: "麺は普通で", reading: "멘와 후츠데", ko: "면은 보통으로요" },
+        { local: "味は薄めで", reading: "아지와 우스메데", ko: "국물은 덜 짜게요" },
+        { local: "替え玉ください", reading: "카에다마 쿠다사이", ko: "면 추가요" },
+        { local: "ネギ抜きで", reading: "네기누키데", ko: "파 빼 주세요" },
+        { local: "さび抜きで", reading: "사비누키데", ko: "와사비 빼 주세요" },
+        { local: "とりあえず生ビールで", reading: "토리아에즈 나마비루데", ko: "우선 생맥주요" },
+        { local: "お水をください", reading: "오미즈오 쿠다사이", ko: "물 주세요" },
+        { local: "飲み放題はありますか？", reading: "노미호다이와 아리마스카", ko: "음료 무제한 있어요?" },
+        { local: "取り皿をください", reading: "토리자라오 쿠다사이", ko: "앞접시 주세요" },
+        { local: "ご飯大盛りで", reading: "고항 오모리데", ko: "밥 많이요" },
+        { local: "席を替えてもらえますか？", reading: "세키오 카에테 모라에마스카", ko: "자리 바꿔 주실 수 있어요?" },
       ],
     },
     {
@@ -94,6 +134,22 @@ const JAPAN: LocalGuide = {
         { local: "ゴミの日はいつですか？", reading: "고미노 히와 이츠데스카", ko: "쓰레기 내놓는 날이 언제예요?" },
         { local: "コインランドリーはどこですか？", reading: "코인란도리와 도코데스카", ko: "빨래방 어디예요?" },
         { local: "お湯が出ません", reading: "오유가 데마센", ko: "뜨거운 물이 안 나와요" },
+      ],
+    },
+    {
+      title: "우체국·미용실·목욕탕",
+      icon: "home",
+      phrases: [
+        { local: "韓国に送りたいです", reading: "칸코쿠니 오쿠리타이데스", ko: "한국으로 보내고 싶어요" },
+        { local: "一番安い方法でお願いします", reading: "이치반 야스이 호호데 오네가이시마스", ko: "제일 싼 방법으로요" },
+        { local: "何日くらいかかりますか？", reading: "난니치 쿠라이 카카리마스카", ko: "며칠쯤 걸려요?" },
+        { local: "箱はありますか？", reading: "하코와 아리마스카", ko: "상자 있어요?" },
+        { local: "予約なしでも大丈夫ですか？", reading: "요야쿠나시데모 다이죠부데스카", ko: "예약 안 했는데 괜찮아요?" },
+        { local: "この写真みたいにしてください", reading: "코노 샤신 미타이니 시테 쿠다사이", ko: "이 사진처럼 해 주세요" },
+        { local: "2センチくらい切ってください", reading: "니센치 쿠라이 킷테 쿠다사이", ko: "2cm쯤 잘라 주세요" },
+        { local: "前髪はそのままで", reading: "마에가미와 소노마마데", ko: "앞머리는 그대로요" },
+        { local: "タオルは借りられますか？", reading: "타오루와 카리라레마스카", ko: "수건 빌릴 수 있어요?" },
+        { local: "タトゥーがあっても入れますか？", reading: "타투가 앗테모 하이레마스카", ko: "타투 있어도 들어갈 수 있어요?" },
       ],
     },
     {
@@ -240,6 +296,22 @@ const JAPAN: LocalGuide = {
     {
       title: "병원 갈 때",
       body: "일본 건강보험이 없으면 진료비를 전액 내. 여행자보험 청구용으로 영수증(領収書)과 필요하면 진단서(診断書)를 꼭 받아 둬. 가벼운 감기·배탈은 드럭스토어 약사에게 먼저 물어봐도 돼. 어디로 갈지 모르겠으면 위 방일 외국인 핫라인.",
+    },
+    {
+      title: "이자카야 자릿세",
+      body: "앉으면 시키지 않은 작은 안주(お通し·突き出し)가 나오고 1인당 몇백 엔이 계산서에 붙어. 바가지가 아니라 관행이야. 1인 1음료 주문이 기본인 곳도 많아.",
+    },
+    {
+      title: "전철·버스에서",
+      body: "차 안에서는 통화하지 않고 매너 모드로. 에스컬레이터는 오사카가 오른쪽, 도쿄는 왼쪽에 서는 편. 버스는 도시마다 타는 문·내는 때가 달라 — 뒤로 타서 내릴 때 내는 곳이 많고, 정리권(整理券)이 있으면 뽑아 둬.",
+    },
+    {
+      title: "목욕탕·온천",
+      body: "탕에 들어가기 전에 앉아서 몸을 씻고, 수건은 탕 물에 담그지 않아. 문신이 있으면 못 들어가는 곳이 있으니 미리 확인. 동네 목욕탕(銭湯)은 수건·비누를 챙겨 가거나 사서 써.",
+    },
+    {
+      title: "우체국·한국으로 보내기",
+      body: "우체국(〒 표시)에서 EMS·항공·선편으로 보낼 수 있어. 보내기 전에 우체국 사이트·앱에서 내용물과 받는 주소를 미리 입력해 라벨을 만들어 가면 빨라. 라이터·스프레이·보조배터리는 못 보내.",
     },
     {
       title: "택배 재배달",

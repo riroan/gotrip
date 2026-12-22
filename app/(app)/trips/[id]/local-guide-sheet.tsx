@@ -3,7 +3,7 @@
 // 현지 가이드 시트 — 회화·환율·생활 정보. 콘텐츠(lib/local-guide)와 함께 열 때만 불러옴
 // (local-guide.tsx 의 next/dynamic) — 여행 화면 첫 로딩 번들에서 ~10KB(gzip) 덜어냄.
 import { useRef, useState } from "react";
-import {
+import { Ear,
   ArrowLeftRight,
   CalendarDays,
   Hand,
@@ -41,6 +41,7 @@ const ICONS: Record<GuideIcon, LucideIcon> = {
   health: Pill,
   alert: Siren,
   info: Info,
+  ear: Ear,
 };
 
 // 시간대만 받아 콘텐츠를 여기서 고름 (카드 쪽은 콘텐츠를 import 하지 않게)
@@ -179,7 +180,8 @@ function LocalGuideSheet({
                 </h3>
                 <ul className="flex flex-col gap-1.5">
                   {g.phrases.map((p) => (
-                    <li key={p.local} className="flex items-stretch gap-1.5">
+                    <li key={p.local}>
+                      <div className="flex items-stretch gap-1.5">
                       <button
                         type="button"
                         onClick={() => setShown(p)}
@@ -209,6 +211,23 @@ function LocalGuideSheet({
                         >
                           <Volume2 aria-hidden className="w-5 h-5" />
                         </button>
+                      )}
+                      </div>
+                      {/* 묻는 말이면 바로 할 대답 — 누르면 크게 보여주고 소리로도 */}
+                      {p.replies && (
+                        <div className="mt-1.5 mb-1 pl-3 flex flex-wrap gap-1.5" role="group" aria-label="대답">
+                          {p.replies.map((a) => (
+                            <button
+                              key={a.local}
+                              type="button"
+                              onClick={() => setShown(a)}
+                              className="pressable px-3 py-1.5 min-h-11 text-left rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-cyan)_40%,var(--color-line))]"
+                            >
+                              <span className="block text-caption font-semibold">{a.ko}</span>
+                              <span className="block text-micro text-[var(--color-text-3)]">{a.reading}</span>
+                            </button>
+                          ))}
+                        </div>
                       )}
                     </li>
                   ))}

@@ -698,6 +698,7 @@ describe("localGuideFor", () => {
       expect(g.groups.length > 0).toBe(true);
       for (const p of g.groups.flatMap((x) => x.phrases)) {
         expect(Boolean(p.local && p.reading && p.ko)).toBe(true);
+        for (const a of p.replies ?? []) expect(Boolean(a.local && a.reading && a.ko)).toBe(true);
       }
       for (const t of g.info.flatMap((i) => i.tel ?? [])) {
         expect(/^\+?[\d-]{3,}$/.test(t.number)).toBe(true);
