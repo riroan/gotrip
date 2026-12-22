@@ -6,6 +6,7 @@ import { StickyNote } from "lucide-react";
 import { useState } from "react";
 import { useUpdateTripNotes } from "@/lib/hooks/use-trip-data";
 import { cn } from "@/lib/utils";
+import { weekdaysIn } from "@/lib/weekday-notes";
 import { useToast } from "@/lib/toast";
 
 // "와이파이: abc / 1234" → "abc / 1234" (값만). 콜론이 URL(https://) 의 일부면 줄 전체.
@@ -19,6 +20,18 @@ export function copyValueOf(line: string): string {
   const m = /^([^:：]{1,20})[:：]\s*(.+)$/.exec(t);
   if (!m || /^[a-z]+$/i.test(m[1]) && m[2].startsWith("//")) return t;
   return m[2].trim();
+}
+
+const isBlankSlot = (l: string) => /^[^:：]{1,24}[:：]\s*$/.test(l.trim());
+
+/** 빈 칸 줄 하나만 채운 메모. 그사이 다른 기기에서 그 줄이 바뀌었으면 null (남이 쓴 걸 덮지 않게) */
+export function fillSlot(notes: string, slot: string, value: string): string | null {
+  const v = value.replace(/\s+/g, " ").trim();
+  const lines = notes.split("\n");
+  const i = lines.findIndex((l) => l.trim() === slot.trim());
+  if (!v || i < 0 || !isBlankSlot(lines[i])) return null;
+  lines[i] = `${lines[i].trimEnd()} ${v}`;
+  return lines.join("\n");
 }
 
 // 빈 메모에서 한 번에 채우는 틀 — "이름: 값" 형식이라 줄마다 값만 복사·전화가 됨
@@ -79,9 +92,9 @@ export function TripNotes({
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
+  const [slot, setSlot] = useState<string | null>(null);
   // 접힌 줄엔 값이 있는 첫 줄 — 메모 틀의 빈 '숙소 주소:' 같은 칸이 대표로 보이던 것
   const lines = (notes ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
-  const isBlankSlot = (l: string) => /^[^:：]{1,24}[:：]\s*$/.test(l);
   const blankSlots = lines.filter(isBlankSlot).length;
   const filled = lines.filter((l) => !isBlankSlot(l));
   // 틀만 넣고 거의 안 채웠으면(영사콜센터 한 줄 정도) 채우라는 안내가 더 쓸모 있음
@@ -141,6 +154,13 @@ export function TripNotes({
     dropDraft();
     setEditing(false);
   }
+  function saveSlot(line: string, value: string) {
+    if (!value.trim()) return setSlot(null);
+    const next = fillSlot(notes ?? "", line, value);
+    if (next == null) show({ variant: "info", title: "그사이 이 칸이 바뀌었어", description: "지금 내용을 확인해 줘" });
+    else mut.mutate(next);
+    setSlot(null);
+  }
   function cancel() {
     dropDraft();
     setEditing(false);
@@ -186,7 +206,22 @@ export function TripNotes({
           {/* 줄마다 복사 버튼 — "와이파이: gotrip-5G / 1234" 처럼 "이름: 값" 이면 값만 복사 */}
           <ul className="flex flex-col">
             {(notes ?? "").split("\n").map((line, i) =>
-              line.trim() ? (
+              isBlankSlot(line) ? (
+                <li key={i} className="py-0.5">
+                  {slot === line.trim() ? (
+                    <SlotForm slot={slot} onSave={(v) => saveSlot(line.trim(), v)} onCancel={() => setSlot(null)} />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setSlot(line.trim())}
+                      className="pressable w-full min-h-9 flex items-center gap-2 text-left text-body-s text-[var(--color-text-3)]"
+                    >
+                      <span className="flex-1 min-w-0">{line.trim().replace(/[:：]$/, "")}</span>
+                      <span className="shrink-0 px-1.5 text-micro text-[var(--color-cyan)]">채우기</span>
+                    </button>
+                  )}
+                </li>
+              ) : line.trim() ? (
                 <li key={i} className="flex items-start gap-2 py-0.5">
                   <span className="flex-1 min-w-0 whitespace-pre-wrap break-words text-body-s select-text">{line}</span>
                   {isPhone(copyValueOf(line)) && (
@@ -197,17 +232,14 @@ export function TripNotes({
                       전화
                     </a>
                   )}
-                  {/* 빈 칸('와이파이: ')은 복사할 값이 없음 */}
-                  {!isBlankSlot(line.trim()) && (
-                    <button
-                      type="button"
-                      onClick={() => copyLine(line)}
-                      aria-label={`"${line.trim()}" 복사`}
-                      className="pressable tap-target shrink-0 px-1.5 text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
-                    >
-                      복사
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => copyLine(line)}
+                    aria-label={`"${line.trim()}" 복사`}
+                    className="pressable tap-target shrink-0 px-1.5 text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+                  >
+                    복사
+                  </button>
                 </li>
               ) : (
                 <li key={i} aria-hidden className="h-2" />
@@ -280,5 +312,70 @@ export function TripNotes({
         </div>
       )}
     </div>
+  );
+}
+
+// 빈 칸 하나 — 긴 메모 전체를 열지 않고 그 줄만. 요일로 돌아가는 줄(쓰레기·매주)은 요일을 눌러서.
+function SlotForm({ slot, onSave, onCancel }: { slot: string; onSave: (value: string) => void; onCancel: () => void }) {
+  const [value, setValue] = useState("");
+  const name = slot.replace(/[:：]$/, "");
+  const byDay = /^(쓰레기|매주)\s*—/.test(name);
+  const days = weekdaysIn(value);
+  const toggle = (d: number) =>
+    setValue([1, 2, 3, 4, 5, 6, 0].filter((x) => (x === d ? !days.includes(d) : days.includes(x))).map((x) => "일월화수목금토"[x]).join("·"));
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(value);
+      }}
+      className="py-1"
+    >
+      <label className="block text-caption text-[var(--color-text-2)]">
+        {name}
+        <input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onCancel())}
+          autoFocus={!byDay}
+          enterKeyHint="done"
+          maxLength={300}
+          placeholder={byDay ? "요일을 누르거나 적기 (첫째·셋째 수)" : undefined}
+          className="mt-1 w-full h-11 px-3 rounded-[var(--radius-sm)] bg-[var(--color-app)] border border-[var(--color-line)] text-body text-[var(--color-text)] outline-none focus:border-[var(--color-cyan)]"
+        />
+      </label>
+      {byDay && (
+        <div className="mt-1.5 grid grid-cols-7 gap-1" role="group" aria-label="요일">
+          {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={days.includes(d)}
+              onClick={() => toggle(d)}
+              className={cn(
+                "pressable h-11 rounded-[var(--radius-sm)] border text-body-s",
+                days.includes(d)
+                  ? "border-[var(--color-cyan)] text-[var(--color-cyan)] font-semibold"
+                  : "border-[var(--color-line-2)] text-[var(--color-text-2)]",
+              )}
+            >
+              {"일월화수목금토"[d]}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="mt-1.5 flex justify-end gap-2">
+        <button type="button" onClick={onCancel} className="pressable h-10 px-3 text-caption text-[var(--color-text-3)]">
+          취소
+        </button>
+        <button
+          type="submit"
+          disabled={!value.trim()}
+          className="pressable h-10 px-4 rounded-[var(--radius-sm)] bg-[var(--color-cyan)] text-[var(--color-app)] text-caption font-semibold disabled:opacity-40"
+        >
+          저장
+        </button>
+      </div>
+    </form>
   );
 }
