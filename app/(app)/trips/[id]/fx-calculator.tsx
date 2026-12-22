@@ -1,6 +1,6 @@
 "use client";
 
-// 회화·생활 정보 시트의 계산기 — 환율, 할인 스티커, 용량 비교.
+// 회화·생활 정보 시트의 계산기 — 환율, 할인 스티커, 용량 비교, 교통 패스 본전.
 import { useRef, useState } from "react";
 import { ArrowLeftRight, ChevronDown, Volume2 } from "lucide-react";
 import { chipClass } from "@/components/ui";
@@ -8,7 +8,7 @@ import { cleanAmount, parseAmount } from "@/lib/amount-input";
 import { useKrwRates } from "@/lib/hooks/use-fx";
 import { readYen } from "@/lib/ja-phrase";
 import { formatMoney } from "@/lib/money";
-import { compareOffers, discounted, JP_DISCOUNTS } from "@/lib/shop-math";
+import { compareOffers, discounted, JP_DISCOUNTS, passBreakEven } from "@/lib/shop-math";
 import { cn } from "@/lib/utils";
 import { AmountHelpers } from "./amount-helpers";
 
@@ -122,6 +122,7 @@ export function FxCalculator({ currency, onSpeak }: { currency: string; onSpeak?
         </div>
       )}
       {toKrw && <UnitCompare currency={currency} />}
+      {toKrw && <PassMath currency={currency} />}
     </div>
   );
 }
@@ -132,23 +133,9 @@ function UnitCompare({ currency }: { currency: string }) {
   // 묶음 개수는 비우면 1개
   const size = (s: string, c: string) => parseAmount(s) * (c ? parseAmount(c) : 1);
   const res = compareOffers({ price: parseAmount(v.p0), size: size(v.s0, v.c0) }, { price: parseAmount(v.p1), size: size(v.s1, v.c1) });
-  const field = (k: keyof typeof v, label: string, ph: string) => (
-    <input
-      value={v[k]}
-      onChange={(e) => setV({ ...v, [k]: cleanAmount(e.target.value) })}
-      inputMode="decimal"
-      enterKeyHint="done"
-      placeholder={ph}
-      aria-label={label}
-      className="w-full min-w-0 h-11 px-3 rounded-[var(--radius-sm)] bg-[var(--color-app)] border border-[var(--color-line)] text-[16px] tabular-nums outline-none focus:border-[var(--color-cyan)] placeholder:text-[var(--color-text-4)]"
-    />
-  );
+  const field = (k: keyof typeof v, label: string, ph: string) => <NumField value={v[k]} onChange={(x) => setV({ ...v, [k]: x })} label={label} placeholder={ph} />;
   return (
-    <details className="group rounded-[var(--radius-md)] border border-[var(--color-line)]">
-      <summary className="pressable list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between min-h-11 px-3 text-body-s font-semibold">
-        어느 쪽이 쌀까 — 용량 비교
-        <ChevronDown aria-hidden className="w-4 h-4 text-[var(--color-text-3)] transition-transform group-open:rotate-180" />
-      </summary>
+    <Fold title="어느 쪽이 쌀까 — 용량 비교">
       <div className="px-3 pb-3 flex flex-col gap-2">
         <div className="grid grid-cols-2 gap-2">
           {([0, 1] as const).map((i) => {
@@ -175,6 +162,64 @@ function UnitCompare({ currency }: { currency: string }) {
           )}
         </p>
       </div>
+    </Fold>
+  );
+}
+
+// 1일권 살까 — 오늘 몇 번 탈지 떠올려 보고 바로 정하게. 며칠짜리·한 달 정기권도 하루 몇 번꼴로.
+function PassMath({ currency }: { currency: string }) {
+  const [price, setPrice] = useState("");
+  const [fare, setFare] = useState("");
+  const [days, setDays] = useState("");
+  const n = days ? parseAmount(days) : 1;
+  const res = passBreakEven(parseAmount(price), parseAmount(fare), n);
+  return (
+    <Fold title="1일권 살까 — 교통 패스 본전">
+      <div className="px-3 pb-3 flex flex-col gap-2">
+        <div className="grid grid-cols-3 gap-1.5">
+          <NumField value={price} onChange={setPrice} label="패스 가격" placeholder="패스 값" />
+          <NumField value={fare} onChange={setFare} label="한 번 타는 요금" placeholder="1회 요금" />
+          <NumField value={days} onChange={setDays} label="며칠짜리" placeholder="며칠 (1)" />
+        </div>
+        <p aria-live="polite" className="text-body-s font-semibold tabular-nums">
+          {res ? (
+            <>
+              {res.rides}번 타면 본전{n > 1 && ` — 하루 ${res.perDay}번꼴`}
+              <span className="block font-normal text-caption text-[var(--color-text-3)]">
+                {res.rides - 1 > 0 ? `${res.rides - 1}번까지는 그냥 내는 게 싸 (${formatMoney(parseAmount(fare) * (res.rides - 1), currency)})` : "한 번만 타도 이득이야"}
+              </span>
+            </>
+          ) : (
+            <span className="font-normal text-caption text-[var(--color-text-3)]">패스 값과 보통 한 번 타는 요금을 넣어 줘</span>
+          )}
+        </p>
+      </div>
+    </Fold>
+  );
+}
+
+function Fold({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="group rounded-[var(--radius-md)] border border-[var(--color-line)]">
+      <summary className="pressable list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between min-h-11 px-3 text-body-s font-semibold">
+        {title}
+        <ChevronDown aria-hidden className="w-4 h-4 text-[var(--color-text-3)] transition-transform group-open:rotate-180" />
+      </summary>
+      {children}
     </details>
+  );
+}
+
+function NumField({ value, onChange, label, placeholder }: { value: string; onChange: (v: string) => void; label: string; placeholder: string }) {
+  return (
+    <input
+      value={value}
+      onChange={(e) => onChange(cleanAmount(e.target.value))}
+      inputMode="decimal"
+      enterKeyHint="done"
+      placeholder={placeholder}
+      aria-label={label}
+      className="w-full min-w-0 h-11 px-3 rounded-[var(--radius-sm)] bg-[var(--color-app)] border border-[var(--color-line)] text-[16px] tabular-nums outline-none focus:border-[var(--color-cyan)] placeholder:text-[var(--color-text-4)]"
+    />
   );
 }

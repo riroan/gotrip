@@ -21,3 +21,10 @@ export function compareOffers(a: Offer, b: Offer): { per100: [number, number]; c
   const pct = Math.round((1 - Math.min(pa, pb) / Math.max(pa, pb)) * 100);
   return { per100: [pa, pb], cheaper: pct === 0 ? null : pa < pb ? 0 : 1, pct };
 }
+
+/** 1일권·정기권 본전 — 몇 번 타야 하는지, 하루에 몇 번꼴인지 (소수 첫째 자리 올림). 비면 null */
+export function passBreakEven(price: number, fare: number, days: number): { rides: number; perDay: number } | null {
+  if (!(price > 0) || !(fare > 0) || !(days >= 1)) return null;
+  const rides = Math.ceil(price / fare);
+  return { rides, perDay: Math.ceil((rides / days) * 10) / 10 };
+}
