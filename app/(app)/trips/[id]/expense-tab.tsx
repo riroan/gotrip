@@ -842,7 +842,7 @@ const ExpenseGroups = memo(function ExpenseGroups({
                       onClick={() => onEdit(e)}
                       aria-label={`${label} 수정`}
                       className={cn(
-                        "pressable w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-l-[var(--radius-md)] bg-[var(--color-surface)] border",
+                        "pressable w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border",
                         editingId === e.id ? "border-[var(--color-cyan)]" : "border-[var(--color-line)]",
                       )}
                     >

@@ -1,5 +1,5 @@
 import { listTripsForUser, getTodaySummary } from "./trips/actions";
-import { Luggage, Map as MapIcon } from "lucide-react";
+import { ChartNoAxesColumn, Luggage, Map as MapIcon } from "lucide-react";
 import { TripCard } from "./trips/trip-card";
 import { RefreshOnNewDay } from "@/components/refresh-on-new-day";
 import { buttonClass, EmptyState, Fab } from "@/components/ui";
@@ -62,18 +62,19 @@ export default async function HomePage({
     <div className="flex-1 px-5 pt-8 pb-28 max-w-md lg:max-w-4xl mx-auto w-full">
       <InstallHint />
       <RefreshOnNewDay />
-      <div className="flex items-baseline justify-between mb-6">
+      <div className="flex items-center justify-between mb-6">
         <h1 className="text-display font-bold tracking-tight">
           내 여행
         </h1>
-        <div className="flex items-baseline gap-3">
+        <div className="flex items-center gap-3">
           {/* 모든 여행의 장소·동선을 한 지도에 */}
           <Link href="/map" className="tap-target inline-flex items-center gap-1 text-caption font-semibold text-[var(--color-cyan)]">
-            <MapIcon aria-hidden className="w-3.5 h-3.5 self-center" />
+            <MapIcon aria-hidden className="w-3.5 h-3.5" />
             전체 지도
           </Link>
           {/* 모든 여행을 합친 숫자 — 날 수·쓴 돈·단골 */}
           <Link href="/stats" className="tap-target inline-flex items-center gap-1 text-caption font-semibold text-[var(--color-cyan)]">
+            <ChartNoAxesColumn aria-hidden className="w-3.5 h-3.5" />
             결산
           </Link>
           <span className="text-micro tracking-wider uppercase text-[var(--color-text-4)] font-mono">

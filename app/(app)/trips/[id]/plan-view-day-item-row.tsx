@@ -144,8 +144,7 @@ function DayItemRowImpl({
           onClick={() => onEdit(item.id, place.id)}
           data-row-label={label}
           className={cn(
-            // 우측 rounded 제거 — SwipeRow 마스크가 시각적 둥근 우측 처리. bite 로 뒷 빨간 패널 노출 방지.
-            "group flex items-center gap-2 pl-1 pr-1 py-2 rounded-l-[var(--radius-md)] cursor-pointer",
+            "group flex items-center gap-2 pl-1 pr-1 py-2 rounded-[var(--radius-md)] cursor-pointer",
             "bg-[var(--color-app)] border transition-[border-color,box-shadow]",
             selected || timeState === "now"
               ? "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]"

@@ -306,7 +306,7 @@ function BookingRow({
       onClick={onClick}
       data-past={past || undefined}
       data-find={`booking-${booking.id}`}
-      className="data-[past]:[&>*]:opacity-90 pressable cursor-pointer text-left w-full p-4 rounded-l-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
+      className="data-[past]:[&>*]:opacity-90 pressable cursor-pointer text-left w-full p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
     >
       <span
         aria-hidden

@@ -96,10 +96,8 @@ export function TripCard({ trip, status, today }: TripCardProps) {
       >
         <Link
           href={`/trips/${trip.id}`}
-          // 우측 rounded 제거 — 자체 둥근 모서리의 "bite" 가 뒤의 빨간 패널을 노출시키는 문제 회피.
-          // 시각적 둥근 우측은 SwipeRow 마스크(overflow-hidden + rounded-lg)가 처리.
           className={cn(
-            "liftable group flex gap-4 p-4 rounded-l-[var(--radius-lg)]",
+            "liftable group flex gap-4 p-4 rounded-[var(--radius-lg)]",
             "bg-[var(--color-surface)] border hover:bg-[var(--color-elevated)] focus-visible:border-[var(--color-cyan)]",
             // 여행 중: cyan 테두리 + 글로우로 목록에서 바로 눈에 띄게.
             ongoing
