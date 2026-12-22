@@ -10,7 +10,7 @@ export type Line = { local: string; reading: string; ko: string };
 export type Phrase = Line & { replies?: Line[] };
 export type PhraseGroup = { title: string; icon: GuideIcon; phrases: Phrase[] };
 /** 읽기 표 — 버튼·라벨·안내문 (말하는 회화와 따로) */
-export type ReadIcon = "aircon" | "washer" | "bath" | "toilet" | "kitchen" | "food" | "drug" | "home" | "sign";
+export type ReadIcon = "aircon" | "washer" | "bath" | "toilet" | "kitchen" | "food" | "drug" | "home" | "sign" | "alert";
 export type ReadGroup = { title: string; icon: ReadIcon; items: Line[] };
 export type InfoItem = { title: string; body: string; tel?: { label: string; number: string }[] };
 export type GuideIcon = "hand" | "food" | "shop" | "train" | "home" | "health" | "alert" | "info" | "ear";
@@ -312,7 +312,8 @@ const JAPAN: LocalGuide = {
     },
     {
       title: "지진·재해",
-      body: "흔들리면 탁자 밑으로, 문을 열어 출구 확보. 일본정부관광국 'Safety tips' 앱을 깔면 지진·쓰나미 경보를 한국어로 받아.",
+      body: "흔들리면 탁자 밑에서 머리부터 보호하고, 멈추면 가스 불을 끄고 문을 열어 출구 확보. 엘리베이터 말고 계단. 바닷가라면 바로 높은 곳으로. 가스가 안 나오면 계량기가 자동으로 잠근 것일 수 있어 — 냄새가 없으면 복귀(復帰) 버튼을 누르고 3분쯤 기다리기. 전화가 안 되면 171에 음성을 남길 수 있어. 일본정부관광국 'Safety tips' 앱을 깔면 지진·쓰나미 경보를 한국어로 받아.",
+      tel: [{ label: "재해용 음성 사서함", number: "171" }],
     },
   ],
 };

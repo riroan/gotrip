@@ -21,6 +21,7 @@ import {
   ShoppingBag,
   ShoppingBasket,
   Signpost,
+  TriangleAlert,
   Siren,
   Star,
   Toilet,
@@ -51,6 +52,7 @@ const READ_ICONS: Record<ReadIcon, LucideIcon> = {
   drug: Pill,
   home: House,
   sign: Signpost,
+  alert: TriangleAlert,
 };
 
 const ICONS: Record<GuideIcon, LucideIcon> = {
