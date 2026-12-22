@@ -150,8 +150,7 @@ export const WalletCard = memo(function WalletCard({ trip }: { trip: TripDetail 
       ) : (
         daysLeft != null && (
           <p className={cn("basis-full text-micro tabular-nums", daysLeft <= 2 ? "text-[var(--color-amber)]" : "text-[var(--color-text-3)]")}>
-            요즘 하루 {formatMoney(Math.round(perDay!), cur)}꼴 —{" "}
-            {daysLeft < 1 ? "하루치도 안 남았어, ATM 들르기" : daysLeft <= 2 ? `${daysLeft}일치 남았어, ATM 들를 때야` : `약 ${daysLeft}일치`}
+            요즘 하루 {formatMoney(Math.round(perDay!), cur)}꼴 — {daysLeft <= 2 ? "곧 떨어져, ATM 들르기" : `약 ${daysLeft}일치`}
           </p>
         )
       )}

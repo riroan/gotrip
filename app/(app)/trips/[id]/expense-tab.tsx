@@ -138,6 +138,8 @@ export function ExpenseTab({
     /* 잘못된 시간대 */
   }
   const [amount, setAmount] = useState("");
+  // '자주' 칩이 채워 넣은 금액
+  const [autoAmount, setAutoAmount] = useState("");
   const amountRef = useRef<HTMLInputElement>(null);
   const [currency, setCurrency] = useState(localCur);
   const [category, setCategory] = useState<string | null>(prefill?.category ?? "food");
@@ -221,18 +223,26 @@ export function ExpenseTab({
   }, [totals, trip.expenses]);
   // 자주 쓴 메모 — 한 달 살기처럼 매일 비슷한 지출(편의점·슈퍼·코인세탁)을 한 번에 채우기
   const frequent = useMemo(() => {
-    const m = new Map<string, { memo: string; category: string | null; n: number; last: number }>();
+    const m = new Map<string, { memo: string; category: string | null; n: number; last: number; prev?: Expense; same?: Expense }>();
     trip.expenses.forEach((e, i) => {
       const k = e.memo?.trim();
       if (!k) return;
       const cur = m.get(k);
-      m.set(k, { memo: k, category: e.category, n: (cur?.n ?? 0) + 1, last: Math.max(cur?.last ?? 0, i) });
+      m.set(k, {
+        memo: k,
+        category: e.category,
+        n: (cur?.n ?? 0) + 1,
+        last: Math.max(cur?.last ?? 0, i),
+        prev: e,
+        // 최근 두 번 금액이 같으면(코인세탁 300엔·지하철 240엔) 칩 한 번으로 금액까지
+        same: cur?.prev && cur.prev.amount === e.amount && cur.prev.currency === e.currency ? e : undefined,
+      });
     });
     const mine = [...m.values()].sort((a, b) => b.n - a.n || b.last - a.last).slice(0, 6);
     // 기록이 적은 여행 초반엔 그 나라에서 흔한 지출로 채움 (내 기록이 쌓이면 자연스럽게 밀려남)
     const starters = (STARTER_MEMOS[trip.timezone] ?? STARTER_DEFAULT)
       .filter((st) => !m.has(st.memo))
-      .map((st) => ({ ...st, n: 0, last: -1 }));
+      .map((st) => ({ ...st, n: 0, last: -1, same: undefined }));
     return [...mine, ...starters].slice(0, 6);
   }, [trip.expenses, trip.timezone]);
   // 2주 이상 여행: 주 통화 기준 주차별 합계 (한 달 살기에서 "이번 주 얼마 썼지")
@@ -473,12 +483,20 @@ export function ExpenseTab({
                   onClick={() => {
                     setMemo(f.memo);
                     if (f.category) setCategory(f.category);
+                    // 적던 금액이 있으면 건드리지 않음 (칩이 채운 값은 다음 칩이 바꿀 수 있게)
+                    if (amount === "" || amount === autoAmount) {
+                      const v = f.same ? String(f.same.amount) : "";
+                      setAmount(v);
+                      setAutoAmount(v);
+                      if (f.same) setCurrency(f.same.currency);
+                    }
                   }}
                   aria-pressed={memo === f.memo}
                   className={cn(chip(memo === f.memo), "shrink-0 inline-flex items-center max-w-[10rem]", memo !== f.memo && "border-dashed")}
                 >
                   {C && <C aria-hidden className="w-3.5 h-3.5 mr-1 shrink-0" />}
                   <span className="truncate">{f.memo}</span>
+                  {f.same && <span className="ml-1 shrink-0 tabular-nums text-[var(--color-text-3)]">{f.same.amount.toLocaleString("ko-KR")}</span>}
                 </button>
               );
             })}

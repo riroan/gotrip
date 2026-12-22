@@ -28,6 +28,9 @@ import { localGuideFor, seasonTipsFor, type GuideIcon, type LocalGuide, type Phr
 import { AddressScreen } from "./show-address";
 import { cleanAmount, parseAmount } from "@/lib/amount-input";
 import { AmountHelpers } from "./amount-helpers";
+import { PhraseBuilder } from "./phrase-builder";
+import { readYen } from "@/lib/ja-phrase";
+import { useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
 
 const ICONS: Record<GuideIcon, LucideIcon> = {
   hand: Hand,
@@ -53,23 +56,27 @@ export default function LocalGuideSheetFor({
   onOpenChange: (v: boolean) => void;
 }) {
   const guide = localGuideFor(timezone);
+  const today = useTripLocalDate(timezone);
   if (!guide) return null;
-  return <LocalGuideSheet guide={guide} open={open} onOpenChange={onOpenChange} seasons={seasonTipsFor(timezone, months)} />;
+  return <LocalGuideSheet guide={guide} today={today} open={open} onOpenChange={onOpenChange} seasons={seasonTipsFor(timezone, months)} />;
 }
 
 function LocalGuideSheet({
   guide,
+  today,
   open,
   onOpenChange,
   seasons,
 }: {
   guide: LocalGuide;
+  /** 여행지 기준 오늘 */
+  today: string;
   open: boolean;
   onOpenChange: (v: boolean) => void;
   seasons: { month: number; text: string }[];
 }) {
   const [view, setView] = useState<"talk" | "fx" | "info">("talk");
-  const [shown, setShown] = useState<Phrase | null>(null);
+  const [shown, setShown] = useState<Pick<Phrase, "local" | "reading"> | null>(null);
   const hydrated = useHydrated();
   const canSpeak = hydrated && typeof window !== "undefined" && "speechSynthesis" in window;
   // 자주 쓰는 문장 ★ — 한 달 살면 매일 쓰는 몇 마디(봉투 괜찮아요 등)를 맨 위로. 이 기기에만 저장.
@@ -97,7 +104,7 @@ function LocalGuideSheet({
     ...guide.groups.map((g, i) => ({ ...g, id: `guide-g${i}` })),
   ];
 
-  function speak(p: Phrase) {
+  function speak(p: Pick<Phrase, "local">) {
     const u = new SpeechSynthesisUtterance(p.local);
     u.lang = guide.lang;
     u.rate = 0.9;
@@ -161,13 +168,14 @@ function LocalGuideSheet({
       </div>
 
       {view === "fx" ? (
-        <FxCalculator currency={guide.currency} />
+        <FxCalculator currency={guide.currency} onSpeak={canSpeak ? (local) => speak({ local }) : undefined} />
       ) : view === "talk" ? (
         <div className="flex flex-col gap-5 pb-4">
           <p className="text-caption text-[var(--color-text-2)]">
             문장을 누르면 화면 가득 크게 — 직원에게 보여줘.
             {canSpeak && " 스피커 버튼은 소리로 들려줘."} ★ 를 누르면 맨 위에 모아 둬.
           </p>
+          {guide.lang === "ja-JP" && <PhraseBuilder today={today} onShow={setShown} onSpeak={canSpeak ? speak : undefined} />}
           {sections.map((g) => {
             const Icon = g.icon ? ICONS[g.icon] : Star;
             return (
@@ -281,7 +289,7 @@ const QUICK: Record<string, number[]> = {
   VND: [20000, 50000, 100000, 200000, 500000],
 };
 
-function FxCalculator({ currency }: { currency: string }) {
+function FxCalculator({ currency, onSpeak }: { currency: string; onSpeak?: (local: string) => void }) {
   const rates = useKrwRates([currency]);
   const rate = rates?.[currency];
   const [amount, setAmount] = useState("");
@@ -291,6 +299,7 @@ function FxCalculator({ currency }: { currency: string }) {
   const result = rate && n > 0 ? (toKrw ? n * rate : n / rate) : null;
   const from = toKrw ? currency : "KRW";
   const to = toKrw ? "KRW" : currency;
+  const yen = from === "JPY" ? readYen(n) : null;
   return (
     <div className="flex flex-col gap-3 pb-4">
       <div className="flex items-center gap-2">
@@ -333,6 +342,19 @@ function FxCalculator({ currency }: { currency: string }) {
           </span>
         )}
       </div>
+      {/* 계산대에서 들리는 금액 — 숫자를 눌러 두고 귀로 맞춰 보기 */}
+      {yen && (
+        <button
+          type="button"
+          disabled={!onSpeak}
+          onClick={() => onSpeak?.(`${n}円`)}
+          className="pressable flex items-center gap-2 min-h-11 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--color-line)] text-left"
+        >
+          <Volume2 aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-cyan)]" />
+          <span className="text-caption text-[var(--color-text-3)] shrink-0">이렇게 들려</span>
+          <span className="min-w-0 text-body-s font-semibold">{yen}</span>
+        </button>
+      )}
       {toKrw && (
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="자주 보는 금액">
           {(QUICK[currency] ?? []).map((v) => (

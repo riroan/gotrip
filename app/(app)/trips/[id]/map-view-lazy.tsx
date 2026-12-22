@@ -56,7 +56,7 @@ class MapErrorBoundary extends Component<{ children: ReactNode }, { failed: bool
           className="w-full h-full min-h-24 bg-[var(--color-surface)] flex flex-col items-center justify-center gap-2 px-6 text-center text-caption text-[var(--color-text-3)]"
         >
           <MapPinOff aria-hidden className="w-5 h-5" />
-          지금은 지도를 쓸 수 없어 — 일정·길찾기 버튼은 그대로 돼
+          <span className="text-balance">지금은 지도를 쓸 수 없어. 길찾기는 그대로 돼</span>
         </div>
       );
     }

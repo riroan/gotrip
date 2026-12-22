@@ -280,6 +280,16 @@ function DayBoxImpl({
           {holiday.name}
         </div>
       )}
+      {/* 접힌 Day 에도 어디 가는지 — '모두 접기' 가 한 달 일정표가 되게 */}
+      {isCollapsed && day.items.length > 0 && (
+        <p className="px-1 -mt-1 pb-1.5 truncate text-caption text-[var(--color-text-2)]">
+          {day.items
+            .map((it) => placeById.get(it.placeId))
+            .filter((p) => p != null)
+            .map(placeLabel)
+            .join(" · ")}
+        </p>
+      )}
       {/* 접힌 Day — 휴무일에 걸린 곳이 있으면 펼치지 않아도 보이게 (한 달 일정은 대부분 접어 둠) */}
       {isCollapsed &&
         (() => {

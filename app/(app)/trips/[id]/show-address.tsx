@@ -43,6 +43,8 @@ export function AddressScreen({
       void lock?.release().catch(() => {});
     };
   }, [open]);
+  // 만든 문장(못 먹는 것·예약)은 두세 문장이라 한 화면에 들어가게
+  const long = !!onSpeak && name.length > 24;
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       {children}
@@ -57,13 +59,20 @@ export function AddressScreen({
           }}
           onPointerDown={(e) => e.stopPropagation()}
           className={cn(
-            "fixed inset-0 z-[61] bg-white text-black flex flex-col justify-center gap-6 px-6",
+            "fixed inset-0 z-[61] bg-white text-black flex flex-col gap-6 px-6 overflow-y-auto",
             "pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)]",
             "select-text cursor-pointer",
           )}
         >
-          <Dialog.Title lang={lang} className="text-4xl font-extrabold leading-tight break-words">{name}</Dialog.Title>
-          {address && <p className="text-3xl font-semibold leading-snug break-words">{address}</p>}
+          {/* 위아래 mt/mb-auto 로 가운데 — justify-center 는 문장이 길 때 윗부분이 잘려 스크롤도 안 됐음 */}
+          <Dialog.Title
+            lang={lang}
+            className={cn("mt-auto font-extrabold leading-tight break-words", long ? "text-3xl" : "text-4xl", lang?.startsWith("ja") && "[word-break:normal]")}
+          >
+            {name}
+          </Dialog.Title>
+          {/* 회화의 읽는 법은 내가 보는 것이라 긴 문장이면 작게, 주소는 기사님이 보는 것이라 늘 크게 */}
+          {address && <p className={cn("font-semibold leading-snug break-words", long ? "text-xl text-neutral-600" : "text-3xl")}>{address}</p>}
           {onSpeak && (
             <button
               type="button"
@@ -77,7 +86,7 @@ export function AddressScreen({
               소리로 들려주기
             </button>
           )}
-          <p className="text-body text-neutral-500">화면을 누르면 닫혀</p>
+          <p className="mb-auto text-body text-neutral-500">화면을 누르면 닫혀</p>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
