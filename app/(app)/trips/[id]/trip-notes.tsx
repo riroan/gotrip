@@ -6,6 +6,7 @@ import { StickyNote } from "lucide-react";
 import { useRef, useState } from "react";
 import { useUpdateTripNotes } from "@/lib/hooks/use-trip-data";
 import { cn } from "@/lib/utils";
+import { chipClass } from "@/components/ui";
 import { weekdaysIn } from "@/lib/weekday-notes";
 import { useToast } from "@/lib/toast";
 
@@ -357,8 +358,11 @@ function SlotForm({ slot, onSave, onCancel }: { slot: string; onSave: (value: st
   const name = slot.replace(/[:：]$/, "");
   const byDay = /^(쓰레기|매주)\s*—/.test(name);
   const days = weekdaysIn(value);
-  const toggle = (d: number) =>
-    setValue([1, 2, 3, 4, 5, 6, 0].filter((x) => (x === d ? !days.includes(d) : days.includes(x))).map((x) => "일월화수목금토"[x]).join("·"));
+  // 안 타는 쓰레기는 월 2회인 동네가 많음 — "첫째·셋째 수"
+  const nth = (value.match(/[첫둘셋넷]째/g) ?? []).join("·");
+  const write = (n: string, list: number[]) =>
+    setValue([n, [1, 2, 3, 4, 5, 6, 0].filter((x) => list.includes(x)).map((x) => "일월화수목금토"[x]).join("·")].filter(Boolean).join(" "));
+  const toggle = (d: number) => write(nth, days.includes(d) ? days.filter((x) => x !== d) : [...days, d]);
   return (
     <form
       onSubmit={(e) => {
@@ -400,13 +404,22 @@ function SlotForm({ slot, onSave, onCancel }: { slot: string; onSave: (value: st
           ))}
         </div>
       )}
+      {name.startsWith("쓰레기") && (
+        <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="몇째 주">
+          {["", "첫째·셋째", "둘째·넷째"].map((n) => (
+            <button key={n} type="button" aria-pressed={nth === n} onClick={() => write(n, days)} className={chipClass(nth === n)}>
+              {n || "매주"}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="mt-1.5 flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="pressable h-10 px-3 text-caption text-[var(--color-text-3)]">
           취소
         </button>
         <button
           type="submit"
-          disabled={!value.trim()}
+          disabled={!value.trim() || (byDay && nth !== "" && days.length === 0)}
           className="pressable h-10 px-4 rounded-[var(--radius-sm)] bg-[var(--color-cyan)] text-[var(--color-app)] text-caption font-semibold disabled:opacity-40"
         >
           저장
