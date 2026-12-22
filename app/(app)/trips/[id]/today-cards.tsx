@@ -27,7 +27,7 @@ import { toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { nearestWithin, regionOn } from "@/lib/weather-regions";
-import { isIndoor, isOutdoor, isSunny, isWet } from "@/lib/weather";
+import { isIndoor, isOutdoor, isSunny, isWet, dryDay, tempChange } from "@/lib/weather";
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
@@ -605,6 +605,7 @@ export function TomorrowPreview({
   const [moveOpen, setMoveOpen] = useState(false);
   if (!day) return null;
   const wet = isWet(weather);
+  const change = tempChange(allWeather[trip.days[todayIdx].date.slice(0, 10)], weather);
   const date = day.date.slice(0, 10);
   const holiday = holidayOn(trip.timezone, date);
   // 내일 예약 (항공 출발·도착, 체크인·아웃) — 전날 저녁에 공항 갈 시각까지 미리
@@ -652,6 +653,11 @@ export function TomorrowPreview({
             <span className="ml-1.5 whitespace-nowrap font-normal text-[var(--color-cyan)]">
               · 우산 챙겨
               {weather.rain && !(weather.rain.from <= 8 && weather.rain.to >= 21) && ` (${weather.rain.from}–${weather.rain.to + 1}시)`}
+            </span>
+          )}
+          {change != null && (
+            <span className={cn("ml-1.5 whitespace-nowrap font-normal", change < 0 && "text-[var(--color-cyan)]")}>
+              · 오늘보다 {Math.abs(change)}° {change < 0 ? "추워" : "포근해"}
             </span>
           )}
           {/* 3월처럼 낮 15°·아침 4° 인 날 — 아침 기준으로 입고 나가면 낮엔 덥고, 반대면 밤에 추움 */}
@@ -1285,13 +1291,15 @@ export function WeekRecap({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
 // 매주 할 일 — 여행 메모의 "매주 — 빨래: 수·일" 에서 오늘 요일 것. 한 달 살기의 생활 리듬(빨래·장보기·충전).
 export function TodayRoutines({ trip, todayIdx, onGoChecklist }: { trip: TripDetail; todayIdx: number; onGoChecklist?: () => void }) {
   const day = trip.days[todayIdx];
-  const weather = useTripWeather(trip)[day?.date.slice(0, 10) ?? ""];
+  const allWeather = useTripWeather(trip);
+  const weather = allWeather[day?.date.slice(0, 10) ?? ""];
   if (!day) return null;
   const todo = garbageOn(parseRoutines(trip.notes), day.date.slice(0, 10));
   if (todo.length === 0) return null;
   // 빨래하는 날인데 비 — 밖에 널지 말고 코인 건조기·실내 건조
   const laundry = todo.some((t) => /빨래|세탁|洗濯/.test(t));
   const wetLaundry = laundry && isWet(weather);
+  const dry = wetLaundry ? dryDay(allWeather, trip.days.slice(todayIdx + 1).map((d) => d.date.slice(0, 10))) : null;
   // 일본 2–4월은 삼나무·노송나무 꽃가루 철 — 밖에 널면 빨래에 붙어 들어옴 (현지인도 실내 건조)
   const month = Number(day.date.slice(5, 7));
   const pollenLaundry = laundry && !wetLaundry && trip.timezone === "Asia/Tokyo" && month >= 2 && month <= 4;
@@ -1308,7 +1316,11 @@ export function TodayRoutines({ trip, todayIdx, onGoChecklist }: { trip: TripDet
       <span className="flex-1 min-w-0 text-body-s">
         오늘 할 일 <b>{todo.join(" · ")}</b>
         {wetLaundry && (
-          <span className="block text-micro text-[var(--color-amber)]">비 소식 — 빨래는 실내 건조·코인 건조기로</span>
+          <span className="block text-micro text-[var(--color-amber)]">
+            {dry
+              ? `비 소식 — ${formatDayMarker(`${dry}T00:00:00Z`)}(${allWeather[dry].label})이 말리기 좋아`
+              : "비 소식 — 빨래는 실내 건조·코인 건조기로"}
+          </span>
         )}
         {pollenLaundry && (
           <span className="block text-micro text-[var(--color-text-3)]">꽃가루 철 — 밖에 널면 붙어 들어와, 실내 건조 추천</span>

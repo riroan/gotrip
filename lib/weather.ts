@@ -101,3 +101,16 @@ export function isIndoor(p: { name: string; alias?: string | null }): boolean {
 /** 비·눈 오는 날 (우산·야외 미루기) / 맑은 날 (꽃구경·야외 추천) */
 export const isWet = (w: DayWeather | undefined): w is DayWeather => !!w && /비|눈|뇌우|이슬비/.test(w.label);
 export const isSunny = (w: DayWeather | undefined): w is DayWeather => !!w && /맑음|구름 조금/.test(w.label);
+
+/** 오늘과 내일의 기온 차 (최고·최저 평균). 옷을 바꿔 입을 만큼(4° 이상)일 때만 */
+export function tempChange(today: DayWeather | undefined, tomorrow: DayWeather | undefined): number | null {
+  if (!today || !tomorrow) return null;
+  const d = Math.round((tomorrow.max + tomorrow.min - today.max - today.min) / 2);
+  return Math.abs(d) >= 4 ? d : null;
+}
+
+/** 빨래 말리기 좋은 날 — 뒤로 사흘 안의 맑은 날, 없으면 비 안 오는 날 */
+export function dryDay(weather: Record<string, DayWeather>, nextDates: string[]): string | null {
+  const near = nextDates.slice(0, 3).filter((d) => weather[d]);
+  return near.find((d) => isSunny(weather[d])) ?? near.find((d) => !isWet(weather[d])) ?? null;
+}
