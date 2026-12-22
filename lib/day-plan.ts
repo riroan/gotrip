@@ -34,8 +34,10 @@ export function fillStartTimes(items: Timed[], travel: (i: number) => number | n
       }
       const at = prev ? suggestStartTime(prev, travel(i)) : first;
       const next = items.slice(i + 1).find((x) => x.startTime)?.startTime;
+      // 바로 다음이 정해 둔 시각이면 거기 가는 시간도 (어림값이라 5분은 봐줌 — scheduleClash 와 같게)
+      const go = items[i + 1]?.startTime ? (travel(i + 1) ?? 0) : 0;
       // 자정을 넘기거나 다음에 정해 둔 시각까지 못 끝내면 비워 둠
-      if (!at || (prev && at <= prev.startTime!) || (next && toMin(at) + (it.durationMin ?? 60) > toMin(next))) return;
+      if (!at || (prev && at <= prev.startTime!) || (next && toMin(at) + (it.durationMin ?? 60) + go >= toMin(next) + (go ? 5 : 1))) return;
       out.set(it.id, at);
       prev = { ...it, startTime: at };
     });

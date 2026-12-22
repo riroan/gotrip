@@ -13,6 +13,14 @@ describe("buyWord", () => {
     expect(buyWord("물 2L")!.ja).toBe("水");
     expect(buyWord("엄마 선물")).toBe(null);
   });
+  it("앞말이 아니라 물건 이름(끝말)으로", () => {
+    expect(["보조배터리", "감자칩", "소금빵", "우유식빵", "커피 필터", "사과주스", "버터쿠키"].map((t) => buyWord(t)?.ja ?? null)).toEqual([
+      "モバイルバッテリー", "ポテトチップス", null, "食パン", "コーヒーフィルター", null, null,
+    ]);
+    expect(["비타민C", "샴푸 리필", "샴푸리필", "저지방우유 2개", "AA건전지"].map((t) => buyWord(t)?.ja ?? null)).toEqual([
+      "ビタミン剤", "シャンプー", "シャンプー", "牛乳", "乾電池",
+    ]);
+  });
   it("keeps Japanese that is already written", () => {
     expect(buyWord("キットカット 말차")!.ja).toBe("キットカット");
     expect(askFor(buyWord("안약")!).local).toBe("目薬はありますか？");

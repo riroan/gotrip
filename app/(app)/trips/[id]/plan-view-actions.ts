@@ -331,6 +331,11 @@ export function usePlanActions(
   // 배치 안 된 장소를 해당 Day 끝으로 — 장소 추가 흐름과 같은 layout 패치(새 DayItem 생성).
   const assignToDay = useCallback(
     (placeId: number, dayId: number, startTime: string | null = null, index?: number, opts: { durationMin?: number | null; /** 토스트 없이 — 부른 쪽이 되돌리기를 보여 줌 */ quiet?: boolean } = {}) => {
+      // 오프라인에서 막 만든 장소는 서버에 아직 없어 배치를 보내도 빠짐 — 넣은 척하지 않게
+      if (placeId < 0) {
+        show({ variant: "info", title: "아직 저장 전인 장소야", description: "인터넷이 연결돼 저장되면 날짜를 정할 수 있어" });
+        return;
+      }
       const tempId = makeOptimisticId();
       const next = structuredClone(trip) as TripDetail;
       const day = next.days.find((d) => d.id === dayId);

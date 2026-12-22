@@ -5,6 +5,8 @@ import { planQuickAdd, splitQuickAdd } from "@/lib/checklist-import";
 describe("splitQuickAdd", () => {
   it("쉼표로 여러 개, 숫자 쉼표는 그대로", () => {
     expect(splitQuickAdd("우유, 계란,빵、물 ,")).toEqual(["우유", "계란", "빵", "물"]);
+    expect(splitQuickAdd("우유,2L 생수")).toEqual(["우유", "2L 생수"]);
+    expect(splitQuickAdd("계란,3분 카레,빵")).toEqual(["계란", "3분 카레", "빵"]);
     expect(splitQuickAdd("엔화 10,000엔 환전")).toEqual(["엔화 10,000엔 환전"]);
   });
 });

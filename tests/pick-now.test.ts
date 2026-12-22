@@ -32,6 +32,13 @@ describe("pickNow", () => {
   it("가는 동안 닫는 곳은 못 가는 곳으로", () => {
     expect(run([place(1, 5, "영업시간: 11:00-18:20")], [day("2026-12-21"), day("2026-12-22")])[0].label).toBe("가는 동안 닫아");
   });
+  it("새벽엔 어제 저녁부터 하는 곳이 열려 있음", () => {
+    const bar = place(1, 1, "영업시간: 18:00-02:00\n휴무: 월");
+    const st = (a: string, b: string) => run([bar], [day(a), day(b)], "00:30").map((x) => [x.state, x.label])[0];
+    expect(st("2026-12-21", "2026-12-22")).toEqual(["closed", "지금 닫힘"]); // 월요일 밤 = 휴무
+    expect(st("2026-12-20", "2026-12-21")).toEqual(["open", "영업 중"]); // 일요일 밤 영업
+    expect(run([place(2, 1, "영업시간: 00:00-24:00")], [day("2026-12-21"), day("2026-12-22")], "00:30")[0].state).toBe("open");
+  });
   it("골라 주기는 방금 고른 곳과 닫힌 곳을 뺌", () => {
     const r = run([place(1, 1), place(2, 2), place(3, 3, "휴무: 화")], [day("2026-12-21"), day("2026-12-22")]);
     expect(pickOne(r, 1, () => 0)?.place.id).toBe(2);

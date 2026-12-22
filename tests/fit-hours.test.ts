@@ -12,6 +12,8 @@ describe("fitHours", () => {
     expect(fitHours(N, "22:30", null)).toBe("21:00");
     expect(fitHours("영업시간: 18:00-24:00", "10:00", 90)).toBe("18:00");
     expect(fitHours("영업시간: 18:00-02:00", "17:00", 60)).toBe("18:00");
+    expect(fitHours("영업시간: 18:00-02:00", "01:30", 60)).toBe("01:00");
+    expect(fitHours("영업시간: 18:00-02:00", "23:30", 180)).toBe("23:00");
   });
   it("이미 맞거나 영업시간을 모르거나 안 들어가면 null", () => {
     expect(fitHours(N, "12:00", 60)).toBe(null);

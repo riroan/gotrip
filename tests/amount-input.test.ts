@@ -62,4 +62,10 @@ describe("spend calendar helpers", () => {
     expect(spendLevels([500, 500])).toEqual([1, 1]);
     expect(spendLevels([])).toEqual([]);
   });
+  it("점으로 끝나도 읽음", () => {
+    expect(parseAmount("12.")).toBe(12);
+    expect(parseAmount("12.+3")).toBe(15);
+    expect(parseAmount("1.5×2")).toBe(3);
+    expect(parseAmount(".5")).toBe(0.5);
+  });
 });

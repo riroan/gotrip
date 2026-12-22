@@ -15,7 +15,7 @@ export function cleanAmount(raw: string): string {
 export function parseAmount(raw: string): number {
   const s = cleanAmount(raw).replace(/,/g, "").replace(/[+\-×÷]+$/, "");
   if (!s) return NaN;
-  const tokens = s.match(/\d*\.?\d+|\d+\.|[+\-×÷]/g);
+  const tokens = s.match(/\d+\.?\d*|\.\d+|[+\-×÷]/g);
   if (!tokens || tokens.join("") !== s) return NaN;
   // 곱셈·나눗셈 먼저, 더하기·빼기는 나중 (값 하나씩 모아 마지막에 합)
   const sums: number[] = [];

@@ -220,7 +220,7 @@ const pm = (ap: string, h: string) => {
   const p = /오후|午後|p/i.test(ap);
   return String(p && +h < 12 ? +h + 12 : !p && +h === 12 ? 0 : +h);
 };
-const to24h = (line: string) =>
+export const to24h = (line: string) =>
   line
     .replace(/(\d{1,2})\s*[시時]\s*(\d{2})\s*분?分?/g, "$1:$2") // "11時30分" / "11시 30분" → 11:30
     .replace(/(오전|오후|午前|午後)\s*(\d{1,2})/g, (_, ap: string, h: string) => pm(ap, h))
@@ -316,10 +316,17 @@ export function fitHours(notes: string | null, startTime: string | null, duratio
   // 각 구간에서 다 머물 수 있는 시작 시각 중 지금 것과 가장 가까운 것
   const best = ranges
     .filter((r) => r.close - r.open >= stay && r.open < 24 * 60)
-    .map((r) => Math.min(Math.max(x, r.open), r.close - stay))
-    .filter((t) => t < 24 * 60)
-    .sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0];
-  return best == null || best === x ? null : `${String(Math.floor(best / 60)).padStart(2, "0")}:${String(best % 60).padStart(2, "0")}`;
+    .map((r) => {
+      // 새벽 1시 반은 전날 밤 영업(18–26시)의 25:30
+      const at = x < 6 * 60 && r.close > 24 * 60 ? x + 24 * 60 : x;
+      const t = Math.min(Math.max(at, r.open), r.close - stay);
+      return { t, gap: Math.abs(t - at), ok: t < 24 * 60 || at >= 24 * 60 };
+    })
+    .filter((c) => c.ok)
+    .sort((a, b) => a.gap - b.gap)[0];
+  if (!best || best.gap === 0) return null;
+  const t = best.t % (24 * 60);
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 }
 
 // 5) "예약 필요" 메모 — 인기 식당·전망대·팀랩은 며칠 전에 차서, 일정이 가까워지면 Today 가 물어봄.

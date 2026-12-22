@@ -60,6 +60,19 @@ export function pickNow(
 
 
 function openState(p: Place, date: string, wall: string, timezone: string, travel: number | null): { state: Candidate["state"]; label: string | null } {
+  // 새벽엔 어제 저녁에 연 곳(18–26시)이 아직 하는지부터 — 오늘 휴무·영업시간은 아침부터의 얘기
+  const clock = Number(wall.slice(0, 2)) * 60 + Number(wall.slice(3, 5));
+  if (clock < 6 * 60) {
+    const eve = new Date(Date.parse(`${date}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+    const late = closedOn(p.notes, eve) ? undefined : openHours(p.notes, eve).find((r) => clock + 1440 >= r.open && clock + 1440 < r.close);
+    if (late) {
+      const left = late.close - clock - 1440;
+      if (travel != null && left <= travel) return { state: "closed", label: "가는 동안 닫아" };
+      return { state: "open", label: left <= 60 ? `${left}분 뒤 닫음` : "영업 중" };
+    }
+    const hours = openHours(p.notes, date);
+    if (hours.length > 0 && !hours.some((r) => clock >= r.open && clock < r.close)) return { state: "closed", label: "지금 닫힘" };
+  }
   if (closedOn(p.notes, date) || noHoursThatDay(p.notes, date)) return { state: "closed", label: "오늘 쉬는 날" };
   const out = outsideHours(p.notes, wall, date);
   if (out) {

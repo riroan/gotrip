@@ -18,6 +18,10 @@ describe("fillStartTimes", () => {
   it("starts earlier when a fixed time follows", () => {
     expect(fillStartTimes([t(1), t(2), t(3, "11:00")], no).get(1)).toBe("08:30");
   });
+  it("다음에 정해 둔 곳까지 가는 시간이 모자라면 비워 둠", () => {
+    expect(fillStartTimes([t(1, "10:00", 60), t(2, null, 60), t(3, "12:20")], () => 20).size).toBe(0);
+    expect(fillStartTimes([t(1, "10:00", 60), t(2, null, 60), t(3, "12:40")], () => 20).get(2)).toBe("11:20");
+  });
   it("stops at midnight", () => {
     expect(fillStartTimes([t(1, "22:30", 120), t(2)], no).size).toBe(0);
   });

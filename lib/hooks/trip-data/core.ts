@@ -153,7 +153,26 @@ const MUT = "trip-mut" as const;
 // 저장이 끝나기 전에(오프라인이면 한참) 이어서 배치를 바꾸면 두 번째 요청에도 '새 항목'이 들어 있어
 // 같은 장소가 두 번 생겼음 → 첫 요청이 만든 진짜 id 를 기억했다가 뒤 요청을 보낼 때 바꿔 넣음.
 // 여행별 요청은 순서대로 하나씩 나가므로 보내는 시점엔 앞 결과를 앎.
-const createdItems = new Map<number, number>();
+// 앱이 꺼졌다 켜져도 대기열·캐시(IndexedDB)엔 임시 id 가 남아 있어 짝도 같이 저장 — 안 그러면 다시 보낼 때 또 만들어짐.
+const CREATED_KEY = "gotrip:created-items";
+const createdItems = new Map<number, number>(readCreated());
+function readCreated(): [number, number][] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(CREATED_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is [number, number] => Array.isArray(x) && x.length === 2 && x.every(Number.isFinite)) : [];
+  } catch {
+    return []; // 서버·프라이빗 모드
+  }
+}
+function rememberCreated(list: { tempId: number; id: number }[]) {
+  if (list.length === 0) return;
+  for (const c of list) createdItems.set(c.tempId, c.id);
+  try {
+    localStorage.setItem(CREATED_KEY, JSON.stringify([...createdItems].slice(-300)));
+  } catch {
+    /* 저장 못 해도 이번 실행 동안은 메모리로 */
+  }
+}
 /** 화면에서 넣은 항목(음수 id)이 저장된 뒤의 진짜 id */
 export const savedItemId = (tempId: number) => createdItems.get(tempId);
 export function resolveCreated(layout: TripLayout, known: ReadonlyMap<number, number>): TripLayout {
@@ -212,7 +231,7 @@ export const tripMutationFns = {
       method: "PATCH",
       body: resolveCreated(layout, createdItems),
     });
-    for (const c of res?.created ?? []) createdItems.set(c.tempId, c.id);
+    rememberCreated(res?.created ?? []);
     return layout;
   },
   createChecklist: (tripId: number, input: ChecklistInput) =>

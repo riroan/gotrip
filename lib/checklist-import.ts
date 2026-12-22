@@ -18,7 +18,7 @@ export function pickItemsToImport<T extends Item>(existing: Item[], source: T[])
 /** "우유, 계란, 빵" → 세 항목. 숫자 사이 쉼표("1,000엔")는 그대로 */
 export const splitQuickAdd = (text: string): string[] =>
   text
-    .split(/[,，、](?!\d)/)
+    .split(/(?<!\d)[,，、]|[,，、](?!\d)/)
     .map((t) => t.trim())
     .filter(Boolean);
 

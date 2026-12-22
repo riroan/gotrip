@@ -44,7 +44,7 @@ const WORDS: Word[] = [
   { shop: "home", keys: ["물티슈"], ja: "ウェットティッシュ", reading: "웻토 팃슈" },
   { shop: "home", keys: ["휴지", "화장지", "두루마리"], ja: "トイレットペーパー", reading: "토이렛토 페파" },
   { shop: "home", keys: ["티슈", "각티슈"], ja: "ティッシュ", reading: "팃슈" },
-  { shop: "home", keys: ["쓰레기봉투", "쓰레기 봉투", "종량제"], ja: "ゴミ袋", reading: "고미부쿠로" },
+  { shop: "home", keys: ["쓰레기봉투", "쓰레기 봉투", "종량제", "종량제봉투"], ja: "ゴミ袋", reading: "고미부쿠로" },
   { shop: "home", keys: ["지퍼백"], ja: "ジッパー付き保存袋", reading: "짓파츠키 호존부쿠로" },
   { shop: "home", keys: ["랩"], ja: "ラップ", reading: "랏푸" },
   { shop: "home", keys: ["샴푸"], ja: "シャンプー", reading: "샴푸" },
@@ -56,6 +56,7 @@ const WORDS: Word[] = [
   { shop: "home", keys: ["수건", "타월"], ja: "タオル", reading: "타오루" },
   { shop: "home", keys: ["슬리퍼"], ja: "スリッパ", reading: "스릿파" },
   { shop: "home", keys: ["우산"], ja: "傘", reading: "카사" },
+  { shop: "home", keys: ["보조배터리", "보조 배터리"], ja: "モバイルバッテリー", reading: "모바이루 밧테리" },
   { shop: "home", keys: ["건전지", "배터리"], ja: "乾電池", reading: "칸덴치" },
   { shop: "home", keys: ["멀티탭"], ja: "電源タップ", reading: "덴겐 탓푸" },
   { shop: "home", keys: ["돼지코", "어댑터"], ja: "変換プラグ", reading: "헨칸 푸라구" },
@@ -87,6 +88,8 @@ const WORDS: Word[] = [
   { shop: "super", keys: ["보리차"], ja: "麦茶", reading: "무기차" },
   { shop: "super", keys: ["이온음료"], ja: "スポーツドリンク", reading: "스포츠 도린쿠" },
   { shop: "super", keys: ["맥주"], ja: "ビール", reading: "비루" },
+  { shop: "home", keys: ["커피 필터", "커피필터"], ja: "コーヒーフィルター", reading: "코히 휘루타" },
+  { shop: "super", keys: ["감자칩"], ja: "ポテトチップス", reading: "포테토 칩푸스" },
   { shop: "super", keys: ["커피"], ja: "コーヒー", reading: "코히" },
   { shop: "super", keys: ["양파"], ja: "玉ねぎ", reading: "타마네기" },
   { shop: "super", keys: ["감자"], ja: "じゃがいも", reading: "쟈가이모" },
@@ -118,10 +121,11 @@ export const SHOPS: { id: Shop | null; label: string }[] = [
   { id: null, label: "그 밖에" },
 ];
 
-// 한 글자(물·쌀·랩·귤)는 낱말일 때만 — '물티슈'·'선물'·'스크랩' 에 걸리지 않게
+// 우리말은 물건 이름이 끝에 옴 — '감자칩'은 감자가, '우유식빵'은 우유가 아님. 그래서 낱말의 끝이 맞을 때만.
+// 한 글자(물·쌀·랩·귤)는 낱말이 딱 그것일 때만 — '선물'·'스크랩' 에 걸리지 않게
 function find(text: string) {
-  const words = text.split(/[\s·,/()0-9]+/);
-  return FLAT.find(({ k }) => (k.length === 1 ? words.includes(k) : text.includes(k)))?.w;
+  const words = text.split(/[\s·,/()0-9a-zA-Z]+/).map((w) => w.replace(/(?<=..)(?:리필|세트|묶음)$/, ""));
+  return FLAT.find(({ k }) => (k.includes(" ") ? text.includes(k) : words.some((w) => (k.length === 1 ? w === k : w.endsWith(k)))))?.w;
 }
 
 /** 어디서 사는 물건인지. "선물"·"기념품" 이라고 적었으면 기념품 */
