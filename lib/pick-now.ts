@@ -1,0 +1,83 @@
+// 지금 갈 만한 곳 — 저장해 둔 곳과 다녀와서 또 갈 만한 곳을, 지금 열려 있고 가까운 순으로.
+import type { TripDetail } from "@/lib/hooks/trip-data/core";
+import { haversineKm } from "@/lib/geo";
+import { travelMinutes } from "@/lib/day-plan";
+import { closedOn, minutesToClose, museumMaybeClosed, noHoursThatDay, openHours, outsideHours } from "@/lib/weekday-notes";
+
+type Place = TripDetail["places"][number];
+export type PickKind = "food" | "cafe" | "see";
+
+export type Candidate = {
+  place: Place;
+  km: number | null;
+  /** closed: 지금(오늘) 못 감 · maybe: 휴관일 듯 · open: 메모상 영업 중 · unknown: 영업시간을 안 적음 */
+  state: "open" | "maybe" | "unknown" | "closed";
+  /** 화면에 보일 한마디 */
+  label: string | null;
+  /** 다녀온 날 순서(마지막)·횟수·가장 높은 별점 */
+  last: number | null;
+  times: number;
+  rating: number | null;
+  /** 나중 날에 넣어 둔 항목 (오늘로 당기기) */
+  later: { itemId: number; dayIdx: number } | null;
+};
+
+export const kindOf = (p: Candidate["place"]): PickKind | null =>
+  p.category === "stay" ? null : p.category === "food" ? "food" : p.category === "cafe" ? "cafe" : "see";
+
+const ORDER = { open: 0, unknown: 0, maybe: 1, closed: 2 } as const;
+const MAX_KM = 30; // 지금 바로 갈 거리 — 다른 도시에 저장한 곳은 빼고
+
+export function pickNow(
+  trip: { places: TripDetail["places"]; days: TripDetail["days"]; timezone: string },
+  { kind, todayIdx, wall, origin }: { kind: PickKind; todayIdx: number; wall: string; origin: { lat: number; lng: number } | null },
+): Candidate[] {
+  const date = trip.days[todayIdx]?.date.slice(0, 10);
+  if (!date) return [];
+  const today = new Set(trip.days[todayIdx].items.map((it) => it.placeId));
+  const seen = new Map<number, { last: number; times: number; rating: number | null }>();
+  const later = new Map<number, { itemId: number; dayIdx: number }>();
+  trip.days.forEach((d, i) => {
+    for (const it of d.items) {
+      if (it.visitedAt) {
+        const s = seen.get(it.placeId);
+        const rating = Math.max(s?.rating ?? 0, it.rating ?? 0) || null;
+        seen.set(it.placeId, { last: i, times: (s?.times ?? 0) + 1, rating });
+      } else if (i > todayIdx && !later.has(it.placeId)) later.set(it.placeId, { itemId: it.id, dayIdx: i });
+    }
+  });
+  const out: Candidate[] = [];
+  for (const place of trip.places) {
+    if (kindOf(place) !== kind || today.has(place.id)) continue;
+    const s = seen.get(place.id);
+    if (s?.rating != null && s.rating <= 2) continue; // 별로였던 곳은 안 권함
+    const km = origin ? haversineKm(origin, place) : null;
+    if (km != null && km > MAX_KM) continue;
+    out.push({ place, km, ...openState(place, date, wall, trip.timezone, travelMinutes(km)), last: s?.last ?? null, times: s?.times ?? 0, rating: s?.rating ?? null, later: later.get(place.id) ?? null });
+  }
+  return out.sort((a, b) => ORDER[a.state] - ORDER[b.state] || (a.km ?? Infinity) - (b.km ?? Infinity) || (b.rating ?? 0) - (a.rating ?? 0));
+}
+
+
+function openState(p: Place, date: string, wall: string, timezone: string, travel: number | null): { state: Candidate["state"]; label: string | null } {
+  if (closedOn(p.notes, date) || noHoursThatDay(p.notes, date)) return { state: "closed", label: "오늘 쉬는 날" };
+  const out = outsideHours(p.notes, wall, date);
+  if (out) {
+    // 저녁에 다시 여는 곳(중간 휴식)이면 언제 여는지
+    const now = Number(wall.slice(0, 2)) * 60 + Number(wall.slice(3, 5));
+    const next = openHours(p.notes, date).map((r) => r.open).filter((o) => o > now).sort((a, b) => a - b)[0];
+    return { state: "closed", label: next == null ? "지금 닫힘" : `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")} 에 열어` };
+  }
+  const left = minutesToClose(p.notes, wall, date);
+  if (left != null && travel != null && left <= travel) return { state: "closed", label: "가는 동안 닫아" };
+  if (left != null) return { state: "open", label: left <= 60 ? `${left}분 뒤 닫음` : "영업 중" };
+  if (timezone === "Asia/Tokyo" && museumMaybeClosed(p, date)) return { state: "maybe", label: "휴관일 듯" };
+  return { state: "unknown", label: null };
+}
+
+/** 하나 골라 주기 — 갈 수 있는 곳 중 가까운 8곳에서, 방금 고른 건 빼고 */
+export function pickOne(list: Candidate[], prevId: number | null, rnd: () => number = Math.random): Candidate | null {
+  const ok = list.filter((x) => x.state !== "closed").slice(0, 8);
+  const pool = ok.length > 1 ? ok.filter((x) => x.place.id !== prevId) : ok;
+  return pool[Math.floor(rnd() * pool.length)] ?? null;
+}

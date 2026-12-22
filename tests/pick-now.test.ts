@@ -1,0 +1,41 @@
+import { describe, it } from "node:test";
+import { expect } from "./expect";
+import { pickNow, pickOne } from "@/lib/pick-now";
+
+const place = (id: number, km: number, notes: string | null = null, category = "food") =>
+  ({ id, name: `P${id}`, alias: null, address: null, lat: 34 + km * 0.009, lng: 135, category, link: null, notes, googlePlaceId: null }) as never;
+const item = (id: number, placeId: number, visited = false, rating: number | null = null) =>
+  ({ id, placeId, order: 0, startTime: null, durationMin: null, memo: null, visitedAt: visited ? "2026-12-01T00:00:00Z" : null, rating }) as never;
+const day = (iso: string, items: never[] = []) => ({ id: Number(iso.slice(8)), date: `${iso}T00:00:00.000Z`, items }) as never;
+const origin = { lat: 34, lng: 135 };
+const run = (places: never[], days: never[], wall = "18:00") =>
+  pickNow({ places, days, timezone: "Asia/Tokyo" }, { kind: "food", todayIdx: 1, wall, origin });
+
+describe("pickNow", () => {
+  it("닫힌 곳은 뒤로, 나머지는 가까운 순", () => {
+    // 12/22 는 화요일
+    const r = run([place(1, 3), place(2, 1, "휴무: 화"), place(3, 1, "영업시간: 11:00-14:00, 19:00-22:00"), place(4, 2, "영업시간: 11:00-18:40")], [day("2026-12-21"), day("2026-12-22")]);
+    expect(r.map((x) => [x.place.id, x.state, x.label])).toEqual([
+      [4, "open", "40분 뒤 닫음"],
+      [1, "unknown", null],
+      [2, "closed", "오늘 쉬는 날"],
+      [3, "closed", "19:00 에 열어"],
+    ]);
+  });
+  it("오늘 일정·숙소·다른 도시·별로였던 곳은 빼고, 다녀온 기록과 나중 날은 같이", () => {
+    const r = run(
+      [place(1, 1), place(2, 1), place(3, 1), place(4, 100), place(5, 1, null, "stay"), place(6, 2)],
+      [day("2026-12-21", [item(1, 2, true, 2), item(2, 3, true, 5)]), day("2026-12-22", [item(3, 1)]), day("2026-12-23", [item(4, 6)])],
+    );
+    expect(r.map((x) => [x.place.id, x.times, x.last, x.rating, x.later?.itemId ?? null])).toEqual([[3, 1, 0, 5, null], [6, 0, null, null, 4]]);
+  });
+  it("가는 동안 닫는 곳은 못 가는 곳으로", () => {
+    expect(run([place(1, 5, "영업시간: 11:00-18:20")], [day("2026-12-21"), day("2026-12-22")])[0].label).toBe("가는 동안 닫아");
+  });
+  it("골라 주기는 방금 고른 곳과 닫힌 곳을 뺌", () => {
+    const r = run([place(1, 1), place(2, 2), place(3, 3, "휴무: 화")], [day("2026-12-21"), day("2026-12-22")]);
+    expect(pickOne(r, 1, () => 0)?.place.id).toBe(2);
+    expect(pickOne(r, 2, () => 0.99)?.place.id).toBe(1);
+    expect(pickOne([], null)).toBe(null);
+  });
+});

@@ -16,6 +16,7 @@ import { OutOfRangeView } from "./today-out-of-range";
 import { CarryOver, DayDone, GarbageDay, HomeBase, LocationNotice, NearbySaved, NextUp, TaxRefundReminder,
   WrapUp, Arrival, NoStayTonight, CancelDue, TodayBookings, ReservationDue, TodayRoutines, SakuraSeason,
   PollenDay, TodaySpend, EmptyDaySuggest, TomorrowPreview, WeekPlan, WeekRecap } from "./today-cards";
+import { PickNow } from "./pick-now-sheet";
 import { RememberHere, SpotCards } from "./remember-spot";
 import { LazyMapView } from "./map-view-lazy";
 import { useGeolocation } from "@/lib/hooks/use-geolocation";
@@ -146,6 +147,7 @@ export function TodayView({
         />
         {/* 빈 오늘(한 달 살기엔 흔함) — 날씨에 맞는 날짜 미정 장소 하나를 한 번에 넣기 */}
         {now && <EmptyDaySuggest trip={trip} dayIdx={todayIdx} word="오늘" className="mt-2 mb-1 px-1" />}
+        {now && <PickNow trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />}
         <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} onRecordExpense={onRecordExpense} />
         <RememberHere trip={trip} />

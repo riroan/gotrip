@@ -439,7 +439,7 @@ export function DayDone({ trip, todayIdx }: { trip: TripDetail; todayIdx: number
 // 날짜 미정 장소를 그날 끝에 넣기 (근처 저장한 곳·내일 미리보기).
 // 서버의 layout 은 항목을 지우지 않음 → 되돌리기는 저장을 보류했다가 토스트가 닫힐 때 저장
 // (Plan 의 removeFromDay 와 같은 방식).
-function useAddToDay(trip: TripDetail) {
+export function useAddToDay(trip: TripDetail) {
   const qc = useQueryClient();
   const layoutMut = useLayoutMutation(trip.id);
   const removeItem = useRemoveDayItem(trip.id);
@@ -491,7 +491,7 @@ function useAddToDay(trip: TripDetail) {
 
 // 내일 미리보기 — 저녁에 탭 전환 없이 내일 첫 일정·장소 수 확인.
 // 기존 Day 항목을 다른 날 끝으로 — 기존 항목(id 있음)이라 layout 으로 바로 저장하고 되돌리기도 layout
-function useMoveItem(trip: TripDetail) {
+export function useMoveItem(trip: TripDetail) {
   const qc = useQueryClient();
   const layoutMut = useLayoutMutation(trip.id);
   const { show } = useToast();
