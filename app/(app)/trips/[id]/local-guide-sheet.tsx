@@ -303,7 +303,7 @@ function LocalGuideSheet({
               </details>
             </li>
           )}
-          {guide.info.map((it) => (
+          {guide.info.filter((it) => it.tel).map((it) => (
             <li
               key={it.title}
               className="px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]"
@@ -327,6 +327,18 @@ function LocalGuideSheet({
               )}
             </li>
           ))}
+          {/* 나머지는 제목만 — 스무 장 넘는 글에서 찾는 것만 펼침 */}
+          <li className="rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] divide-y divide-[var(--color-line)]">
+            {guide.info.filter((it) => !it.tel).map((it) => (
+              <details key={it.title} className="group">
+                <summary className="pressable list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-12 px-3 py-2 flex items-center gap-2 text-body-s font-semibold">
+                  <span className="flex-1 min-w-0">{it.title}</span>
+                  <ChevronDown aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)] transition-transform group-open:rotate-180" />
+                </summary>
+                <p className="px-3 pb-3 text-body-s text-[var(--color-text-2)] leading-relaxed">{it.body}</p>
+              </details>
+            ))}
+          </li>
         </ul>
       )}
 
