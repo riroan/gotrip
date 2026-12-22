@@ -124,3 +124,21 @@ export function delayRest(
   }
   return out;
 }
+
+export type LeaveHint = { kind: "at"; time: string; inMin: number } | { kind: "now" } | { kind: "late"; min: number };
+
+/**
+ * 지금 있는 곳에서 몇 시에 나가면 되는지 — 어림한 이동 시간 + 5분 여유.
+ * 이미 거기 있거나(150m), 너무 멀거나(100km+), 나갈 때까지 3시간 넘게 남았으면(그때 있을 곳을 모름) null.
+ */
+export function leaveHint(start: string | null, now: string, km: number | null): LeaveHint | null {
+  if (!start || km == null || km < 0.15 || km > 100) return null;
+  const travel = travelMinutes(km)!;
+  const left = toMin(start) - toMin(now);
+  if (left < 0) return null;
+  const inMin = left - travel - 5;
+  if (inMin > 180) return null;
+  if (inMin > 0) return { kind: "at", time: toHHmm(toMin(now) + inMin), inMin };
+  const late = travel - left;
+  return late > 0 ? { kind: "late", min: late } : { kind: "now" };
+}

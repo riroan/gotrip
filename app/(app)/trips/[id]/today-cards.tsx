@@ -9,7 +9,7 @@ import { airportBy, isDomesticRoute } from "@/lib/airports";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
-import { CarTaxiFront, Check, ChevronRight, Flower2, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
+import { CarTaxiFront, Check, ChevronRight, Flower2, Footprints, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
 import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noHoursThatDay, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
@@ -37,6 +37,7 @@ import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
 import { computeItemTimeState, stayMinutes } from "./plan-view-helpers";
 import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
+import { leaveHint } from "@/lib/day-plan";
 import { placeLabel } from "@/lib/place-label";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 
@@ -325,6 +326,17 @@ export function NextUp({
           {walk != null && <> · 도보 약 {walk}분</>}
         </div>
       )}
+      {found.state === "upcoming" && (() => {
+        const wall = wallClockNow(trip.timezone, now)?.slice(11, 16);
+        const h = wall ? leaveHint(foundItem.startTime, wall, km) : null;
+        if (!h) return null;
+        return (
+          <div role="status" className={cn("mt-1 flex items-center gap-1.5 text-caption font-semibold", h.kind === "at" ? "text-[var(--color-text-2)]" : "text-[var(--color-amber)]")}>
+            <Footprints aria-hidden className="w-4 h-4 shrink-0" />
+            {h.kind === "at" ? `${h.time} 쯤 나가면 돼` : h.kind === "now" ? "슬슬 나갈 시간이야" : `지금 나가도 ${h.min >= 60 ? `${Math.round(h.min / 60)}시간` : `${h.min}분`}쯤 늦어`}
+          </div>
+        );
+      })()}
       {/* 도착하면 여기서 바로 "다녀왔어" → 카드가 다음 일정으로 넘어감 */}
       <button
         type="button"

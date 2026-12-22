@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { fillStartTimes, pushDays, scheduleClash, travelMinutes, delayRest, freeGap, gapLabel } from "@/lib/day-plan";
+import { fillStartTimes, pushDays, scheduleClash, travelMinutes, delayRest, freeGap, gapLabel, leaveHint } from "@/lib/day-plan";
 
 const t = (id: number, startTime: string | null = null, durationMin: number | null = null) => ({ id, startTime, durationMin });
 const no = () => null;
@@ -84,5 +84,21 @@ describe("delayRest", () => {
   it("moves only what is still ahead, never bookings or past midnight", () => {
     expect([...delayRest(day, 30, "12:00", (id) => id === 4)]).toEqual([[3, "13:30"]]);
     expect([...delayRest(day, 30, "10:20", () => false)]).toEqual([[2, "10:30"], [3, "13:30"], [4, "18:30"]]);
+  });
+});
+
+describe("leaveHint", () => {
+  it("나갈 시각·지금·늦음", () => {
+    // 5km → 전철 어림 25분 + 여유 5분
+    expect(leaveHint("13:00", "11:30", 5)).toEqual({ kind: "at", time: "12:30", inMin: 60 });
+    expect(leaveHint("13:00", "12:33", 5)).toEqual({ kind: "now" });
+    expect(leaveHint("13:00", "12:45", 5)).toEqual({ kind: "late", min: 10 });
+  });
+  it("알 수 없거나 필요 없을 때는 없음", () => {
+    expect(leaveHint(null, "12:00", 5)).toBe(null);
+    expect(leaveHint("13:00", "12:00", null)).toBe(null);
+    expect(leaveHint("13:00", "12:00", 0.05)).toBe(null);
+    expect(leaveHint("20:00", "09:00", 5)).toBe(null);
+    expect(leaveHint("13:00", "14:00", 5)).toBe(null);
   });
 });
