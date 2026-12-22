@@ -1,7 +1,7 @@
 "use client";
 
 // 하단에서 올라오는 시트형 Dialog. 모든 편집 시트(place/booking/checklist/day-item)의 공통 scaffold.
-// - 내용 영역은 네이티브 스크롤. 드래그(스와이프-닫기)는 상단 grab 핸들에서만 시작.
+// - 내용 영역은 네이티브 스크롤. 드래그(스와이프-닫기)는 상단 손잡이·제목에서만 시작.
 // - safe-area-inset-bottom 가산해 홈 인디케이터에 버튼이 안 가려지게.
 // - onOpenAutoFocus 차단 — 각 시트가 직접 focus 제어.
 import * as Dialog from "@radix-ui/react-dialog";
@@ -87,16 +87,18 @@ export function DraggableSheet({
                     onOpenChange(false);
                 }}
               >
+                {/* 손잡이 + 제목 — 스크롤해도 남아서 ✕ 가 내용과 겹치지 않고, 제목을 끌어내려도 닫힘 */}
                 <div
                   onPointerDown={(e) => dragControls.start(e)}
-                  className="shrink-0 flex justify-center pt-3 pb-2 cursor-grab active:cursor-grabbing touch-none"
+                  className="shrink-0 pt-3 pb-1 px-5 cursor-grab active:cursor-grabbing touch-none"
                   style={{ touchAction: "none" }}
                 >
-                  <div className="w-10 h-1 rounded-full bg-[var(--color-text-4)]" />
+                  <div className="mx-auto mb-2 w-10 h-1 rounded-full bg-[var(--color-text-4)]" />
+                  <Dialog.Title className="text-title font-bold pr-10">{title}</Dialog.Title>
                 </div>
                 <Dialog.Close
                   aria-label="닫기"
-                  className="pressable tap-target absolute z-20 right-3 top-3 w-8 h-8 inline-flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+                  className="pressable tap-target absolute z-20 right-3 top-5 w-8 h-8 inline-flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)]"
                 >
                   <X aria-hidden className="w-5 h-5" />
                 </Dialog.Close>
@@ -115,11 +117,8 @@ export function DraggableSheet({
                     setTimeout(() => el.scrollIntoView({ block: "nearest", behavior: "smooth" }), 300);
                   }}
                 >
-                  <Dialog.Title className="text-title font-bold pr-10">
-                    {title}
-                  </Dialog.Title>
                   {description !== undefined ? (
-                    <Dialog.Description className="text-micro text-[var(--color-text-2)] mt-1">
+                    <Dialog.Description className="text-micro text-[var(--color-text-2)]">
                       {description}
                     </Dialog.Description>
                   ) : srDescription ? (
