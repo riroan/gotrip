@@ -52,7 +52,8 @@ import {
 } from "./plan-view-helpers";
 import { DayBox } from "./plan-view-day-box";
 import { UnassignedPlaces } from "./unassigned-places";
-import { PlaceSearch } from "./place-search";
+import { revealElement } from "@/lib/reveal";
+import { DaySwapSheet } from "./day-swap-sheet";
 import { MonthCalendar } from "./plan-view-calendar";
 import { haptic } from "@/lib/haptic";
 import { useTripWeather } from "@/lib/hooks/use-weather";
@@ -70,6 +71,8 @@ type Props = {
   // 외부(Map → Plan 전환 등)에서 set 된 강조 대상 placeId. hover 로는 이제 변경되지 않음.
   selectedPlaceId: number | null;
   onFocusMap: (placeId: number) => void;
+  /** 찾기에서 고른 장소 — key 가 바뀔 때마다 그 행으로 스크롤 + 강조 */
+  focusPlace?: { id: number; key: number } | null;
   // 스크롤 스파이 — 현재 화면 상단에 가장 가까운 Day index 를 부모에 전달
   // (sticky 지도 strip 동기화용).
   onActiveDayChange?: (dayIdx: number) => void;
@@ -91,6 +94,7 @@ export const PlanView = memo(function PlanView({
   over,
   selectedPlaceId,
   onFocusMap,
+  focusPlace,
   onActiveDayChange,
   singleDayIdx,
   now,
@@ -109,6 +113,9 @@ export const PlanView = memo(function PlanView({
     { open: false } | { open: true; itemId: number; placeId: number }
   >({ open: false });
 
+  // 다른 날과 맞바꾸기 — 고르는 중인 Day
+  const [swapFrom, setSwapFrom] = useState<number | null>(null);
+
   const { hintOpen, dismissHint } = usePlanHint();
   // 긴 여행(7일+) 중이면 지난 날은 기본으로 접어 둠 — 한 달 살기 중반에 지난 2주를 매번 스크롤하지 않게.
   // 한 번 펼치거나 접으면 그 선택이 저장돼 우선.
@@ -122,26 +129,29 @@ export const PlanView = memo(function PlanView({
   // 선택된 항목이 바뀌면 해당 요소로 스크롤
   const rowRefs = useRef<Map<number, HTMLLIElement | null>>(new Map());
 
-  // 장소 찾기에서 고른 장소로 — 접힌 Day 면 펼친 뒤 스크롤 + 잠깐 테두리 강조.
+  // 찾기에서 고른 장소로 — 접힌 Day 면 펼친 뒤 스크롤 + 잠깐 테두리 강조.
   // 날짜 미정 장소는 그 목록으로.
   const goToPlace = useCallback(
     (placeId: number) => {
-      const day = trip.days.find((d) => d.items.some((it) => it.placeId === placeId));
+      // 여러 날에 있는 곳(단골 슈퍼)은 오늘 이후 첫 날, 없으면 마지막으로 간 날
+      const has = trip.days.flatMap((d, i) => (d.items.some((it) => it.placeId === placeId) ? [i] : []));
+      const idx = has.find((i) => i >= todayIdx) ?? has[has.length - 1];
+      const day = idx == null ? undefined : trip.days[idx];
       if (day && collapsed[day.id]) toggleCollapse(day.id);
       setTimeout(() => {
-        const el = day ? rowRefs.current.get(placeId) : document.querySelector('[aria-label="날짜 미정 장소"]');
-        if (!el) return;
-        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
-        // 둥근 카드(행 안의 role=button)에 테두리 — 바깥 li 는 모서리가 각져서
-        (el.querySelector<HTMLElement>("[role=button]") ?? el).animate(
-          [{ boxShadow: "0 0 0 3px var(--color-cyan)" }, { boxShadow: "0 0 0 3px transparent" }],
-          { duration: 1800, easing: "ease-out" },
-        );
+        const el = day
+          ? dayRefs.current.get(day.id)?.querySelector(`[data-place-id="${placeId}"]`)
+          : document.querySelector('[aria-label="날짜 미정 장소"]');
+        // 강조는 둥근 카드에 — 바깥 li 는 모서리가 각져서
+        if (el) revealElement(el, el.querySelector("[data-row-label]") ?? el);
       }, 60);
     },
-    [trip.days, collapsed, toggleCollapse],
+    [trip.days, todayIdx, collapsed, toggleCollapse],
   );
+  const goToPlaceRef = useRef(goToPlace);
+  useEffect(() => {
+    goToPlaceRef.current = goToPlace;
+  });
   useEffect(() => {
     if (selectedPlaceId == null) return;
     const el = rowRefs.current.get(selectedPlaceId);
@@ -159,6 +169,13 @@ export const PlanView = memo(function PlanView({
     if (el) requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // 찾기에서 고른 장소 (위의 '오늘로 스크롤' 다음에 — 탭을 막 연 경우에도 고른 곳이 이김)
+  const focusKey = focusPlace?.key;
+  useEffect(() => {
+    if (focusPlace) goToPlaceRef.current(focusPlace.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey]);
 
   // 스크롤 스파이 — 화면 상단(스티키 헤더+탭+지도 아래) 에 가장 가까운 Day section 을
   // 활성 Day 로 판정. rAF throttle.
@@ -389,6 +406,8 @@ export const PlanView = memo(function PlanView({
     onSetRating,
     moveItemToDay,
     swapDays,
+    shiftFrom,
+    fillTimes,
     removeFromDay,
     optimizeDay,
     sortDayByTime,
@@ -499,11 +518,9 @@ export const PlanView = memo(function PlanView({
           />
         )}
 
-        {/* 장소 찾기(장소 6곳 이상) · 긴 여행(4일 이상)에서 Day 전체 접기/펼치기 */}
-        {singleDayIdx === undefined && (trip.places.length >= 6 || trip.days.length >= 4) && (
+        {/* 긴 여행(4일 이상)에서 Day 전체 접기/펼치기 — 장소 찾기는 위쪽 돋보기(여행 전체 찾기) */}
+        {singleDayIdx === undefined && trip.days.length >= 4 && (
           <div className="flex items-center justify-end gap-3 -mt-1 mb-2">
-            {trip.places.length >= 6 && <PlaceSearch trip={trip} onPick={goToPlace} />}
-            {trip.days.length >= 4 && (
             <button
               type="button"
               onClick={() => setAllCollapsed(trip.days.map((d) => d.id), !allCollapsed)}
@@ -511,7 +528,6 @@ export const PlanView = memo(function PlanView({
             >
               {allCollapsed ? "모두 펼치기" : "모두 접기"}
             </button>
-            )}
           </div>
         )}
 
@@ -641,6 +657,10 @@ export const PlanView = memo(function PlanView({
                   swapWithId={sunnySwap.get(d.id)?.id}
                   swapWithN={sunnySwap.get(d.id)?.n}
                   onSwapDays={swapDays}
+                  // 하루 통째로 다루기 — 지난 날·끝난 여행은 기록이라 빼고
+                  onPickSwap={!over && idx >= todayIdx ? setSwapFrom : undefined}
+                  onShift={!over && idx >= todayIdx && idx < trip.days.length - 1 ? shiftFrom : undefined}
+                  onFillTimes={!over && idx >= todayIdx ? fillTimes : undefined}
                   selectedPlaceId={selectedPlaceId}
                   onRegisterRowRef={onRegisterRowRef}
                   onFocusMap={onFocusMap}
@@ -695,6 +715,16 @@ export const PlanView = memo(function PlanView({
         onOpenChange={(v) => setCreateDialog(v ? createDialog : { open: false })}
         // 닫혀있을 땐 Day 0 placeholder — 실제 open 시엔 createDialog.dayId 사용.
         dayId={createDialog.open ? createDialog.dayId : (trip.days[0]?.id ?? 0)}
+      />
+
+      <DaySwapSheet
+        dayId={swapFrom}
+        onOpenChange={(v) => !v && setSwapFrom(null)}
+        days={trip.days}
+        from={Math.max(0, todayIdx)}
+        placeById={placeById}
+        weather={weather}
+        onSwap={swapDays}
       />
 
       <DayItemDialog

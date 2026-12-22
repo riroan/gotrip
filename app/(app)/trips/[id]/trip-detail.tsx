@@ -2,8 +2,8 @@
 
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { LocalGuideCard } from "./local-guide";
-import { ArrowDown, ArrowUp } from "lucide-react";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { ArrowDown, ArrowUp, Search } from "lucide-react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { useTripData, useUpdateTripTimezone, type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -18,6 +18,8 @@ import { LocalClock } from "./local-clock";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
 import { TripShareMenu } from "./trip-share-menu";
+import { primeKeyboard } from "./place-dialog";
+import type { SearchPick } from "./trip-search-sheet";
 import { iconButtonClass } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -39,10 +41,13 @@ type Props = {
 const loadBooking = () => import("./booking-tab").then((m) => m.BookingTab);
 const loadChecklist = () => import("./checklist-tab").then((m) => m.ChecklistTab);
 const loadExpense = () => import("./expense-tab").then((m) => m.ExpenseTab);
+const loadSearch = () => import("./trip-search-sheet");
 const TabLoading = () => <div className="flex-1 min-h-[60vh]" aria-busy="true" />;
 const BookingTab = dynamic(loadBooking, { loading: TabLoading });
 const ChecklistTab = dynamic(loadChecklist, { loading: TabLoading });
 const ExpenseTab = dynamic(loadExpense, { loading: TabLoading });
+
+const TripSearchSheet = dynamic(loadSearch, { ssr: false });
 
 export function TripDetailClient({ initial, renderedAt, flash, initialTab = "plan", record = false }: Props) {
   const { data: trip } = useTripData(initial.id, initial, renderedAt);
@@ -55,12 +60,12 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   const [expensePrefill, setExpensePrefill] = useState<{ memo: string; category: string; key: number; dayIdx?: number } | null>(
     () => (record ? { memo: "", category: "food", key: 1 } : null),
   );
-  const setTab = useCallback((next: TripTabValue) => {
-    // 지금 탭을 다시 누르면 맨 위로 (iOS 탭바 관례)
-    if (next === tabRef.current) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
+  // 찾기 — 고른 항목을 그 탭에 넘겨 스크롤·강조. key 는 같은 걸 다시 골라도 움직이게.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchLoaded, setSearchLoaded] = useState(false);
+  const [found, setFound] = useState<{ pick: SearchPick; key: number } | null>(null);
+  const openTab = useCallback((next: TripTabValue) => {
+    if (next === tabRef.current) return;
     tabRef.current = next;
     setTabState(next);
     if (next !== "expense") setExpensePrefill(null);
@@ -70,11 +75,30 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
     url.searchParams.delete("updated");
     window.history.replaceState(null, "", url);
   }, []);
+  const setTab = useCallback(
+    (next: TripTabValue) => {
+      setFound(null); // 탭을 직접 바꾸면 찾기 강조는 끝 — 돌아왔을 때 다시 끌려가지 않게
+      // 지금 탭을 다시 누르면 맨 위로 (iOS 탭바 관례)
+      if (next === tabRef.current) window.scrollTo({ top: 0, behavior: "smooth" });
+      else openTab(next);
+    },
+    [openTab],
+  );
+  const onSearchPick = useCallback(
+    (pick: SearchPick) => {
+      setFound({ pick, key: Date.now() });
+      openTab(pick.kind === "place" ? "plan" : pick.kind === "check" ? "checklist" : pick.kind);
+    },
+    [openTab],
+  );
+  const foundFor = <K extends SearchPick["kind"]>(kind: K) =>
+    found?.pick.kind === kind ? { ...(found.pick as Extract<SearchPick, { kind: K }>), key: found.key } : null;
   useEffect(() => {
     const t = window.setTimeout(() => {
       void loadExpense();
       void loadChecklist();
       void loadBooking();
+      void loadSearch();
     }, 1500);
     return () => window.clearTimeout(t);
   }, []);
@@ -152,6 +176,11 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flash]);
 
+  // PlanView 는 memo — 찾기를 안 쓸 땐 같은 참조(null)로
+  const focusPlace = useMemo(
+    () => (found?.pick.kind === "place" ? { id: found.pick.id, key: found.key } : null),
+    [found],
+  );
   const totalPlaces = effective.places.length;
   // 날짜가 바뀌면(자정·밤새 백그라운드 후 복귀) 다시 그림 — todayDayIndex 를 쓰는 하위 화면도 함께
   const localDate = useTripLocalDate(effective.timezone);
@@ -223,21 +252,22 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
           </a>
           */}
 
-          {/* 공유 — 글(카톡 등) / 읽기 전용 링크 / 링크 끄기 */}
+          {/* 찾기 — 장소·예약·경비·메모·회화를 한 칸에서 */}
+          <button
+            type="button"
+            onClick={() => {
+              primeKeyboard(); // 탭 이벤트 안에서 — iOS 키보드
+              setSearchLoaded(true);
+              setSearchOpen(true);
+            }}
+            aria-label="여행에서 찾기"
+            className={iconButtonClass("md")}
+          >
+            <Search aria-hidden className="w-5 h-5" />
+          </button>
+          {/* 현지 가이드 · 더보기(여행 정보 수정·공유) */}
           <LocalGuideCard timezone={effective.timezone} variant="icon" className={iconButtonClass("md")}  months={[...new Set(effective.days.map((d) => Number(d.date.slice(5, 7))))]} />
           <TripShareMenu trip={effective} />
-
-          <Link href={`/trips/${effective.id}/edit`} aria-label="편집" className={iconButtonClass("md")}>
-            <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
-              <path
-                d="M12 20h9M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </Link>
         </div>
 
         {/* stats — 한 줄 가로 스크롤. 좁은 폭에서 칩이 잘려도 가로 스크롤로 노출. */}
@@ -373,6 +403,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
                 over={localDate > effective.endDate.slice(0, 10)}
                 selectedPlaceId={selectedPlaceId}
                 onFocusMap={focusMap}
+                focusPlace={focusPlace}
                 onActiveDayChange={onSpyDay}
               />
             </div>
@@ -416,7 +447,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
           />
         )}
         {tab === "booking" && (
-          <BookingTab tripId={effective.id} bookings={effective.bookings} timezone={effective.timezone} tripStart={effective.startDate} tripEnd={effective.endDate} places={effective.places} days={effective.days} />
+          <BookingTab tripId={effective.id} bookings={effective.bookings} timezone={effective.timezone} tripStart={effective.startDate} tripEnd={effective.endDate} places={effective.places} days={effective.days} focus={foundFor("booking")} />
         )}
         {tab === "checklist" && (
           <ChecklistTab
@@ -426,6 +457,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             days={effective.days.length}
             months={[...new Set(effective.days.map((d) => Number(d.date.slice(5, 7))))]}
             traveling={todayIdx >= 0}
+            focus={foundFor("check")}
             onRecordExpense={(memo) => {
               // 생필품·장보기류는 '생활', 나머지는 '쇼핑'
               const living = /생필품|세제|장보기|휴지|샴푸|치약|수건|식재료|마트|슈퍼/.test(memo);
@@ -434,8 +466,12 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             }}
           />
         )}
-        {tab === "expense" && <ExpenseTab key={expensePrefill?.key} trip={effective} prefill={expensePrefill} />}
+        {tab === "expense" && <ExpenseTab key={expensePrefill?.key} trip={effective} prefill={expensePrefill} focus={foundFor("expense")} />}
       </div>
+
+      {searchLoaded && (
+        <TripSearchSheet trip={effective} open={searchOpen} onOpenChange={setSearchOpen} onPick={onSearchPick} />
+      )}
 
       {/* 전체 지도 Dialog — Map 탭 대체. mapDialogOpen 으로 통제. */}
       <MapFullscreenDialog

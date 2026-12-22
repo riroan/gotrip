@@ -6,7 +6,7 @@
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
-import { CalendarDays, ChevronDown, ChevronRight, Flower2, Route, Share, TrainFront, Wallet } from "lucide-react";
+import { ArrowLeftRight, CalendarArrowDown, CalendarDays, ChevronDown, ChevronRight, Clock, Ellipsis, Flower2, Route, Share, TrainFront, Wallet, type LucideIcon } from "lucide-react";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { dayShareText } from "@/lib/day-share";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
@@ -27,6 +27,7 @@ import { DayItemRow } from "./plan-view-day-item-row";
 import { cashOnly, closedOn, irregularClosed, closesBeforeEnd, minutesToClose, museumMaybeClosed, noHoursThatDay, needsReservation, openHours, outsideHours } from "@/lib/weekday-notes";
 import { haversineKm, formatKm } from "@/lib/geo";
 import { outOfOrderIds, daySpan } from "@/lib/time-order";
+import { scheduleClash, travelMinutes } from "@/lib/day-plan";
 import { bookingEventsOn, reservedFor, wallClockNow } from "@/lib/booking-time";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui";
 import { placeLabel } from "@/lib/place-label";
@@ -72,6 +73,9 @@ function DayBoxImpl({
   swapWithId,
   swapWithN,
   onSwapDays,
+  onPickSwap,
+  onShift,
+  onFillTimes,
   compactEmpty,
   tripId,
 }: {
@@ -105,6 +109,10 @@ function DayBoxImpl({
   swapWithId?: number;
   swapWithN?: number;
   onSwapDays?: (a: number, b: number) => void;
+  /** 다른 날과 맞바꾸기 (고르는 시트 열기) · 이 날부터 하루씩 미루기 · 빈 시작 시각 채우기 */
+  onPickSwap?: (dayId: number) => void;
+  onShift?: (dayId: number) => void;
+  onFillTimes?: (dayId: number) => void;
   isCollapsed: boolean;
   onToggleCollapse: (dayId: number) => void;
   placeById: Map<number, TripDetail["places"][number]>;
@@ -160,6 +168,33 @@ function DayBoxImpl({
       const p = placeById.get(it.placeId);
       return p?.lat != null && p?.lng != null;
     }).length >= 3;
+  // 다녀온 곳이 있으면 통째로 옮기지 않음 — 방문 기록이 엉뚱한 날로 감
+  const movable = day.items.length > 0 && !day.items.some((it) => it.visitedAt);
+  const share = () =>
+    void shareText({
+      title: `Day ${dayNumber} 일정`,
+      text: dayShareText({
+        tripTitle: tripTitle ?? "",
+        dayNumber,
+        dateLabel: dayMarker(day.date),
+        items: day.items,
+        placeById,
+        events: bookingEvents.map((e) => ({ time: e.time, label: e.label, title: e.booking.title })),
+        weather: weather ? `${weather.emoji} ${weather.max}°/${weather.min}°` : undefined,
+      }),
+      copied: `Day ${dayNumber} 일정을 복사했어`,
+      copiedDescription: "카톡·메시지에 붙여 넣어",
+    });
+  const dayActions: { label: string; Icon: LucideIcon; run: () => void }[] = [
+    ...(canOptimize ? [{ label: "동선 정리 — 가까운 순서로", Icon: Route, run: () => onOptimize!(day.id) }] : []),
+    ...(onFillTimes && day.items.some((it) => !it.startTime && !it.visitedAt)
+      ? [{ label: "시작 시각 채우기", Icon: Clock, run: () => onFillTimes(day.id) }]
+      : []),
+    ...(onPickSwap && movable ? [{ label: "다른 날과 맞바꾸기", Icon: ArrowLeftRight, run: () => onPickSwap(day.id) }] : []),
+    ...(onShift && movable ? [{ label: "여기부터 하루씩 미루기", Icon: CalendarArrowDown, run: () => onShift(day.id) }] : []),
+    // 동행·가족에게 "오늘 여기 가"
+    ...(tripTitle && (day.items.length > 0 || bookingEvents.length > 0) ? [{ label: "이 날 일정 보내기", Icon: Share, run: share }] : []),
+  ];
   return (
     <section
       ref={setNodeRef}
@@ -210,19 +245,28 @@ function DayBoxImpl({
           {/* 좁은 폰에선 TODAY 배지 옆에 자리가 없어 "오카…" 로 잘림 — 오늘은 생략 */}
           {city && <span className={cn("min-w-0 truncate text-micro text-[var(--color-text-4)]", isToday && "max-[359px]:hidden")}>{city}</span>}
         </button>
-        {canOptimize && !isCollapsed && (
-          <button
-            type="button"
-            onClick={() => onOptimize!(day.id)}
-            aria-label={`Day ${dayNumber} 동선 정리 — 가까운 순서로`}
-            // 아이콘만 있으면 폰에선 뭔지 몰라서(툴팁은 마우스 전용) 글자를 같이
-            className="pressable tap-target shrink-0 ml-2 self-center inline-flex items-center gap-1 h-7 px-2 rounded-full border border-[var(--color-line-2)] text-micro text-[var(--color-text-2)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
-          >
-            <Route aria-hidden className="w-3.5 h-3.5" />
-            동선 정리
-          </button>
+        {/* 이 날 통째로 하는 일 — 동선 정리·시각 채우기·맞바꾸기·미루기·보내기 */}
+        {!isCollapsed && dayActions.length > 0 && (
+          <Menu>
+            <MenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={`Day ${dayNumber} 메뉴`}
+                className="pressable tap-target shrink-0 ml-2 -mr-1 self-center w-8 h-8 inline-flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
+              >
+                <Ellipsis aria-hidden className="w-5 h-5" />
+              </button>
+            </MenuTrigger>
+            <MenuContent>
+              {dayActions.map((a) => (
+                <MenuItem key={a.label} onSelect={a.run}>
+                  <a.Icon aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
+                  {a.label}
+                </MenuItem>
+              ))}
+            </MenuContent>
+          </Menu>
         )}
-
       </header>
       {/* 하루 요약 — 헤더 한 줄에 다 넣으면 좁은 폰에서 날짜와 겹쳐서 별도 줄로 */}
       {holiday && (
@@ -281,7 +325,7 @@ function DayBoxImpl({
           평년 벚꽃 만개 무렵
         </div>
       )}
-      {(day.items.length > 0 || weather || spent || (tripTitle && bookingEvents.length > 0)) && (
+      {(day.items.length > 0 || weather || spent) && (
         <div className="px-1 -mt-1.5 pb-2 flex items-center gap-2 text-micro font-mono text-[var(--color-text-4)] tabular-nums">
           <span className="flex-1 min-w-0">
           {weather && (
@@ -343,33 +387,6 @@ function DayBoxImpl({
             </>
           )}
           </span>
-          {/* 이 날 일정을 카톡·메시지로 — 동행·가족에게 "오늘 여기 가" (헤더에 두면 좁은 폰에서 TODAY 와 겹쳐 요약 줄 끝에) */}
-          {tripTitle && (day.items.length > 0 || bookingEvents.length > 0) && !isCollapsed && (
-            <button
-              type="button"
-              onClick={() =>
-                void shareText({
-                  title: `Day ${dayNumber} 일정`,
-                  text: dayShareText({
-                    tripTitle,
-                    dayNumber,
-                    dateLabel: dayMarker(day.date),
-                    items: day.items,
-                    placeById,
-                    events: bookingEvents.map((e) => ({ time: e.time, label: e.label, title: e.booking.title })),
-                    weather: weather ? `${weather.emoji} ${weather.max}°/${weather.min}°` : undefined,
-                  }),
-                  copied: `Day ${dayNumber} 일정을 복사했어`,
-                  copiedDescription: "카톡·메시지에 붙여 넣어",
-                })
-              }
-              aria-label={`Day ${dayNumber} 일정 보내기`}
-              className="pressable tap-target shrink-0 inline-flex items-center gap-1 font-sans tracking-normal text-[var(--color-text-3)] hover:text-[var(--color-text)]"
-            >
-              <Share aria-hidden className="w-3.5 h-3.5" />
-              보내기
-            </button>
-          )}
         </div>
       )}
 
@@ -462,6 +479,10 @@ function DayBoxImpl({
                               if (h) return `${it.startTime} 은 영업시간 밖 — 메모의 ${h}`;
                               const left = closesBeforeEnd(place.notes, it.startTime, it.durationMin, day.date.slice(0, 10));
                               if (left != null && !it.visitedAt) return `${left}분 뒤 닫아 — 머무는 ${it.durationMin}분보다 짧아`;
+                              // 앞 일정이 안 끝났거나 이동 시간이 모자람
+                              const clash = it.visitedAt ? null : scheduleClash(day.items, i, travelMinutes(legs[i]));
+                              if (clash?.kind === "overlap") return `앞 일정이 ${clash.end} 에 끝나 — ${clash.minutes}분 겹쳐`;
+                              if (clash) return `앞 일정 끝(${clash.end})부터 ${clash.minutes}분 — 이동에 약 ${travelMinutes(legs[i])}분`;
                               // 시각을 안 정한 오늘 일정(한 달 살기엔 대부분) — 지금 시각 기준으로 닫았는지·곧 닫는지
                               const wall = !it.startTime && !it.visitedAt && now && isToday && timeZone ? wallClockNow(timeZone, now)?.slice(11, 16) : null;
                               if (wall) {

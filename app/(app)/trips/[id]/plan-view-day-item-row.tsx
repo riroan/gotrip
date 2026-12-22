@@ -104,6 +104,7 @@ function DayItemRowImpl({
         droppable.setNodeRef(el);
         onRegisterRef(place.id, el);
       }}
+      data-place-id={place.id}
     >
       {legKm != null && legKm >= 0.01 && <LegConnector km={legKm} />}
       {/* SwipeRow: 좌로 swipe → 우측 trash 아이콘. Place 자체 삭제 (danger confirm).

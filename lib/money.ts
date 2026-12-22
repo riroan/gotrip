@@ -176,3 +176,23 @@ export function isTaxFreeCandidate(e: { amount: number; currency: string; catego
 export function cashSpent(expenses: { amount: number; currency: string; cash?: boolean }[], currency: string): number {
   return expenses.reduce((a, e) => (e.cash && e.currency === currency ? a + e.amount : a), 0);
 }
+
+/**
+ * 요즘 하루에 쓰는 현금 — 오늘까지 최근 days 일(여행 시작 전은 빼고) 평균. 지갑이 며칠치인지 어림하는 용.
+ * 첫날·둘째 날은 기록이 적어 들쭉날쭉하니 3일째부터.
+ */
+export function cashPerDay(
+  expenses: { amount: number; currency: string; cash?: boolean; spentOn: string }[],
+  currency: string,
+  range: { start: string; today: string },
+  days = 7,
+): number | null {
+  const at = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / 86_400_000;
+  const today = at(range.today);
+  const n = Math.min(days, today - at(range.start) + 1);
+  if (!(n >= 3)) return null;
+  const sum = expenses
+    .filter((e) => e.cash && e.currency === currency && at(e.spentOn) <= today && at(e.spentOn) > today - n)
+    .reduce((a, e) => a + e.amount, 0);
+  return sum > 0 ? sum / n : null;
+}

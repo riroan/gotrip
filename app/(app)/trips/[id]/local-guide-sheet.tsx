@@ -2,7 +2,7 @@
 
 // 현지 가이드 시트 — 회화·환율·생활 정보. 콘텐츠(lib/local-guide)와 함께 열 때만 불러옴
 // (local-guide.tsx 의 next/dynamic) — 여행 화면 첫 로딩 번들에서 ~10KB(gzip) 덜어냄.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowLeftRight,
   CalendarDays,
@@ -26,6 +26,8 @@ import { cn } from "@/lib/utils";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { localGuideFor, seasonTipsFor, type GuideIcon, type LocalGuide, type Phrase } from "@/lib/local-guide";
 import { AddressScreen } from "./show-address";
+import { cleanAmount, parseAmount } from "@/lib/amount-input";
+import { AmountHelpers } from "./amount-helpers";
 
 const ICONS: Record<GuideIcon, LucideIcon> = {
   hand: Hand,
@@ -284,7 +286,8 @@ function FxCalculator({ currency }: { currency: string }) {
   const rate = rates?.[currency];
   const [amount, setAmount] = useState("");
   const [toKrw, setToKrw] = useState(true);
-  const n = Number(amount.replace(/,/g, ""));
+  const n = parseAmount(amount);
+  const inputRef = useRef<HTMLInputElement>(null);
   const result = rate && n > 0 ? (toKrw ? n * rate : n / rate) : null;
   const from = toKrw ? currency : "KRW";
   const to = toKrw ? "KRW" : currency;
@@ -292,8 +295,9 @@ function FxCalculator({ currency }: { currency: string }) {
     <div className="flex flex-col gap-3 pb-4">
       <div className="flex items-center gap-2">
         <input
+          ref={inputRef}
           value={amount}
-          onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))}
+          onChange={(e) => setAmount(cleanAmount(e.target.value))}
           inputMode="numeric"
           enterKeyHint="done"
           placeholder={`금액 (${from})`}
@@ -314,6 +318,7 @@ function FxCalculator({ currency }: { currency: string }) {
           {to}
         </button>
       </div>
+      <AmountHelpers amount={amount} currency={from} onChange={setAmount} inputRef={inputRef} />
       <div
         aria-live="polite"
         className="min-h-14 px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]"

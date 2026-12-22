@@ -6,7 +6,8 @@
 import { memo, useState } from "react";
 import { Banknote } from "lucide-react";
 import { useUpdateTripWallet, type TripDetail } from "@/lib/hooks/use-trip-data";
-import { cashSpent, defaultCurrency, formatMoney } from "@/lib/money";
+import { cashPerDay, cashSpent, defaultCurrency, formatMoney } from "@/lib/money";
+import { useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
 import { chipClass } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
@@ -17,11 +18,18 @@ export const WalletCard = memo(function WalletCard({ trip }: { trip: TripDetail 
   const cur = defaultCurrency(trip.timezone);
   const [mode, setMode] = useState<"add" | "set" | null>(null);
   const [amount, setAmount] = useState("");
+  const today = useTripLocalDate(trip.timezone);
   if (cur === "KRW") return null; // 국내 여행엔 의미 없음
 
   const spent = cashSpent(trip.expenses, cur);
   const cashIn = trip.walletCashIn ?? null;
   const left = cashIn == null ? null : cashIn - spent;
+  // 남은 여행 날보다 넉넉하면 굳이 말하지 않음
+  const end = trip.endDate.slice(0, 10);
+  const perDay = today <= end ? cashPerDay(trip.expenses, cur, { start: trip.startDate, today }) : null;
+  const tripLeft = (Date.parse(end) - Date.parse(today)) / 86_400_000 + 1;
+  const lasts = left != null && left >= 0 && perDay ? Math.floor(left / perDay) : null;
+  const daysLeft = lasts != null && lasts < tripLeft ? lasts : null;
 
   function save() {
     const n = Number(amount.replace(/,/g, ""));
@@ -113,7 +121,7 @@ export const WalletCard = memo(function WalletCard({ trip }: { trip: TripDetail 
   return (
     <section
       aria-label="지갑 현금"
-      className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--color-line)] px-3.5 py-3"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[var(--radius-lg)] border border-[var(--color-line)] px-3.5 py-3"
     >
       <Banknote aria-hidden className="w-5 h-5 shrink-0 text-[var(--color-ok)]" />
       <div className="flex-1 min-w-0">
@@ -121,9 +129,6 @@ export const WalletCard = memo(function WalletCard({ trip }: { trip: TripDetail 
         <div className={cn("text-title font-bold tabular-nums", left < 0 && "text-[var(--color-danger)]")}>
           {formatMoney(Math.round(left), cur)}
         </div>
-        {left < 0 && (
-          <div className="text-micro text-[var(--color-danger)]">넣은 것보다 더 썼어 — 지갑을 세어 보고 맞추기</div>
-        )}
       </div>
       <button
         type="button"
@@ -139,6 +144,17 @@ export const WalletCard = memo(function WalletCard({ trip }: { trip: TripDetail 
       >
         맞추기
       </button>
+      {/* 안내는 버튼 옆 좁은 칸에서 두세 줄로 꺾이지 않게 아래 한 줄로 */}
+      {left < 0 ? (
+        <p className="basis-full text-micro text-[var(--color-danger)]">넣은 것보다 더 썼어 — 지갑을 세어 보고 맞추기</p>
+      ) : (
+        daysLeft != null && (
+          <p className={cn("basis-full text-micro tabular-nums", daysLeft <= 2 ? "text-[var(--color-amber)]" : "text-[var(--color-text-3)]")}>
+            요즘 하루 {formatMoney(Math.round(perDay!), cur)}꼴 —{" "}
+            {daysLeft < 1 ? "하루치도 안 남았어, ATM 들르기" : daysLeft <= 2 ? `${daysLeft}일치 남았어, ATM 들를 때야` : `약 ${daysLeft}일치`}
+          </p>
+        )
+      )}
     </section>
   );
 });

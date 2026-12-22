@@ -1,0 +1,87 @@
+// 하루·여러 날 단위로 일정을 다루는 계산 — 시각 채우기, 하루씩 미루기, 앞 일정과 겹침.
+import { addMinutes, suggestStartTime } from "@/lib/time-order";
+import { walkMinutes } from "@/lib/geo";
+
+type Timed = { id: number; startTime: string | null; durationMin: number | null };
+
+const toMin = (t: string) => {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+};
+const toHHmm = (min: number) => addMinutes("00:00", min)!;
+
+/** 직선거리로 어림한 이동 시간 — 걸을 만하면 도보, 멀면 전철(기다림·환승 10분 + km 당 3분) */
+export function travelMinutes(km: number | null): number | null {
+  if (km == null) return null;
+  const walk = walkMinutes(km);
+  const ride = Math.round(10 + km * 3);
+  return walk == null ? ride : Math.min(walk, Math.max(ride, 15));
+}
+
+/**
+ * 시각이 빈 일정에 시작 시각 채우기 — 앞 일정 끝 + 이동 시간. 이미 정한 시각은 그대로 두고,
+ * 다음에 정해 둔 시각까지 안 들어가면 그 항목은 비워 둠. 첫 일정은 firstStart(그 뒤 정한 시각에 못 맞추면 더 일찍).
+ * @returns 항목 id → 새 시작 시각
+ */
+export function fillStartTimes(items: Timed[], travel: (i: number) => number | null, firstStart = "10:00"): Map<number, string> {
+  const run = (first: string) => {
+    const out = new Map<number, string>();
+    let prev: Timed | undefined;
+    items.forEach((it, i) => {
+      if (it.startTime) {
+        prev = it;
+        return;
+      }
+      const at = prev ? suggestStartTime(prev, travel(i)) : first;
+      const next = items.slice(i + 1).find((x) => x.startTime)?.startTime;
+      // 자정을 넘기거나 다음에 정해 둔 시각까지 못 끝내면 비워 둠
+      if (!at || (prev && at <= prev.startTime!) || (next && toMin(at) + (it.durationMin ?? 60) > toMin(next))) return;
+      out.set(it.id, at);
+      prev = { ...it, startTime: at };
+    });
+    return out;
+  };
+  const blanks = items.filter((it) => !it.startTime).length;
+  const out = run(firstStart);
+  if (out.size === blanks || items[0]?.startTime) return out;
+  // 점심 예약이 11:00 인데 앞에 두 곳 — 30분씩 당겨 다 들어가는 가장 늦은 출발 시각 (아침 7시까지)
+  for (let m = toMin(firstStart) - 30; m >= 7 * 60; m -= 30) {
+    const earlier = run(toHHmm(m));
+    if (earlier.size === blanks) return earlier;
+  }
+  return out;
+}
+
+/** 앞의 시각 있는 일정과 부딪히는지 — 겹치거나(overlap), 이동 시간이 모자라거나(tight) */
+export function scheduleClash(
+  items: Timed[],
+  i: number,
+  travel: number | null,
+): { kind: "overlap" | "tight"; end: string; minutes: number } | null {
+  const it = items[i];
+  const prev = items[i - 1];
+  // 머무는 시간을 적은 바로 앞 일정만 — 안 적은 곳까지 어림잡아 경고하면 잔소리
+  if (!it?.startTime || !prev?.startTime || !prev.durationMin || it.startTime < prev.startTime) return null;
+  const endMin = toMin(prev.startTime) + prev.durationMin;
+  const gap = toMin(it.startTime) - endMin;
+  const end = toHHmm(endMin);
+  if (gap < 0) return { kind: "overlap", end, minutes: -gap };
+  // 어림값이라 5분 이상 모자랄 때만
+  if (travel != null && travel - gap >= 5) return { kind: "tight", end, minutes: gap };
+  return null;
+}
+
+/**
+ * from 날 일정부터 하루씩 뒤로 — 첫 빈 날이 밀린 만큼을 흡수해서 그 뒤는 그대로.
+ * 빈 날이 없으면 마지막 날에 합쳐짐. 바뀐 날만 (index → 새 items). 마지막 날은 밀 곳이 없어 빈 Map.
+ */
+export function pushDays<T>(days: { items: T[] }[], from: number): Map<number, T[]> {
+  const out = new Map<number, T[]>();
+  const last = days.length - 1;
+  if (from < 0 || from >= last || days[from].items.length === 0) return out;
+  let gap = days.findIndex((d, i) => i > from && d.items.length === 0);
+  if (gap < 0) gap = last;
+  for (let i = gap; i > from; i--) out.set(i, [...days[i - 1].items, ...(i === gap ? days[i].items : [])]);
+  out.set(from, []);
+  return out;
+}

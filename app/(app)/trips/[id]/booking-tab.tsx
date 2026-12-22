@@ -1,7 +1,8 @@
 "use client";
 
 import { CalendarPlus, CarTaxiFront, TicketsPlane } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { revealWhenReady } from "@/lib/reveal";
 import { type TripDetail, useDeleteBookingWithUndo } from "@/lib/hooks/use-trip-data";
 import { Button, EmptyState, SwipeRow } from "@/components/ui";
 import { BookingDialog } from "./booking-dialog";
@@ -56,6 +57,7 @@ export function BookingTab({
   tripEnd,
   places,
   days,
+  focus,
 }: {
   tripId: number;
   bookings: Booking[];
@@ -63,6 +65,8 @@ export function BookingTab({
   /** 숙소 예약을 지도(Plan 의 숙소 장소)에 올리는 버튼용 */
   places: TripDetail["places"];
   days: TripDetail["days"];
+  /** 찾기에서 고른 예약 — 접어 둔 지난 예약이면 펼치고 그 카드로 */
+  focus?: { id: number; key: number } | null;
   /** 여행 첫날·마지막 날 (YYYY-MM-DD…) — 숙소 없는 밤 계산 */
   tripStart?: string;
   tripEnd?: string;
@@ -76,6 +80,17 @@ export function BookingTab({
   );
   // 지난 예약이 3개 이상이면 접어 둠 — 한 달 여행에서 끝난 항공·교통이 위를 다 차지하던 것
   const [showPast, setShowPast] = useState(false);
+  const [seenFocus, setSeenFocus] = useState<number | null>(null);
+  if (focus && focus.key !== seenFocus) {
+    setSeenFocus(focus.key);
+    const b = bookings.find((x) => x.id === focus.id);
+    if (b && isBookingPast(b, timezone)) setShowPast(true);
+  }
+  const focusKey = focus?.key;
+  useEffect(() => {
+    if (focus) return revealWhenReady(`[data-find="booking-${focus.id}"]`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey]);
   const pastCount = sortedAll.filter((b) => isBookingPast(b, timezone)).length;
   const foldPast = pastCount >= 3 && !showPast;
   const sorted = foldPast ? sortedAll.filter((b) => !isBookingPast(b, timezone)) : sortedAll;
@@ -290,6 +305,7 @@ function BookingRow({
     <div
       onClick={onClick}
       data-past={past || undefined}
+      data-find={`booking-${booking.id}`}
       className="data-[past]:[&>*]:opacity-90 pressable cursor-pointer text-left w-full p-4 rounded-l-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors flex gap-3"
     >
       <span

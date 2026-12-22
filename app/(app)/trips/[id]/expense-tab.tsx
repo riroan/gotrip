@@ -28,6 +28,9 @@ import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import type { ExpenseCreateInput } from "@/lib/schemas/expense";
 import { placeLabel } from "@/lib/place-label";
 import { cashOnly } from "@/lib/weekday-notes";
+import { revealWhenReady } from "@/lib/reveal";
+import { cleanAmount, isExpression, parseAmount } from "@/lib/amount-input";
+import { AmountHelpers } from "./amount-helpers";
 
 type Expense = TripDetail["expenses"][number];
 
@@ -103,10 +106,13 @@ const CAT_COLORS = [
 export function ExpenseTab({
   trip,
   prefill,
+  focus,
 }: {
   trip: TripDetail;
   /** 다른 탭에서 넘어온 기록 (예: '살 것' 체크 → 메모·분류 채움, 금액 칸 포커스) */
   prefill?: { memo: string; category: string; key: number; dayIdx?: number } | null;
+  /** 찾기에서 고른 경비 — 그 메모(또는 금액)로 거른 목록으로 */
+  focus?: { query: string; key: number } | null;
 }) {
   const createMut = useCreateExpense(trip.id);
   const { show } = useToast();
@@ -132,6 +138,7 @@ export function ExpenseTab({
     /* 잘못된 시간대 */
   }
   const [amount, setAmount] = useState("");
+  const amountRef = useRef<HTMLInputElement>(null);
   const [currency, setCurrency] = useState(localCur);
   const [category, setCategory] = useState<string | null>(prefill?.category ?? "food");
   const [memo, setMemo] = useState(prefill?.memo ?? "");
@@ -145,6 +152,17 @@ export function ExpenseTab({
   const [catFilter, setCatFilter] = useState<string | null>(null);
   // 메모 검색 — 한 달이면 기록이 수백 건. "Suica 충전 얼마 했지?" 를 바로
   const [memoQ, setMemoQ] = useState("");
+  const [seenFocus, setSeenFocus] = useState<number | null>(null);
+  if (focus && focus.key !== seenFocus) {
+    setSeenFocus(focus.key);
+    setMemoQ(focus.query);
+    setCatFilter(null);
+  }
+  const focusKey = focus?.key;
+  useEffect(() => {
+    if (focus) return revealWhenReady('[data-find="expense-filter"]', "start");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey]);
   const memoKey = memoQ.trim().toLowerCase();
   const filtering = !!catFilter || !!memoKey;
   // 한 달 치 날짜 목록은 길어서 최근 며칠만 먼저 (분류 필터 중엔 전부)
@@ -259,14 +277,15 @@ export function ExpenseTab({
     }
     return [...m.entries()];
   }, [trip.expenses, catFilter, memoKey]);
-  const amountNum = Number(amount.replace(/,/g, ""));
+  const amountNum = parseAmount(amount);
+  const summed = isExpression(amount) && amountNum > 0;
   const inputKrw =
     currency !== "KRW" && amountNum > 0 && rates?.[currency] ? Math.round(amountNum * rates[currency]) : null;
   const krw = rates && totals.some(([c]) => c !== "KRW") ? totalInKrw(totals, rates) : null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const n = Number(amount.replace(/,/g, ""));
+    const n = parseAmount(amount);
     if (!Number.isFinite(n) || n <= 0) return;
     if (n > 1e9) {
       show({ variant: "error", title: "금액이 너무 커", description: "10억을 넘는 금액은 기록할 수 없어. 0 을 더 누르지 않았는지 봐줘." });
@@ -359,8 +378,9 @@ export function ExpenseTab({
         <div className="flex gap-2">
           <div className="relative flex-1 min-w-0 flex">
           <input
+            ref={amountRef}
             value={amount}
-            onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))}
+            onChange={(e) => setAmount(cleanAmount(e.target.value))}
             // 엔·원은 소수점이 없어 숫자 키패드(더 큰 버튼)로
             inputMode={NO_DECIMAL.has(currency) ? "numeric" : "decimal"}
             enterKeyHint="done"
@@ -369,21 +389,23 @@ export function ExpenseTab({
             autoFocus={!!prefill}
             className={cn(
               "flex-1 min-w-0 h-11 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-title font-bold tabular-nums outline-none focus:border-[var(--color-cyan)]",
-              inputKrw != null && "pr-28",
+              (inputKrw != null || summed) && "pr-28",
             )}
           />
-          {inputKrw != null && (
+          {(inputKrw != null || summed) && (
             <span
               aria-live="polite"
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-caption text-[var(--color-text-3)] tabular-nums"
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-right text-caption leading-tight text-[var(--color-text-3)] tabular-nums"
             >
-              ≈ {formatMoney(inputKrw, "KRW")}
+              {/* 1200+350 을 넣으면 합계를 먼저 */}
+              {summed && <b className="block text-[var(--color-text)]">= {amountNum.toLocaleString("ko-KR")}</b>}
+              {inputKrw != null && <>≈ {formatMoney(inputKrw, "KRW")}</>}
             </span>
           )}
           </div>
           <button
             type="submit"
-            disabled={!amount}
+            disabled={!(amountNum > 0)}
             className="pressable shrink-0 h-11 px-4 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] font-semibold disabled:opacity-40"
           >
             {editingId != null ? "수정 저장" : "기록"}
@@ -398,6 +420,7 @@ export function ExpenseTab({
             </button>
           )}
         </div>
+        <AmountHelpers amount={amount} currency={currency} onChange={setAmount} inputRef={amountRef} />
         <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
           <div className="flex gap-1.5" role="group" aria-label="통화">
             {currencies.map((c) => (
@@ -683,7 +706,7 @@ export function ExpenseTab({
       </section>
 
 
-      {trip.expenses.length >= 20 && (
+      {(trip.expenses.length >= 20 || !!memoQ) && (
         <input
           type="search"
           value={memoQ}
@@ -696,7 +719,7 @@ export function ExpenseTab({
       )}
 
       {filtering && (
-        <div className="flex items-center justify-between text-caption text-[var(--color-text-3)]">
+        <div data-find="expense-filter" className="scroll-mt-32 flex items-center justify-between rounded-[var(--radius-sm)] text-caption text-[var(--color-text-3)]">
           <span>
             {[catFilter && catOf(catFilter)?.label, memoKey && `"${memoQ.trim()}"`].filter(Boolean).join(" · ")}
             {byDate.length === 0 ? " — 없음" : " ·"}{" "}

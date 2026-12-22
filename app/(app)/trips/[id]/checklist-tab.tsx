@@ -2,7 +2,8 @@
 
 import { ListChecks, Pencil, Plus, ShoppingBasket } from "lucide-react";
 import { useToast } from "@/lib/toast";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { revealWhenReady } from "@/lib/reveal";
 import {
   useUpdateChecklist, useImportChecklist, useCreateChecklist, useDeleteChecklistWithUndo,
   type TripDetail,
@@ -28,6 +29,7 @@ export function ChecklistTab({
   months = [],
   traveling = false,
   onRecordExpense,
+  focus,
 }: {
   tripId: number;
   items: ChecklistItem[];
@@ -39,6 +41,8 @@ export function ChecklistTab({
   traveling?: boolean;
   /** '살 것'을 체크하면 토스트의 "경비 기록" → 경비 탭(메모 채움) */
   onRecordExpense?: (memo: string) => void;
+  /** 찾기에서 고른 항목 — 그 목록(준비물·살 것)으로 바꾸고 그 줄로 */
+  focus?: { id: number; key: number } | null;
 }) {
   const { show } = useToast();
   // 오프라인에서 막 넣은(서버에 아직 없는) 항목은 체크·수정·삭제를 보내도 갈 곳이 없어 연결 후 실패·되살아남
@@ -94,6 +98,18 @@ export function ChecklistTab({
   const [showDone, setShowDone] = useState(true);
   const [keepTyping, setKeepTyping] = useState(false);
   const shareText = useShareText();
+  const [seenFocus, setSeenFocus] = useState<number | null>(null);
+  if (focus && focus.key !== seenFocus) {
+    setSeenFocus(focus.key);
+    const c = allItems.find((x) => x.id === focus.id);
+    if (c) setList(c.category === BUY ? "buy" : "pack");
+    if (c?.done) setShowDone(true);
+  }
+  const focusKey = focus?.key;
+  useEffect(() => {
+    if (focus) return revealWhenReady(`[data-find="check-${focus.id}"]`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey]);
 
   // 같이 가는 사람에게 "아직 안 챙긴 것" 위주로 공유 (카카오톡 등)
   function shareList() {
@@ -441,7 +457,7 @@ function ChecklistRow({
         </button>
       }
     >
-    <div className="group flex items-center gap-3 rounded-l-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors">
+    <div data-find={`check-${item.id}`} className="group flex items-center gap-3 rounded-l-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors">
       {/* 행(체크박스+글자) 어디를 눌러도 체크 — 가게에서 장보며 엄지로 (예전엔 글자를 누르면 편집 시트) */}
       <button
         type="button"

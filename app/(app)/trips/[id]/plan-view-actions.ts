@@ -17,6 +17,8 @@ import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { sortByTime, suggestStartTime } from "@/lib/time-order";
 import { haptic } from "@/lib/haptic";
 import { toLayout } from "@/lib/trip-layout";
+import { fillStartTimes, pushDays, travelMinutes } from "@/lib/day-plan";
+import { bookingEventsOn } from "@/lib/booking-time";
 
 export function usePlanActions(
   trip: TripDetail,
@@ -107,6 +109,68 @@ export function usePlanActions(
       });
     },
     [trip, qc, layoutMut, show, restoreDays],
+  );
+
+  // 이 날부터 하루씩 뒤로 — 아파서 쉰 날·비로 못 간 날. 다음 빈 날까지만 밀리고 그 뒤는 그대로.
+  const shiftFrom = useCallback(
+    (dayId: number) => {
+      const from = trip.days.findIndex((d) => d.id === dayId);
+      const moved = pushDays(trip.days, from);
+      if (moved.size === 0) return;
+      const range = [...moved.keys()].sort((a, b) => a - b);
+      if (range.some((i) => trip.days[i].items.some((it) => it.visitedAt))) {
+        show({ variant: "info", title: "이미 다녀온 곳이 있어서 못 밀어", description: "뒤쪽 날에 다녀온 기록이 있어" });
+        return;
+      }
+      const next = structuredClone(trip) as TripDetail;
+      const snapshot = range.map((i) => trip.days[i]);
+      for (const [i, items] of moved) next.days[i].items = items.map((it, order) => ({ ...it, order }));
+      qc.setQueryData(tripKey(trip.id), next);
+      layoutMut.mutate(toLayout(next));
+      haptic();
+      // 예약은 날짜가 정해져 있어 같이 안 밀림 (숙소 체크인·아웃은 일정과 별개라 빼고)
+      const booked = range.some((i) => bookingEventsOn(trip.bookings, trip.days[i].date.slice(0, 10)).some((e) => e.booking.kind !== "stay"));
+      show({
+        variant: "success",
+        title: `Day ${from + 1}–${range[range.length - 1]} 일정을 하루씩 미뤘어`,
+        description: booked ? "예약 날짜는 그대로야 — 시간 정해진 예약이 있는지 봐 줘" : undefined,
+        duration: 7000,
+        action: { label: "되돌리기", onClick: () => restoreDays(snapshot) },
+      });
+    },
+    [trip, qc, layoutMut, show, restoreDays],
+  );
+
+  // 시각이 빈 일정에 시작 시각 채우기 — 앞 일정 끝 + 이동 시간 어림. 정해 둔 시각은 안 건드림.
+  const itemMutate = updateDayItemMut.mutate;
+  const fillTimes = useCallback(
+    (dayId: number) => {
+      const day = trip.days.find((d) => d.id === dayId);
+      if (!day) return;
+      const at = (i: number) => placeById.get(day.items[i].placeId);
+      const times = fillStartTimes(day.items, (i) => {
+        const a = at(i - 1);
+        const b = at(i);
+        return a && b ? travelMinutes(haversineKm(a, b)) : null;
+      });
+      // 막 넣어 아직 서버 id 가 없는 항목은 저장할 곳이 없음
+      const list = [...times].filter(([id]) => id > 0);
+      if (list.length === 0) {
+        show({ variant: "info", title: "채울 자리가 없어", description: "정해 둔 시각 사이가 빠듯해" });
+        return;
+      }
+      for (const [id, startTime] of list) itemMutate({ id, startTime });
+      haptic();
+      const left = day.items.filter((it) => !it.startTime).length - list.length;
+      show({
+        variant: "success",
+        title: `시작 시각 ${list.length}개 채웠어`,
+        description: left > 0 ? `${left}개는 사이가 빠듯해서 비워 뒀어` : "이동 시간은 거리로 어림한 거야",
+        duration: 6000,
+        action: { label: "되돌리기", onClick: () => list.forEach(([id]) => itemMutate({ id, startTime: null })) },
+      });
+    },
+    [trip, placeById, itemMutate, show],
   );
 
   // "일정에서 빼기" — 바로 숨기고 되돌리기 토스트, 닫힐 때 서버 삭제 (다른 삭제와 같은 패턴).
@@ -292,6 +356,8 @@ export function usePlanActions(
     onSetRating,
     moveItemToDay,
     swapDays,
+    shiftFrom,
+    fillTimes,
     removeFromDay,
     optimizeDay,
     sortDayByTime,
