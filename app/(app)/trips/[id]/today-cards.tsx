@@ -10,6 +10,7 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, Footprints, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
+import { lastTrain } from "@/lib/last-train";
 import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noHoursThatDay, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
@@ -1065,7 +1066,11 @@ export function HomeBase({
   // 밤에 숙소에서 멀리 나와 있으면 막차 — 일본 전철은 보통 0시 전후로 끊기고 심야 택시는 할증
   const awayKm = userLocation ? haversineKm(userLocation, stay) : null;
   const h = now ? tripHour(trip.timezone, now) : 12;
-  const lastTrain = awayKm != null && awayKm > 2 ? (h >= 22 ? "late" : h < 4 ? "gone" : null) : null;
+  const away = awayKm != null && awayKm > 2;
+  // 메모에 막차 시각이 있으면 그걸로 — 위치를 몰라도 (숙소 근처인 걸 알 때만 숨김)
+  const wall = now ? wallClockNow(trip.timezone, now) : null;
+  const train = wall && (away || awayKm == null) ? lastTrain(trip.notes, wall, trip.timezone) : null;
+  const trainHint = !train && away ? (h >= 22 ? "late" : h < 4 ? "gone" : null) : null;
   const pill =
     "pressable shrink-0 inline-flex items-center justify-center h-11 px-3 rounded-[var(--radius-md)] text-caption font-semibold";
   return (
@@ -1093,9 +1098,19 @@ export function HomeBase({
         {checkinToday && wifiNote && (
           <span className="block text-micro text-[var(--color-text-3)]">와이파이 {wifiNote}</span>
         )}
-        {lastTrain && (
+        {train && (
+          <span
+            role="status"
+            className={cn("block text-micro font-semibold tabular-nums", train.left <= 60 ? "text-[var(--color-amber)]" : "text-[var(--color-text-2)]")}
+          >
+            {train.left >= 0
+              ? `막차 ${train.time} — ${train.left >= 60 ? `${Math.floor(train.left / 60)}시간${train.left % 60 ? ` ${train.left % 60}분` : ""}` : `${train.left}분`} 남음`
+              : `막차(${train.time})가 끊겼어 — 택시${stay.address ? "면 '주소' 를 기사님께" : "로"}`}
+          </span>
+        )}
+        {trainHint && (
           <span role="status" className="block text-micro font-semibold text-[var(--color-amber)]">
-            {lastTrain === "late"
+            {trainHint === "late"
               ? `숙소까지 ${formatKm(awayKm!)} — 막차 시간 확인 (보통 0시 전후)`
               : `막차가 끊겼으면 택시${stay.address ? " — '주소' 를 기사님께" : ""}`}
           </span>

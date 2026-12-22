@@ -3,7 +3,7 @@
 // 여행 메모 — 와이파이 비번·비상 연락처·대사관 번호처럼 여행 내내 꺼내 보는 것.
 // 헤더에 첫 줄만, 탭하면 펼쳐서 읽기/편집. 링크·전화번호는 iOS 가 자동 인식하도록 텍스트 그대로.
 import { StickyNote } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useUpdateTripNotes } from "@/lib/hooks/use-trip-data";
 import { cn } from "@/lib/utils";
 import { weekdaysIn } from "@/lib/weekday-notes";
@@ -54,6 +54,7 @@ const TEMPLATES: { label: string; text: string }[] = [
       "매주 — 빨래: ",
       "매주 — 장보기: ",
       "가까운 역: ",
+      "막차: ",
       "동네 슈퍼·드럭스토어: ",
       "빨래방: ",
       "가까운 병원: ",
@@ -75,6 +76,13 @@ export function longStayTemplate(timezone?: string): string {
         : base.filter((l) => l.startsWith("쓰레기 — "));
   withoutGarbage.splice(garbageIdx, 0, ...local);
   return withoutGarbage.join("\n");
+}
+
+/** 틀에는 있는데 메모에 없는 줄 — 이름(콜론 앞)으로 견줌 */
+export function missingSlots(draft: string, template: string): string[] {
+  const name = (l: string) => l.split(/[:：]/)[0].replace(/\s+/g, "");
+  const have = new Set(draft.split("\n").map(name));
+  return template.split("\n").filter((l) => isBlankSlot(l) && !have.has(name(l)));
 }
 
 export function TripNotes({
@@ -100,6 +108,9 @@ export function TripNotes({
   // 틀만 넣고 거의 안 채웠으면(영사콜센터 한 줄 정도) 채우라는 안내가 더 쓸모 있음
   const firstLine =
     blankSlots > 0 && filled.length <= 1 ? `여행 메모 · 빈 칸 ${blankSlots}개 채우기` : filled[0];
+
+  const areaRef = useRef<HTMLTextAreaElement>(null);
+  const missing = editing && longStay && draft.trim() ? missingSlots(draft, longStayTemplate(timezone)) : [];
 
   const { show } = useToast();
   async function copyLine(line: string) {
@@ -259,6 +270,7 @@ export function TripNotes({
       {editing && (
         <div className="p-2.5">
           <textarea
+            ref={areaRef}
             value={draft}
             onChange={(e) => editDraft(e.target.value)}
             rows={Math.min(14, Math.max(4, draft.split("\n").length))}
@@ -268,6 +280,29 @@ export function TripNotes({
             placeholder={"와이파이: …\n숙소 연락처: …\n대사관: …"}
             className="w-full rounded-[var(--radius-sm)] bg-[var(--color-app)] border border-[var(--color-line)] px-2.5 py-2 text-body-s outline-none focus:border-[var(--color-cyan)] resize-none"
           />
+          {missing.length > 0 && (
+            <div role="group" aria-label="빠진 칸 추가" className="-mx-2.5 mt-1.5 px-2.5 flex gap-1.5 overflow-x-auto scrollbar-hidden">
+              {missing.map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => {
+                    const next = `${draft.trimEnd()}\n${l}`;
+                    editDraft(next);
+                    // 새 줄 끝에 커서 — 바로 이어 적게
+                    requestAnimationFrame(() => {
+                      const el = areaRef.current;
+                      el?.focus();
+                      el?.setSelectionRange(next.length, next.length);
+                    });
+                  }}
+                  className="pressable shrink-0 h-9 px-3 rounded-full border border-dashed border-[var(--color-line-2)] text-caption text-[var(--color-text-2)] whitespace-nowrap"
+                >
+                  + {l.replace(/[:：]\s*$/, "")}
+                </button>
+              ))}
+            </div>
+          )}
           {/* 이 형식의 줄은 Today 탭이 읽어서 알려 줌 (lib/weekday-notes, today-cards) */}
           <details className="mt-1 text-micro text-[var(--color-text-3)]">
             <summary className="cursor-pointer select-none py-1">Today 에서 알려 주는 줄</summary>
@@ -275,6 +310,7 @@ export function TripNotes({
               <li><b className="text-[var(--color-text-2)]">쓰레기 — 타는 쓰레기: 월·목</b> → 전날 저녁·당일 아침 (월 2회면 &lsquo;첫째·셋째 수&rsquo;)</li>
               <li><b className="text-[var(--color-text-2)]">매주 — 빨래: 수·일</b> → 그 요일 &lsquo;오늘 할 일&rsquo;</li>
               <li><b className="text-[var(--color-text-2)]">현관·도어락: 1234#</b> → 체크인 날 숙소 카드 (와이파이: 줄도 같이)</li>
+              <li><b className="text-[var(--color-text-2)]">막차: 평일 0:05 / 주말 23:48</b> → 저녁에 몇 분 남았는지 (숙소로 가는 역 기준)</li>
               <li><b className="text-[var(--color-text-2)]">체크아웃 방법: 열쇠는 우편함</b> → 체크아웃 전날·당일</li>
             </ul>
           </details>
@@ -340,7 +376,7 @@ function SlotForm({ slot, onSave, onCancel }: { slot: string; onSave: (value: st
           autoFocus={!byDay}
           enterKeyHint="done"
           maxLength={300}
-          placeholder={byDay ? "요일을 누르거나 적기 (첫째·셋째 수)" : undefined}
+          placeholder={byDay ? "요일을 누르거나 적기 (첫째·셋째 수)" : name === "막차" ? "평일 0:05 / 주말 23:48" : undefined}
           className="mt-1 w-full h-11 px-3 rounded-[var(--radius-sm)] bg-[var(--color-app)] border border-[var(--color-line)] text-body text-[var(--color-text)] outline-none focus:border-[var(--color-cyan)]"
         />
       </label>
