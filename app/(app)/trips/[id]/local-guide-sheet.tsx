@@ -4,29 +4,48 @@
 // (local-guide.tsx 의 next/dynamic) — 여행 화면 첫 로딩 번들에서 ~10KB(gzip) 덜어냄.
 import { useState } from "react";
 import {
+  AirVent,
+  Bath,
   CalendarDays,
   Ear,
   Hand,
   House,
   Info,
+  Microwave,
   Phone,
   Pill,
   ShoppingBag,
+  ShoppingBasket,
+  Signpost,
   Siren,
   Star,
+  Toilet,
   TrainFront,
   UtensilsCrossed,
   Volume2,
+  WashingMachine,
   type LucideIcon,
 } from "lucide-react";
 import { chipClass, DraggableSheet } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { localGuideFor, seasonTipsFor, type GuideIcon, type LocalGuide, type Phrase } from "@/lib/local-guide";
+import { localGuideFor, seasonTipsFor, type GuideIcon, type LocalGuide, type Phrase, type ReadGroup, type ReadIcon } from "@/lib/local-guide";
 import { AddressScreen } from "./show-address";
 import { FxCalculator } from "./fx-calculator";
 import { PhraseBuilder } from "./phrase-builder";
 import { speak as speakText, useCanSpeak } from "@/lib/speak";
 import { useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
+
+const READ_ICONS: Record<ReadIcon, LucideIcon> = {
+  aircon: AirVent,
+  washer: WashingMachine,
+  bath: Bath,
+  toilet: Toilet,
+  kitchen: Microwave,
+  food: ShoppingBasket,
+  drug: Pill,
+  home: House,
+  sign: Signpost,
+};
 
 const ICONS: Record<GuideIcon, LucideIcon> = {
   hand: Hand,
@@ -72,7 +91,7 @@ function LocalGuideSheet({
   onOpenChange: (v: boolean) => void;
   seasons: { month: number; text: string }[];
 }) {
-  const [view, setView] = useState<"talk" | "fx" | "info">("talk");
+  const [view, setView] = useState<"talk" | "read" | "fx" | "info">("talk");
   const [shown, setShown] = useState<Pick<Phrase, "local" | "reading"> | null>(null);
   const canSpeak = useCanSpeak();
   // 자주 쓰는 문장 ★ — 한 달 살면 매일 쓰는 몇 마디(봉투 괜찮아요 등)를 맨 위로. 이 기기에만 저장.
@@ -93,7 +112,8 @@ function LocalGuideSheet({
       return next;
     });
   }
-  const allPhrases = guide.groups.flatMap((g) => g.phrases);
+  // 예전에 ★ 해 둔 안내문은 이제 읽기 표에 있음
+  const allPhrases: Phrase[] = [...guide.groups.flatMap((g) => g.phrases), ...(guide.read ?? []).flatMap((g) => g.items)];
   const favPhrases = favs.map((f) => allPhrases.find((p) => p.local === f)).filter((p) => p != null);
   const sections = [
     ...(favPhrases.length ? [{ title: "자주 쓰는", icon: null, phrases: favPhrases, id: "guide-fav" }] : []),
@@ -111,12 +131,13 @@ function LocalGuideSheet({
     >
       {/* 탭·상황 바로가기는 스크롤해도 위에 고정 — pt-4: 붙었을 때 시트 오른쪽 위 닫기(X) 버튼 아래로 내려오게 */}
       <div className="sticky top-0 z-10 -mx-5 px-5 pt-4 pb-3 mb-1 bg-[var(--color-overlay)] flex flex-col gap-2">
-        <div role="tablist" aria-label="가이드" className="grid grid-cols-3 gap-1 p-1 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
+        <div role="tablist" aria-label="가이드" className={cn("grid gap-1 p-1", guide.read ? "grid-cols-4" : "grid-cols-3", "rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]")}>
           {(
             [
               ["talk", "회화"],
+              ...(guide.read ? ([["read", "읽기"]] as const) : []),
               ["fx", "환율"],
-              ["info", "생활 정보"],
+              ["info", guide.read ? "생활" : "생활 정보"],
             ] as const
           ).map(([v, label]) => (
             <button
@@ -157,7 +178,9 @@ function LocalGuideSheet({
         )}
       </div>
 
-      {view === "fx" ? (
+      {view === "read" ? (
+        <ReadTable groups={guide.read ?? []} lang={guide.lang} onShow={setShown} />
+      ) : view === "fx" ? (
         <FxCalculator currency={guide.currency} onSpeak={canSpeak ? (local) => speak({ local }) : undefined} />
       ) : view === "talk" ? (
         <div className="flex flex-col gap-5 pb-4">
@@ -286,5 +309,51 @@ function LocalGuideSheet({
         onSpeak={canSpeak && shown ? () => speak(shown) : undefined}
       />
     </DraggableSheet>
+  );
+}
+
+// 읽기 표 — 기계 앞에서 글자를 찾는 용. 먼저 무엇 앞에 있는지 고르고, 그 표만.
+function ReadTable({ groups, lang, onShow }: { groups: ReadGroup[]; lang: string; onShow: (p: Pick<Phrase, "local" | "reading">) => void }) {
+  const [at, setAt] = useState(0);
+  const g = groups[at];
+  if (!g) return null;
+  return (
+    <div className="pb-4">
+      <div role="group" aria-label="무엇을 읽을지" className="grid grid-cols-3 gap-1.5">
+        {groups.map((x, i) => {
+          const Icon = READ_ICONS[x.icon];
+          return (
+            <button
+              key={x.title}
+              type="button"
+              aria-pressed={i === at}
+              onClick={() => setAt(i)}
+              className={cn(
+                "pressable min-h-16 px-1.5 py-2 flex flex-col items-center justify-center gap-1 rounded-[var(--radius-md)] border text-micro font-semibold text-center text-balance",
+                i === at
+                  ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_10%,var(--color-surface))]"
+                  : "border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-text-2)]",
+              )}
+            >
+              <Icon aria-hidden className="w-5 h-5" />
+              {x.title}
+            </button>
+          );
+        })}
+      </div>
+      <ul aria-label={g.title} className="mt-3 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)]">
+        {g.items.map((it) => (
+          <li key={it.local}>
+            <button type="button" onClick={() => onShow(it)} className="pressable w-full px-3 py-2.5 grid grid-cols-[2fr_3fr] gap-3 items-center text-left">
+              <span className="min-w-0">
+                <span lang={lang} className="block text-body font-bold break-keep">{it.local}</span>
+                <span className="block text-micro text-[var(--color-text-3)]">{it.reading}</span>
+              </span>
+              <span className="min-w-0 text-body-s">{it.ko}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

@@ -2,10 +2,15 @@
 // 회화: 직원에게 화면을 크게 보여주거나(읽기는 한국어로), 기기 음성으로 들려주기 용.
 // 정보는 바뀔 수 있는 것(제도·번호)만 짧게. 출처가 확실한 것만 넣음.
 
+import { JA_READ } from "@/lib/ja-read";
+
 type Line = { local: string; reading: string; ko: string };
 /** replies: 점원이 묻는 말이면 바로 할 대답 (누르면 크게·소리로) */
 export type Phrase = Line & { replies?: Line[] };
 export type PhraseGroup = { title: string; icon: GuideIcon; phrases: Phrase[] };
+/** 읽기 표 — 버튼·라벨·안내문 (말하는 회화와 따로) */
+export type ReadIcon = "aircon" | "washer" | "bath" | "toilet" | "kitchen" | "food" | "drug" | "home" | "sign";
+export type ReadGroup = { title: string; icon: ReadIcon; items: Line[] };
 export type InfoItem = { title: string; body: string; tel?: { label: string; number: string }[] };
 export type GuideIcon = "hand" | "food" | "shop" | "train" | "home" | "health" | "alert" | "info" | "ear";
 
@@ -16,6 +21,7 @@ export type LocalGuide = {
   /** 현지 통화 (환율 계산기) */
   currency: string;
   groups: PhraseGroup[];
+  read?: ReadGroup[];
   info: InfoItem[];
 };
 
@@ -30,6 +36,7 @@ const JAPAN: LocalGuide = {
   country: "일본",
   lang: "ja-JP",
   currency: "JPY",
+  read: JA_READ,
   groups: [
     {
       title: "기본",
@@ -168,40 +175,6 @@ const JAPAN: LocalGuide = {
       ],
     },
     {
-      // 말하기보다 '읽기'에서 막히는 것 — 가게 문·식권기·역 전광판
-      title: "간판·안내문 읽기",
-      icon: "info",
-      phrases: [
-        { local: "営業中", reading: "에이교추", ko: "영업 중" },
-        { local: "準備中", reading: "준비추", ko: "준비 중 (영업 전·브레이크 타임)" },
-        { local: "定休日", reading: "테이큐비", ko: "정기 휴일 — 일정 메모의 '휴무' 요일 칩에 옮겨 두면 그날 경고" },
-        { local: "第2・第4火曜 定休", reading: "다이니 다이욘 카요 테이큐", ko: "둘째·넷째 화요일 휴무 — 메모에 그대로 붙여 넣으면 그 주에만 경고" },
-        { local: "不定休", reading: "후테이큐", ko: "쉬는 날이 정해져 있지 않음 — 메모에 '不定休' 라고 적어 두면 가기 전 확인하라고 알려 줘" },
-        { local: "本日休業", reading: "혼지츠 큐교", ko: "오늘 쉼" },
-        { local: "月曜休館（祝日の場合は翌日）", reading: "게츠요 큐칸 (슈쿠지츠노 바아이와 요쿠지츠)", ko: "월요일 휴관, 공휴일이면 열고 다음 날 휴관 — 박물관·미술관에 흔함" },
-        { local: "最終入館 16:30", reading: "사이슈 뉴칸", ko: "마지막 입장 — 보통 문 닫기 30분 전, 이 시각 넘으면 못 들어감. 메모에 '입장 마감 16:30' 을 적어 두면 그 뒤 일정에 경고" },
-        { local: "現金のみ", reading: "겐킨노미", ko: "현금만 받음 — 일정 메모의 '현금만' 칩을 켜 두면 가기 전에 알려 줘" },
-        { local: "要予約 · 予約制", reading: "요요야쿠 · 요야쿠세이", ko: "예약 필수 — 메모의 '예약 필요' 칩" },
-        { local: "満席", reading: "만세키", ko: "만석" },
-        { local: "ラストオーダー (L.O.)", reading: "라스토 오다", ko: "마지막 주문 — 이 시각 지나면 주문 못 함" },
-        { local: "受付終了", reading: "우케츠케 슈료", ko: "접수 마감 (오늘 대기·입장 끝)" },
-        { local: "食券", reading: "숏켄", ko: "식권 — 입구 자판기에서 먼저 사서 건네기" },
-        { local: "税込 / 税抜", reading: "제이코미 / 제이누키", ko: "세금 포함 / 세금 별도 (별도면 계산대에서 10%·8% 붙음)" },
-        { local: "半額 · 割引", reading: "한가쿠 · 와리비키", ko: "반값 · 할인" },
-        { local: "お一人様一点限り", reading: "오히토리사마 잇텐카기리", ko: "1인 1개 한정" },
-        { local: "各駅停車 · 普通", reading: "카쿠에키테이샤 · 후츠", ko: "모든 역 정차 (완행)" },
-        { local: "快速 · 急行", reading: "카이소쿠 · 큐코", ko: "일부 역 통과 — 내릴 역에 서는지 확인" },
-        { local: "乗り換え", reading: "노리카에", ko: "환승" },
-        { local: "女性専用車両", reading: "조세이 센요 샤료", ko: "여성 전용 칸 (출퇴근 시간대)" },
-        { local: "押す / 引く", reading: "오스 / 히쿠", ko: "미세요 / 당기세요" },
-        { local: "故障中", reading: "코쇼추", ko: "고장" },
-        // 벚꽃 예보(tenki.jp 등)·공원 안내판
-        { local: "開花 · 満開", reading: "카이카 · 만카이", ko: "개화 · 만개" },
-        { local: "見頃 · 散り始め", reading: "미고로 · 치리하지메", ko: "보기 좋은 때 · 지기 시작" },
-        { local: "花粉 · 飛散", reading: "카훈 · 히산", ko: "꽃가루 · 날림 (꽃가루 예보: 多い = 많음)" },
-      ],
-    },
-    {
       title: "쓰레기·빨래",
       icon: "home",
       phrases: [
@@ -284,6 +257,10 @@ const JAPAN: LocalGuide = {
     {
       title: "물",
       body: "수돗물은 그대로 마셔도 돼. 생수 대신 텀블러를 쓰면 한 달이면 꽤 아껴.",
+    },
+    {
+      title: "옷·신발 사이즈",
+      body: "신발은 cm 로 적혀 있어 — 한국 245mm 면 24.5cm. 여성복은 대략 7号=44(S), 9号=55(M), 11号=66(L). 브랜드마다 다르고 한국보다 길이가 짧은 편이라 입어 보는 게 제일 정확해 ('試着してもいいですか？').",
     },
     {
       title: "코인세탁",
