@@ -69,7 +69,14 @@ export function AddressScreen({
             lang={lang}
             className={cn("mt-auto font-extrabold leading-tight break-words", long ? "text-3xl" : "text-4xl", lang?.startsWith("ja") && "[word-break:normal]")}
           >
-            {name}
+            {/* 문장마다 새 줄 — 긴 설명이 한 덩어리로 이어지면 직원이 읽기 힘듦 */}
+            {long
+              ? name.split(/(?<=。)/).map((line, i) => (
+                  <span key={i} className="block mb-2 last:mb-0">
+                    {line}
+                  </span>
+                ))
+              : name}
           </Dialog.Title>
           {/* 회화의 읽는 법은 내가 보는 것이라 긴 문장이면 작게, 주소는 기사님이 보는 것이라 늘 크게 */}
           {address && <p className={cn("font-semibold leading-snug break-words", long ? "text-xl text-neutral-600" : "text-3xl")}>{address}</p>}

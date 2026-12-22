@@ -122,3 +122,76 @@ export function avoidPhrase(ids: string[], opts: { allergy: boolean; strict: boo
     reading: `${head.reading}${strict.reading} 하잇테 이나이 료리와 아리마스카?`,
   };
 }
+
+export const SYMPTOMS = [
+  { id: "fever", ko: "열", ja: "発熱", r: "하츠네츠" },
+  { id: "chill", ko: "오한", ja: "寒気", r: "사무케" },
+  { id: "head", ko: "두통", ja: "頭痛", r: "즈츠우" },
+  { id: "throat", ko: "목 아픔", ja: "喉の痛み", r: "노도노 이타미" },
+  { id: "cough", ko: "기침", ja: "せき", r: "세키" },
+  { id: "nose", ko: "콧물", ja: "鼻水", r: "하나미즈" },
+  { id: "stomach", ko: "배 아픔", ja: "腹痛", r: "후쿠츠우" },
+  { id: "diarrhea", ko: "설사", ja: "下痢", r: "게리" },
+  { id: "nausea", ko: "메스꺼움", ja: "吐き気", r: "하키케" },
+  { id: "dizzy", ko: "어지러움", ja: "めまい", r: "메마이" },
+  { id: "rash", ko: "두드러기", ja: "じんましん", r: "진마신" },
+  { id: "itch", ko: "가려움", ja: "かゆみ", r: "카유미" },
+  { id: "eye", ko: "눈 아픔", ja: "目の痛み", r: "메노 이타미" },
+  { id: "tooth", ko: "이 아픔", ja: "歯の痛み", r: "하노 이타미" },
+  { id: "back", ko: "허리 아픔", ja: "腰の痛み", r: "코시노 이타미" },
+  { id: "ankle", ko: "발목 아픔", ja: "足首の痛み", r: "아시쿠비노 이타미" },
+] as const;
+
+export const SINCE = [
+  { id: "morning", ko: "오늘 아침", ja: "今朝から", r: "케사카라" },
+  { id: "yesterday", ko: "어제", ja: "昨日から", r: "키노오카라" },
+  { id: "days", ko: "2~3일 전", ja: "2、3日前から", r: "니산니치 마에카라" },
+  { id: "week", ko: "일주일 전", ja: "1週間前から", r: "잇슈칸 마에카라" },
+] as const;
+
+export const FEVERS = [
+  { t: "37.5", r: "산쥬나나도 고부" },
+  { t: "38", r: "산쥬하치도" },
+  { t: "38.5", r: "산쥬하치도 고부" },
+  { t: "39", r: "산쥬큐도" },
+  { t: "40", r: "욘쥬도" },
+] as const;
+
+// 약 고르기 전에 약사·의사가 꼭 묻는 것
+export const MED_NOTES = [
+  { id: "penicillin", ko: "페니실린 알레르기", ja: "ペニシリンのアレルギーがあります。", r: "페니시린노 아레루기가 아리마스." },
+  { id: "painkiller", ko: "진통제 알레르기", ja: "痛み止めのアレルギーがあります。", r: "이타미도메노 아레루기가 아리마스." },
+  { id: "taking", ko: "먹는 약 있음", ja: "今飲んでいる薬があります。", r: "이마 논데이루 쿠스리가 아리마스." },
+  { id: "pregnant", ko: "임신 중", ja: "妊娠中です。", r: "닌신츄데스." },
+] as const;
+
+/** 증상 설명 — 약국("맞는 약 있어요?")·병원("진료받을 수 있어요?")에서 */
+export function symptomPhrase(opts: { ids: string[]; since: string; fever?: string | null; notes?: string[]; at: "pharmacy" | "clinic" }): JaPhrase | null {
+  const list = SYMPTOMS.filter((s) => opts.ids.includes(s.id));
+  if (list.length === 0) return null;
+  const since = SINCE.find((s) => s.id === opts.since) ?? SINCE[0];
+  const fever = opts.ids.includes("fever") ? FEVERS.find((f) => f.t === opts.fever) : undefined;
+  const notes = MED_NOTES.filter((n) => opts.notes?.includes(n.id));
+  const end =
+    opts.at === "pharmacy"
+      ? { local: "合う薬はありますか？", reading: "아우 쿠스리와 아리마스카?" }
+      : { local: "診てもらえますか？", reading: "미테 모라에마스카?" };
+  return {
+    local: [
+      `${since.ja}、${list.map((s) => s.ja).join("・")}の症状があります。`,
+      fever && `熱は${fever.t}度です。`,
+      ...notes.map((n) => n.ja),
+      end.local,
+    ]
+      .filter(Boolean)
+      .join(""),
+    reading: [
+      `${since.r}, ${list.map((s) => s.r).join(", ")}노 쇼오죠오가 아리마스.`,
+      fever && `네츠와 ${fever.r}데스.`,
+      ...notes.map((n) => n.r),
+      end.reading,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  };
+}

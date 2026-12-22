@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { avoidPhrase, jaTime, readDate, readYen, reservePhrase } from "@/lib/ja-phrase";
+import { symptomPhrase, avoidPhrase, jaTime, readDate, readYen, reservePhrase } from "@/lib/ja-phrase";
 
 describe("readYen", () => {
   it("reads regular and irregular numbers", () => {
@@ -45,5 +45,17 @@ describe("avoidPhrase", () => {
     );
     expect(avoidPhrase(["pork"], { allergy: false, strict: true })!.local.includes("少しでも")).toBe(true);
     expect(avoidPhrase([], { allergy: true, strict: false })).toBe(null);
+  });
+});
+
+describe("symptomPhrase", () => {
+  it("증상·언제부터·열·알레르기·장소", () => {
+    const p = symptomPhrase({ ids: ["throat", "fever"], since: "yesterday", fever: "38.5", notes: ["penicillin"], at: "pharmacy" })!;
+    expect(p.local).toBe("昨日から、発熱・喉の痛みの症状があります。熱は38.5度です。ペニシリンのアレルギーがあります。合う薬はありますか？");
+    expect(p.reading.includes("산쥬하치도 고부")).toBe(true);
+    // 열을 안 골랐으면 온도도 빼고
+    const q = symptomPhrase({ ids: ["tooth"], since: "days", fever: "39", at: "clinic" })!;
+    expect(q.local).toBe("2、3日前から、歯の痛みの症状があります。診てもらえますか？");
+    expect(symptomPhrase({ ids: [], since: "days", at: "clinic" })).toBe(null);
   });
 });
