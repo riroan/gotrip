@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { findGarbage, garbageHits, GARBAGE_ITEMS, nextPickup } from "@/lib/garbage";
+import { findGarbage, garbageHits, GARBAGE_ITEMS, lastPickups, nextPickup } from "@/lib/garbage";
 import { parseGarbage } from "@/lib/weekday-notes";
 
 describe("findGarbage", () => {
@@ -36,5 +36,15 @@ describe("nextPickup", () => {
     expect(nextPickup(rules, "plastic", "2026-12-23")).toBe(null);
     expect(nextPickup(rules, "large", "2026-12-23")).toBe(null);
     expect(nextPickup([], "burn", "2026-12-23")).toBe(null);
+  });
+});
+
+describe("lastPickups", () => {
+  it("떠나기 전 마지막 수거인지 — 연말연시는 안 걷는 걸로", () => {
+    const rules = parseGarbage("쓰레기 — 타는 쓰레기: 월·목\n쓰레기 — 캔·병·페트: 월");
+    // 12/28 월 → 1/3 일 출국: 12/31 목은 쉬니 타는 쓰레기도 마지막
+    expect(lastPickups(rules, "2026-12-28", "2027-01-03")).toEqual(["타는 쓰레기", "캔·병·페트"]);
+    expect(lastPickups(rules, "2026-12-21", "2026-12-25")).toEqual(["캔·병·페트"]);
+    expect(lastPickups(rules, "2026-12-21", "2026-12-28")).toEqual([]);
   });
 });

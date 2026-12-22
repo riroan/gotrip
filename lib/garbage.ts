@@ -99,3 +99,13 @@ export function nextPickup(rules: GarbageRule[], kind: GarbageKind, from: string
   }
   return null;
 }
+
+/** date 에 내놓는 것 중 end(떠나는 날)까지 다시 안 걷는 종류 — 이번이 마지막 */
+export function lastPickups(rules: GarbageRule[], date: string, end: string): string[] {
+  const left = new Set(garbageOn(rules, date));
+  for (let t = Date.parse(`${date}T00:00:00Z`) + 86_400_000; t <= Date.parse(`${end}T00:00:00Z`) && left.size > 0; t += 86_400_000) {
+    const d = new Date(t).toISOString().slice(0, 10);
+    if (!noPickup(d)) for (const k of garbageOn(rules, d)) left.delete(k);
+  }
+  return [...left];
+}

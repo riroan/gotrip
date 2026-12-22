@@ -38,7 +38,7 @@ import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
 import { computeItemTimeState, stayMinutes } from "./plan-view-helpers";
 import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
-import { noPickup } from "@/lib/garbage";
+import { lastPickups, noPickup } from "@/lib/garbage";
 import { GarbageSheet } from "./garbage-lookup";
 import { departAt, leaveHint } from "@/lib/day-plan";
 import { placeLabel } from "@/lib/place-label";
@@ -1211,6 +1211,8 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
   }
   const kinds = garbageOn(rules, iso);
   if (kinds.length === 0) return null;
+  // 떠나기 전 마지막 수거 — 놓치면 쓰레기를 안고 나가야 함
+  const last = lastPickups(rules, iso, (stay?.e ?? trip.endDate).slice(0, 10));
   return (
     <div
       role="status"
@@ -1223,6 +1225,11 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
           <span className="block text-micro text-[var(--color-amber)]">연말연시엔 안 걷는 동네가 많아 — 안내문 확인</span>
         ) : (
           <span className="block text-micro text-[var(--color-text-3)]">보통 8시까지 · 정해진 봉투·장소에</span>
+        )}
+        {last.length > 0 && (
+          <span className="block text-micro font-semibold text-[var(--color-amber)]">
+            떠나기 전 마지막{last.length < kinds.length && ` ${last.join(" · ")}`} 수거야
+          </span>
         )}
       </span>
       {trip.timezone === "Asia/Tokyo" && (
