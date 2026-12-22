@@ -303,6 +303,25 @@ export function closesBeforeEnd(notes: string | null, startTime: string | null, 
   return left != null && left < durationMin! ? left : null;
 }
 
+/**
+ * 영업시간에 맞는 가장 가까운 시작 시각 — 열기 전·쉬는 시간이면 여는 시각, 머무는 동안 닫으면 그만큼 당김.
+ * 이미 맞거나(또는 메모가 없거나) 어떻게 해도 안 맞으면 null
+ */
+export function fitHours(notes: string | null, startTime: string | null, durationMin: number | null, date?: string): string | null {
+  if (!startTime) return null;
+  const ranges = openHours(notes, date);
+  const x = hhmmMin(startTime);
+  if (ranges.length === 0 || (!outsideHours(notes, startTime, date) && closesBeforeEnd(notes, startTime, durationMin, date) == null)) return null;
+  const stay = durationMin ?? 60;
+  // 각 구간에서 다 머물 수 있는 시작 시각 중 지금 것과 가장 가까운 것
+  const best = ranges
+    .filter((r) => r.close - r.open >= stay && r.open < 24 * 60)
+    .map((r) => Math.min(Math.max(x, r.open), r.close - stay))
+    .filter((t) => t < 24 * 60)
+    .sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0];
+  return best == null || best === x ? null : `${String(Math.floor(best / 60)).padStart(2, "0")}:${String(best % 60).padStart(2, "0")}`;
+}
+
 // 5) "예약 필요" 메모 — 인기 식당·전망대·팀랩은 며칠 전에 차서, 일정이 가까워지면 Today 가 물어봄.
 // "예약 완료"·"予約済" 줄이 있으면 끝난 것.
 const NEEDS_RESERVATION = /예약\s*(?:필요|필수|해야)|要予約|予約(?:必須|制|が必要)/;

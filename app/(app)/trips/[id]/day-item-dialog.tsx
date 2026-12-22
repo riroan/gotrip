@@ -6,7 +6,7 @@
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
-import { cashOnly, irregularClosed, toggleIrregularClosed, closedDays, closedOn, closesBeforeEnd, hasHolidayShift, markedReservation, museumMaybeClosed, openHours, outsideHours, toggleClosedDay, toggleHolidayShift, toggleCashOnly, toggleReservation } from "@/lib/weekday-notes";
+import { cashOnly, irregularClosed, toggleIrregularClosed, closedDays, closedOn, closesBeforeEnd, fitHours, hasHolidayShift, markedReservation, museumMaybeClosed, openHours, outsideHours, toggleClosedDay, toggleHolidayShift, toggleCashOnly, toggleReservation } from "@/lib/weekday-notes";
 import {
   useUpdateDayItem,
   useUpdatePlace,
@@ -332,9 +332,26 @@ export function DayItemDialog({
         {/* 메모에 적은 영업시간 밖이면 바로 알려 줌 */}
         {(() => {
           const h = outsideHours(notes, startTime || null, dayIso);
-          if (h) return <p className="-mt-2 text-micro font-semibold text-[var(--color-amber)]">{startTime} 은 영업시간 밖 — 메모의 {h}</p>;
-          const left = closesBeforeEnd(notes, startTime || null, Number.parseInt(durationMin, 10) || null, dayIso);
-          return left != null ? <p className="-mt-2 text-micro font-semibold text-[var(--color-amber)]">{left}분 뒤 닫아 — 머무는 {durationMin}분보다 짧아</p> : null;
+          const stay = Number.parseInt(durationMin, 10) || null;
+          const left = h ? null : closesBeforeEnd(notes, startTime || null, stay, dayIso);
+          if (!h && left == null) return null;
+          const fit = fitHours(notes, startTime || null, stay, dayIso);
+          return (
+            <div className="-mt-2 flex items-center gap-2">
+              <p className="flex-1 min-w-0 text-micro font-semibold text-[var(--color-amber)]">
+                {h ? `${startTime} 은 영업시간 밖 — 메모의 ${h}` : `${left}분 뒤 닫아 — 머무는 ${durationMin}분보다 짧아`}
+              </p>
+              {fit && (
+                <button
+                  type="button"
+                  onClick={() => setStartTime(fit)}
+                  className="pressable shrink-0 h-9 px-3 rounded-full border border-[var(--color-cyan)] text-caption font-semibold text-[var(--color-cyan)] tabular-nums"
+                >
+                  {fit} 로 맞추기
+                </button>
+              )}
+            </div>
+          );
         })()}
         {/* 자주 쓰는 소요 시간 — 숫자 키패드 대신 탭 한 번 */}
         <div className="-mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="소요 시간 빠르게">
