@@ -5,6 +5,8 @@ import { ThemePicker } from "@/components/theme-picker";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, buttonClass, Input, Label, useConfirm } from "@/components/ui";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
 import { logoutAction } from "../actions";
 import {
@@ -31,6 +33,7 @@ export function SettingsForms({
   const confirm = useConfirm();
   const [revoking, startRevoke] = useTransition();
   const [shown, setShown] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
   // 제어 입력 — React 19 는 액션 후 비제어 폼을 비워서, 오류가 나도 입력이 사라졌음
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
   const field = (k: keyof typeof pw) => ({
@@ -42,6 +45,7 @@ export function SettingsForms({
     const result = await safeAction(prev, () => changePasswordAction(prev, fd));
     if (result.ok) {
       setPw({ current: "", next: "", confirm: "" });
+      setPwOpen(false);
       show({ variant: "success", title: "비밀번호를 바꿨어", description: "다른 기기는 다시 로그인해야 해" });
     }
     return result;
@@ -70,8 +74,45 @@ export function SettingsForms({
   return (
     <div className="flex flex-col gap-8">
       <section>
-        <h2 className="text-title font-semibold mb-3">비밀번호 변경</h2>
-        <form action={formAction} className="flex flex-col gap-3">
+        <h2 className="text-title font-semibold mb-1.5">화면 테마</h2>
+        <p className="text-caption text-[var(--color-text-3)] mb-3">
+          햇빛 아래(여행 중 야외)에선 라이트가 잘 보여. 자동은 아이폰 설정을 따라가. 이 기기에만 저장.
+        </p>
+        <ThemePicker />
+      </section>
+
+      <section>
+        <h2 className="text-title font-semibold mb-1.5">내 데이터</h2>
+        <p className="text-caption text-[var(--color-text-3)] mb-3">
+          모든 여행(일정·장소·예약·준비물·경비·메모)을 JSON 파일 하나로 받아 둬. 공유 링크는 빠져.
+        </p>
+        <a href="/api/export" download className={buttonClass({ variant: "tonal", full: true })}>
+          백업 파일 받기
+        </a>
+        <RestoreBackup />
+      </section>
+
+      <Shortcuts />
+
+      {sharedTrips.length > 0 && <SharedLinks trips={sharedTrips} />}
+
+      <TwoFactor enabled={totpEnabled} />
+
+      <section>
+        <h2 className="text-title font-semibold">
+          {/* 어쩌다 한 번 쓰는 칸 셋이 화면을 다 차지하지 않게 접어 둠 */}
+          <button
+            type="button"
+            onClick={() => setPwOpen((v) => !v)}
+            aria-expanded={pwOpen}
+            className="pressable -mx-1 px-1 min-h-11 w-full flex items-center justify-between text-left"
+          >
+            비밀번호 변경
+            <ChevronDown aria-hidden className={cn("w-4 h-4 text-[var(--color-text-3)] transition-transform", pwOpen && "rotate-180")} />
+          </button>
+        </h2>
+        {pwOpen && (
+        <form action={formAction} className="mt-2 flex flex-col gap-3">
           {/* iOS 암호 자동완성: 이메일(숨김) + current/new-password 힌트로 키체인 저장 제안 */}
           <input type="text" name="username" autoComplete="username" value={email} hidden readOnly />
           <div>
@@ -100,31 +141,7 @@ export function SettingsForms({
           </Button>
           <p className="text-micro text-[var(--color-text-3)]">바꾸면 다른 기기의 로그인은 모두 끊겨.</p>
         </form>
-      </section>
-
-      <TwoFactor enabled={totpEnabled} />
-
-      {sharedTrips.length > 0 && <SharedLinks trips={sharedTrips} />}
-
-      <section>
-        <h2 className="text-title font-semibold mb-1.5">화면 테마</h2>
-        <p className="text-caption text-[var(--color-text-3)] mb-3">
-          햇빛 아래(여행 중 야외)에선 라이트가 잘 보여. 자동은 아이폰 설정을 따라가. 이 기기에만 저장.
-        </p>
-        <ThemePicker />
-      </section>
-
-      <Shortcuts />
-
-      <section>
-        <h2 className="text-title font-semibold mb-1.5">내 데이터</h2>
-        <p className="text-caption text-[var(--color-text-3)] mb-3">
-          모든 여행(일정·장소·예약·준비물·경비·메모)을 JSON 파일 하나로 받아 둬. 공유 링크는 빠져.
-        </p>
-        <a href="/api/export" download className={buttonClass({ variant: "tonal", full: true })}>
-          백업 파일 받기
-        </a>
-        <RestoreBackup />
+        )}
       </section>
 
       <section>

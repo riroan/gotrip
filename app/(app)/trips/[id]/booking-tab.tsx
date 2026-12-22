@@ -207,7 +207,7 @@ export function BookingTab({
           return (
             <Fragment key={b.id}>
               {date !== prevDate && (
-                <h3 className={cn("text-caption font-semibold text-[var(--color-text-3)] font-mono", i > 0 && "mt-3")}>
+                <h3 className={cn("text-caption font-semibold text-[var(--color-text-3)] font-mono", (i > 0 || pastCount >= 3) && "mt-3")}>
                   {formatDayMarker(`${date}T00:00:00Z`)}
                 </h3>
               )}
