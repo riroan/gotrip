@@ -10,12 +10,12 @@ const toMin = (t: string) => {
 };
 const toHHmm = (min: number) => addMinutes("00:00", min)!;
 
-/** 직선거리로 어림한 이동 시간 — 걸을 만하면 도보, 멀면 전철(기다림·환승 10분 + km 당 3분) */
+/** 직선거리로 어림한 이동 시간 — 걸을 만하면 도보, 멀면 전철(역까지 걷기·기다림 15분 + km 당 3분, 최소 20분) */
 export function travelMinutes(km: number | null): number | null {
   if (km == null) return null;
   const walk = walkMinutes(km);
-  const ride = Math.round(10 + km * 3);
-  return walk == null ? ride : Math.min(walk, Math.max(ride, 15));
+  const ride = Math.max(20, Math.round(15 + km * 3));
+  return walk == null ? ride : Math.min(walk, ride);
 }
 
 /**

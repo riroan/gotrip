@@ -50,7 +50,7 @@ describe("pushDays", () => {
 describe("travelMinutes", () => {
   it("walks short hops and rides long ones", () => {
     expect(travelMinutes(0.4)).toBe(6);
-    expect(travelMinutes(10)).toBe(40);
+    expect(travelMinutes(10)).toBe(45);
     expect(travelMinutes(null)).toBe(null);
   });
 });
@@ -89,10 +89,10 @@ describe("delayRest", () => {
 
 describe("leaveHint", () => {
   it("나갈 시각·지금·늦음", () => {
-    // 5km → 전철 어림 25분 + 여유 5분
-    expect(leaveHint("13:00", "11:30", 5)).toEqual({ kind: "at", time: "12:30", inMin: 60 });
-    expect(leaveHint("13:00", "12:33", 5)).toEqual({ kind: "now" });
-    expect(leaveHint("13:00", "12:45", 5)).toEqual({ kind: "late", min: 10 });
+    // 5km → 전철 어림 30분 + 여유 5분
+    expect(leaveHint("13:00", "11:30", 5)).toEqual({ kind: "at", time: "12:25", inMin: 55 });
+    expect(leaveHint("13:00", "12:28", 5)).toEqual({ kind: "now" });
+    expect(leaveHint("13:00", "12:45", 5)).toEqual({ kind: "late", min: 15 });
   });
   it("알 수 없거나 필요 없을 때는 없음", () => {
     expect(leaveHint(null, "12:00", 5)).toBe(null);
