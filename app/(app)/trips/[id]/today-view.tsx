@@ -16,6 +16,7 @@ import { OutOfRangeView } from "./today-out-of-range";
 import { CarryOver, DayDone, GarbageDay, HomeBase, LocationNotice, NearbySaved, NextUp, TaxRefundReminder,
   WrapUp, Arrival, NoStayTonight, CancelDue, TodayBookings, ReservationDue, TodayRoutines, SakuraSeason,
   PollenDay, TodaySpend, EmptyDaySuggest, TomorrowPreview, WeekPlan, WeekRecap } from "./today-cards";
+import { RememberHere, SpotCards } from "./remember-spot";
 import { LazyMapView } from "./map-view-lazy";
 import { useGeolocation } from "@/lib/hooks/use-geolocation";
 import { type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -126,6 +127,7 @@ export function TodayView({
             예전엔 상황 카드가 최대 19개 일정 위에 쌓여 정작 오늘 일정이 몇 화면 아래로 밀렸음. */}
         <LocationNotice status={geo.status} onRetry={geo.refresh} />
         {now && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} onRecordExpense={onRecordExpense} />}
+        {now && <SpotCards trip={trip} now={now} userLocation={userLocation} />}
         <DayDone trip={trip} todayIdx={todayIdx} />
         <TodayBookings trip={trip} todayIdx={todayIdx} />
         <Arrival trip={trip} todayIdx={todayIdx} />
@@ -146,6 +148,7 @@ export function TodayView({
         {now && <EmptyDaySuggest trip={trip} dayIdx={todayIdx} word="오늘" className="mt-2 mb-1 px-1" />}
         <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} onRecordExpense={onRecordExpense} />
+        <RememberHere trip={trip} />
         <WrapUp trip={trip} todayIdx={todayIdx} />
         <ReservationDue trip={trip} todayIdx={todayIdx} />
         <CancelDue trip={trip} withinDays={7} onGoBooking={onGoBooking} />

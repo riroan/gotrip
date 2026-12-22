@@ -41,6 +41,7 @@ type RecentPlace = {
   tripTitle: string;
 };
 import { useToast } from "@/lib/toast";
+import { getHere } from "@/lib/here";
 import { placeLabel } from "@/lib/place-label";
 import { chipClass, Input, DraggableSheet } from "@/components/ui";
 
@@ -229,15 +230,7 @@ export function PlaceDialog({
       let center: { lat: number; lng: number } | null = null;
       let label = "여행지 근처";
       if (where === "me") {
-        center = await new Promise((resolve) =>
-          navigator.geolocation
-            ? navigator.geolocation.getCurrentPosition(
-                (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
-                () => resolve(null),
-                { enableHighAccuracy: false, timeout: 8000, maximumAge: 60_000 },
-              )
-            : resolve(null),
-        );
+        center = await getHere();
         if (!center) {
           show({ variant: "error", title: "위치를 못 가져왔어", description: "위치 권한을 확인해줘" });
           return;
@@ -378,19 +371,25 @@ export function PlaceDialog({
 
   // 이름만으로 추가 — 구글 검색이 안 될 때(오프라인·지하철·지도 서비스 장애) 혹은 검색에 안 나오는
   // 작은 가게. 위치는 나중에 장소 편집에서 지도 링크로 채울 수 있음.
-  async function addByNameOnly() {
+  // atHere: 지금 서 있는 가게면 GPS 위치까지 (인터넷 없이도 됨)
+  async function addByNameOnly(atHere = false) {
     const name = query.trim();
     if (!name || addingId) return;
-    setAddingId("name-only");
+    setAddingId(atHere ? "name-here" : "name-only");
     try {
+      const here = atHere ? await getHere({ precise: true }) : null;
+      if (atHere && !here) {
+        show({ variant: "error", title: "위치를 못 잡았어", description: "위치 권한을 켜거나 이름만으로 넣어 줘" });
+        return;
+      }
       // dayId 를 함께 보내 서버가 한 요청에서 그 Day 끝에 넣음. 응답을 기다리지 않음 — 오프라인이면
         // 대기열에 남고 화면엔 임시로 바로 보임 (예전엔 오프라인에서 여기서 멈춰 일정에 안 들어갔음)
         createMut.mutate({
           dayId: dayId ?? null,
         name,
         address: null,
-        lat: null,
-        lng: null,
+        lat: here?.lat ?? null,
+        lng: here?.lng ?? null,
         category: null,
         link: null,
         notes: null,
@@ -399,7 +398,7 @@ export function PlaceDialog({
       show({
         variant: "success",
         title: dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`,
-        description: `${name} · 위치 없이`,
+        description: here ? `${name} · 지금 있는 곳` : `${name} · 위치 없이`,
       });
       setQuery("");
       clear();
@@ -870,7 +869,7 @@ export function PlaceDialog({
         {query.trim() && !isMapsLink && (
           <button
             type="button"
-            onClick={addByNameOnly}
+            onClick={() => addByNameOnly()}
             disabled={addingId !== null}
             className={cn(
               "pressable mt-3 inline-flex items-center gap-1.5 max-w-full disabled:opacity-60",
@@ -882,6 +881,17 @@ export function PlaceDialog({
             <Plus aria-hidden className="shrink-0 w-4 h-4" />
             <span className="min-w-0 truncate">&lsquo;{query.trim()}&rsquo;</span>
             <span className="shrink-0">{addingId === "name-only" ? "넣는 중…" : error || !ready ? "이름만으로 넣기" : "이름만으로 넣기 (위치 없이)"}</span>
+          </button>
+        )}
+        {query.trim() && !isMapsLink && (
+          <button
+            type="button"
+            onClick={() => addByNameOnly(true)}
+            disabled={addingId !== null}
+            className="pressable tap-target mt-3 flex items-center gap-1.5 text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)] disabled:opacity-60"
+          >
+            <LocateFixed aria-hidden className="shrink-0 w-4 h-4" />
+            {addingId === "name-here" ? "위치 잡는 중…" : "지금 있는 곳에 이 이름으로 저장"}
           </button>
         )}
 
