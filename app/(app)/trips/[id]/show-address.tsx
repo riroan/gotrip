@@ -58,6 +58,8 @@ export function AddressScreen({
             onOpenChange(false);
           }}
           onPointerDown={(e) => e.stopPropagation()}
+          // Esc 로 닫을 때 밑의 시트(직접 keydown 을 듣는 DraggableSheet)까지 같이 닫히지 않게
+          onEscapeKeyDown={(e) => e.stopImmediatePropagation()}
           className={cn(
             "fixed inset-0 z-[61] bg-white text-black flex flex-col gap-6 px-6 overflow-y-auto",
             "pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)]",
