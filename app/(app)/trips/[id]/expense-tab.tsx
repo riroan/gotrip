@@ -13,7 +13,7 @@ import {
 } from "@/lib/hooks/use-trip-data";
 import { SwipeRow, chipClass, useConfirm } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { compactAmount, defaultCurrency, expenseSummaryText, expensesToCsv, formatMoney, isTaxFreeCandidate, totalsByCurrency, weekTrend } from "@/lib/money";
+import { compactAmount, defaultCurrency, expenseSummaryText, expensesToCsv, formatMoney, isTaxFreeCandidate, totalsByCurrency, spendTrend } from "@/lib/money";
 import { totalInKrw } from "@/lib/fx";
 import { BudgetCard } from "./budget-card";
 import { WalletCard } from "./wallet-card";
@@ -267,7 +267,7 @@ export function ExpenseTab({
     return { main, weeks, max, thisWeek, perDay, daysSoFar, stay };
   }, [totals, trip.days.length, trip.startDate, trip.expenses, todayIdx]);
   const trend = useMemo(
-    () => (weekly && todayIdx >= 0 ? weekTrend(trip.expenses, weekly.main, trip.startDate, todayIdx) : null),
+    () => (weekly && todayIdx >= 0 ? spendTrend(trip.expenses, weekly.main, trip.startDate, todayIdx) : null),
     [weekly, todayIdx, trip.expenses, trip.startDate],
   );
   const byDate = useMemo(() => {
@@ -700,10 +700,10 @@ export function ExpenseTab({
             {trend && (
               <div className="mt-1 text-caption text-[var(--color-text-3)] tabular-nums">
                 {Math.abs(trend.pct) < 5 ? (
-                  "지난주 이맘때와 비슷하게 쓰고 있어"
+                  `최근 ${trend.days}일, 그 전 ${trend.days}일과 비슷하게 썼어`
                 ) : (
                   <>
-                    지난주 이맘때{trend.pct >= 100 ? "의" : "보다"}{" "}
+                    최근 {trend.days}일, 그 전 {trend.days}일{trend.pct >= 100 ? "의" : "보다"}{" "}
                     <b className={trend.pct > 0 ? "text-[var(--color-amber)]" : "text-[var(--color-cyan)]"}>
                       {trend.pct >= 100 ? `${(trend.pct / 100 + 1).toFixed(1)}배를` : `${Math.round(Math.abs(trend.pct))}% ${trend.pct > 0 ? "더" : "덜"}`}
                     </b>{" "}

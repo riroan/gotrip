@@ -210,36 +210,34 @@ export function spendLevels(sums: number[]): number[] {
 }
 
 /**
- * 이번 주 지출이 지난주 이맘때보다 어떤지 — 주의 첫날부터 오늘까지와, 지난주의 같은 날 수만큼. 숙소비는 뺌.
- * @param dayIdx 오늘이 여행 며칠째인지 (0부터) · @returns 견줄 지난주 기록이 없으면 null
+ * 요즘 더 쓰는지 — 어제까지 최근 N일과 그 전 N일 (길어야 7일). 오늘은 아직 안 끝나서 빼고, 숙소비도 뺌.
+ * @param dayIdx 오늘이 여행 며칠째인지 (0부터) · @returns 견줄 날이 3일씩도 없거나 한쪽 기록이 없으면 null
  */
-export function weekTrend(
+export function spendTrend(
   expenses: { amount: number; currency: string; category?: string | null; spentOn: string }[],
   currency: string,
   start: string,
   dayIdx: number,
-): { pct: number; category: string | null } | null {
-  const week = Math.floor(dayIdx / 7);
-  const days = (dayIdx % 7) + 1;
-  if (week < 1 || days < 2) return null; // 주 첫날은 하루뿐이라 들쭉날쭉
+): { days: number; pct: number; category: string | null } | null {
+  const days = Math.min(7, Math.floor(dayIdx / 2));
+  if (days < 3) return null;
   const at = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / 86_400_000;
   const diff = new Map<string, number>();
   let now = 0;
   let prev = 0;
   for (const e of expenses) {
     if (e.currency !== currency || e.category === "stay") continue;
-    const i = at(e.spentOn) - at(start);
-    const w = Math.floor(i / 7);
-    if (i < 0 || i % 7 >= days || (w !== week && w !== week - 1)) continue;
-    const sign = w === week ? 1 : -1;
-    if (sign > 0) now += e.amount;
+    const ago = dayIdx - (at(e.spentOn) - at(start)); // 어제 = 1
+    if (ago < 1 || ago > days * 2) continue;
+    const recent = ago <= days;
+    if (recent) now += e.amount;
     else prev += e.amount;
     const c = e.category ?? "etc";
-    diff.set(c, (diff.get(c) ?? 0) + sign * e.amount);
+    diff.set(c, (diff.get(c) ?? 0) + (recent ? e.amount : -e.amount));
   }
   if (prev === 0 || now === 0) return null;
   const pct = ((now - prev) / prev) * 100;
   // 그 방향으로 가장 크게 움직인 분류
   const top = [...diff].sort((a, b) => (pct > 0 ? b[1] - a[1] : a[1] - b[1]))[0];
-  return { pct, category: top && Math.sign(top[1]) === Math.sign(pct) ? top[0] : null };
+  return { days, pct, category: top && Math.sign(top[1]) === Math.sign(pct) ? top[0] : null };
 }
