@@ -208,3 +208,38 @@ export function spendLevels(sums: number[]): number[] {
   const spent = sums.filter((v) => v > 0).sort((a, b) => a - b);
   return sums.map((v) => (v > 0 ? Math.min(4, 1 + Math.floor((spent.filter((x) => x < v).length / spent.length) * 4)) : 0));
 }
+
+/**
+ * 이번 주 지출이 지난주 이맘때보다 어떤지 — 주의 첫날부터 오늘까지와, 지난주의 같은 날 수만큼. 숙소비는 뺌.
+ * @param dayIdx 오늘이 여행 며칠째인지 (0부터) · @returns 견줄 지난주 기록이 없으면 null
+ */
+export function weekTrend(
+  expenses: { amount: number; currency: string; category?: string | null; spentOn: string }[],
+  currency: string,
+  start: string,
+  dayIdx: number,
+): { pct: number; category: string | null } | null {
+  const week = Math.floor(dayIdx / 7);
+  const days = (dayIdx % 7) + 1;
+  if (week < 1 || days < 2) return null; // 주 첫날은 하루뿐이라 들쭉날쭉
+  const at = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / 86_400_000;
+  const diff = new Map<string, number>();
+  let now = 0;
+  let prev = 0;
+  for (const e of expenses) {
+    if (e.currency !== currency || e.category === "stay") continue;
+    const i = at(e.spentOn) - at(start);
+    const w = Math.floor(i / 7);
+    if (i < 0 || i % 7 >= days || (w !== week && w !== week - 1)) continue;
+    const sign = w === week ? 1 : -1;
+    if (sign > 0) now += e.amount;
+    else prev += e.amount;
+    const c = e.category ?? "etc";
+    diff.set(c, (diff.get(c) ?? 0) + sign * e.amount);
+  }
+  if (prev === 0 || now === 0) return null;
+  const pct = ((now - prev) / prev) * 100;
+  // 그 방향으로 가장 크게 움직인 분류
+  const top = [...diff].sort((a, b) => (pct > 0 ? b[1] - a[1] : a[1] - b[1]))[0];
+  return { pct, category: top && Math.sign(top[1]) === Math.sign(pct) ? top[0] : null };
+}

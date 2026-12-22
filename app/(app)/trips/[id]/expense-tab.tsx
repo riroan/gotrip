@@ -13,7 +13,7 @@ import {
 } from "@/lib/hooks/use-trip-data";
 import { SwipeRow, chipClass, useConfirm } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { compactAmount, defaultCurrency, expenseSummaryText, expensesToCsv, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
+import { compactAmount, defaultCurrency, expenseSummaryText, expensesToCsv, formatMoney, isTaxFreeCandidate, totalsByCurrency, weekTrend } from "@/lib/money";
 import { totalInKrw } from "@/lib/fx";
 import { BudgetCard } from "./budget-card";
 import { WalletCard } from "./wallet-card";
@@ -266,6 +266,10 @@ export function ExpenseTab({
     const perDay = daysSoFar > 0 ? (weeks.reduce((a, v) => a + v, 0) - stay) / daysSoFar : null;
     return { main, weeks, max, thisWeek, perDay, daysSoFar, stay };
   }, [totals, trip.days.length, trip.startDate, trip.expenses, todayIdx]);
+  const trend = useMemo(
+    () => (weekly && todayIdx >= 0 ? weekTrend(trip.expenses, weekly.main, trip.startDate, todayIdx) : null),
+    [weekly, todayIdx, trip.expenses, trip.startDate],
+  );
   const byDate = useMemo(() => {
     const m = new Map<string, Expense[]>();
     // 같은 날짜 안에선 최근 기록 먼저 — 아직 저장 전(음수 임시 id)인 방금 기록이 맨 위
@@ -691,6 +695,22 @@ export function ExpenseTab({
               <div className="mt-2 text-caption text-[var(--color-text-3)] tabular-nums">
                 하루 평균 <b className="text-[var(--color-text)]">{formatMoney(Math.round(weekly.perDay), weekly.main)}</b>
                 {" "}· {weekly.daysSoFar}일 기준{weekly.stay > 0 && " · 숙소 빼고"}
+              </div>
+            )}
+            {trend && (
+              <div className="mt-1 text-caption text-[var(--color-text-3)] tabular-nums">
+                {Math.abs(trend.pct) < 5 ? (
+                  "지난주 이맘때와 비슷하게 쓰고 있어"
+                ) : (
+                  <>
+                    지난주 이맘때{trend.pct >= 100 ? "의" : "보다"}{" "}
+                    <b className={trend.pct > 0 ? "text-[var(--color-amber)]" : "text-[var(--color-cyan)]"}>
+                      {trend.pct >= 100 ? `${(trend.pct / 100 + 1).toFixed(1)}배를` : `${Math.round(Math.abs(trend.pct))}% ${trend.pct > 0 ? "더" : "덜"}`}
+                    </b>{" "}
+                    썼어
+                    {trend.category && ` — 주로 ${catOf(trend.category)?.label ?? "기타"}`}
+                  </>
+                )}
               </div>
             )}
           </div>
