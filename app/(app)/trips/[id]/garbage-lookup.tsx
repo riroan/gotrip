@@ -4,7 +4,7 @@
 import { useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { DraggableSheet } from "@/components/ui";
-import { findGarbage, GARBAGE_KINDS, nextPickup, type GarbageKind } from "@/lib/garbage";
+import { findGarbage, GARBAGE_KINDS, nextPickup, type GarbageItem, type GarbageKind } from "@/lib/garbage";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { wallClockNow } from "@/lib/booking-time";
 import { formatDayMarker } from "@/lib/trip-helpers";
@@ -36,18 +36,8 @@ export function GarbageSheet({ open, onOpenChange, ...props }: Props & { open: b
 export function GarbageLookup({ notes, timezone, stick = false }: Props & { stick?: boolean }) {
   const [q, setQ] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const now = useNowMinute();
-  const wall = now ? wallClockNow(timezone, now) : null;
   const rules = parseGarbage(notes);
-  // 아침 8시가 지나면 오늘 것은 이미 걷어 감 → 내일부터
-  const today = wall?.slice(0, 10);
-  const from = today && Number(wall!.slice(11, 13)) >= 8 ? new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10) : today;
   const list = findGarbage(q);
-  const when = (kind: GarbageKind) => {
-    const d = from && nextPickup(rules, kind, from);
-    if (!d) return null;
-    return d === today ? "오늘 아침" : formatDayMarker(`${d}T00:00:00Z`);
-  };
   return (
     // 결과 수에 따라 시트가 오르내리며 입력칸이 움직이지 않게
     <div className="min-h-[72dvh]">
@@ -90,28 +80,46 @@ export function GarbageLookup({ notes, timezone, stick = false }: Props & { stic
           목록에 없어. 30cm 가 넘으면 대형, 아니면 건물 안내문이나 집주인에게 물어봐
         </p>
       ) : (
-        <ul className="mt-2 divide-y divide-[var(--color-line)]">
-          {list.map((it) => {
-            const k = GARBAGE_KINDS[it.kind];
-            const next = when(it.kind);
-            return (
-              <li key={it.name} className="py-2.5">
-                <div className="flex items-baseline gap-2">
-                  <span className="flex-1 min-w-0 text-body-s font-semibold">{it.name}</span>
-                  <span className="shrink-0 inline-flex items-center gap-1.5 text-caption font-semibold">
-                    <span aria-hidden className="w-2 h-2 rounded-full" style={{ background: COLOR[it.kind] }} />
-                    {k.ko}
-                  </span>
-                </div>
-                <div className="mt-0.5 flex items-baseline gap-2 text-micro text-[var(--color-text-3)]">
-                  <span className="flex-1 min-w-0">{it.how ?? <span lang="ja">{k.ja}</span>}</span>
-                  {next && <span className={cn("shrink-0 tabular-nums", next === "오늘 아침" ? "font-semibold text-[var(--color-amber)]" : "text-[var(--color-text-2)]")}>{next}</span>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <GarbageRows list={list} notes={notes} timezone={timezone} />
       )}
     </div>
+  );
+}
+
+/** 분류·버리는 법·(메모에 요일이 있으면) 다음 내놓는 날 */
+export function GarbageRows({ list, notes, timezone }: Props & { list: GarbageItem[] }) {
+  const now = useNowMinute();
+  const wall = now ? wallClockNow(timezone, now) : null;
+  const rules = parseGarbage(notes);
+  // 아침 8시가 지나면 오늘 것은 이미 걷어 감 → 내일부터
+  const today = wall?.slice(0, 10);
+  const from = today && Number(wall!.slice(11, 13)) >= 8 ? new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10) : today;
+  const when = (kind: GarbageKind) => {
+    const d = from && nextPickup(rules, kind, from);
+    if (!d) return null;
+    return d === today ? "오늘 아침" : formatDayMarker(`${d}T00:00:00Z`);
+  };
+  return (
+    <ul className="divide-y divide-[var(--color-line)]">
+      {list.map((it) => {
+        const k = GARBAGE_KINDS[it.kind];
+        const next = when(it.kind);
+        return (
+          <li key={it.name} className="py-2.5">
+            <div className="flex items-baseline gap-2">
+              <span className="flex-1 min-w-0 text-body-s font-semibold">{it.name}</span>
+              <span className="shrink-0 inline-flex items-center gap-1.5 text-caption font-semibold">
+                <span aria-hidden className="w-2 h-2 rounded-full" style={{ background: COLOR[it.kind] }} />
+                {k.ko}
+              </span>
+            </div>
+            <div className="mt-0.5 flex items-baseline gap-2 text-micro text-[var(--color-text-3)]">
+              <span className="flex-1 min-w-0">{it.how ?? <span lang="ja">{k.ja}</span>}</span>
+              {next && <span className={cn("shrink-0 tabular-nums", next === "오늘 아침" ? "font-semibold text-[var(--color-amber)]" : "text-[var(--color-text-2)]")}>{next}</span>}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

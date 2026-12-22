@@ -70,6 +70,14 @@ export function findGarbage(query: string): GarbageItem[] {
   return GARBAGE_ITEMS.map((it) => ({ it, r: rank(it) })).filter((x) => x.r >= 0).sort((a, b) => a.r - b.r).map((x) => x.it);
 }
 
+/** 여행 전체 찾기용 — 한 글자는 이름이 딱 그것일 때만 ("약"은 되고 "물"은 물티슈로 안 이어지게) */
+export function garbageHits(query: string, max = 3): GarbageItem[] {
+  const q = norm(query);
+  if (!q) return [];
+  if (q.length === 1) return GARBAGE_ITEMS.filter((it) => norm(it.name).split("·").includes(q)).slice(0, max);
+  return findGarbage(q).slice(0, max);
+}
+
 /** 메모의 규칙 중 이 분류를 걷는 것 */
 function rulesFor(rules: GarbageRule[], kind: GarbageKind): GarbageRule[] {
   const re = GARBAGE_KINDS[kind].rule;

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { findGarbage, GARBAGE_ITEMS, nextPickup } from "@/lib/garbage";
+import { findGarbage, garbageHits, GARBAGE_ITEMS, nextPickup } from "@/lib/garbage";
 import { parseGarbage } from "@/lib/weekday-notes";
 
 describe("findGarbage", () => {
@@ -10,6 +10,16 @@ describe("findGarbage", () => {
     expect(findGarbage("보조 배터리")[0].kind).toBe("box");
     expect(findGarbage("우주선")).toEqual([]);
     expect(findGarbage("").length).toBe(GARBAGE_ITEMS.length);
+  });
+});
+
+describe("garbageHits", () => {
+  it("한 글자는 이름이 딱 그것일 때만", () => {
+    expect(garbageHits("약").map((x) => x.name)).toEqual(["약"]);
+    expect(garbageHits("칼").length).toBe(1);
+    expect(garbageHits("물")).toEqual([]);
+    expect(garbageHits(" ")).toEqual([]);
+    expect(garbageHits("상자").length).toBe(2);
   });
 });
 

@@ -28,7 +28,9 @@ import { useToast } from "@/lib/toast";
 import { searchTrip } from "@/lib/trip-search";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
+import { garbageHits } from "@/lib/garbage";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
+import { GarbageRows } from "./garbage-lookup";
 import { AddressScreen } from "./show-address";
 import { copyValueOf, isPhone } from "./trip-notes";
 
@@ -69,6 +71,7 @@ export default function TripSearchSheet({
   const dq = useDeferredValue(q);
   const guide = useMemo(() => localGuideFor(trip.timezone), [trip.timezone]);
   const res = useMemo(() => searchTrip(trip, dq, guide), [trip, dq, guide]);
+  const garbage = useMemo(() => (trip.timezone === "Asia/Tokyo" ? garbageHits(dq) : []), [trip.timezone, dq]);
   const [shown, setShown] = useState<Phrase | null>(null);
   const [recentRaw, setRecentRaw] = useLocalStorageString(`gotrip:search-recent:${trip.id}`);
   const recent = parseRecent(recentRaw);
@@ -182,14 +185,14 @@ export default function TripSearchSheet({
               장소 이름·주소·메모, 예약 번호, 살 것, 경비, 여행 메모{guide ? ", 회화·생활 정보" : ""}까지 한 번에 찾아.
             </p>
           </div>
-        ) : res.total === 0 ? (
+        ) : res.total + garbage.length === 0 ? (
           <p role="status" className="py-8 text-center text-body-s text-[var(--color-text-3)]">
             ‘{dq.trim()}’ — 찾은 게 없어
           </p>
         ) : (
           <div className="flex flex-col gap-4">
             <span role="status" className="sr-only">
-              {res.total}개 찾음
+              {res.total + garbage.length}개 찾음
             </span>
             {/* 메모(와이파이 비번·도어락)는 급할 때 찾는 것 — 맨 위 */}
             <Group title="여행 메모" show={res.notes.length > 0}>
@@ -310,6 +313,14 @@ export default function TripSearchSheet({
                 </li>
               ))}
             </Group>
+            {garbage.length > 0 && (
+              <section aria-label="버리는 법">
+                <h3 className="mb-1.5 text-caption font-semibold text-[var(--color-text-3)]">버리는 법 — 동네마다 달라, 안내문이 먼저</h3>
+                <div className="px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
+                  <GarbageRows list={garbage} notes={trip.notes} timezone={trip.timezone} />
+                </div>
+              </section>
+            )}
           </div>
         )}
       </div>
