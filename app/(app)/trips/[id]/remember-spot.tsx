@@ -9,7 +9,7 @@ import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { getHere, type Here } from "@/lib/here";
 import { haptic } from "@/lib/haptic";
 import { useCreatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
-import { SSR_SENTINEL, useLocalStorageString } from "@/lib/hooks/use-local-storage";
+import { readLocalStorageString, SSR_SENTINEL, useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { agoLabel, nightsSince, parseSpots, putSpot, type Spot, type SpotKind } from "@/lib/spots";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -30,13 +30,16 @@ const CATS = [
 const NO_HERE = { variant: "error", title: "위치를 못 잡았어", description: "위치 권한을 켜거나, 하늘이 보이는 곳에서 다시 눌러 줘" } as const;
 
 function useSpots(tripId: number) {
-  const [raw, setRaw] = useLocalStorageString(`gotrip:spots:${tripId}`);
-  return { ready: raw !== SSR_SENTINEL, spots: parseSpots(raw), save: (l: Spot[]) => setRaw(JSON.stringify(l)) };
+  const key = `gotrip:spots:${tripId}`;
+  const [raw, setRaw] = useLocalStorageString(key);
+  // 위치를 잡는 몇 초·되돌리기 토스트 사이에 다른 카드가 바뀔 수 있어 늘 지금 저장된 값에서 고침
+  const update = (f: (cur: Spot[]) => Spot[]) => setRaw(JSON.stringify(f(parseSpots(readLocalStorageString(key)))));
+  return { ready: raw !== SSR_SENTINEL, spots: parseSpots(raw), update };
 }
 
 /** 기억해 둔 곳 — 있을 때만, Today 위쪽에 */
 export function SpotCards({ trip, now, userLocation }: { trip: TripDetail; now: Date; userLocation: { lat: number; lng: number } | null }) {
-  const { spots, save } = useSpots(trip.id);
+  const { spots, update } = useSpots(trip.id);
   const { show } = useToast();
   if (spots.length === 0) return null;
   return (
@@ -68,9 +71,9 @@ export function SpotCards({ trip, now, userLocation }: { trip: TripDetail; now: 
               <button
                 type="button"
                 onClick={() => {
-                  save(spots.filter((x) => x.kind !== s.kind));
+                  update((l) => l.filter((x) => x.kind !== s.kind));
                   haptic();
-                  show({ variant: "success", title: `${k.title} — 지웠어`, action: { label: "되돌리기", onClick: () => save(putSpot(spots, s)) } });
+                  show({ variant: "success", title: `${k.title} — 지웠어`, action: { label: "되돌리기", onClick: () => update((l) => putSpot(l, s)) } });
                 }}
                 className="pressable tap-target shrink-0 px-2 text-caption font-semibold text-[var(--color-text-2)]"
               >
@@ -80,7 +83,7 @@ export function SpotCards({ trip, now, userLocation }: { trip: TripDetail; now: 
             {/* 층·번호는 GPS 로 모름 */}
             <input
               value={s.memo}
-              onChange={(e) => save(spots.map((x) => (x.kind === s.kind ? { ...x, memo: e.target.value.slice(0, 80) } : x)))}
+              onChange={(e) => update((l) => l.map((x) => (x.kind === s.kind ? { ...x, memo: e.target.value.slice(0, 80) } : x)))}
               placeholder={k.memo}
               aria-label={`${k.title} 메모`}
               enterKeyHint="done"
@@ -101,7 +104,7 @@ export function SpotCards({ trip, now, userLocation }: { trip: TripDetail; now: 
 
 /** 저장 버튼 셋 */
 export function RememberHere({ trip }: { trip: TripDetail }) {
-  const { ready, spots, save } = useSpots(trip.id);
+  const { ready, update } = useSpots(trip.id);
   const { show } = useToast();
   const [busy, setBusy] = useState<SpotKind | null>(null);
   const [shop, setShop] = useState(false);
@@ -112,7 +115,7 @@ export function RememberHere({ trip }: { trip: TripDetail }) {
     const here = await getHere({ precise: true });
     setBusy(null);
     if (!here) return show(NO_HERE);
-    save(putSpot(spots, { kind, ...here, at: new Date().toISOString(), memo: "" }));
+    update((l) => putSpot(l, { kind, ...here, at: new Date().toISOString(), memo: "" }));
     haptic();
     show({
       variant: "success",

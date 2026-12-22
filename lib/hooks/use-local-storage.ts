@@ -20,6 +20,11 @@ function subscribe(cb: () => void) {
   };
 }
 
+/** 렌더 때 값이 아니라 지금 저장된 값 — 기다렸다가 저장하는 콜백에서 */
+export function readLocalStorageString(key: string): string | null {
+  return read(key);
+}
+
 function read(key: string): string | null {
   try {
     return localStorage.getItem(key) ?? memory.get(key) ?? null;
