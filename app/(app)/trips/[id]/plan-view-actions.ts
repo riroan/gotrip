@@ -376,6 +376,49 @@ export function usePlanActions(
     [trip, qc, layoutMut, show, removeMutate],
   );
 
+  // 날짜 미정 여러 곳을 여러 날에 한 번에 (나눠 넣기 시트). 예약 시각이 있으면 시간순 자리에.
+  const assignMany = useCallback(
+    (list: { placeId: number; dayId: number; startTime: string | null }[]) => {
+      if (list.length === 0) return;
+      const next = structuredClone(trip) as TripDetail;
+      const tempIds: number[] = [];
+      for (const { placeId, dayId, startTime } of list) {
+        const day = next.days.find((d) => d.id === dayId);
+        if (!day) continue;
+        const id = makeOptimisticId();
+        tempIds.push(id);
+        day.items.push({ id, placeId, order: day.items.length, startTime, durationMin: null, memo: null, visitedAt: null, rating: null });
+        if (startTime) day.items = sortByTime(day.items);
+        day.items.forEach((it, i) => (it.order = i));
+      }
+      qc.setQueryData(tripKey(trip.id), next);
+      const saved = layoutMut.mutateAsync(toLayout(next)).catch(() => null);
+      haptic();
+      show({
+        variant: "success",
+        title: `${tempIds.length}곳을 ${new Set(list.map((x) => x.dayId)).size}일에 나눠 넣었어`,
+        duration: 8000,
+        action: {
+          label: "되돌리기",
+          onClick: async () => {
+            const gone = (id: number) => tempIds.some((t) => id === t || id === savedItemId(t));
+            const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+            qc.setQueryData<TripDetail>(tripKey(trip.id), {
+              ...cur,
+              days: cur.days.map((d) => ({ ...d, items: d.items.filter((it) => !gone(it.id)) })),
+            });
+            await saved;
+            for (const t of tempIds) {
+              const id = savedItemId(t);
+              if (id) removeMutate(id);
+            }
+          },
+        },
+      });
+    },
+    [trip, qc, layoutMut, show, removeMutate],
+  );
+
   // 별점 set — visited 가 아니면 자동 visited 처리도 같이 (UI 상 별점 자체가 visited 일 때만 노출됨)
   const onSetRating = useCallback(
     (itemId: number, rating: number | null) => {
@@ -399,5 +442,6 @@ export function usePlanActions(
     suggestedStartFor,
     unassignedPlaces,
     assignToDay,
+    assignMany,
   };
 }

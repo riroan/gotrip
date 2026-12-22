@@ -1,0 +1,174 @@
+"use client";
+
+// 날짜 미정으로 모아 둔 곳을 빈 날에 한 번에 나눠 넣기 — 가까운 곳끼리 묶어서.
+// 넣기 전에 어느 날 무엇이 들어가는지 보여 주고, 빼고 싶은 곳은 눌러서 뺌.
+import { useMemo, useState } from "react";
+import { Check } from "lucide-react";
+import { DraggableSheet } from "@/components/ui";
+import { WeatherIcon } from "@/components/weather-icon";
+import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import { bookingEventsOn, bookingIsoToInput, isMovingDay, reservedFor } from "@/lib/booking-time";
+import { withinReach } from "@/lib/day-hops";
+import { formatKm } from "@/lib/geo";
+import { placeLabel } from "@/lib/place-label";
+import { routeLengthKm } from "@/lib/route-order";
+import { spreadPlaces } from "@/lib/spread";
+import { formatDayMarker } from "@/lib/trip-helpers";
+import { cn } from "@/lib/utils";
+import { isIndoor, isOutdoor, isSunny, isWet, type DayWeather } from "@/lib/weather";
+import { closedOn, museumMaybeClosed, noHoursThatDay } from "@/lib/weekday-notes";
+
+export type Assignment = { placeId: number; dayId: number; startTime: string | null };
+
+type Props = {
+  trip: TripDetail;
+  places: TripDetail["places"];
+  /** 이 날부터 (여행 중이면 내일) */
+  from: number;
+  weather: Record<string, DayWeather>;
+  onApply: (list: Assignment[]) => void;
+};
+
+export function SpreadSheet({ open, onOpenChange, ...props }: Props & { open: boolean; onOpenChange: (v: boolean) => void }) {
+  return (
+    <DraggableSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="빈 날에 나눠 넣기"
+      description="가까운 곳끼리 하루 3곳까지 묶었어. 빼고 싶은 곳은 눌러서 빼"
+    >
+      {/* 열 때마다 새로 계산 */}
+      <SpreadBody {...props} onDone={() => onOpenChange(false)} />
+    </DraggableSheet>
+  );
+}
+
+function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { onDone: () => void }) {
+  const [off, setOff] = useState<Set<number>>(new Set());
+  const { plan, left, timeOf } = useMemo(() => {
+    const byId = new Map(trip.places.map((p) => [p.id, p]));
+    const japan = trip.timezone === "Asia/Tokyo";
+    // 이 장소의 식당·체험 예약 — 날과 시각이 이미 정해져 있음
+    const bookedAt = (p: TripDetail["places"][number]) => {
+      const b = trip.bookings.find((b) => b.kind === "activity" && reservedFor([b], [p.name, p.alias]));
+      return b ? bookingIsoToInput(b.startAt, b.localTime) : null;
+    };
+    const r = spreadPlaces(
+      places,
+      trip.days.map((d, i) => {
+        const iso = d.date.slice(0, 10);
+        const events = bookingEventsOn(trip.bookings, iso);
+        return {
+          iso,
+          places: d.items.map((it) => byId.get(it.placeId)).filter((p) => p != null),
+          // 비행기 타는 날·숙소 옮기는 날은 비워 둠
+          skip: i < from || isMovingDay(events) || events.some((e) => e.booking.kind === "flight"),
+        };
+      }),
+      {
+        fits: (p, iso) => withinReach(trip, p, iso) && !closedOn(p.notes, iso) && !noHoursThatDay(p.notes, iso) && !(japan && museumMaybeClosed(p, iso)),
+        score: (p, iso) => {
+          const w = weather[iso];
+          if (isOutdoor(p)) return isWet(w) ? -2 : isSunny(w) ? 1 : 0;
+          return isIndoor(p) && isWet(w) ? 1 : 0;
+        },
+        fixed: (p) => {
+          const at = bookedAt(p);
+          const i = at ? trip.days.findIndex((d) => d.date.slice(0, 10) === at.slice(0, 10)) : -1;
+          return i >= from ? i : null;
+        },
+      },
+    );
+    return { ...r, timeOf: (p: TripDetail["places"][number]) => bookedAt(p)?.slice(11, 16) ?? null };
+  }, [trip, places, from, weather]);
+
+  const list: Assignment[] = [...plan].flatMap(([i, ps]) =>
+    ps.filter((p) => !off.has(p.id)).map((p) => ({ placeId: p.id, dayId: trip.days[i].id, startTime: timeOf(p) })),
+  );
+  if (plan.size === 0) {
+    return (
+      <p className="py-8 text-center text-body-s text-[var(--color-text-3)]">
+        넣을 만한 날을 못 찾았어. 빈 날이 없거나, 묵는 곳에서 멀어
+      </p>
+    );
+  }
+  return (
+    <>
+      <ul className="mt-3 flex flex-col gap-2">
+        {[...plan].map(([i, ps]) => {
+          const d = trip.days[i];
+          const w = weather[d.date.slice(0, 10)];
+          const km = routeLengthKm(ps, (p) => p);
+          return (
+            <li key={d.id} className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] px-3 pt-2.5 pb-1">
+              <div className="flex items-center gap-2 text-micro text-[var(--color-text-3)]">
+                <span className="font-mono font-bold text-[var(--color-cyan)]">DAY {i + 1}</span>
+                <span className="text-caption text-[var(--color-text)]">{formatDayMarker(d.date)}</span>
+                {w && (
+                  <span className="tabular-nums">
+                    <WeatherIcon label={w.label} /> {w.max}°/{w.min}°
+                  </span>
+                )}
+                <span className="ml-auto tabular-nums">
+                  {d.items.length > 0 ? `이미 ${d.items.length}곳` : ps.length > 1 ? `서로 ${formatKm(km)}` : ""}
+                </span>
+              </div>
+              <ul>
+                {ps.map((p) => {
+                  const on = !off.has(p.id);
+                  const time = timeOf(p);
+                  return (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() =>
+                          setOff((s) => {
+                            const n = new Set(s);
+                            if (!n.delete(p.id)) n.add(p.id);
+                            return n;
+                          })
+                        }
+                        className="pressable w-full min-h-11 flex items-center gap-2.5 text-left"
+                      >
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "shrink-0 w-5 h-5 rounded-full border grid place-items-center",
+                            on ? "bg-[var(--color-cyan)] border-[var(--color-cyan)] text-[var(--color-app)]" : "border-[var(--color-line-2)]",
+                          )}
+                        >
+                          {on && <Check className="w-3.5 h-3.5" />}
+                        </span>
+                        <span className={cn("flex-1 min-w-0 truncate text-body-s", !on && "text-[var(--color-text-4)] line-through")}>{placeLabel(p)}</span>
+                        {time && <span className="shrink-0 text-micro text-[var(--color-cyan)] tabular-nums">예약 {time}</span>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          );
+        })}
+      </ul>
+      {left.length > 0 && (
+        <p className="mt-3 text-caption text-[var(--color-text-3)]">
+          날짜 미정으로 남는 곳 {left.length} — {left.map(placeLabel).join(" · ")}
+        </p>
+      )}
+      <div className="sticky bottom-[calc(-2rem-env(safe-area-inset-bottom))] -mb-[calc(2rem+env(safe-area-inset-bottom))] z-10 -mx-5 px-5 mt-3 pt-2 pb-[calc(2.75rem+env(safe-area-inset-bottom))] bg-[var(--color-overlay)]">
+        <button
+          type="button"
+          disabled={list.length === 0}
+          onClick={() => {
+            onDone();
+            onApply(list);
+          }}
+          className="pressable w-full h-12 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] font-semibold disabled:opacity-40"
+        >
+          {list.length}곳 넣기
+        </button>
+      </div>
+    </>
+  );
+}

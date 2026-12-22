@@ -574,7 +574,7 @@ function DayBoxImpl({
                   )}
                 >
                   {/* 아주 좁은 폰(320px)에선 반쪽 버튼에 다 안 들어가 잘렸음 */}
-                  날짜 미정<span className={cn(compactRow && "max-[359px]:hidden")}>에서 고르기</span> ({unassignedPlaces.length})
+                  날짜 미정<span className={cn(compactRow && "max-[389px]:hidden")}>에서 고르기</span> ({unassignedPlaces.length})
                 </button>
               </MenuTrigger>
               <MenuContent align="center">

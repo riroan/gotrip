@@ -4,6 +4,7 @@
 // 배치 저장이 실패한 경우 생김. 예전엔 이런 장소를 보여주는 화면이 없어 사실상 사라진 상태였음.
 // 여기서 원하는 Day 끝으로 보내거나 삭제.
 import { memo, useState } from "react";
+import { CalendarPlus } from "lucide-react";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { formatDayMarker } from "@/lib/trip-helpers";
@@ -25,6 +26,7 @@ function UnassignedPlacesImpl({
   onAssign,
   onDelete,
   onEdit,
+  onSpread,
   weather,
   timezone,
   bookings,
@@ -42,6 +44,8 @@ function UnassignedPlacesImpl({
   onDelete: (placeId: number, label: string) => void;
   /** 이름을 눌러 메모(휴무·영업시간·예약 필요·현금만)·별명·링크 편집 — 날을 정하기 전에 적어 두기 */
   onEdit?: (placeId: number) => void;
+  /** 빈 날에 한 번에 나눠 넣기 (없으면 버튼 숨김) */
+  onSpread?: () => void;
   /** 날짜별 예보 — 메뉴에서 날 고를 때 날씨·이미 담긴 곳 수를 같이 */
   weather?: Record<string, DayWeather>;
   /** 같은 이름의 식당·체험 예약이 있으면 그 날을 맨 위에 추천 */
@@ -62,9 +66,18 @@ function UnassignedPlacesImpl({
       aria-label="날짜 미정 장소"
       className="mb-5 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-line-2)] p-3"
     >
-      <h2 className="px-1 pb-2 text-caption font-semibold text-[var(--color-text-3)]">
-        날짜 미정 {places.length}
-      </h2>
+      <div className="px-1 pb-2 flex items-center justify-between gap-2">
+        <h2 className="text-caption font-semibold text-[var(--color-text-3)]">날짜 미정 {places.length}</h2>
+        {onSpread && (
+          <button
+            type="button"
+            onClick={onSpread}
+            className="pressable tap-target inline-flex items-center gap-1 text-caption font-semibold text-[var(--color-cyan)]"
+          >
+            <CalendarPlus aria-hidden className="w-3.5 h-3.5" />빈 날에 나눠 넣기
+          </button>
+        )}
+      </div>
       <ul className="space-y-1.5">
         {shown.map((p) => {
           const label = placeLabel(p);

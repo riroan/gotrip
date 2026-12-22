@@ -54,6 +54,7 @@ import { DayBox } from "./plan-view-day-box";
 import { UnassignedPlaces } from "./unassigned-places";
 import { revealElement } from "@/lib/reveal";
 import { DaySwapSheet } from "./day-swap-sheet";
+import { SpreadSheet } from "./spread-sheet";
 import { MonthCalendar } from "./plan-view-calendar";
 import { haptic } from "@/lib/haptic";
 import { useTripWeather } from "@/lib/hooks/use-weather";
@@ -115,6 +116,7 @@ export const PlanView = memo(function PlanView({
 
   // 다른 날과 맞바꾸기 — 고르는 중인 Day
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
+  const [spreadOpen, setSpreadOpen] = useState(false);
 
   const { hintOpen, dismissHint } = usePlanHint();
   // 긴 여행(7일+) 중이면 지난 날은 기본으로 접어 둠 — 한 달 살기 중반에 지난 2주를 매번 스크롤하지 않게.
@@ -415,7 +417,11 @@ export const PlanView = memo(function PlanView({
     suggestedStartFor,
     unassignedPlaces,
     assignToDay,
+    assignMany,
   } = usePlanActions(trip, placeById, layoutMut);
+
+  // 숙소는 하루에 넣는 곳이 아니라 빼고
+  const spreadable = useMemo(() => unassignedPlaces.filter((p) => p.category !== "stay"), [unassignedPlaces]);
 
   // Day 행의 삭제 — 같은 장소가 다른 날에도 있으면('이 여행에서 다시 가기') 이 날 항목만 빼고,
   // 한 곳에만 있으면 예전처럼 장소 삭제. 단골 슈퍼 하루 빼다가 한 달 치 방문·별점이 다 사라지지 않게.
@@ -511,6 +517,7 @@ export const PlanView = memo(function PlanView({
             fromIdx={Math.max(0, todayIdx)}
             onAssign={assignToDay}
             onDelete={deletePlace}
+            onSpread={!over && spreadable.length >= 3 ? () => setSpreadOpen(true) : undefined}
             onEdit={(placeId) => setItemDialog({ open: true, itemId: 0, placeId })}
             bookings={trip.bookings}
             weather={weather}
@@ -718,6 +725,16 @@ export const PlanView = memo(function PlanView({
         onOpenChange={(v) => setCreateDialog(v ? createDialog : { open: false })}
         // 닫혀있을 땐 Day 0 placeholder — 실제 open 시엔 createDialog.dayId 사용.
         dayId={createDialog.open ? createDialog.dayId : (trip.days[0]?.id ?? 0)}
+      />
+
+      <SpreadSheet
+        open={spreadOpen}
+        onOpenChange={setSpreadOpen}
+        trip={trip}
+        places={spreadable}
+        from={todayIdx + 1}
+        weather={weather}
+        onApply={assignMany}
       />
 
       <DaySwapSheet
