@@ -408,6 +408,7 @@ export const PlanView = memo(function PlanView({
     swapDays,
     shiftFrom,
     fillTimes,
+    delayToday,
     removeFromDay,
     optimizeDay,
     sortDayByTime,
@@ -661,6 +662,8 @@ export const PlanView = memo(function PlanView({
                   onPickSwap={!over && idx >= todayIdx ? setSwapFrom : undefined}
                   onShift={!over && idx >= todayIdx && idx < trip.days.length - 1 ? shiftFrom : undefined}
                   onFillTimes={!over && idx >= todayIdx ? fillTimes : undefined}
+                  onDelay={idx === todayIdx ? delayToday : undefined}
+                  gapPlaces={!over && idx >= todayIdx ? unassignedPlaces : undefined}
                   selectedPlaceId={selectedPlaceId}
                   onRegisterRowRef={onRegisterRowRef}
                   onFocusMap={onFocusMap}

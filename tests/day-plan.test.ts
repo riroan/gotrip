@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { fillStartTimes, pushDays, scheduleClash, travelMinutes } from "@/lib/day-plan";
+import { fillStartTimes, pushDays, scheduleClash, travelMinutes, delayRest, freeGap, gapLabel } from "@/lib/day-plan";
 
 const t = (id: number, startTime: string | null = null, durationMin: number | null = null) => ({ id, startTime, durationMin });
 const no = () => null;
@@ -52,5 +52,37 @@ describe("travelMinutes", () => {
     expect(travelMinutes(0.4)).toBe(6);
     expect(travelMinutes(10)).toBe(40);
     expect(travelMinutes(null)).toBe(null);
+  });
+});
+
+describe("freeGap", () => {
+  const at = (id: number, startTime: string | null, durationMin: number | null = 60) => ({ id, startTime, durationMin });
+  it("subtracts the visit and the trip there, in half hours", () => {
+    expect(freeGap([at(1, "10:00", 90), at(2, "15:00")], 1, 20)).toBe(180);
+    expect(gapLabel(210)).toBe("3시간 반");
+  });
+  it("counts only what is left of today", () => {
+    expect(freeGap([at(1, "10:00"), at(2, "18:00")], 1, 20, "14:00")).toBe(210);
+    expect(freeGap([at(1, "10:00"), at(2, "18:00")], 1, 20, "16:30")).toBe(null);
+  });
+  it("ignores short gaps and unscheduled neighbours", () => {
+    expect(freeGap([at(1, "10:00"), at(2, "13:00")], 1, 20)).toBe(null);
+    expect(freeGap([at(1, null), at(2, "18:00")], 1, 20)).toBe(null);
+    expect(freeGap([at(1, "10:00")], 0, null)).toBe(null);
+  });
+});
+
+describe("delayRest", () => {
+  const day = [
+    { id: 1, startTime: "09:00", durationMin: 60, visitedAt: "x" },
+    { id: 2, startTime: "10:00", durationMin: 60, visitedAt: null },
+    { id: 3, startTime: "13:00", durationMin: 60, visitedAt: null },
+    { id: 4, startTime: "18:00", durationMin: 60, visitedAt: null },
+    { id: 5, startTime: null, durationMin: null, visitedAt: null },
+    { id: 6, startTime: "23:40", durationMin: 60, visitedAt: null },
+  ];
+  it("moves only what is still ahead, never bookings or past midnight", () => {
+    expect([...delayRest(day, 30, "12:00", (id) => id === 4)]).toEqual([[3, "13:30"]]);
+    expect([...delayRest(day, 30, "10:20", () => false)]).toEqual([[2, "10:30"], [3, "13:30"], [4, "18:30"]]);
   });
 });

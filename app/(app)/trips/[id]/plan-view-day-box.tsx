@@ -6,12 +6,12 @@
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
-import { ArrowLeftRight, CalendarArrowDown, CalendarDays, ChevronDown, ChevronRight, Clock, Ellipsis, Flower2, Route, Share, TrainFront, Wallet, type LucideIcon } from "lucide-react";
+import { AlarmClock, ArrowLeftRight, CalendarArrowDown, CalendarDays, ChevronDown, ChevronRight, Clock, Ellipsis, Flower2, Hourglass, Route, Share, TrainFront, Wallet, type LucideIcon } from "lucide-react";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { dayShareText } from "@/lib/day-share";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import { WeatherIcon } from "@/components/weather-icon";
-import { memo, useState } from "react";
+import { Fragment, memo, useState } from "react";
 import { BookingDialog } from "./booking-dialog";
 import { useDroppable } from "@dnd-kit/core";
 import { cn } from "@/lib/utils";
@@ -26,8 +26,8 @@ import {
 import { DayItemRow } from "./plan-view-day-item-row";
 import { cashOnly, closedOn, irregularClosed, closesBeforeEnd, minutesToClose, museumMaybeClosed, noHoursThatDay, needsReservation, openHours, outsideHours } from "@/lib/weekday-notes";
 import { haversineKm, formatKm } from "@/lib/geo";
-import { outOfOrderIds, daySpan } from "@/lib/time-order";
-import { scheduleClash, travelMinutes } from "@/lib/day-plan";
+import { outOfOrderIds, daySpan, suggestStartTime } from "@/lib/time-order";
+import { freeGap, gapLabel, scheduleClash, travelMinutes } from "@/lib/day-plan";
 import { bookingEventsOn, reservedFor, wallClockNow } from "@/lib/booking-time";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui";
 import { placeLabel } from "@/lib/place-label";
@@ -76,6 +76,8 @@ function DayBoxImpl({
   onPickSwap,
   onShift,
   onFillTimes,
+  onDelay,
+  gapPlaces,
   compactEmpty,
   tripId,
 }: {
@@ -113,6 +115,10 @@ function DayBoxImpl({
   onPickSwap?: (dayId: number) => void;
   onShift?: (dayId: number) => void;
   onFillTimes?: (dayId: number) => void;
+  /** 오늘만: 남은 일정 30분 늦추기 */
+  onDelay?: (dayId: number) => void;
+  /** 일정 사이 빈 시간에 끼워 넣을 후보 (날짜 미정 장소) */
+  gapPlaces?: TripDetail["places"];
   isCollapsed: boolean;
   onToggleCollapse: (dayId: number) => void;
   placeById: Map<number, TripDetail["places"][number]>;
@@ -140,7 +146,7 @@ function DayBoxImpl({
   weather?: DayWeather;
   // Plan 탭: "날짜 미정" 장소를 이 Day 로 바로 가져오기
   unassignedPlaces?: TripDetail["places"];
-  onAssignPlace?: (placeId: number, dayId: number) => void;
+  onAssignPlace?: (placeId: number, dayId: number, startTime?: string | null, index?: number) => void;
 }) {
   const shareText = useShareText();
   // "교통편 예약 없음" 을 누르면 그날 날짜로 교통 예약 창
@@ -153,6 +159,12 @@ function DayBoxImpl({
     const b = placeById.get(it.placeId);
     return a && b ? haversineKm(a, b) : null;
   });
+  // 오늘의 지금 시각(여행지) — 이미 흘러간 빈 시간은 세지 않고, 끼워 넣는 시각도 지금 이후로
+  const wallNow = now && isToday && timeZone ? (wallClockNow(timeZone, now)?.slice(11, 16) ?? null) : null;
+  const startAfter = (prev: TripDetail["days"][number]["items"][number], travel: number | null) => {
+    const at = suggestStartTime(prev, travel);
+    return wallNow && at && at < wallNow ? suggestStartTime({ startTime: wallNow, durationMin: 0 }, travel) : at;
+  };
   const totalKm = legs.reduce<number>((sum, km) => sum + (km ?? 0), 0);
   const compactRow = !!compactEmpty && !!unassignedPlaces?.length && !!onAssignPlace;
   const timeWarnIds = outOfOrderIds(day.items);
@@ -189,6 +201,9 @@ function DayBoxImpl({
     ...(canOptimize ? [{ label: "동선 정리 — 가까운 순서로", Icon: Route, run: () => onOptimize!(day.id) }] : []),
     ...(onFillTimes && day.items.some((it) => !it.startTime && !it.visitedAt)
       ? [{ label: "시작 시각 채우기", Icon: Clock, run: () => onFillTimes(day.id) }]
+      : []),
+    ...(onDelay && day.items.some((it) => it.startTime && !it.visitedAt)
+      ? [{ label: "늦었어 — 남은 일정 30분 늦추기", Icon: AlarmClock, run: () => onDelay(day.id) }]
       : []),
     ...(onPickSwap && movable ? [{ label: "다른 날과 맞바꾸기", Icon: ArrowLeftRight, run: () => onPickSwap(day.id) }] : []),
     ...(onShift && movable ? [{ label: "여기부터 하루씩 미루기", Icon: CalendarArrowDown, run: () => onShift(day.id) }] : []),
@@ -471,8 +486,18 @@ function DayBoxImpl({
                       )
                     : undefined;
                 return (
+                  <Fragment key={it.id}>
+                  {gapPlaces && onAssignPlace && !it.visitedAt && (
+                    <GapRow
+                      minutes={freeGap(day.items, i, travelMinutes(legs[i]), wallNow)}
+                      from={placeById.get(day.items[i - 1]?.placeId)}
+                      to={place}
+                      places={gapPlaces}
+                      iso={day.date.slice(0, 10)}
+                      onPick={(p, km) => onAssignPlace(p.id, day.id, startAfter(day.items[i - 1], travelMinutes(km)), i)}
+                    />
+                  )}
                   <DayItemRow
-                    key={it.id}
                     item={it}
                     index={i}
                     legKm={legs[i]}
@@ -530,6 +555,7 @@ function DayBoxImpl({
                     onToggleVisited={onToggleVisited}
                     onSetRating={onSetRating}
                   />
+                  </Fragment>
                 );
               })}
             </ul>
@@ -631,6 +657,63 @@ function DayBoxImpl({
         />
       )}
     </section>
+  );
+}
+
+type Place = TripDetail["places"][number];
+
+// 일정 사이가 2시간 넘게 비고 근처(2km)에 저장해 둔 곳이 있으면 — 눌러서 그 자리에 끼워 넣기.
+// 넣을 곳이 없으면 아무것도 안 보여줌 (한 달 일정에 빈 줄만 늘지 않게).
+const GAP_KM = 2;
+function GapRow({
+  minutes,
+  from,
+  to,
+  places,
+  iso,
+  onPick,
+}: {
+  minutes: number | null;
+  from?: Place;
+  to: Place;
+  places: Place[];
+  iso: string;
+  onPick: (p: Place, kmFromPrev: number | null) => void;
+}) {
+  if (minutes == null || !from) return null;
+  const near = places
+    .filter((p) => !closedOn(p.notes, iso))
+    .map((p) => {
+      const a = haversineKm(p, from);
+      const b = haversineKm(p, to);
+      return { p, a, km: a == null ? b : b == null ? a : Math.min(a, b) };
+    })
+    .filter((x): x is { p: Place; a: number | null; km: number } => x.km != null && x.km <= GAP_KM)
+    .sort((x, y) => x.km - y.km)
+    .slice(0, 6);
+  if (near.length === 0) return null;
+  return (
+    <li className="list-none pl-9">
+      <Menu>
+        <MenuTrigger asChild>
+          <button
+            type="button"
+            className="pressable tap-target inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full border border-dashed border-[var(--color-line-2)] text-micro text-[var(--color-text-2)]"
+          >
+            <Hourglass aria-hidden className="w-3.5 h-3.5 text-[var(--color-cyan)]" />
+            {gapLabel(minutes)} 비어 — 근처 저장한 곳 {near.length}
+          </button>
+        </MenuTrigger>
+        <MenuContent align="start">
+          {near.map(({ p, a, km }) => (
+            <MenuItem key={p.id} onSelect={() => onPick(p, a)}>
+              <span className="min-w-0 truncate">{placeLabel(p)}</span>
+              <span className="ml-auto pl-2 shrink-0 text-micro text-[var(--color-text-3)] tabular-nums">{formatKm(km)}</span>
+            </MenuItem>
+          ))}
+        </MenuContent>
+      </Menu>
+    </li>
   );
 }
 

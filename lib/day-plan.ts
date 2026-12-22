@@ -85,3 +85,42 @@ export function pushDays<T>(days: { items: T[] }[], from: number): Map<number, T
   out.set(from, []);
   return out;
 }
+
+/**
+ * 앞 일정 끝과 이 일정 사이에 이동을 빼고 남는 시간(분) — 2시간 이상일 때만. 머무는 시간을 안 적었으면 1시간으로 봄.
+ * now(오늘만, HH:mm): 앞 일정이 끝나고 이미 흘러간 시간은 빼고 셈.
+ */
+export function freeGap(items: Timed[], i: number, travel: number | null, now?: string | null): number | null {
+  const it = items[i];
+  const prev = items[i - 1];
+  if (!it?.startTime || !prev?.startTime) return null;
+  const from = Math.max(toMin(prev.startTime) + (prev.durationMin ?? 60), now ? toMin(now) : 0);
+  const gap = toMin(it.startTime) - from - (travel ?? 20);
+  return gap >= 120 ? Math.floor(gap / 30) * 30 : null;
+}
+
+export function gapLabel(min: number): string {
+  const h = Math.floor(min / 60);
+  return `${h}시간${min % 60 ? " 반" : ""}`;
+}
+
+/**
+ * 늦었을 때 — 아직 안 간 일정의 시작 시각을 minutes 만큼 뒤로. 다녀온 곳·이미 끝났을 일정·예약(fixed)은 그대로.
+ * 자정을 넘기는 건 옮기지 않음.
+ * @returns 항목 id → 새 시작 시각
+ */
+export function delayRest(
+  items: (Timed & { visitedAt?: string | null })[],
+  minutes: number,
+  now: string,
+  fixed: (id: number) => boolean,
+): Map<number, string> {
+  const out = new Map<number, string>();
+  for (const it of items) {
+    if (!it.startTime || it.visitedAt || fixed(it.id)) continue;
+    const start = toMin(it.startTime);
+    if (start + (it.durationMin ?? 60) <= toMin(now) || start + minutes >= 24 * 60) continue;
+    out.set(it.id, toHHmm(start + minutes));
+  }
+  return out;
+}

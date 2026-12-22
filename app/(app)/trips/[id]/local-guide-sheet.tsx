@@ -23,12 +23,12 @@ import { chipClass, DraggableSheet } from "@/components/ui";
 import { useKrwRates } from "@/lib/hooks/use-fx";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { localGuideFor, seasonTipsFor, type GuideIcon, type LocalGuide, type Phrase } from "@/lib/local-guide";
 import { AddressScreen } from "./show-address";
 import { cleanAmount, parseAmount } from "@/lib/amount-input";
 import { AmountHelpers } from "./amount-helpers";
 import { PhraseBuilder } from "./phrase-builder";
+import { speak as speakText, useCanSpeak } from "@/lib/speak";
 import { readYen } from "@/lib/ja-phrase";
 import { useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
 
@@ -77,8 +77,7 @@ function LocalGuideSheet({
 }) {
   const [view, setView] = useState<"talk" | "fx" | "info">("talk");
   const [shown, setShown] = useState<Pick<Phrase, "local" | "reading"> | null>(null);
-  const hydrated = useHydrated();
-  const canSpeak = hydrated && typeof window !== "undefined" && "speechSynthesis" in window;
+  const canSpeak = useCanSpeak();
   // 자주 쓰는 문장 ★ — 한 달 살면 매일 쓰는 몇 마디(봉투 괜찮아요 등)를 맨 위로. 이 기기에만 저장.
   const favKey = `guide-favs:${guide.lang}`;
   const [favs, setFavs] = useState<string[]>(() => {
@@ -104,13 +103,7 @@ function LocalGuideSheet({
     ...guide.groups.map((g, i) => ({ ...g, id: `guide-g${i}` })),
   ];
 
-  function speak(p: Pick<Phrase, "local">) {
-    const u = new SpeechSynthesisUtterance(p.local);
-    u.lang = guide.lang;
-    u.rate = 0.9;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(u);
-  }
+  const speak = (p: Pick<Phrase, "local">) => speakText(p.local, guide.lang);
 
   return (
     <DraggableSheet
@@ -173,7 +166,7 @@ function LocalGuideSheet({
         <div className="flex flex-col gap-5 pb-4">
           <p className="text-caption text-[var(--color-text-2)]">
             문장을 누르면 화면 가득 크게 — 직원에게 보여줘.
-            {canSpeak && " 스피커 버튼은 소리로 들려줘."} ★ 를 누르면 맨 위에 모아 둬.
+            {canSpeak && " 스피커 버튼은 소리로 들려줘."} 별을 누르면 맨 위에 모아 둬.
           </p>
           {guide.lang === "ja-JP" && <PhraseBuilder today={today} onShow={setShown} onSpeak={canSpeak ? speak : undefined} />}
           {sections.map((g) => {

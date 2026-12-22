@@ -17,8 +17,8 @@ import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { sortByTime, suggestStartTime } from "@/lib/time-order";
 import { haptic } from "@/lib/haptic";
 import { toLayout } from "@/lib/trip-layout";
-import { fillStartTimes, pushDays, travelMinutes } from "@/lib/day-plan";
-import { bookingEventsOn } from "@/lib/booking-time";
+import { delayRest, fillStartTimes, pushDays, travelMinutes } from "@/lib/day-plan";
+import { bookingEventsOn, reservedFor, wallClockNow } from "@/lib/booking-time";
 
 export function usePlanActions(
   trip: TripDetail,
@@ -173,6 +173,37 @@ export function usePlanActions(
     [trip, placeById, itemMutate, show],
   );
 
+  // 늦잠·줄 서느라 밀렸을 때 — 남은 일정 시각을 30분씩 뒤로 (예약한 곳은 그 시각 그대로)
+  const delayToday = useCallback(
+    (dayId: number, minutes = 30) => {
+      const day = trip.days.find((d) => d.id === dayId);
+      const now = wallClockNow(trip.timezone, new Date())?.slice(11, 16);
+      if (!day || !now) return;
+      const booked = bookingEventsOn(trip.bookings, day.date.slice(0, 10)).map((e) => e.booking);
+      const isFixed = (id: number) => {
+        const p = placeById.get(day.items.find((it) => it.id === id)!.placeId);
+        return reservedFor(booked, [p?.name, p?.alias]);
+      };
+      const list = [...delayRest(day.items, minutes, now, isFixed)].filter(([id]) => id > 0);
+      if (list.length === 0) {
+        show({ variant: "info", title: "늦출 일정이 없어", description: "시각을 정해 둔 남은 일정이 없거나 모두 예약이야" });
+        return;
+      }
+      const before = new Map(day.items.map((it) => [it.id, it.startTime]));
+      for (const [id, startTime] of list) itemMutate({ id, startTime });
+      haptic();
+      const kept = day.items.some((it) => it.startTime && !it.visitedAt && it.startTime > now && isFixed(it.id));
+      show({
+        variant: "success",
+        title: `남은 ${list.length}곳을 ${minutes}분씩 늦췄어`,
+        description: kept ? "예약한 곳은 시각 그대로야" : "더 늦으면 한 번 더 눌러",
+        duration: 6000,
+        action: { label: "되돌리기", onClick: () => list.forEach(([id]) => itemMutate({ id, startTime: before.get(id) ?? null })) },
+      });
+    },
+    [trip, placeById, itemMutate, show],
+  );
+
   // "일정에서 빼기" — 바로 숨기고 되돌리기 토스트, 닫힐 때 서버 삭제 (다른 삭제와 같은 패턴).
   const removeDayItemMut = useRemoveDayItem(trip.id);
   const removeMutate = removeDayItemMut.mutate;
@@ -297,11 +328,12 @@ export function usePlanActions(
   }, [trip]);
   // 배치 안 된 장소를 해당 Day 끝으로 — 장소 추가 흐름과 같은 layout 패치(새 DayItem 생성).
   const assignToDay = useCallback(
-    (placeId: number, dayId: number, startTime: string | null = null) => {
+    (placeId: number, dayId: number, startTime: string | null = null, index?: number) => {
       const next = structuredClone(trip) as TripDetail;
       const day = next.days.find((d) => d.id === dayId);
       if (!day) return;
-      day.items.push({
+      // index: 일정 사이 빈 시간에 끼워 넣기 (없으면 맨 끝)
+      day.items.splice(index ?? day.items.length, 0, {
         id: -Date.now(), // 서버 응답 후 invalidate 로 실제 id 로 교체
         placeId,
         order: day.items.length,
@@ -311,6 +343,7 @@ export function usePlanActions(
         visitedAt: null,
         rating: null,
       });
+      day.items.forEach((it, i) => (it.order = i));
       qc.setQueryData(tripKey(trip.id), next);
       const saved = layoutMut.mutateAsync(toLayout(next)).catch(() => null); // 실패 토스트는 훅이 띄움
       haptic();
@@ -358,6 +391,7 @@ export function usePlanActions(
     swapDays,
     shiftFrom,
     fillTimes,
+    delayToday,
     removeFromDay,
     optimizeDay,
     sortDayByTime,

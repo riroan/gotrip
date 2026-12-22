@@ -1,6 +1,6 @@
 "use client";
 
-import { ListChecks, Pencil, Plus, ShoppingBasket } from "lucide-react";
+import { ListChecks, MessageCircleQuestion, Pencil, Plus, ShoppingBasket } from "lucide-react";
 import { useToast } from "@/lib/toast";
 import { useEffect, useMemo, useState } from "react";
 import { revealWhenReady } from "@/lib/reveal";
@@ -12,6 +12,9 @@ import { EmptyState, SwipeRow } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { ChecklistDialog } from "./checklist-dialog";
 import { haptic } from "@/lib/haptic";
+import { askFor, buyWord, type BuyWord } from "@/lib/buy-words";
+import { speak, useCanSpeak } from "@/lib/speak";
+import { AddressScreen } from "./show-address";
 import { suggestedBuyList, suggestedChecklist } from "@/lib/checklist-suggest";
 import { useShareText } from "@/lib/hooks/use-share-text";
 
@@ -86,6 +89,11 @@ export function ChecklistTab({
     </div>
   );
   const [mode, setMode] = useState<Mode | null>(null);
+  // 살 것 — 일본어 이름을 점원에게 크게 보여주기
+  const [asking, setAsking] = useState<BuyWord | null>(null);
+  const canSpeak = useCanSpeak();
+  const ask = asking && askFor(asking);
+  const word = (text: string) => (list === "buy" && timezone === "Asia/Tokyo" ? buyWord(text) : null);
   const updateMut = useUpdateChecklist(tripId);
   const importMut = useImportChecklist(tripId);
   const deleteWithUndo = useDeleteChecklistWithUndo(tripId);
@@ -225,6 +233,8 @@ export function ChecklistTab({
           <ChecklistRow
             key={item.id}
             item={item}
+            word={word(item.text)}
+            onAsk={setAsking}
             onToggle={() => {
               if (item.id < 0) return unsavedNotice();
               haptic();
@@ -274,6 +284,14 @@ export function ChecklistTab({
         )}
       </div>
 
+      <AddressScreen
+        open={ask != null}
+        onOpenChange={(v) => !v && setAsking(null)}
+        name={ask?.local ?? ""}
+        address={ask?.reading ?? null}
+        lang="ja-JP"
+        onSpeak={canSpeak && ask ? () => speak(ask.local, "ja-JP") : undefined}
+      />
       <ChecklistDialog
         tripId={tripId}
         open={mode != null}
@@ -424,11 +442,16 @@ function QuickAdd({
 
 function ChecklistRow({
   item,
+  word,
+  onAsk,
   onToggle,
   onEdit,
   onDelete,
 }: {
   item: ChecklistItem;
+  /** 살 것: 일본어 상품 이름 */
+  word?: BuyWord | null;
+  onAsk?: (w: BuyWord) => void;
   onToggle: () => void;
   onEdit: () => void;
   // 왼쪽으로 밀어 삭제 (되돌리기 토스트)
@@ -488,8 +511,19 @@ function ChecklistRow({
           )}
         >
           {item.text}
+          {word && word.ja !== item.text && <span lang="ja-JP" className="block text-caption text-[var(--color-text-3)]">{word.ja}</span>}
         </span>
       </button>
+      {word && onAsk && (
+        <button
+          type="button"
+          onClick={() => onAsk(word)}
+          aria-label={`${item.text} 점원에게 보여주기`}
+          className="pressable tap-target shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-cyan)] hover:bg-[var(--color-elevated)]"
+        >
+          <MessageCircleQuestion aria-hidden className="w-[18px] h-[18px]" />
+        </button>
+      )}
       <button
         type="button"
         onClick={onEdit}
