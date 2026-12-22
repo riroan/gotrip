@@ -196,3 +196,15 @@ export function cashPerDay(
     .reduce((a, e) => a + e.amount, 0);
   return sum > 0 ? sum / n : null;
 }
+
+/** 좁은 칸용 짧은 숫자 — 12,300 → "1.2만", 980 → "980" */
+export function compactAmount(v: number): string {
+  if (v >= 10000) return `${(v / 10000).toFixed(v >= 100000 ? 0 : 1).replace(/\.0$/, "")}만`;
+  return Math.round(v).toLocaleString("ko-KR");
+}
+
+/** 날마다 쓴 돈 → 진하기 0–4. 숙소비 낸 하루가 나머지를 다 옅게 만들지 않게 쓴 날들의 순위(사분위)로 */
+export function spendLevels(sums: number[]): number[] {
+  const spent = sums.filter((v) => v > 0).sort((a, b) => a - b);
+  return sums.map((v) => (v > 0 ? Math.min(4, 1 + Math.floor((spent.filter((x) => x < v).length / spent.length) * 4)) : 0));
+}

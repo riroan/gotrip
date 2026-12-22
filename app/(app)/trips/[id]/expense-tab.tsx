@@ -13,10 +13,11 @@ import {
 } from "@/lib/hooks/use-trip-data";
 import { SwipeRow, chipClass, useConfirm } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { defaultCurrency, expenseSummaryText, expensesToCsv, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
+import { compactAmount, defaultCurrency, expenseSummaryText, expensesToCsv, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { totalInKrw } from "@/lib/fx";
 import { BudgetCard } from "./budget-card";
 import { WalletCard } from "./wallet-card";
+import { ExpenseCalendar } from "./expense-calendar";
 import { TravelWalletImport } from "./travelwallet-import";
 import { ReceiptDialog } from "./receipt";
 import { useKrwRates } from "@/lib/hooks/use-fx";
@@ -86,11 +87,6 @@ const STARTER_DEFAULT = [
 ];
 // 소수점 없는 통화 — 금액 칸을 숫자 키패드로
 const NO_DECIMAL = new Set(["JPY", "KRW", "TWD", "VND"]);
-// 막대 아래 좁은 칸용 짧은 숫자 (12,300 → 1.2만)
-function compactMoney(v: number) {
-  if (v >= 10000) return `${(v / 10000).toFixed(v >= 100000 ? 0 : 1)}만`;
-  return Math.round(v).toLocaleString("ko-KR");
-}
 const catOf = (v: string | null) => CATEGORIES.find((c) => c.value === v);
 // CATEGORIES 와 같은 순서
 const CAT_COLORS = [
@@ -154,11 +150,14 @@ export function ExpenseTab({
   const [catFilter, setCatFilter] = useState<string | null>(null);
   // 메모 검색 — 한 달이면 기록이 수백 건. "Suica 충전 얼마 했지?" 를 바로
   const [memoQ, setMemoQ] = useState("");
+  // 달력에서 고른 날
+  const [dayFilter, setDayFilter] = useState<string | null>(null);
   const [seenFocus, setSeenFocus] = useState<number | null>(null);
   if (focus && focus.key !== seenFocus) {
     setSeenFocus(focus.key);
     setMemoQ(focus.query);
     setCatFilter(null);
+    setDayFilter(null);
   }
   const focusKey = focus?.key;
   useEffect(() => {
@@ -166,7 +165,7 @@ export function ExpenseTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusKey]);
   const memoKey = memoQ.trim().toLowerCase();
-  const filtering = !!catFilter || !!memoKey;
+  const filtering = !!catFilter || !!memoKey || !!dayFilter;
   // 한 달 치 날짜 목록은 길어서 최근 며칠만 먼저 (분류 필터 중엔 전부)
   const [showAllDates, setShowAllDates] = useState(false);
   // 기록 날짜: 여행 중이면 오늘, 아니면 첫날
@@ -273,6 +272,7 @@ export function ExpenseTab({
     const recency = (id: number) => (id < 0 ? Number.MAX_SAFE_INTEGER + id : id);
     const src = trip.expenses.filter(
       (e) =>
+        (!dayFilter || e.spentOn.slice(0, 10) === dayFilter) &&
         (!catFilter || (e.category ?? "etc") === catFilter) &&
         (!memoKey ||
           !!e.memo?.toLowerCase().includes(memoKey) ||
@@ -286,7 +286,7 @@ export function ExpenseTab({
       m.set(k, [...(m.get(k) ?? []), e]);
     }
     return [...m.entries()];
-  }, [trip.expenses, catFilter, memoKey]);
+  }, [trip.expenses, catFilter, memoKey, dayFilter]);
   const amountNum = parseAmount(amount);
   const summed = isExpression(amount) && amountNum > 0;
   const inputKrw =
@@ -375,6 +375,11 @@ export function ExpenseTab({
     (id: number, label: string) => (id < 0 ? unsavedNotice() : deleteRef.current(id, label)),
     [unsavedNotice],
   );
+  // 고른 날의 기록이 달력 바로 아래라 보통 이미 보이지만, 화면 밖이면 거기로
+  const onSelectDay = useCallback((iso: string | null) => {
+    setDayFilter(iso);
+    if (iso) revealWhenReady('[data-find="expense-filter"]', "nearest");
+  }, []);
   const visibleGroups = useMemo(
     () => (showAllDates || filtering ? byDate : byDate.slice(0, RECENT_DATES)),
     [showAllDates, filtering, byDate],
@@ -678,7 +683,7 @@ export function ExpenseTab({
                 >
                   <div>{i + 1}주</div>
                   <div className="sr-only">{formatMoney(v, weekly.main)}</div>
-                  <div aria-hidden>{v > 0 ? compactMoney(v) : "–"}</div>
+                  <div aria-hidden>{v > 0 ? compactAmount(v) : "–"}</div>
                 </div>
               ))}
             </div>
@@ -723,6 +728,16 @@ export function ExpenseTab({
         )}
       </section>
 
+      {trip.days.length >= 7 && totals.length > 0 && (
+        <ExpenseCalendar
+          days={trip.days}
+          expenses={trip.expenses}
+          currency={totals[0][0]}
+          todayIdx={todayIdx}
+          selected={dayFilter}
+          onSelect={onSelectDay}
+        />
+      )}
 
       {(trip.expenses.length >= 20 || !!memoQ) && (
         <input
@@ -737,9 +752,9 @@ export function ExpenseTab({
       )}
 
       {filtering && (
-        <div data-find="expense-filter" className="scroll-mt-32 flex items-center justify-between rounded-[var(--radius-sm)] text-caption text-[var(--color-text-3)]">
+        <div data-find="expense-filter" className="scroll-mt-32 scroll-mb-24 px-2 flex items-center justify-between rounded-[var(--radius-sm)] text-caption text-[var(--color-text-3)]">
           <span>
-            {[catFilter && catOf(catFilter)?.label, memoKey && `"${memoQ.trim()}"`].filter(Boolean).join(" · ")}
+            {[dayFilter && formatDayMarker(`${dayFilter}T00:00:00Z`), catFilter && catOf(catFilter)?.label, memoKey && `"${memoQ.trim()}"`].filter(Boolean).join(" · ")}
             {byDate.length === 0 ? " — 없음" : " ·"}{" "}
             <span className="tabular-nums text-[var(--color-text)]">
               {totalsByCurrency(byDate.flatMap(([, l]) => l)).map(([c, s]) => formatMoney(s, c)).join(" · ")}
@@ -749,6 +764,7 @@ export function ExpenseTab({
             type="button"
             onClick={() => {
               setCatFilter(null);
+              setDayFilter(null);
               setMemoQ("");
             }}
             className="pressable tap-target px-2 h-8 text-[var(--color-cyan)]"

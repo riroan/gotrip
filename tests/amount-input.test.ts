@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { cashPerDay } from "@/lib/money";
+import { cashPerDay, compactAmount, spendLevels } from "@/lib/money";
 import { cleanAmount, isExpression, parseAmount, withTax } from "@/lib/amount-input";
 
 describe("parseAmount", () => {
@@ -47,5 +47,19 @@ describe("cashPerDay", () => {
   it("waits for the third day and ignores trips without cash", () => {
     expect(cashPerDay(list, "JPY", { start: "2026-12-13", today: "2026-12-14" })).toBe(null);
     expect(cashPerDay([], "JPY", { start: "2026-12-05", today: "2026-12-14" })).toBe(null);
+  });
+});
+
+describe("spend calendar helpers", () => {
+  it("shortens amounts for narrow cells", () => {
+    expect(compactAmount(980)).toBe("980");
+    expect(compactAmount(12300)).toBe("1.2만");
+    expect(compactAmount(20000)).toBe("2만");
+    expect(compactAmount(254000)).toBe("25만");
+  });
+  it("ranks days so one big payment does not wash out the rest", () => {
+    expect(spendLevels([0, 1000, 2000, 3000, 250000])).toEqual([0, 1, 2, 3, 4]);
+    expect(spendLevels([500, 500])).toEqual([1, 1]);
+    expect(spendLevels([])).toEqual([]);
   });
 });
