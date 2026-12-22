@@ -2,7 +2,7 @@
 
 import { ListChecks, MessageCircleQuestion, Pencil, Plus, ShoppingBasket } from "lucide-react";
 import { useToast } from "@/lib/toast";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { revealWhenReady } from "@/lib/reveal";
 import {
   useUpdateChecklist, useImportChecklist, useCreateChecklist, useDeleteChecklistWithUndo,
@@ -12,7 +12,8 @@ import { EmptyState, SwipeRow } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { ChecklistDialog } from "./checklist-dialog";
 import { haptic } from "@/lib/haptic";
-import { askFor, buyWord, type BuyWord } from "@/lib/buy-words";
+import { askFor, buyWord, shopOf, SHOPS, type BuyWord } from "@/lib/buy-words";
+import { planQuickAdd, splitQuickAdd } from "@/lib/checklist-import";
 import { speak, useCanSpeak } from "@/lib/speak";
 import { AddressScreen } from "./show-address";
 import { suggestedBuyList, suggestedChecklist } from "@/lib/checklist-suggest";
@@ -103,7 +104,14 @@ export function ChecklistTab({
   const ratio = total === 0 ? 0 : done / total;
   const openItems = useMemo(() => items.filter((c) => !c.done), [items]);
   const doneItems = useMemo(() => items.filter((c) => c.done), [items]);
-  const [showDone, setShowDone] = useState(true);
+  // 다 산 게 많이 쌓이면 접어 둠 (한 달 장보기)
+  const [showDoneRaw, setShowDone] = useState<boolean | null>(null);
+  const showDone = showDoneRaw ?? doneItems.length <= 6;
+  // 살 것은 가게별로 — 드럭스토어에 들어가서 슈퍼 물건 사이를 훑지 않게. 몇 개 안 되거나 한 종류면 그대로.
+  const groups = useMemo(() => {
+    const by = SHOPS.map((s) => ({ label: s.label, items: list === "buy" ? openItems.filter((c) => shopOf(c.text) === s.id) : [] })).filter((g) => g.items.length > 0);
+    return by.length >= 2 && openItems.length >= 4 ? by : [{ label: null, items: openItems }];
+  }, [openItems, list]);
   const [keepTyping, setKeepTyping] = useState(false);
   const shareText = useShareText();
   const [seenFocus, setSeenFocus] = useState<number | null>(null);
@@ -151,7 +159,7 @@ export function ChecklistTab({
             <div className="flex flex-col items-center gap-2 w-full max-w-xs">
               {/* 빈 상태에서도 목록과 같은 빠른 추가 — 첫 항목부터 Enter 로 연달아 */}
               <div className="w-full">
-                <QuickAdd tripId={tripId} category={list === "buy" ? BUY : null} onAdded={() => setKeepTyping(true)} />
+                <QuickAdd tripId={tripId} items={items} category={list === "buy" ? BUY : null} onAdded={() => setKeepTyping(true)} />
                 <CommonItems tripId={tripId} items={items} suggestions={list === "buy" ? buySuggestions : suggestions} category={list === "buy" ? BUY : null} />
               </div>
               {list === "pack" && (
@@ -227,36 +235,45 @@ export function ChecklistTab({
 
       <div className="px-5 pt-4 pb-[calc(120px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-2 md:max-w-3xl md:mx-auto md:w-full">
         {/* 빈 화면에서 첫 항목을 추가하면 목록 화면으로 바뀌며 입력칸이 새로 생김 → 포커스 이어받기 */}
-        <QuickAdd tripId={tripId} category={list === "buy" ? BUY : null} autoFocus={keepTyping} />
+        <QuickAdd tripId={tripId} items={items} category={list === "buy" ? BUY : null} autoFocus={keepTyping} />
         <CommonItems tripId={tripId} items={items} suggestions={list === "buy" ? buySuggestions : suggestions} category={list === "buy" ? BUY : null} />
-        {openItems.map((item) => (
-          <ChecklistRow
-            key={item.id}
-            item={item}
-            word={word(item.text)}
-            onAsk={setAsking}
-            onToggle={() => {
-              if (item.id < 0) return unsavedNotice();
-              haptic();
-              updateMut.mutate({ id: item.id, done: !item.done });
-              if (list === "buy" && !item.done && onRecordExpense) {
-                show({
-                  variant: "success",
-                  title: `'${item.text}' 샀어`,
-                  action: { label: "경비 기록", onClick: () => onRecordExpense(item.text) },
-                });
-              }
-            }}
-            onEdit={() => (item.id < 0 ? unsavedNotice() : setMode({ kind: "edit", item }))}
-            onDelete={() => (item.id < 0 ? unsavedNotice() : deleteWithUndo(item.id, item.text))}
-          />
+        {groups.map((g) => (
+          <Fragment key={g.label ?? "all"}>
+            {g.label && (
+              <h3 className="mt-2 text-caption font-semibold text-[var(--color-text-3)]">
+                {g.label} <span className="tabular-nums font-normal">{g.items.length}</span>
+              </h3>
+            )}
+            {g.items.map((item) => (
+              <ChecklistRow
+                key={item.id}
+                item={item}
+                word={word(item.text)}
+                onAsk={setAsking}
+                onToggle={() => {
+                  if (item.id < 0) return unsavedNotice();
+                  haptic();
+                  updateMut.mutate({ id: item.id, done: !item.done });
+                  if (list === "buy" && !item.done && onRecordExpense) {
+                    show({
+                      variant: "success",
+                      title: `'${item.text}' 샀어`,
+                      action: { label: "경비 기록", onClick: () => onRecordExpense(item.text) },
+                    });
+                  }
+                }}
+                onEdit={() => (item.id < 0 ? unsavedNotice() : setMode({ kind: "edit", item }))}
+                onDelete={() => (item.id < 0 ? unsavedNotice() : deleteWithUndo(item.id, item.text))}
+              />
+            ))}
+          </Fragment>
         ))}
         {/* 완료 항목은 아래로 모음 (Google Keep·Things 패턴) — 남은 것에 집중, 접기 가능 */}
         {doneItems.length > 0 && (
           <>
             <button
               type="button"
-              onClick={() => setShowDone((v) => !v)}
+              onClick={() => setShowDone(!showDone)}
               aria-expanded={showDone}
               className="pressable tap-target self-start mt-3 mb-0.5 inline-flex items-center gap-1.5 text-caption font-semibold text-[var(--color-text-3)] hover:text-[var(--color-text)]"
             >
@@ -389,26 +406,38 @@ export function splitPastedList(raw: string): string[] {
 // 오프라인이어도 낙관적 추가 + 대기열.
 function QuickAdd({
   tripId,
+  items,
   category = null,
   autoFocus,
   onAdded,
 }: {
   tripId: number;
+  /** 지금 목록 — 이미 있거나 산 적 있는 것인지 */
+  items: ChecklistItem[];
   category?: string | null;
   autoFocus?: boolean;
   onAdded?: () => void;
 }) {
   const createMut = useCreateChecklist(tripId);
+  const updateMut = useUpdateChecklist(tripId);
+  const { show } = useToast();
   const [text, setText] = useState("");
+  function add(texts: string[]) {
+    const { create, reopen, already } = planQuickAdd(texts, items);
+    for (const t of create) createMut.mutate({ text: t, category });
+    for (const c of reopen) updateMut.mutate({ id: c.id, done: false });
+    const names = (l: ChecklistItem[]) => l.map((c) => c.text).join(", ");
+    if (reopen.length > 0) show({ variant: "success", title: `${names(reopen)} — 다시 목록에 올렸어`, duration: 3000 });
+    else if (already.length > 0) show({ variant: "info", title: `${names(already)} — 이미 목록에 있어`, duration: 3000 });
+    setText("");
+    onAdded?.();
+  }
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        const t = text.trim();
-        if (!t) return;
-        createMut.mutate({ text: t, category });
-        setText("");
-        onAdded?.();
+        const list = splitQuickAdd(text);
+        if (list.length > 0) add(list);
       }}
       className="flex items-center gap-2 rounded-[var(--radius-md)] border border-dashed border-[var(--color-line-2)] px-3 focus-within:border-[var(--color-cyan)]"
     >
@@ -424,11 +453,9 @@ function QuickAdd({
           const lines = splitPastedList(raw);
           if (lines.length < 2) return;
           e.preventDefault();
-          for (const t of lines) createMut.mutate({ text: t, category });
-          setText("");
-          onAdded?.();
+          add(lines);
         }}
-        placeholder="빠르게 추가 (Enter)"
+        placeholder={category === BUY ? "예: 우유, 계란, 치약" : "빠르게 추가 (쉼표로 여러 개)"}
         enterKeyHint="enter"
         aria-label="체크리스트 빠른 추가"
         autoFocus={autoFocus}

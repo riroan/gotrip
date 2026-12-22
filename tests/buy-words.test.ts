@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { askFor, buyWord } from "@/lib/buy-words";
+import { askFor, buyWord, shopOf } from "@/lib/buy-words";
 import { suggestedBuyList } from "@/lib/checklist-suggest";
 
 describe("buyWord", () => {
@@ -20,5 +20,13 @@ describe("buyWord", () => {
   it("knows most of our own suggestions", () => {
     const known = suggestedBuyList("Asia/Tokyo").filter((t) => buyWord(t));
     expect(known.length >= 8).toBe(true);
+  });
+});
+
+describe("shopOf", () => {
+  it("어느 가게 물건인지", () => {
+    expect(["우유 1L", "두통약", "주방 세제", "킷캣 말차", "엄마 선물", "선물용 커피", "ロイヒつぼ膏", "조카 장난감"].map(shopOf)).toEqual([
+      "super", "drug", "home", "gift", "gift", "gift", "drug", null,
+    ]);
   });
 });
