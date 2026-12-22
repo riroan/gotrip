@@ -2,7 +2,7 @@
 
 // 현지 가이드 시트 — 회화·환율·생활 정보. 콘텐츠(lib/local-guide)와 함께 열 때만 불러옴
 // (local-guide.tsx 의 next/dynamic) — 여행 화면 첫 로딩 번들에서 ~10KB(gzip) 덜어냄.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   AirVent,
   Bath,
@@ -106,6 +106,9 @@ function LocalGuideSheet({
   seasons: { month: number; text: string }[];
 }) {
   const [view, setView] = useState<"talk" | "read" | "fx" | "info">("talk");
+  const topRef = useRef<HTMLDivElement>(null);
+  // 화면이 바뀌면 맨 위부터 — 안 그러면 앞 탭에서 스크롤한 만큼 내려가서 열림
+  const toTop = () => topRef.current?.closest(".overflow-y-auto")?.scrollTo({ top: 0 });
   const [garbage, setGarbage] = useState(false); // 생활 안의 쓰레기 분류 찾기
   const [shown, setShown] = useState<Pick<Phrase, "local" | "reading"> | null>(null);
   const canSpeak = useCanSpeak();
@@ -149,7 +152,7 @@ function LocalGuideSheet({
       srDescription="상황별 현지 회화와 생활 정보"
     >
       {/* 탭·상황 바로가기는 스크롤해도 위에 고정 — pt-4: 붙었을 때 시트 오른쪽 위 닫기(X) 버튼 아래로 내려오게 */}
-      <div className="sticky top-0 z-10 -mx-5 px-5 pt-4 pb-3 mb-1 bg-[var(--color-overlay)] flex flex-col gap-2">
+      <div ref={topRef} className="sticky top-0 z-10 -mx-5 px-5 pt-4 pb-3 mb-1 bg-[var(--color-overlay)] flex flex-col gap-2">
         <div role="tablist" aria-label="가이드" className={cn("grid gap-1 p-1", guide.read ? "grid-cols-4" : "grid-cols-3", "rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]")}>
           {(
             [
@@ -164,7 +167,11 @@ function LocalGuideSheet({
               type="button"
               role="tab"
               aria-selected={view === v}
-              onClick={() => setView(v)}
+              onClick={() => {
+                toTop();
+                setView(v);
+                setGarbage(false);
+              }}
               className={cn(
                 "pressable h-10 rounded-[var(--radius-sm)] text-body-s font-semibold transition-colors",
                 view === v ? "bg-[var(--color-elevated)] text-[var(--color-text)]" : "text-[var(--color-text-3)]",
@@ -201,7 +208,10 @@ function LocalGuideSheet({
         <ReadTable groups={guide.read ?? []} lang={guide.lang} onShow={setShown} />
       ) : view === "info" && garbage ? (
         <div className="pb-4">
-          <button type="button" onClick={() => setGarbage(false)} className="pressable -ml-1 h-10 px-1 inline-flex items-center gap-1 text-caption text-[var(--color-text-2)]">
+          <button type="button" onClick={() => {
+              toTop();
+              setGarbage(false);
+            }} className="pressable -ml-1 h-10 px-1 inline-flex items-center gap-1 text-caption text-[var(--color-text-2)]">
             <ChevronLeft aria-hidden className="w-4 h-4" />
             생활 정보
           </button>
@@ -304,7 +314,10 @@ function LocalGuideSheet({
             <li>
               <button
                 type="button"
-                onClick={() => setGarbage(true)}
+                onClick={() => {
+                  toTop();
+                  setGarbage(true);
+                }}
                 className="pressable w-full min-h-12 px-3 py-2 flex items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-left"
               >
                 <Trash2 aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-cyan)]" />
