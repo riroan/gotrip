@@ -1,15 +1,17 @@
 "use client";
 
 // 여행 더보기 메뉴 — 여행 정보 수정 / 텍스트(카톡 등) / 읽기 전용 링크(로그인 없이 일정만) / 링크 끄기.
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { EllipsisVertical, Link2, Link2Off, Pencil, Share } from "lucide-react";
+import { EllipsisVertical, Link2, Link2Off, Pencil, Share, Star } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, iconButtonClass, useConfirm } from "@/components/ui";
 import { tripKey, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { useToast } from "@/lib/toast";
 import { tripToText } from "@/lib/trip-share";
+import { favorites } from "@/lib/recommend";
+import { RecommendSheet } from "./recommend-sheet";
 
 const icon = "w-4 h-4 shrink-0 text-[var(--color-text-3)]";
 
@@ -22,6 +24,8 @@ export function TripShareMenu({ trip }: { trip: TripDetail }) {
   const [busy, setBusy] = useState(false);
   // MenuItem 은 onSelect 에서 기본 닫힘을 막으므로 직접 닫음
   const [open, setOpen] = useState(false);
+  const [recommend, setRecommend] = useState(false);
+  const canRecommend = useMemo(() => favorites(trip).length > 0, [trip]);
   const run = (fn: () => void) => () => {
     setOpen(false);
     fn();
@@ -73,6 +77,7 @@ export function TripShareMenu({ trip }: { trip: TripDetail }) {
   }
 
   return (
+    <>
     <Menu open={open} onOpenChange={setOpen}>
       {/* 트리거에 disabled 를 걸지 않음 — 메뉴가 닫히는 중에 disabled 되면 Radix 가 body 의
           pointer-events:none 을 못 풀어 화면 전체가 안 눌렸음. 중복 실행은 busy 로 막음. */}
@@ -104,6 +109,12 @@ export function TripShareMenu({ trip }: { trip: TripDetail }) {
           <Share aria-hidden className={icon} />
           일정을 글로 공유
         </MenuItem>
+        {canRecommend && (
+          <MenuItem onSelect={run(() => setRecommend(true))}>
+            <Star aria-hidden className={icon} />
+            좋았던 곳 추천하기
+          </MenuItem>
+        )}
         <MenuItem onSelect={run(shareLink)}>
           <Link2 aria-hidden className={icon} />
           {trip.shareToken ? "공유 링크 다시 보내기" : "읽기 전용 링크로 공유"}
@@ -119,5 +130,7 @@ export function TripShareMenu({ trip }: { trip: TripDetail }) {
         )}
       </MenuContent>
     </Menu>
+    <RecommendSheet trip={trip} open={recommend} onOpenChange={setRecommend} />
+    </>
   );
 }

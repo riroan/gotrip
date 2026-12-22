@@ -1,24 +1,20 @@
 import Link from "next/link";
-import { currentSession } from "@/lib/auth-server";
-import { logoutAction } from "./actions";
+import { Settings } from "lucide-react";
 import { QueryProvider } from "@/lib/query-client";
 import { ReducedMotion } from "@/lib/motion-config";
 import { ToastProvider } from "@/lib/toast";
 import { OfflineIndicator } from "@/lib/offline-indicator";
 import { PullToRefresh } from "@/lib/pull-to-refresh";
 import { UpdateNotice } from "@/lib/update-notice";
-import { BrandMark, IconButton, ConfirmProvider, iconButtonClass } from "@/components/ui";
+import { BrandMark, ConfirmProvider, iconButtonClass } from "@/components/ui";
 import { HideOnTripDetail } from "./hide-on-trip-detail";
 
 // 보호된 루트의 공통 쉘. proxy 가 모든 경로에 세션을 강제.
-// 이메일은 세션 토큰에서 직접 (proxy 가 넣는 헤더에 의존하지 않음).
-export default async function AppLayout({
+export default function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const email = (await currentSession())?.email ?? "unknown";
-
   return (
     <ReducedMotion>
     <QueryProvider>
@@ -54,41 +50,10 @@ export default async function AppLayout({
             </Link>
             <div className="flex items-center gap-1">
             {/* 설정 — 비밀번호 변경·다른 기기 로그아웃 */}
-            <Link href="/settings" aria-label="설정" className={iconButtonClass("sm")}>
-              <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden>
-                <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.5" />
-                <path
-                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+            {/* 로그아웃은 설정에만 — 여기 있으면 확인 없이 한 번 잘못 눌러도 로그인이 풀렸음 */}
+            <Link href="/settings" aria-label="설정" className={iconButtonClass("md")}>
+              <Settings aria-hidden className="w-5 h-5" />
             </Link>
-            <form action={logoutAction}>
-              <IconButton
-                type="submit"
-                size="sm"
-                label={`${email} — 로그아웃`}
-                title={email}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  className="w-4 h-4"
-                  aria-hidden
-                >
-                  <path
-                    d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </IconButton>
-            </form>
             </div>
           </header>
           </HideOnTripDetail>

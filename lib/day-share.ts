@@ -6,6 +6,14 @@ import { cashOnly } from "@/lib/weekday-notes";
 type Item = { placeId: number; startTime: string | null; durationMin: number | null; memo: string | null };
 type Place = { id: number; name: string; alias: string | null; address: string | null; lat: number | null; lng: number | null; googlePlaceId: string | null; notes?: string | null };
 
+/** 받은 사람이 눌러서 여는 구글 지도 링크 — 좌표가 없으면 null */
+export function mapLink(p: Pick<Place, "lat" | "lng" | "googlePlaceId">): string | null {
+  if (p.lat == null || p.lng == null) return null;
+  const q = new URLSearchParams({ api: "1", query: `${p.lat},${p.lng}` });
+  if (p.googlePlaceId) q.set("query_place_id", p.googlePlaceId);
+  return `https://www.google.com/maps/search/?${q.toString()}`;
+}
+
 export function dayShareText(opts: {
   tripTitle: string;
   dayNumber: number;
@@ -27,11 +35,8 @@ export function dayShareText(opts: {
     const time = it.startTime ? `${it.startTime}${end ? `–${end}` : ""} ` : "";
     lines.push(`${i + 1}. ${time}${placeLabel(p)}${cashOnly(p.notes ?? null) ? " (현금만)" : ""}`);
     if (it.memo?.trim()) lines.push(`   ${it.memo.trim()}`);
-    if (p.lat != null && p.lng != null) {
-      const q = new URLSearchParams({ api: "1", query: `${p.lat},${p.lng}` });
-      if (p.googlePlaceId) q.set("query_place_id", p.googlePlaceId);
-      lines.push(`   https://www.google.com/maps/search/?${q.toString()}`);
-    } else if (p.address) lines.push(`   ${p.address}`);
+    const where = mapLink(p) ?? p.address;
+    if (where) lines.push(`   ${where}`);
   });
   return lines.join("\n").trim();
 }
