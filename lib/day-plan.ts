@@ -142,3 +142,10 @@ export function leaveHint(start: string | null, now: string, km: number | null):
   const late = travel - left;
   return late > 0 ? { kind: "late", min: late } : { kind: "now" };
 }
+
+/** 내일 첫 일정에 맞춰 숙소를 나설 시각 (이동 어림 + 5분, 5분 단위로 이르게). 바로 앞이거나 전날로 넘어가면 null */
+export function departAt(start: string | null, km: number | null): string | null {
+  if (!start || km == null || km < 0.3 || km > 100) return null;
+  const at = Math.floor((toMin(start) - travelMinutes(km)! - 5) / 5) * 5;
+  return at > 0 ? toHHmm(at) : null;
+}

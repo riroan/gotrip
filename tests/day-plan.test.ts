@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { fillStartTimes, pushDays, scheduleClash, travelMinutes, delayRest, freeGap, gapLabel, leaveHint } from "@/lib/day-plan";
+import { departAt, fillStartTimes, pushDays, scheduleClash, travelMinutes, delayRest, freeGap, gapLabel, leaveHint } from "@/lib/day-plan";
 
 const t = (id: number, startTime: string | null = null, durationMin: number | null = null) => ({ id, startTime, durationMin });
 const no = () => null;
@@ -100,5 +100,17 @@ describe("leaveHint", () => {
     expect(leaveHint("13:00", "12:00", 0.05)).toBe(null);
     expect(leaveHint("20:00", "09:00", 5)).toBe(null);
     expect(leaveHint("13:00", "14:00", 5)).toBe(null);
+  });
+});
+
+describe("departAt", () => {
+  it("이동 시간과 여유를 빼고 5분 단위로 이르게", () => {
+    expect(departAt("10:00", 0.4)).toBe("09:45"); // 도보 6분 + 5분 → 9:49
+    expect(departAt("10:00", 10)).toBe("09:10"); // 45분 + 5분
+  });
+  it("바로 앞·시각 없음·새벽은 null", () => {
+    expect(departAt("10:00", 0.1)).toBe(null);
+    expect(departAt(null, 3)).toBe(null);
+    expect(departAt("00:20", 10)).toBe(null);
   });
 });

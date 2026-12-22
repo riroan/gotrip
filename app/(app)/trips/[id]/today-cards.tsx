@@ -38,7 +38,7 @@ import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
 import { computeItemTimeState, stayMinutes } from "./plan-view-helpers";
 import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
-import { leaveHint } from "@/lib/day-plan";
+import { departAt, leaveHint } from "@/lib/day-plan";
 import { placeLabel } from "@/lib/place-label";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 
@@ -691,12 +691,27 @@ export function TomorrowPreview({
       {/* 내일 첫 일정이 숙소에서 멀면(교토·나라 당일치기) — 전날 밤에 몇 시에 나설지 보게 경로 링크 */}
       {!moveLabel && (() => {
         const home = stayHomeOn(trip, trip.days[todayIdx].date.slice(0, 10));
-        const first = rest.map((it) => placeById.get(it.placeId)).find((p) => p && p.category !== "stay" && p.lat != null && p.lng != null);
+        const firstItem = rest.find((it) => {
+          const p = placeById.get(it.placeId);
+          return p && p.category !== "stay" && p.lat != null && p.lng != null;
+        });
+        const first = firstItem && placeById.get(firstItem.placeId);
         const km = home && first ? haversineKm(home, first) : null;
-        if (!home || !first || km == null || km < 15) return null;
+        // 앞에 자리 모르는 일정·예약이 있으면 숙소에서 바로 가는 게 아닐 수 있음
+        const direct = !!firstItem && rest[0] === firstItem && !events.some((e) => firstItem.startTime && e.time < firstItem.startTime);
+        const leave = direct ? departAt(firstItem.startTime, km) : null;
+        if (!home || !first || km == null || (km < 15 && !leave)) return null;
         return (
           <div className="mb-2 text-micro text-[var(--color-text-2)]">
-            첫 일정 {placeLabel(first)} — 숙소에서 {formatKm(km)} ·{" "}
+            {leave ? (
+              <>
+                <b className="text-[var(--color-text)] tabular-nums">{leave}</b> 쯤 나서면 첫 일정에 맞아 — 숙소에서 {formatKm(km)} ·{" "}
+              </>
+            ) : (
+              <>
+                첫 일정 {placeLabel(first)} — 숙소에서 {formatKm(km)} ·{" "}
+              </>
+            )}
             <a
               href={`https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${home.lat},${home.lng}&destination=${first.lat},${first.lng}`}
               target="_blank"
