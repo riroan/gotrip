@@ -74,3 +74,12 @@ describe("searchTrip", () => {
     expect(searchTrip(trip, "봉투", localGuideFor("Asia/Tokyo")).phrases.length > 0).toBe(true);
   });
 });
+
+import { JA_READ } from "@/lib/ja-read";
+import { JA_SEASON } from "@/lib/ja-season";
+describe("일본 읽기·제철 표", () => {
+  it("한 표 안에 같은 글자가 두 번 없고, 열두 달이 다 있음", () => {
+    for (const list of [...JA_READ.map((g) => g.items), ...Object.values(JA_SEASON)]) expect(new Set(list.map((x) => x.local)).size).toBe(list.length);
+    expect(Object.keys(JA_SEASON).length).toBe(12);
+  });
+});

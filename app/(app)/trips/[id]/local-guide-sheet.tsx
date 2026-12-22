@@ -7,10 +7,12 @@ import {
   AirVent,
   Bath,
   CalendarDays,
+  ChevronDown,
   Ear,
   Hand,
   House,
   Info,
+  Leaf,
   Microwave,
   Phone,
   Pill,
@@ -28,7 +30,7 @@ import {
 } from "lucide-react";
 import { chipClass, DraggableSheet } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { localGuideFor, seasonTipsFor, type GuideIcon, type LocalGuide, type Phrase, type ReadGroup, type ReadIcon } from "@/lib/local-guide";
+import { localGuideFor, seasonTipsFor, type GuideIcon, type Line, type LocalGuide, type Phrase, type ReadGroup, type ReadIcon } from "@/lib/local-guide";
 import { AddressScreen } from "./show-address";
 import { FxCalculator } from "./fx-calculator";
 import { PhraseBuilder } from "./phrase-builder";
@@ -74,7 +76,7 @@ export default function LocalGuideSheetFor({
   const guide = localGuideFor(timezone);
   const today = useTripLocalDate(timezone);
   if (!guide) return null;
-  return <LocalGuideSheet guide={guide} today={today} open={open} onOpenChange={onOpenChange} seasons={seasonTipsFor(timezone, months)} />;
+  return <LocalGuideSheet guide={guide} today={today} open={open} onOpenChange={onOpenChange} months={months} seasons={seasonTipsFor(timezone, months)} />;
 }
 
 function LocalGuideSheet({
@@ -82,6 +84,7 @@ function LocalGuideSheet({
   today,
   open,
   onOpenChange,
+  months,
   seasons,
 }: {
   guide: LocalGuide;
@@ -89,6 +92,7 @@ function LocalGuideSheet({
   today: string;
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  months: number[];
   seasons: { month: number; text: string }[];
 }) {
   const [view, setView] = useState<"talk" | "read" | "fx" | "info">("talk");
@@ -112,6 +116,10 @@ function LocalGuideSheet({
       return next;
     });
   }
+  // 지금이 여행 중이면 이번 달, 아니면 여행 첫 달
+  const thisMonth = Number(today.slice(5, 7));
+  const foodMonth = months.length === 0 || months.includes(thisMonth) ? thisMonth : months[0];
+  const inSeason = guide.season?.[foodMonth];
   // 예전에 ★ 해 둔 안내문은 이제 읽기 표에 있음
   const allPhrases: Phrase[] = [...guide.groups.flatMap((g) => g.phrases), ...(guide.read ?? []).flatMap((g) => g.items)];
   const favPhrases = favs.map((f) => allPhrases.find((p) => p.local === f)).filter((p) => p != null);
@@ -273,6 +281,28 @@ function LocalGuideSheet({
               </ul>
             </li>
           )}
+          {inSeason && (
+            // 접어 둠 — 긴급 전화가 목록 아래로 밀리지 않게
+            <li className="rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
+              <details className="group">
+                <summary className="pressable list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-12 px-3 py-2 flex items-center gap-2">
+                  <Leaf aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-cyan)]" />
+                  <span className="shrink-0 text-body-s font-semibold">{foodMonth}월 제철</span>
+                  <span className="flex-1 min-w-0 truncate text-caption text-[var(--color-text-3)]">
+                    {inSeason.map((it) => it.ko.split(" — ")[0]).join("·")}
+                  </span>
+                  <ChevronDown aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)] transition-transform group-open:rotate-180" />
+                </summary>
+                <ul className="border-t border-[var(--color-line)] divide-y divide-[var(--color-line)]">
+                  {inSeason.map((it) => (
+                    <li key={it.local}>
+                      <LineRow it={it} lang={guide.lang} onShow={setShown} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </li>
+          )}
           {guide.info.map((it) => (
             <li
               key={it.title}
@@ -344,16 +374,23 @@ function ReadTable({ groups, lang, onShow }: { groups: ReadGroup[]; lang: string
       <ul aria-label={g.title} className="mt-3 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)]">
         {g.items.map((it) => (
           <li key={it.local}>
-            <button type="button" onClick={() => onShow(it)} className="pressable w-full px-3 py-2.5 grid grid-cols-[2fr_3fr] gap-3 items-center text-left">
-              <span className="min-w-0">
-                <span lang={lang} className="block text-body font-bold break-keep">{it.local}</span>
-                <span className="block text-micro text-[var(--color-text-3)]">{it.reading}</span>
-              </span>
-              <span className="min-w-0 text-body-s">{it.ko}</span>
-            </button>
+            <LineRow it={it} lang={lang} onShow={onShow} />
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+// 현지 글자 | 뜻 한 줄 — 누르면 크게
+function LineRow({ it, lang, onShow }: { it: Line; lang: string; onShow: (p: Pick<Phrase, "local" | "reading">) => void }) {
+  return (
+    <button type="button" onClick={() => onShow(it)} className="pressable w-full px-3 py-2.5 grid grid-cols-[2fr_3fr] gap-3 items-center text-left">
+      <span className="min-w-0">
+        <span lang={lang} className="block text-body font-bold break-keep">{it.local}</span>
+        <span className="block text-micro text-[var(--color-text-3)]">{it.reading}</span>
+      </span>
+      <span className="min-w-0 text-body-s">{it.ko}</span>
+    </button>
   );
 }

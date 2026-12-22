@@ -3,8 +3,9 @@
 // 정보는 바뀔 수 있는 것(제도·번호)만 짧게. 출처가 확실한 것만 넣음.
 
 import { JA_READ } from "@/lib/ja-read";
+import { JA_SEASON } from "@/lib/ja-season";
 
-type Line = { local: string; reading: string; ko: string };
+export type Line = { local: string; reading: string; ko: string };
 /** replies: 점원이 묻는 말이면 바로 할 대답 (누르면 크게·소리로) */
 export type Phrase = Line & { replies?: Line[] };
 export type PhraseGroup = { title: string; icon: GuideIcon; phrases: Phrase[] };
@@ -22,6 +23,8 @@ export type LocalGuide = {
   currency: string;
   groups: PhraseGroup[];
   read?: ReadGroup[];
+  /** 달(1–12)별 제철 먹거리 */
+  season?: Record<number, Line[]>;
   info: InfoItem[];
 };
 
@@ -37,6 +40,7 @@ const JAPAN: LocalGuide = {
   lang: "ja-JP",
   currency: "JPY",
   read: JA_READ,
+  season: JA_SEASON,
   groups: [
     {
       title: "기본",

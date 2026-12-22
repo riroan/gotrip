@@ -126,7 +126,7 @@ export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide |
     .map((line) => ({ line }));
 
   const phrases = guide
-    ? byRank<Phrase>([...guide.groups.flatMap((g) => g.phrases), ...(guide.read ?? []).flatMap((g) => g.items)], (p) => rank(terms, [p.ko], [p.local, p.reading, ...(p.replies ?? []).flatMap((r) => [r.ko, r.local])]), 5)
+    ? byRank<Phrase>([...guide.groups.flatMap((g) => g.phrases), ...(guide.read ?? []).flatMap((g) => g.items), ...new Set(Object.values(guide.season ?? {}).flat())], (p) => rank(terms, [p.ko], [p.local, p.reading, ...(p.replies ?? []).flatMap((r) => [r.ko, r.local])]), 5)
     : [];
   const infos = guide ? byRank(guide.info, (it) => rank(terms, [it.title], [it.body]), 3) : [];
 

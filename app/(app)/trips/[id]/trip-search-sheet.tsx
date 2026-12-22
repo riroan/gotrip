@@ -267,7 +267,7 @@ export default function TripSearchSheet({
                 />
               ))}
             </Group>
-            <Group title={`${guide?.country ?? "현지"} 회화`} show={res.phrases.length > 0}>
+            <Group title={`${guide?.country ?? "현지"} 회화·글자`} show={res.phrases.length > 0}>
               {res.phrases.map((p) => (
                 <Row
                   key={p.local}
