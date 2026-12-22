@@ -11,7 +11,7 @@ import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, Footprints, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
 import { lastTrain } from "@/lib/last-train";
-import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noHoursThatDay, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
+import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, fitHours, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noHoursThatDay, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
 import { moveInfo, stayHomeOn, withinReach } from "@/lib/day-hops";
@@ -310,9 +310,30 @@ export function NextUp({
         // 1시간 안에 닫거나, 머무는 시간을 다 못 채우면
         const stay = at === wall ? 0 : (foundItem.durationMin ?? 0); // 이미 도착 시각이 지났으면 남은 체류는 모름
         if (!out && (left == null || left > Math.max(60, stay))) return null;
+        // 아직 안 간 일정이면 맞는 시각으로 한 번에 (지금보다 이른 시각은 안 권함)
+        const fit = st && st > wall ? fitHours(place.notes, st, foundItem.durationMin, day.date.slice(0, 10)) : null;
         return (
-          <div role="status" className="mt-0.5 text-caption font-semibold text-[var(--color-amber)]">
+          <div role="status" className="mt-0.5 flex items-center gap-2 text-caption font-semibold text-[var(--color-amber)]">
+            <span className="flex-1 min-w-0">
             {out && at === wall && beforeOpen != null ? `아직 안 열었어 — ${beforeOpen} 에 열어` : out ? `${at === wall ? "지금은" : `${at} 은`} 영업시간 밖 — ${out}` : left! > 60 ? `닫기까지 ${left}분 — 머무는 ${stay}분보다 짧아` : `${at === wall ? "곧 닫아" : `${at} 도착이면 곧 닫아`} — ${left}분 남음`}
+            </span>
+            {fit && st && fit > wall && (
+              <button
+                type="button"
+                onClick={() => {
+                  haptic();
+                  updateItem.mutate({ id: foundItem.id, startTime: fit });
+                  show({
+                    variant: "success",
+                    title: `${placeLabel(place)} — ${fit} 로 맞췄어`,
+                    action: { label: "되돌리기", onClick: () => updateItem.mutate({ id: foundItem.id, startTime: st }) },
+                  });
+                }}
+                className="pressable tap-target shrink-0 px-1 tabular-nums text-[var(--color-cyan)]"
+              >
+                {fit} 로 맞추기
+              </button>
+            )}
           </div>
         );
       })()}
