@@ -2,7 +2,7 @@
 
 // 여행 결산 화면 — 숫자 카드 + 단골·가장 큰 지출·분류·여행별. 원화 환산만 클라이언트(환율 훅).
 import Link from "next/link";
-import { ChartNoAxesColumn } from "lucide-react";
+import { ArrowLeft, ChartNoAxesColumn } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 import { totalInKrw } from "@/lib/fx";
 import { useKrwRates } from "@/lib/hooks/use-fx";
@@ -41,7 +41,8 @@ export function StatsView({ stats }: { stats: TripStats }) {
       <div className="flex items-baseline justify-between mb-3">
         <h1 className="text-display font-bold tracking-tight">여행 결산</h1>
         <Link href="/" className="tap-target text-caption font-semibold text-[var(--color-text-3)]">
-          ← 내 여행
+          <ArrowLeft aria-hidden className="inline w-3.5 h-3.5 mr-0.5 align-[-0.15em]" />
+          내 여행
         </Link>
       </div>
 

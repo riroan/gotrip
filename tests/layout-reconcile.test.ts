@@ -114,12 +114,13 @@ describe("layout reconcile", () => {
       {
         days: [
           { dayId: 1, items: [{ id: 11, placeId: 1 }, { id: 12, placeId: 2 }] },
-          { dayId: 2, items: [{ id: 13, placeId: 3 }, { placeId: 5 }] },
+          { dayId: 2, items: [{ id: 13, placeId: 3 }, { tempId: -7, placeId: 5 }] },
         ],
       },
       trip,
     );
-    await reconcileLayout(fakeTx(rows), days);
+    const made = await reconcileLayout(fakeTx(rows), days);
+    expect(made).toEqual([{ tempId: -7, id: 1000 }]);
     const created = rows.find((r) => r.placeId === 5);
     expect(created).toMatchObject({ dayId: 2, order: 1 });
     expect(by(14)).toMatchObject({ dayId: 2, order: 2, memo: "added on laptop" });

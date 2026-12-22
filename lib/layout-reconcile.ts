@@ -48,11 +48,15 @@ export type LayoutTx = {
         durationMin: number | null;
         memo: string | null;
       };
-    }): Promise<unknown>;
+    }): Promise<{ id: number }>;
   };
 };
 
-export async function reconcileLayout(tx: LayoutTx, days: SanitizedDay[]) {
+/** 새로 만든 항목의 임시 id → 진짜 id */
+export type CreatedItem = { tempId: number; id: number };
+
+export async function reconcileLayout(tx: LayoutTx, days: SanitizedDay[]): Promise<CreatedItem[]> {
+  const created: CreatedItem[] = [];
   // Phase 1: 영향받는 Day들의 기존 DayItem order 를 -id 로 임시 변환
   // (unique([dayId, order]) 충돌 피하려고).
   const existing = await tx.dayItem.findMany({
@@ -78,7 +82,7 @@ export async function reconcileLayout(tx: LayoutTx, days: SanitizedDay[]) {
         placed.add(it.id);
         await tx.dayItem.update({ where: { id: it.id }, data: { dayId: d.dayId, order } });
       } else {
-        await tx.dayItem.create({
+        const row = await tx.dayItem.create({
           data: {
             dayId: d.dayId,
             placeId: it.placeId,
@@ -88,6 +92,7 @@ export async function reconcileLayout(tx: LayoutTx, days: SanitizedDay[]) {
             memo: it.memo ?? null,
           },
         });
+        if (it.tempId != null) created.push({ tempId: it.tempId, id: row.id });
       }
     }
     countByDay.set(d.dayId, d.items.length);
@@ -102,4 +107,5 @@ export async function reconcileLayout(tx: LayoutTx, days: SanitizedDay[]) {
     countByDay.set(row.dayId, order + 1);
     await tx.dayItem.update({ where: { id: row.id }, data: { order } });
   }
+  return created;
 }

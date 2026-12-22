@@ -5,6 +5,8 @@
 import { useCallback, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  makeOptimisticId,
+  savedItemId,
   tripKey,
   useRemoveDayItem,
   useUpdateDayItem,
@@ -328,17 +330,18 @@ export function usePlanActions(
   }, [trip]);
   // 배치 안 된 장소를 해당 Day 끝으로 — 장소 추가 흐름과 같은 layout 패치(새 DayItem 생성).
   const assignToDay = useCallback(
-    (placeId: number, dayId: number, startTime: string | null = null, index?: number) => {
+    (placeId: number, dayId: number, startTime: string | null = null, index?: number, opts: { durationMin?: number | null; /** 토스트 없이 — 부른 쪽이 되돌리기를 보여 줌 */ quiet?: boolean } = {}) => {
+      const tempId = makeOptimisticId();
       const next = structuredClone(trip) as TripDetail;
       const day = next.days.find((d) => d.id === dayId);
       if (!day) return;
       // index: 일정 사이 빈 시간에 끼워 넣기 (없으면 맨 끝)
       day.items.splice(index ?? day.items.length, 0, {
-        id: -Date.now(), // 서버 응답 후 invalidate 로 실제 id 로 교체
+        id: tempId, // 서버 응답 후 invalidate 로 실제 id 로 교체
         placeId,
         order: day.items.length,
         startTime, // '예약한 날' 로 보낼 땐 예약 시각
-        durationMin: null,
+        durationMin: opts.durationMin ?? null,
         memo: null,
         visitedAt: null,
         rating: null,
@@ -347,30 +350,28 @@ export function usePlanActions(
       qc.setQueryData(tripKey(trip.id), next);
       const saved = layoutMut.mutateAsync(toLayout(next)).catch(() => null); // 실패 토스트는 훅이 띄움
       haptic();
+      const undo = async () => {
+        const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+        qc.setQueryData<TripDetail>(tripKey(trip.id), {
+          ...cur,
+          days: cur.days.map((d) =>
+            d.id === dayId ? { ...d, items: d.items.filter((it) => it.id !== tempId && it.id !== savedItemId(tempId)) } : d,
+          ),
+        });
+        // layout 저장은 빠진 항목을 지우지 않음 — 저장이 끝나 진짜 id 가 생기면 그 항목을 뺌
+        await saved;
+        const id = savedItemId(tempId); // 같은 장소가 그날 또 있어도 방금 넣은 것만
+        if (id) removeMutate(id);
+      };
       // 30일 목록에서 옆 날을 잘못 누르기 쉬움 — 어느 날에 들어갔는지 알리고 되돌리기
-      show({
-        variant: "success",
-        title: `Day ${next.days.indexOf(day) + 1} 에 넣었어`,
-        duration: 5000,
-        action: {
-          label: "되돌리기",
-          onClick: async () => {
-            const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-            qc.setQueryData<TripDetail>(tripKey(trip.id), {
-              ...cur,
-              days: cur.days.map((d) => (d.id === dayId ? { ...d, items: d.items.filter((it) => it.placeId !== placeId) } : d)),
-            });
-            // layout 저장은 빠진 항목을 지우지 않음 — 저장이 끝나 진짜 id 가 생기면 그 항목을 뺌
-            await saved;
-            await qc.refetchQueries({ queryKey: tripKey(trip.id) });
-            const it = qc
-              .getQueryData<TripDetail>(tripKey(trip.id))
-              ?.days.find((d) => d.id === dayId)
-              ?.items.find((x) => x.placeId === placeId);
-            if (it) removeMutate(it.id);
-          },
-        },
-      });
+      if (!opts.quiet)
+        show({
+          variant: "success",
+          title: `Day ${next.days.indexOf(day) + 1} 에 넣었어`,
+          duration: 5000,
+          action: { label: "되돌리기", onClick: undo },
+        });
+      return undo;
     },
     [trip, qc, layoutMut, show, removeMutate],
   );

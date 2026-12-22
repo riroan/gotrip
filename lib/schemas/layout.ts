@@ -6,6 +6,9 @@ import { z } from "zod";
 export const dayItemLayoutSchema = z.object({
   // 기존 DayItem 식별자. 새로 추가되는 경우 undefined.
   id: z.number().int().positive().optional(),
+  // 새 항목의 화면 쪽 임시 id(음수). 서버가 만든 진짜 id 와 짝지어 돌려줘서, 저장 전에 이어서 보낸
+  // 배치가 같은 항목을 또 만들지 않게 함.
+  tempId: z.number().int().negative().optional(),
   placeId: z.number().int().positive(),
   startTime: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
   durationMin: z.number().int().min(0).max(24 * 60).optional().nullable(),

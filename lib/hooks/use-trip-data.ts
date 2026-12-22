@@ -12,6 +12,8 @@ export {
   type BookingInput,
   tripKey,
   tripMutationFns,
+  makeOptimisticId,
+  savedItemId,
   registerTripMutationDefaults,
   settleUnlessOffline,
   isBusy,

@@ -8,6 +8,7 @@ export function toLayout(trip: Pick<TripDetail, "days">): TripLayout {
       dayId: d.id,
       items: d.items.map<DayItemLayout>((it) => ({
         id: it.id > 0 ? it.id : undefined,
+        tempId: it.id < 0 ? it.id : undefined,
         placeId: it.placeId,
         startTime: it.startTime,
         durationMin: it.durationMin,

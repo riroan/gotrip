@@ -133,8 +133,9 @@ export async function apiJson<T>(
 }
 
 // 낙관적 추가용 임시 식별자. 음수 단조감소 — 양수 서버 id 와 절대 충돌하지 않음.
-// 서버 응답 도착 후 invalidate 로 실제 id 로 교체된다.
-let _nextOptimisticId = -1;
+// 서버 응답 도착 후 invalidate 로 실제 id 로 교체된다. 지금 시각부터 — 대기열에 남은 채 앱을 다시 열어도
+// 예전 임시 id 와 겹치지 않게.
+let _nextOptimisticId = -Date.now();
 export function makeOptimisticId(): number {
   return _nextOptimisticId--;
 }
@@ -148,6 +149,25 @@ export function makeOptimisticId(): number {
 //   찾아 재전송 (closure 는 직렬화 안 되므로 변수만으로 요청을 재구성할 수 있어야 함).
 // - 같은 trip 의 mutation 은 scope 로 직렬 실행 → 순서 보존.
 const MUT = "trip-mut" as const;
+
+// 저장이 끝나기 전에(오프라인이면 한참) 이어서 배치를 바꾸면 두 번째 요청에도 '새 항목'이 들어 있어
+// 같은 장소가 두 번 생겼음 → 첫 요청이 만든 진짜 id 를 기억했다가 뒤 요청을 보낼 때 바꿔 넣음.
+// 여행별 요청은 순서대로 하나씩 나가므로 보내는 시점엔 앞 결과를 앎.
+const createdItems = new Map<number, number>();
+/** 화면에서 넣은 항목(음수 id)이 저장된 뒤의 진짜 id */
+export const savedItemId = (tempId: number) => createdItems.get(tempId);
+export function resolveCreated(layout: TripLayout, known: ReadonlyMap<number, number>): TripLayout {
+  return {
+    days: layout.days.map((d) => ({
+      ...d,
+      // 아직 임시 장소(오프라인에서 새로 만든 곳) — 장소를 만들 때 서버가 그 Day 끝에 이미 넣음. 같이 보내면 배치 전체가 거절됐음
+      items: d.items.filter((it) => it.placeId > 0).map((it) => {
+        const id = it.id == null && it.tempId != null ? known.get(it.tempId) : undefined;
+        return id == null ? it : { ...it, id, tempId: undefined };
+      }),
+    })),
+  };
+}
 
 export const tripMutationFns = {
   createPlace: (tripId: number, input: Omit<PlaceCreateInput, "tripId">) =>
@@ -188,10 +208,11 @@ export const tripMutationFns = {
     { id, notes }: { id: number; notes: string | null },
   ) => apiJson<unknown>(`/api/days/${id}`, { method: "PATCH", body: { notes } }),
   layout: async (tripId: number, layout: TripLayout) => {
-    await apiJson<unknown>(`/api/trips/${tripId}/layout`, {
+    const res = await apiJson<{ created?: Array<{ tempId: number; id: number }> }>(`/api/trips/${tripId}/layout`, {
       method: "PATCH",
-      body: layout,
+      body: resolveCreated(layout, createdItems),
     });
+    for (const c of res?.created ?? []) createdItems.set(c.tempId, c.id);
     return layout;
   },
   createChecklist: (tripId: number, input: ChecklistInput) =>

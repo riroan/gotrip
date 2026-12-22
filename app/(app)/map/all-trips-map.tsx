@@ -8,7 +8,8 @@ import { useLightTheme } from "@/components/theme-picker";
 import { EmptyState, chipClass } from "@/components/ui";
 import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
 import { formatDayMarker } from "@/lib/trip-helpers";
-import { MapPinOff } from "lucide-react";
+import { ArrowLeft, MapPinOff } from "lucide-react";
+import { MapErrorBoundary } from "@/components/map-error-boundary";
 
 type Trip = {
   id: number;
@@ -55,6 +56,8 @@ export function AllTripsMap({ trips }: { trips: Trip[] }) {
   return (
     <APIProvider apiKey={apiKey} language="ko" region="KR">
       <div className="relative flex-1 min-h-[420px]">
+        <div className="absolute inset-0">
+        <MapErrorBoundary>
         <GMap
           key={light ? "light" : "dark"}
           mapId="gotrip-dark"
@@ -68,11 +71,14 @@ export function AllTripsMap({ trips }: { trips: Trip[] }) {
         >
           <Pins trips={shown} picked={picked} onPick={setPicked} />
         </GMap>
+        </MapErrorBoundary>
+        </div>
 
         {/* 여행 칩 — 전체 / 한 여행만 */}
         <div className="absolute top-3 inset-x-0 px-3 flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
-          <Link href="/" className={chipClass(false, "shrink-0 backdrop-blur")} aria-label="내 여행으로 돌아가기">
-            ← 목록
+          <Link href="/" className={chipClass(false, "shrink-0 backdrop-blur inline-flex items-center gap-1")} aria-label="내 여행으로 돌아가기">
+            <ArrowLeft aria-hidden className="w-3.5 h-3.5" />
+            목록
           </Link>
           <button type="button" onClick={() => setTripId(null)} aria-pressed={tripId == null} className={chipClass(tripId == null, "shrink-0 backdrop-blur")}>
             전체 {colored.length}

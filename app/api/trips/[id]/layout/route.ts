@@ -34,7 +34,7 @@ export const PATCH = withUser<IdCtx>(async (req, userId, ctx) => {
   }
 
   const days = sanitizeLayout(layout, { placeIds: tripPlaceIds, itemIds: tripItemIds });
-  await prisma.$transaction((tx) => reconcileLayout(tx, days));
+  const created = await prisma.$transaction((tx) => reconcileLayout(tx, days));
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, created });
 });

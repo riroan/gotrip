@@ -72,3 +72,23 @@ describe("targetsUnsaved", () => {
     expect(targetsUnsaved("createExpense", { amount: 1 })).toBe(false);
   });
 });
+
+import { resolveCreated } from "@/lib/hooks/trip-data/core";
+describe("이어서 보낸 배치", () => {
+  it("앞 요청이 만든 항목을 또 만들지 않음", async () => {
+    const bodies: { days: { items: unknown[] }[] }[] = [];
+    globalThis.fetch = (async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ ok: true, created: bodies.length === 1 ? [{ tempId: -900, id: 55 }] : [] }), { status: 200 });
+    }) as typeof fetch;
+    const layout = { days: [{ dayId: 1, items: [{ id: 3, placeId: 1 }, { tempId: -900, placeId: 2 }] }] };
+    await tripMutationFns.layout(7, layout);
+    await tripMutationFns.layout(7, layout);
+    expect(bodies[0].days[0].items[1]).toEqual({ tempId: -900, placeId: 2 });
+    expect(bodies[1].days[0].items[1]).toEqual({ id: 55, placeId: 2 });
+  });
+  it("임시 장소는 빼고 보냄 (장소 만들 때 서버가 넣음)", () => {
+    const out = resolveCreated({ days: [{ dayId: 1, items: [{ tempId: -2, placeId: -1 }, { id: 4, placeId: 9 }] }] }, new Map());
+    expect(out.days[0].items).toEqual([{ id: 4, placeId: 9 }]);
+  });
+});

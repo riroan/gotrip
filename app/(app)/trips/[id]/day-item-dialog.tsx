@@ -49,6 +49,8 @@ type Props = {
   reservedAt?: string | null;
   onMoveToDay?: (itemId: number, dayId: number) => void;
   onRemoveFromDay?: (itemId: number) => void;
+  /** 같은 장소를 다른 날에도 — 단골 가게·헬스장·코인세탁 (시각·소요는 지금 일정과 같게) */
+  onAddToDay?: (placeId: number, dayId: number, startTime: string | null, durationMin: number | null) => (() => void) | undefined;
   /** 일본 여행 — 휴무 칩 옆 '공휴일이면 다음 날' (미술관 관례) */
   japan?: boolean;
   /** 그날 묵는 곳에서 갈 만한 거리인지 — 옮길 날 달력에서 다른 도시에 있는 날을 흐리게 */
@@ -66,6 +68,7 @@ export function DayItemDialog({
   reservedAt,
   onMoveToDay,
   onRemoveFromDay,
+  onAddToDay,
   japan,
   reach,
 }: Props) {
@@ -78,6 +81,10 @@ export function DayItemDialog({
   const [alias, setAlias] = useState("");
   const [link, setLink] = useState("");
   const [category, setCategory] = useState<Category>(null);
+  // 아래 달력: 옮기기 / 다른 날에도 넣기
+  const [again, setAgain] = useState(false);
+  // 이 시트에서 넣은 날 → 취소 함수 (다시 누르면 뺌)
+  const [added, setAdded] = useState<Record<number, () => void>>({});
 
   // 시트가 열리는 순간에만 폼을 초기화 (React 권장 "prop 변화 시 state 조정" 패턴 — 렌더 중
   // 이전 값과 비교). effect 로 하면 렌더가 한 번 더 돌고, 열린 동안 백그라운드 refetch 로
@@ -92,6 +99,8 @@ export function DayItemDialog({
       setAlias(place?.alias ?? "");
       setLink(place?.link ?? "");
       setCategory((place?.category as Category) ?? null);
+      setAgain(false);
+      setAdded({});
     }
   }
 
@@ -166,6 +175,24 @@ export function DayItemDialog({
   const firstOpen = openHours(notes, dayIso)[0]?.open;
   const openAt =
     firstOpen == null ? null : `${String(Math.floor(firstOpen / 60)).padStart(2, "0")}:${String(firstOpen % 60).padStart(2, "0")}`;
+  const has = (d: TripDetail["days"][number]) => d.items.some((it) => it.placeId === place?.id);
+  // 옮기기는 한 번이면 끝(시트 닫기), 다른 날에도 넣기는 이어서 여러 날
+  const pickDay = (dayId: number) => {
+    if (!item) return;
+    if (again && place) {
+      const undo = added[dayId] ?? onAddToDay?.(place.id, dayId, item.startTime, item.durationMin);
+      if (added[dayId]) undo?.();
+      setAdded((m) => {
+        const next = { ...m };
+        if (m[dayId] || !undo) delete next[dayId];
+        else next[dayId] = undo;
+        return next;
+      });
+      return;
+    }
+    onMoveToDay?.(item.id, dayId);
+    onOpenChange(false);
+  };
   const pending = isBusy(updateItem) || isBusy(updatePlace);
   const unsaved = !!item && (item.id < 0 || (place?.id ?? 0) < 0);
 
@@ -485,9 +512,22 @@ export function DayItemDialog({
         <section className="mt-6 pt-5 border-t border-[var(--color-line)]">
           {onMoveToDay && days.length > 1 && (
           <>
-          <h3 className="text-caption font-semibold text-[var(--color-text-3)] mb-2">
-            다른 날로 옮기기
-          </h3>
+          {onAddToDay && place ? (
+            <div role="radiogroup" aria-label="다른 날" className="flex gap-1.5 mb-1.5">
+              {[false, true].map((v) => (
+                <button key={String(v)} type="button" role="radio" aria-checked={again === v} onClick={() => setAgain(v)} className={chipClass(again === v)}>
+                  {v ? "다른 날에도 넣기" : "다른 날로 옮기기"}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <h3 className="text-caption font-semibold text-[var(--color-text-3)] mb-2">다른 날로 옮기기</h3>
+          )}
+          {again && (
+            <p className="text-micro text-[var(--color-text-3)] mb-2">
+              넣을 날을 모두 눌러 (다시 누르면 빼기){item.startTime && ` — ${item.startTime} 그대로`}
+            </p>
+          )}
           {days.length >= 8 ? (
             // 긴 여행: 요일 맞춘 달력 격자 — 30개 칩이 끝없이 이어지던 것
             <div className="grid grid-cols-7 gap-1" role="group" aria-label="옮길 날짜">
@@ -512,18 +552,17 @@ export function DayItemDialog({
                   <button
                     key={d.id}
                     type="button"
-                    disabled={current}
-                    onClick={() => {
-                      onMoveToDay(item.id, d.id);
-                      onOpenChange(false);
-                    }}
-                    aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} 로 옮기기${shut ? " (휴무)" : ""}${far ? " (다른 도시)" : ""}`}
+                    disabled={current || (again && has(d) && !added[d.id])}
+                    onClick={() => pickDay(d.id)}
+                    aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} ${again ? (added[d.id] ? "에서 빼기" : has(d) ? "에 이미 있음" : "에도 넣기") : "로 옮기기"}${shut ? " (휴무)" : ""}${far ? " (다른 도시)" : ""}`}
                     className={cn(
                       "pressable h-11 flex flex-col items-center justify-center rounded-[var(--radius-sm)] leading-tight",
                       far && !current && "opacity-40",
                       current
                         ? "bg-[var(--color-cyan)] text-[var(--color-app)] font-bold"
-                        : "border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:bg-[var(--color-elevated)]",
+                        : again && has(d)
+                          ? "border border-[var(--color-cyan)] text-[var(--color-cyan)]"
+                          : "border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:bg-[var(--color-elevated)]",
                     )}
                   >
                     <span
@@ -549,15 +588,14 @@ export function DayItemDialog({
                   <button
                     key={d.id}
                     type="button"
-                    disabled={current}
-                    onClick={() => {
-                      onMoveToDay(item.id, d.id);
-                      onOpenChange(false);
-                    }}
-                    aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} 로 옮기기`}
+                    disabled={current || (again && has(d) && !added[d.id])}
+                    onClick={() => pickDay(d.id)}
+                    aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} ${again ? (added[d.id] ? "에서 빼기" : has(d) ? "에 이미 있음" : "에도 넣기") : "로 옮기기"}`}
                     className={
                       current
                         ? "px-2.5 h-8 rounded-[var(--radius-pill)] text-micro font-mono font-bold bg-[var(--color-cyan)] text-[var(--color-app)]"
+                        : again && has(d)
+                        ? "px-2.5 h-8 rounded-[var(--radius-pill)] text-micro font-mono border border-[var(--color-cyan)] text-[var(--color-cyan)]"
                         : "pressable tap-target px-2.5 h-8 rounded-[var(--radius-pill)] text-micro font-mono border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]"
                     }
                   >

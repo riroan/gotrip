@@ -18,7 +18,9 @@ import { holidayOn, holidaysIn } from "@/lib/holidays";
 import { WeatherIcon } from "@/components/weather-icon";
 import { type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { useQueryClient } from "@tanstack/react-query";
-import { tripKey, useLayoutMutation, useRemoveDayItem, useUpdateDayItem, useUpdatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
+import {
+  makeOptimisticId,
+  savedItemId, tripKey, useLayoutMutation, useRemoveDayItem, useUpdateDayItem, useUpdatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useToast } from "@/lib/toast";
 import { toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
@@ -432,7 +434,7 @@ function useAddToDay(trip: TripDetail) {
   const { show } = useToast();
   return (placeId: number, dayIdx: number, title: string) => {
     const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-    const tempId = -placeId; // 임시 id — 이 장소는 넣는 순간 목록에서 빠지므로 한 번뿐
+    const tempId = makeOptimisticId();
     const withItem = (cur: TripDetail): TripDetail => ({
       ...cur,
       days: cur.days.map((d, i) =>
@@ -462,13 +464,13 @@ function useAddToDay(trip: TripDetail) {
           const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
           qc.setQueryData(tripKey(trip.id), {
             ...cur,
-            days: cur.days.map((d, i) => (i === dayIdx ? { ...d, items: d.items.filter((it) => it.placeId !== placeId) } : d)),
+            days: cur.days.map((d, i) => (i === dayIdx ? { ...d, items: d.items.filter((it) => it.id !== tempId && it.id !== savedItemId(tempId)) } : d)),
           });
           // layout 저장은 빠진 항목을 지우지 않음 — 저장이 끝나 진짜 id 가 생기면 그 항목을 뺌
           await saved;
           await qc.refetchQueries({ queryKey: tripKey(trip.id) });
-          const it = qc.getQueryData<TripDetail>(tripKey(trip.id))?.days[dayIdx]?.items.find((x) => x.placeId === placeId);
-          if (it) removeItem.mutate(it.id);
+          const id = savedItemId(tempId);
+          if (id) removeItem.mutate(id);
         },
       },
     });
@@ -835,12 +837,15 @@ export function TodaySpend({
   const totals = totalsByCurrency(today);
   // 예산을 정했으면 '오늘 쓸 수 있는 돈' = 어제까지 남은 예산 ÷ 남은 날 − 오늘 쓴 돈 (숙소비는 하루치에서 제외)
   let todayLeft: number | null = null;
+  // 여행 예산을 어제까지 이미 다 썼으면 하루치가 없음 — "오늘 예산 7,013엔 넘음" 이 오늘 쓴 돈보다 커서 말이 안 됐음
+  let overBudget: number | null = null;
   if (trip.budgetAmount && trip.budgetCurrency) {
     const b = { amount: trip.budgetAmount, currency: trip.budgetCurrency };
     const range = { start: trip.startDate.slice(0, 10), end: trip.endDate.slice(0, 10), today: date };
     const before = budgetStatus(b, trip.expenses.filter((e) => e.spentOn.slice(0, 10) < date), range, rates ?? {});
     const spentToday = budgetStatus(b, today.filter((e) => e.category !== "stay"), range, rates ?? {}).spent;
-    if (before.perDayLeft != null) todayLeft = before.perDayLeft - spentToday;
+    if (before.remaining < 0) overBudget = budgetStatus(b, trip.expenses, range, rates ?? {}).spent - b.amount;
+    else if (before.perDayLeft != null) todayLeft = before.perDayLeft - spentToday;
   }
   // 지갑 현금을 쓰고 있으면 같이 — "ATM 들러야 하나?" 를 Today 에서 바로
   const cur = defaultCurrency(trip.timezone);
@@ -868,6 +873,11 @@ export function TodaySpend({
             </>
           ) : (
             <span className="text-[var(--color-text-3)]">오늘 쓴 돈 기록하기</span>
+          )}
+          {overBudget != null && trip.budgetCurrency && (
+            <span className="block text-micro tabular-nums text-[var(--color-danger)]">
+              여행 예산을 {formatMoney(Math.round(overBudget), trip.budgetCurrency)} 넘겼어
+            </span>
           )}
           {todayLeft != null && trip.budgetCurrency && (
             <span className={cn("block text-micro tabular-nums", todayLeft < 0 ? "text-[var(--color-danger)]" : "text-[var(--color-text-3)]")}>
@@ -1049,7 +1059,7 @@ export function HomeBase({
   return (
     <section
       aria-label="숙소로 돌아가기"
-      className="mb-4 flex flex-wrap items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--color-line)]"
+      className="my-4 flex flex-wrap items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--color-line)]"
     >
       <House aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-violet)]" />
       <span className="flex-1 min-w-[9rem]">

@@ -269,7 +269,7 @@ export function ExpenseTab({
   const byDate = useMemo(() => {
     const m = new Map<string, Expense[]>();
     // 같은 날짜 안에선 최근 기록 먼저 — 아직 저장 전(음수 임시 id)인 방금 기록이 맨 위
-    const recency = (id: number) => (id < 0 ? Number.MAX_SAFE_INTEGER + id : id);
+    const recency = (id: number) => (id < 0 ? 1e15 - id : id);
     const src = trip.expenses.filter(
       (e) =>
         (!dayFilter || e.spentOn.slice(0, 10) === dayFilter) &&

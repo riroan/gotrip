@@ -763,6 +763,7 @@ export const PlanView = memo(function PlanView({
         })()}
         onMoveToDay={moveItemToDay}
         onRemoveFromDay={removeFromDay}
+        onAddToDay={(placeId, dayId, start, dur) => assignToDay(placeId, dayId, start, undefined, { durationMin: dur, quiet: true })}
       />
     </>
   );
