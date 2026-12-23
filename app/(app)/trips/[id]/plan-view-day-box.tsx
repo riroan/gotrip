@@ -6,7 +6,9 @@
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
-import { AlarmClock, ArrowLeftRight, CalendarArrowDown, CalendarDays, ChevronDown, ChevronRight, Clock, Ellipsis, Flower2, Hourglass, PencilLine, Plus, Route, Share, TrainFront, Wallet, type LucideIcon } from "lucide-react";
+import { AlarmClock, ArrowLeftRight, CalendarArrowDown, CalendarDays, ChevronDown, ChevronRight, Clock, Ellipsis, Flower2, Hourglass, Landmark, PencilLine, Plus, Route, Share, TrainFront, Wallet, type LucideIcon } from "lucide-react";
+import { areasIn } from "@/lib/areas";
+import { hasSpot, spotsIn } from "@/lib/city-spots";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { dayShareText } from "@/lib/day-share";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
@@ -74,6 +76,7 @@ function DayBoxImpl({
   swapWithN,
   onSwapDays,
   onEditTitle,
+  onPickSpots,
   onPickSwap,
   onShift,
   onFillTimes,
@@ -116,6 +119,8 @@ function DayBoxImpl({
   onPickSwap?: (dayId: number) => void;
   /** 하루 이름 고치기 (시트 열기) */
   onEditTitle?: (dayId: number) => void;
+  /** 하루 이름에 적은 동네의 대표 명소에서 고르기 */
+  onPickSpots?: (dayId: number) => void;
   onShift?: (dayId: number) => void;
   onFillTimes?: (dayId: number) => void;
   /** 오늘만: 남은 일정 30분 늦추기 */
@@ -201,8 +206,12 @@ function DayBoxImpl({
       copied: `Day ${dayNumber} 일정을 복사했어`,
       copiedDescription: "카톡·메시지에 붙여 넣어",
     });
+  // "하코네 당일치기" — 이름에 적은 동네에 아직 안 담은 대표 명소가 있으면
+  const areas = onPickSpots ? areasIn(day.title) : [];
+  const spotArea = areas.length > 0 && spotsIn(areas).some((s) => !hasSpot(s, [...placeById.values()])) ? areas[0].name : null;
   const dayActions: { label: string; Icon: LucideIcon; run: () => void }[] = [
     ...(onEditTitle ? [{ label: day.title ? "하루 이름 바꾸기" : "하루 이름 붙이기", Icon: PencilLine, run: () => onEditTitle(day.id) }] : []),
+    ...(spotArea ? [{ label: `${spotArea} 명소에서 고르기`, Icon: Landmark, run: () => onPickSpots!(day.id) }] : []),
     ...(canOptimize ? [{ label: "동선 정리 — 가까운 순서로", Icon: Route, run: () => onOptimize!(day.id) }] : []),
     ...(onFillTimes && day.items.some((it) => !it.startTime && !it.visitedAt)
       ? [{ label: "시작 시각 채우기", Icon: Clock, run: () => onFillTimes(day.id) }]
@@ -290,7 +299,7 @@ function DayBoxImpl({
               city && <span className="min-w-0 truncate text-micro text-[var(--color-text-4)]">{city}</span>
             )}
           </button>
-          {unassignedPlaces?.length || (day.title && onPickSwap) ? (
+          {unassignedPlaces?.length || spotArea || (day.title && onPickSwap) ? (
             <Menu>
               <MenuTrigger asChild>
                 <button type="button" aria-label={`Day ${dayNumber} 에 추가`} className={plusClass}>
@@ -302,6 +311,12 @@ function DayBoxImpl({
                   <Plus aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
                   새 장소 찾아 넣기
                 </MenuItem>
+                {spotArea && (
+                  <MenuItem onSelect={() => onPickSpots!(day.id)}>
+                    <Landmark aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
+                    {spotArea} 명소에서 고르기
+                  </MenuItem>
+                )}
                 {day.title && onPickSwap && (
                   <MenuItem onSelect={() => onPickSwap(day.id)}>
                     <ArrowLeftRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />

@@ -873,6 +873,7 @@ describe("museumMaybeClosed", () => {
   it("flags museums on Monday or the day after a Monday holiday, unless notes say otherwise", () => {
     const m = { name: "国立西洋美術館", notes: null };
     expect(museumMaybeClosed(m, "2027-03-01")).toBe(true); // 월
+    expect(museumMaybeClosed({ ...m, notes: "연중무휴" }, "2027-03-01")).toBe(false);
     expect(museumMaybeClosed(m, "2027-03-22")).toBe(false); // 대체휴일(월)
     expect(museumMaybeClosed(m, "2027-03-23")).toBe(true); // 화
     expect(museumMaybeClosed({ ...m, notes: "휴무: 수" }, "2027-03-01")).toBe(false);

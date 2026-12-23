@@ -123,7 +123,8 @@ export const PlanView = memo(function PlanView({
   // 하루 이름 (한 달 큰 그림) 시트
   const [outline, setOutline] = useState<OutlineOpen>(null);
   // 대표 명소 고르기 — 일본 도시만 있음 (lib/city-spots)
-  const [spotsOpen, setSpotsOpen] = useState(false);
+  const [spotsOpen, setSpotsOpen] = useState<{ dayId: number | null } | null>(null);
+  const pickSpots = useCallback((dayId: number) => setSpotsOpen({ dayId }), []);
   const spotsHere = trip.timezone === "Asia/Tokyo";
   const onEditTitle = useCallback((dayId: number) => {
     primeKeyboard();
@@ -490,7 +491,7 @@ export const PlanView = memo(function PlanView({
             {spotsHere && (
               <button
                 type="button"
-                onClick={() => setSpotsOpen(true)}
+                onClick={() => setSpotsOpen({ dayId: null })}
                 className="pressable h-11 px-3 inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-body-s font-semibold"
               >
                 대표 명소에서
@@ -570,7 +571,7 @@ export const PlanView = memo(function PlanView({
             {!over && spotsHere && trip.places.length > 0 && (
               <button
                 type="button"
-                onClick={() => setSpotsOpen(true)}
+                onClick={() => setSpotsOpen({ dayId: null })}
                 className="pressable tap-target inline-flex items-center gap-1 h-9 text-caption text-[var(--color-text-2)] whitespace-nowrap"
               >
                 <Landmark aria-hidden className="w-4 h-4" />
@@ -738,6 +739,7 @@ export const PlanView = memo(function PlanView({
                   // Today 탭은 오늘이 비었을 때만 — 한 달 살기의 '오늘 뭐 하지?' 에 모아 둔 곳에서 바로 고르기
                   unassignedPlaces={singleDayIdx === undefined || d.items.length === 0 ? unassignedPlaces : undefined}
                   onAssignPlace={assignToDay}
+                  onPickSpots={!over && idx >= todayIdx ? pickSpots : undefined}
                   tripId={trip.id}
                   spent={singleDayIdx === undefined ? spentByDate.get(d.date.slice(0, 10)) : undefined}
                 />
@@ -789,7 +791,7 @@ export const PlanView = memo(function PlanView({
         onApply={assignMany}
       />
 
-      <CitySpotsSheet trip={trip} open={spotsOpen} onClose={() => setSpotsOpen(false)} />
+      <CitySpotsSheet trip={trip} open={spotsOpen} onClose={() => setSpotsOpen(null)} />
       <OutlineSheet trip={trip} open={outline} onClose={() => setOutline(null)} from={over ? 0 : Math.max(0, todayIdx)} />
 
       <DaySwapSheet

@@ -19,8 +19,10 @@ import { optimizeRoute, routeLengthKm } from "@/lib/route-order";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { sortByTime, suggestStartTime } from "@/lib/time-order";
 import { haptic } from "@/lib/haptic";
+import { placeLabel } from "@/lib/place-label";
 import { toLayout } from "@/lib/trip-layout";
 import { delayRest, fillStartTimes, pushDays, pushTitles, travelMinutes } from "@/lib/day-plan";
+import { closedOn } from "@/lib/weekday-notes";
 import { bookingEventsOn, reservedFor, wallClockNow } from "@/lib/booking-time";
 
 export function usePlanActions(
@@ -146,15 +148,25 @@ export function usePlanActions(
       haptic();
       // 예약은 날짜가 정해져 있어 같이 안 밀림 (숙소 체크인·아웃은 일정과 별개라 빼고)
       const booked = range.some((i) => bookingEventsOn(trip.bookings, trip.days[i].date.slice(0, 10)).some((e) => e.booking.kind !== "stay"));
+      // 밀어서 새로 휴무일에 걸린 곳
+      const shut = [...moved].flatMap(([i, items]) =>
+        items.flatMap((it) => {
+          const p = placeById.get(it.placeId);
+          return p && closedOn(p.notes, trip.days[i].date.slice(0, 10)) && !closedOn(p.notes, trip.days[i - 1].date.slice(0, 10)) ? [placeLabel(p)] : [];
+        }),
+      );
       show({
         variant: "success",
         title: `Day ${from + 1}–${range[range.length - 1]} 일정을 하루씩 미뤘어`,
-        description: booked ? "예약 날짜는 그대로야 — 시간 정해진 예약이 있는지 봐 줘" : undefined,
+        description:
+          [shut.length > 0 && `${shut.slice(0, 2).join("·")}${shut.length > 2 ? ` 외 ${shut.length - 2}곳` : ""} 휴무일에 걸렸어`, booked && "예약 날짜는 그대로야 — 시간 정해진 예약이 있는지 봐 줘"]
+            .filter(Boolean)
+            .join(". ") || undefined,
         duration: 7000,
         action: { label: "되돌리기", onClick: () => restoreDays(snapshot) },
       });
     },
-    [trip, qc, layoutMut, show, restoreDays, setTitle],
+    [trip, placeById, qc, layoutMut, show, restoreDays, setTitle],
   );
 
   // 시각이 빈 일정에 시작 시각 채우기 — 앞 일정 끝 + 이동 시간 어림. 정해 둔 시각은 안 건드림.

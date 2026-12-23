@@ -1,30 +1,47 @@
 "use client";
 
 // 대표 명소 고르기 — 새 여행에서 가고 싶은 곳을 빨리 모으기. 누르면 '날짜 미정' 에 담김.
+// 하루 이름에 동네를 적은 날("하코네 당일치기")에서 열면 그 동네 것만, 누르면 바로 그날에.
 import { useRef, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { DraggableSheet, chipClass } from "@/components/ui";
 import { useCreatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
-import { citySpots, hasSpot, spotCitiesFor, spotNotes, type SpotTheme } from "@/lib/city-spots";
+import { areasIn } from "@/lib/areas";
+import { citySpots, hasSpot, spotCitiesFor, spotNotes, spotsIn, type CitySpot, type SpotTheme } from "@/lib/city-spots";
 import { formatKm, haversineKm } from "@/lib/geo";
 import { haptic } from "@/lib/haptic";
+import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
+import { closedOn } from "@/lib/weekday-notes";
 
-export function CitySpotsSheet({ trip, open, onClose }: { trip: TripDetail; open: boolean; onClose: () => void }) {
+export function CitySpotsSheet({ trip, open, onClose }: { trip: TripDetail; open: { dayId: number | null } | null; onClose: () => void }) {
+  const day = trip.days.find((d) => d.id === open?.dayId);
   return (
-    <DraggableSheet open={open} onOpenChange={(v) => !v && onClose()} title="대표 명소에서 고르기" srDescription="누르면 날짜 미정에 담김">
-      <Body trip={trip} />
+    <DraggableSheet
+      open={!!open}
+      onOpenChange={(v) => !v && onClose()}
+      title={day ? `${formatDayMarker(day.date)} — ${day.title ?? ""}` : "대표 명소에서 고르기"}
+      srDescription={day ? "누르면 이 날에 담김" : "누르면 날짜 미정에 담김"}
+    >
+      {day ? <DayBody trip={trip} day={day} /> : <Body trip={trip} />}
     </DraggableSheet>
   );
 }
 
+function DayBody({ trip, day }: { trip: TripDetail; day: TripDetail["days"][number] }) {
+  return (
+    <>
+      <p className="pt-2.5 text-caption text-[var(--color-text-3)]">누르면 이 날에 담겨</p>
+      <SpotList trip={trip} list={spotsIn(areasIn(day.title))} day={day} />
+    </>
+  );
+}
+
 function Body({ trip }: { trip: TripDetail }) {
-  const create = useCreatePlace(trip.id);
   const stays = trip.places.filter((p) => p.category === "stay" && p.lat != null);
   // 여는 순간의 순서로 고정 — 담을 때마다 도시 칩이 움직이지 않게
   const [cities] = useState(() => spotCitiesFor(trip.title, stays.length ? stays : trip.places));
   const [city, setCity] = useState(cities[0]);
-  const tapped = useRef(new Set<string>());
   const [theme, setTheme] = useState<SpotTheme | null>(null);
   const all = citySpots(city);
   const themes = [...new Set(all.map((s) => s.theme))];
@@ -49,22 +66,35 @@ function Body({ trip }: { trip: TripDetail }) {
             </button>
           ))}
         </div>
-        <div className="flex gap-1.5 overflow-x-auto scrollbar-hidden -mx-5 px-5" role="group" aria-label="종류">
+        {/* 근교처럼 몇 곳 안 되면 종류로 거를 필요 없음 */}
+        {all.length > 6 && <div className="flex gap-1.5 overflow-x-auto scrollbar-hidden -mx-5 px-5" role="group" aria-label="종류">
           {[null, ...themes].map((t) => (
             <button key={t ?? "all"} type="button" aria-pressed={t === theme} onClick={() => setTheme(t)} className={cn(chipClass(t === theme), "shrink-0")}>
               {t ?? "전체"}
             </button>
           ))}
-        </div>
+        </div>}
       </div>
       <p className="pt-2.5 text-caption text-[var(--color-text-3)] tabular-nums">
         누르면 &lsquo;날짜 미정&rsquo;에 담겨{added > 0 && ` — ${city} ${added}곳 담음`}
       </p>
+      <SpotList trip={trip} list={list} />
+    </>
+  );
+}
+
+function SpotList({ trip, list, day }: { trip: TripDetail; list: CitySpot[]; day?: TripDetail["days"][number] }) {
+  const create = useCreatePlace(trip.id);
+  const tapped = useRef(new Set<string>());
+  const stays = trip.places.filter((p) => p.category === "stay" && p.lat != null);
+  return (
+    <>
       <ul className="pb-6">
         {list.map((s) => {
           const has = hasSpot(s, trip.places);
           // 숙소가 여럿이면 가장 가까운 숙소에서 (다른 도시 숙소면 안 적음)
           const km = Math.min(...stays.map((p) => haversineKm(s, { lat: p.lat!, lng: p.lng! }) ?? Infinity));
+          const shut = !!day && closedOn(spotNotes(s), day.date.slice(0, 10));
           return (
             <li key={s.name} className="border-b border-[var(--color-line)] last:border-b-0">
               <button
@@ -75,9 +105,9 @@ function Body({ trip }: { trip: TripDetail }) {
                   if (tapped.current.has(s.name)) return;
                   tapped.current.add(s.name);
                   haptic();
-                  create.mutate({ name: s.name, address: s.ja, lat: s.lat, lng: s.lng, category: "sight", notes: spotNotes(s, trip.startDate) }, { onError: () => tapped.current.delete(s.name) });
+                  create.mutate({ name: s.name, address: s.ja, lat: s.lat, lng: s.lng, category: "sight", notes: spotNotes(s, trip.startDate), dayId: day?.id }, { onError: () => tapped.current.delete(s.name) });
                 }}
-                aria-label={has ? `${s.name} 담음` : `${s.name} 날짜 미정에 담기`}
+                aria-label={has ? `${s.name} 담음` : `${s.name} ${day ? "이 날에" : "날짜 미정에"} 담기`}
                 className="pressable w-full flex items-center gap-3 py-2.5 text-left disabled:cursor-default"
               >
                 <span className="flex-1 min-w-0">
@@ -85,6 +115,7 @@ function Body({ trip }: { trip: TripDetail }) {
                     {s.name} <span className="font-normal text-micro text-[var(--color-text-3)]">{s.ja}</span>
                   </span>
                   <span className="block text-caption text-[var(--color-text-2)]">{s.hint}</span>
+                  {shut && <span className="block text-micro font-semibold text-[var(--color-danger)]">이 날 휴무</span>}
                   {(s.closed || s.reserve || km < 50) && (
                     <span className="block text-micro text-[var(--color-text-3)] tabular-nums">
                       {[km < 50 && `숙소에서 ${formatKm(km)}`, s.closed && `${s.closed.split(" ")[0]}요일 휴무`].filter(Boolean).join(" · ")}
