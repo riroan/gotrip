@@ -12,6 +12,7 @@ import { shutOn, walksIn } from "@/lib/day-courses";
 import { stayHomeOn } from "@/lib/day-hops";
 import { baseCity, cityOf, DAY_TITLE_MAX, dayTripsFrom, titleIdeas, tripHint } from "@/lib/day-title";
 import { haptic } from "@/lib/haptic";
+import { festivalsOnDay } from "./festival-card";
 import { holidayOn } from "@/lib/holidays";
 import { placeLabel } from "@/lib/place-label";
 import { useToast } from "@/lib/toast";
@@ -148,6 +149,8 @@ function Body({ trip, startId, from }: { trip: TripDetail; startId: number | nul
           const holidayName = holiday && (i === 0 || holidayOn(trip.timezone, days[i - 1].date.slice(0, 10))?.name !== holiday.name) ? holiday.name : null;
           const value = valueOf(d);
           const hint = tripHint(value, tripsOn(iso));
+          // 여러 날 하는 건 첫날에만 (스모 보름이 줄마다 이어지지 않게)
+          const fests = festivalsOnDay(trip, iso).filter((x) => x.from === iso || i === 0).map((x) => (x.to === iso ? x.name : `${x.name} (${formatDayMarker(x.to)}까지)`)).join(" · ");
           const shut = d.items.length === 0 ? shutOn(value, iso) : [];
           const has = [
             ...bookingEventsOn(trip.bookings, iso).map((e) => `${e.label} ${e.booking.title}`),
@@ -201,9 +204,10 @@ function Body({ trip, startId, from }: { trip: TripDetail; startId: number | nul
                   placeholder={has || (d.id === active ? "뭐 하는 날?" : undefined)}
                   className="w-full h-12 bg-transparent text-body focus-visible:![box-shadow:none] placeholder:text-[var(--color-text-4)]"
                 />
-                {(hint || shut.length > 0 || holidayName || (has && value)) && (
+                {(hint || shut.length > 0 || fests || holidayName || (has && value)) && (
                   <span className="block -mt-2 pb-2.5 text-micro text-[var(--color-text-3)]">
                     {holidayName && <span className={cn("block", holiday?.kind === "holiday" ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]")}>{holidayName}</span>}
+                    {fests && <span className="block text-[var(--color-amber)]">{fests}</span>}
                     {hint && <span className="block text-[var(--color-cyan)]">{hint}</span>}
                     {shut.length > 0 && (
                       <span className="block text-[var(--color-amber)]">

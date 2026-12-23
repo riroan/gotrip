@@ -11,6 +11,7 @@ import { StayCompareCard } from "./stay-compare";
 import { paidSteps, prepTimeline, stepDate, type PrepStatus, type PrepStep } from "@/lib/pretrip-timeline";
 import { useCreateChecklist, useUpdateChecklist } from "@/lib/hooks/trip-data/checklist";
 import { haptic } from "@/lib/haptic";
+import { FestivalCard } from "./festival-card";
 import { LocalGuideCard } from "./local-guide";
 import { Footprint } from "./footprint";
 import { CancelDue, ReservationDue } from "./today-cards";
@@ -238,6 +239,7 @@ function PreTrip({
       )}
       <SeasonCard timezone={trip.timezone} city={climateCityOf(trip)} months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
       {trip.days.length >= 7 && <SpecialDays trip={trip} />}
+      <FestivalCard trip={trip} />
       {trip.timezone === "Asia/Tokyo" && <SakuraSpots trip={trip} />}
       <LocalGuideCard timezone={trip.timezone} city={climateCityOf(trip)} notes={trip.notes} months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
     </div>

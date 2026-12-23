@@ -1,6 +1,7 @@
 "use client";
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
+import { FestivalLine, festivalsOnDay } from "./festival-card";
 import { areasIn, inAreas } from "@/lib/areas";
 import { keepFree } from "@/lib/day-title";
 import { useState } from "react";
@@ -645,7 +646,7 @@ export function TomorrowPreview({
     isSunny(weather) &&
     sakuraOn(date, regionOn(trip, date) ?? null)?.phase === "full";
   // 일정 없는 날(한 달 살기엔 흔함)도 날씨·공휴일·예약만은 — 내일 뭐 할지 정할 때 필요
-  if (day.items.length === 0 && !day.title && !weather && !holiday && events.length === 0) return null;
+  if (day.items.length === 0 && !day.title && !weather && !holiday && events.length === 0 && festivalsOnDay(trip, date).length === 0) return null;
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   // 체크인 예약으로 이미 위에 나온 숙소는 장소 줄에서 한 번 더 보이지 않게 ("지도에 올리기"로 만든 숙소)
   const move = moveInfo(trip, date);
@@ -780,6 +781,7 @@ export function TomorrowPreview({
         </div>
       )}
       {day.items.length === 0 && <EmptyDaySuggest trip={trip} dayIdx={todayIdx + 1} word="내일" />}
+      <FestivalLine trip={trip} iso={date} className={cn("mb-2", day.items.length === 0 && "mt-1.5")} />
       {sakuraSunny && (
         <div className={cn("mb-2 flex items-center gap-1.5 text-micro text-[var(--color-danger)]", day.items.length === 0 && "mt-1.5")}>
           <Flower2 aria-hidden className="w-3.5 h-3.5" />
