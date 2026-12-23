@@ -1,6 +1,7 @@
 // 공항 ↔ 시내 — 첫날 "뭘 타고 숙소까지 가지?"와 마지막 날 돌아가는 길.
 // 노선 이름·대략 걸리는 시간처럼 잘 안 바뀌는 것만. 요금·막차 시각은 바뀌고 틀리면 해로워서 비교 말로만.
 import { climateCityOf } from "@/lib/climate";
+import { bookingIsoToInput } from "@/lib/booking-time";
 import { haversineKm } from "@/lib/geo";
 import { STAY_AREAS, stayAreaIn, type StayArea } from "@/lib/stay-areas";
 
@@ -126,4 +127,17 @@ export function ridesFor(airport: Airport, area: StayArea | null): { ride: Ride;
   return airport.rides
     .map((ride) => ({ ride, fits: !!area && ride.near.includes(area.name) }))
     .sort((a, b) => Number(b.fits) - Number(a.fits));
+}
+
+/** 여행지에 내리는 시각 — 첫날(밤 비행기면 다음 날) 내리는 편만. 귀국편만 적어 둔 여행에서 한국 도착을 보지 않게. late: 막차가 끊기는 시간대 */
+export function landingOf(trip: { days: { date: string }[]; bookings: { kind: string; endAt: string | null; localTime: boolean }[] }): { time: string; late: boolean } | null {
+  const day2 = (trip.days[1] ?? trip.days[0])?.date.slice(0, 10) ?? "";
+  for (const b of trip.bookings) {
+    if (b.kind !== "flight" || !b.endAt) continue;
+    const at = bookingIsoToInput(b.endAt, b.localTime);
+    if (at.slice(0, 10) > day2) continue;
+    const time = at.slice(11, 16);
+    return { time, late: time >= "21:00" || time < "05:00" };
+  }
+  return null;
 }

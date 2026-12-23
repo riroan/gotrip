@@ -4,8 +4,7 @@
 import { useState } from "react";
 import { Check, ChevronDown, TrainFront } from "lucide-react";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
-import { airportsOf, ridesFor, stayAreaOf } from "@/lib/airport-access";
-import { bookingIsoToInput } from "@/lib/booking-time";
+import { airportsOf, landingOf, ridesFor, stayAreaOf } from "@/lib/airport-access";
 import { chipClass } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
@@ -22,12 +21,8 @@ export function AirportAccess({ trip, out = false, open = false, className }: { 
   const shown = all || fitting.length === 0 ? rides : fitting;
   const from = airports.length > 1 ? "공항" : airport.name.replace(/\(.*\)/, "");
   const to = area ? area.name : "시내";
-  // 늦게 내리는 편 — 막차가 끊기는 시간대
-  // 첫날(밤 비행기면 다음 날) 내리는 편만 — 귀국편만 적어 둔 여행에서 한국 도착 시각을 보지 않게
-  const day2 = (trip.days[1] ?? trip.days[0])?.date.slice(0, 10) ?? "";
-  const landing = !out ? trip.bookings.find((b) => b.kind === "flight" && b.endAt && bookingIsoToInput(b.endAt, b.localTime).slice(0, 10) <= day2) : undefined;
-  const lands = landing?.endAt ? bookingIsoToInput(landing.endAt, landing.localTime).slice(11, 16) : null;
-  const late = !!lands && (lands >= "21:00" || lands < "05:00");
+  const landing = out ? null : landingOf(trip);
+  const late = !!landing?.late;
   return (
     <details open={open} className={cn("group rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)]", className)}>
       <summary className="pressable list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-12 px-4 py-3 flex items-center gap-3">
@@ -35,7 +30,7 @@ export function AirportAccess({ trip, out = false, open = false, className }: { 
         <span className="flex-1 min-w-0">
           <span className="block text-body-s font-semibold">{out ? `${to}에서 ${from}까지` : `${from}에서 ${to}까지`}</span>
           <span className={cn("block truncate text-caption group-open:hidden", late ? "font-semibold text-[var(--color-warn)]" : "text-[var(--color-text-3)]")}>
-            {late ? `${lands} 도착 — 막차·늦은 체크인 확인` : rides.map((r) => r.ride.name).join(" · ")}
+            {late ? `${landing?.time} 도착 — 막차·늦은 체크인 확인` : rides.map((r) => r.ride.name).join(" · ")}
           </span>
         </span>
         <ChevronDown aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)] transition-transform group-open:rotate-180" />
@@ -75,7 +70,7 @@ export function AirportAccess({ trip, out = false, open = false, className }: { 
           </button>
         )}
         <p className={cn("mt-2.5 text-caption leading-relaxed", late ? "font-semibold text-[var(--color-warn)]" : "text-[var(--color-text-3)]")}>
-          {late ? `${lands} 도착이라 막차가 끊겼을 수 있어. 막차 시각과, 숙소에 늦은 체크인이 되는지 미리 확인해.` : out ? "시간은 대략이야. 그날 길찾기로 한 번 더 봐." : "시간은 대략이야. 밤 9시 넘어 내리면 막차부터 확인해."}
+          {late ? `${landing?.time} 도착이라 막차가 끊겼을 수 있어. 막차 시각과, 숙소에 늦은 체크인이 되는지 미리 확인해.` : out ? "시간은 대략이야. 그날 길찾기로 한 번 더 봐." : "시간은 대략이야. 밤 9시 넘어 내리면 막차부터 확인해."}
         </p>
       </div>
     </details>

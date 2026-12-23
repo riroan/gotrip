@@ -2,7 +2,7 @@
 
 // 숙소 후보 비교 — 정하기 전 단계. 관리비·광열비·청소비까지 더한 총액으로 줄 세우고, 고르면 숙소 예약으로.
 import { useState } from "react";
-import { ChevronDown, ChevronRight, ExternalLink, MapPin, Plus, Scale, Share, TrainFront } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, MapPin, MessageCircleQuestion, Plus, Scale, Share, TrainFront } from "lucide-react";
 import { Button, DraggableSheet, chipClass, useConfirm } from "@/components/ui";
 import { useUpdateStayOptions, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useKrwRates } from "@/lib/hooks/use-fx";
@@ -12,6 +12,10 @@ import { MAX_STAY_OPTIONS, type StayOption } from "@/lib/schemas/stay-option";
 import { rankStays, staysText, stayTotal } from "@/lib/stay-options";
 import { stayGaps } from "@/lib/stay-gaps";
 import { rankStayAreas, stayAreaIn, stayCityOf, usualKm } from "@/lib/stay-areas";
+import { landingOf } from "@/lib/airport-access";
+import { defaultQuestions, inquiryText, QUESTIONS, type InquiryLang } from "@/lib/stay-inquiry";
+import { useToast } from "@/lib/toast";
+import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 import { BookingDialog } from "./booking-dialog";
 
@@ -56,6 +60,7 @@ function StayCompareSheet({ trip, open, onClose }: { trip: TripDetail; open: boo
   // 동네 목록에서 고른 동네 — 새 후보의 동네 칸을 채움
   const [area, setArea] = useState("");
   const [picked, setPicked] = useState<StayOption | null>(null);
+  const [asking, setAsking] = useState<StayOption | null>(null);
   const nights = trip.days.length - 1;
   // 이미 숙소를 일부 정했으면 비어 있는 첫 구간을, 아니면 여행 전체를 채움
   const start = trip.startDate.slice(0, 10);
@@ -68,12 +73,15 @@ function StayCompareSheet({ trip, open, onClose }: { trip: TripDetail; open: boo
           if (v) return;
           // 쓰다가 밀어 내리면 목록으로 돌아가지 않고 닫힘 — 다시 열면 목록부터
           setEditing(null);
+          setAsking(null);
           onClose();
         }}
-        title={editing ? (editing === "new" ? "후보 추가" : "후보 고치기") : "숙소 후보 비교"}
+        title={asking ? "숙소에 물어보기" : editing ? (editing === "new" ? "후보 추가" : "후보 고치기") : "숙소 후보 비교"}
         srDescription="숙소 후보를 총액으로 비교"
       >
-        {editing ? (
+        {asking ? (
+          <Inquiry trip={trip} option={asking} from={gap.from} lastNight={gap.to} onBack={() => setAsking(null)} />
+        ) : editing ? (
           <OptionForm key={editing === "new" ? "new" : editing.id} trip={trip} nights={nights} initial={editing === "new" ? null : editing} area={area} onDone={() => setEditing(null)} />
         ) : (
           <OptionList
@@ -83,6 +91,7 @@ function StayCompareSheet({ trip, open, onClose }: { trip: TripDetail; open: boo
               setArea(near ?? "");
               setEditing(o);
             }}
+            onAsk={setAsking}
             onPick={(o) => {
               onClose();
               setPicked(o);
@@ -113,7 +122,7 @@ function StayCompareSheet({ trip, open, onClose }: { trip: TripDetail; open: boo
   );
 }
 
-function OptionList({ trip, nights, onEdit, onPick }: { trip: TripDetail; nights: number; onEdit: (o: StayOption | "new", area?: string) => void; onPick: (o: StayOption) => void }) {
+function OptionList({ trip, nights, onEdit, onAsk, onPick }: { trip: TripDetail; nights: number; onAsk: (o: StayOption) => void; onEdit: (o: StayOption | "new", area?: string) => void; onPick: (o: StayOption) => void }) {
   const share = useShareText();
   const options = trip.stayOptions ?? [];
   const local = defaultCurrency(trip.timezone);
@@ -188,10 +197,13 @@ function OptionList({ trip, nights, onEdit, onPick }: { trip: TripDetail; nights
               )}
               {!!o.has?.length && <p className="mt-1 text-caption text-[var(--color-text-2)]">{o.has.join(" · ")}</p>}
               {o.notes && <p className="mt-1 text-caption text-[var(--color-text-2)] whitespace-pre-line">{o.notes}</p>}
-              <div className="mt-2.5 flex items-center gap-2">
-                <Button size="sm" variant={i === 0 ? "primary" : "tonal"} onClick={() => onPick(o)}>
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-1 gap-y-2">
+                <Button size="sm" variant={i === 0 ? "primary" : "tonal"} onClick={() => onPick(o)} className="mr-1">
                   여기로 정하기
                 </Button>
+                <button type="button" onClick={() => onAsk(o)} aria-label={`${o.name}에 물어보기`} className="pressable tap-target inline-flex items-center gap-1 h-8 px-2 text-caption text-[var(--color-cyan)]">
+                  <MessageCircleQuestion aria-hidden className="w-3.5 h-3.5" /> 물어보기
+                </button>
                 {o.link && (
                   <a
                     href={o.link}
@@ -218,6 +230,60 @@ function OptionList({ trip, nights, onEdit, onPick }: { trip: TripDetail; nights
         )}
       </div>
       {city && <AreaPicker city={city} pins={pins} startOpen={rows.length === 0} onPick={(name) => onEdit("new", name)} full={rows.length >= MAX_STAY_OPTIONS} />}
+    </div>
+  );
+}
+
+// 예약 전에 숙소에 보낼 글 — 물어볼 것을 고르면 일본어·영어로
+function Inquiry({ trip, option, from, lastNight, onBack }: { trip: TripDetail; option: StayOption; from: string; lastNight: string; onBack: () => void }) {
+  const { show } = useToast();
+  const share = useShareText();
+  const [ids, setIds] = useState(() => defaultQuestions(option.has, landingOf(trip)?.late ?? false));
+  const [lang, setLang] = useState<InquiryLang>(trip.timezone === "Asia/Tokyo" ? "ja" : "en");
+  const to = new Date(Date.parse(lastNight) + 86_400_000).toISOString().slice(0, 10);
+  const text = inquiryText({ lang, name: option.name, from, to, ids });
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      show({ variant: "success", title: "보낼 글을 복사했어" });
+    } catch {
+      show({ variant: "error", title: "복사 실패", description: "글을 길게 눌러 직접 복사해줘" });
+    }
+  }
+  return (
+    <div className="flex flex-col gap-3 pt-1 pb-6">
+      <button type="button" onClick={onBack} className="pressable tap-target self-start inline-flex items-center gap-1 h-8 -ml-1 text-caption text-[var(--color-text-2)]">
+        <ChevronLeft aria-hidden className="w-4 h-4" /> 후보 목록
+      </button>
+      <p className="font-semibold line-clamp-2">{option.name}</p>
+      <div role="group" aria-label="물어볼 것" className="flex flex-wrap gap-2">
+        {QUESTIONS.map((q) => {
+          const on = ids.includes(q.id);
+          return (
+            <button key={q.id} type="button" aria-pressed={on} onClick={() => setIds(on ? ids.filter((x) => x !== q.id) : [...ids, q.id])} className={chipClass(on)}>
+              {q.ko}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="flex-1 text-caption font-semibold text-[var(--color-text-3)]">보낼 글</span>
+        {(["ja", "en"] as const).map((l) => (
+          <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} className={chipClass(lang === l)}>
+            {l === "ja" ? "일본어" : "영어"}
+          </button>
+        ))}
+      </div>
+      <p lang={lang} className="select-text rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3 text-body-s leading-relaxed whitespace-pre-line break-words">{text}</p>
+      <p className="text-caption text-[var(--color-text-3)]">날짜는 {formatDayMarker(from)} – {formatDayMarker(to)}. 답이 오면 후보의 메모에 적어 둬.</p>
+      <div className="flex gap-2">
+        <Button className="flex-1" onClick={copy}>
+          <Copy aria-hidden className="w-4 h-4" /> 복사
+        </Button>
+        <Button variant="tonal" onClick={() => share({ title: "숙소 문의", text, copied: "보낼 글을 복사했어" })}>
+          <Share aria-hidden className="w-4 h-4" /> 공유
+        </Button>
+      </div>
     </div>
   );
 }
