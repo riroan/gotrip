@@ -1,6 +1,7 @@
 "use client";
 
 // Today 탭: 오늘이 여행 기간 밖일 때 — 출발 전(할 일 카드)·여행 후(회고)·그 외 안내.
+import { AirportAccess } from "./airport-access";
 import { useState } from "react";
 import { BookingDialog } from "./booking-dialog";
 import { formatDayMarker } from "@/lib/trip-helpers";
@@ -115,6 +116,7 @@ function PreTrip({
     bookingIsoToInput(a.startAt, a.localTime).localeCompare(bookingIsoToInput(b.startAt, b.localTime)),
   )[0];
   const day1 = trip.days[0];
+  const undated = trip.places.filter((p) => !trip.days.some((d) => d.items.some((it) => it.placeId === p.id))).length;
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   const day1Weather = useTripWeather(trip)[day1?.date.slice(0, 10) ?? ""];
   const soon = daysUntil <= 14;
@@ -149,8 +151,7 @@ function PreTrip({
             {trip.days.some((d) => d.title && d.items.length === 0) && ` · 이름만 ${trip.days.filter((d) => d.title && d.items.length === 0).length}일`}
           </span>
           <span className="text-body-s text-[var(--color-text-2)] tabular-nums">
-            가고 싶은 곳(날짜 미정) {trip.places.filter((p) => !trip.days.some((d) => d.items.some((it) => it.placeId === p.id))).length}곳
-            {" · "}
+            {undated > 0 && `가고 싶은 곳(날짜 미정) ${undated}곳 · `}
             <span className="whitespace-nowrap">{trip.budgetAmount && trip.budgetCurrency ? `예산 ${formatMoney(trip.budgetAmount, trip.budgetCurrency)}` : "예산 아직"}</span>
           </span>
           {/* 도시별 박 수 — 여러 도시를 도는 여행의 뼈대 */}
@@ -194,6 +195,7 @@ function PreTrip({
           </span>
         </button>
       )}
+      {(firstBooking || soon) && <AirportAccess trip={trip} />}
       {day1 && !day1Empty && (
         <button type="button" onClick={onGoPlan} className={card}>
           <span className="text-caption font-semibold text-[var(--color-text-3)]">

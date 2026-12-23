@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronUp } from "lucide-react";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { climateCityOf } from "@/lib/climate";
+import { AirportAccess } from "./airport-access";
 import { LocalGuideCard } from "./local-guide";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { PlanView } from "./plan-view";
@@ -132,6 +133,8 @@ export function TodayView({
         {now && <SpotCards trip={trip} now={now} userLocation={userLocation} />}
         <DayDone trip={trip} todayIdx={todayIdx} />
         <TodayBookings trip={trip} todayIdx={todayIdx} />
+        {todayIdx === 0 && <AirportAccess trip={trip} open className="mb-4" />}
+        {todayIdx > 0 && todayIdx >= trip.days.length - 2 && <AirportAccess trip={trip} out className="mb-4" />}
         <Arrival trip={trip} todayIdx={todayIdx} />
         <NoStayTonight trip={trip} todayIdx={todayIdx} onGoBooking={onGoBooking} />
         {now && <CarryOver trip={trip} todayIdx={todayIdx} now={now} />}
