@@ -6,7 +6,7 @@ import { footprint } from "@/lib/footprint";
 import { tripStats } from "@/lib/trip-stats";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { bookingIsoToInput, formatBookingTime, wallClockToIso } from "@/lib/booking-time";
-import { guessTimeZone } from "@/lib/timezone";
+import { guessNights, guessTimeZone } from "@/lib/timezone";
 import { prepTimeline } from "@/lib/pretrip-timeline";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
 import { localGuideFor, seasonTipsFor } from "@/lib/local-guide";
@@ -749,6 +749,13 @@ describe("prepTimeline", () => {
     expect(t.find((x) => x.step.text.includes("짐 싸기"))?.status).toBe("later");
     expect(t.some((x) => x.step.text.includes("장기 숙소"))).toBe(true);
     expect(prepTimeline("Europe/Paris", 3, 10, []).some((x) => x.step.text.includes("장기 숙소"))).toBe(false);
+  });
+});
+
+describe("guessNights", () => {
+  it("이름의 기간", () => {
+    const cases: [string, number | null][] = [["오사카 한 달 살기", 29], ["교토 3박 4일", 3], ["도쿄 2주 살기", 13], ["후쿠오카 일주일", 6], ["삿포로 보름", 14], ["부산 여행", null], ["제주", null], ["나 홀로 도쿄", null]];
+    for (const [t, n] of cases) expect([t, guessNights(t)]).toEqual([t, n]);
   });
 });
 

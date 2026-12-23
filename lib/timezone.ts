@@ -76,3 +76,15 @@ export function guessTimeZone(title: string): string | null {
   for (const [re, tz] of TZ_KEYWORDS) if (re.test(title)) return tz;
   return null;
 }
+
+/** 여행 이름에 든 기간 → 박 수 ("오사카 한 달 살기" → 29, "교토 3박 4일" → 3). 없으면 null */
+export function guessNights(title: string): number | null {
+  const n = title.match(/(\d{1,2})\s*박/);
+  if (n) return Number(n[1]) || null;
+  if (/한\s*달/.test(title)) return 29;
+  if (/보름/.test(title)) return 14;
+  const w = title.match(/(\d|이|삼|두|세)\s*주(?:일|간|\s|$|살)/);
+  if (w) return ({ 이: 2, 두: 2, 삼: 3, 세: 3 }[w[1]] ?? Number(w[1])) * 7 - 1;
+  if (/일주일|한\s*주/.test(title)) return 6;
+  return null;
+}

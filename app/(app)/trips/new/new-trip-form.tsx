@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { createTripAction, type TripCreateState } from "../actions";
 import { Button, Input, Label, DateRangePreview, chipClass } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { guessTimeZone, isValidTimeZone } from "@/lib/timezone";
-import { formatDayMarker } from "@/lib/trip-helpers";
+import { guessNights, guessTimeZone, isValidTimeZone } from "@/lib/timezone";
+import { formatDayMarker, timezoneCity } from "@/lib/trip-helpers";
 import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
 import { CoverColorPicker, TimezoneField } from "../trip-form-fields";
 
@@ -169,7 +169,12 @@ export function NewTripForm() {
               onChange={(e) => {
                 const v = e.target.value;
                 setStartDate(v);
-                if (v && (!endDate || endDate < v)) setEndDate(v);
+                if (!v) return;
+                // 기간은 그대로 두고 옮김. 처음이면 이름에 적은 기간("한 달 살기" → 30일)으로
+                const nights = datesValid ? Math.round((Date.parse(endDate) - Date.parse(startDate)) / 86_400_000) : (guessNights(title) ?? 0);
+                const from = Date.parse(v);
+                if (Number.isNaN(from)) return;
+                setEndDate(addDaysIso(v, nights));
               }}
             />
           </div>
@@ -209,13 +214,23 @@ export function NewTripForm() {
         )}
         <DateRangePreview startDate={startDate} endDate={endDate} />
         <div className="mt-2">
-          <TimezoneField
-            value={timezone}
-            onChange={(tz) => {
-              setTzTouched(true);
-              setTimezone(tz);
-            }}
-          />
+          {/* 이름에서 알아낸 나라면 한 줄만 — 칩 열두 개가 화면 절반을 차지했음 */}
+          {!tzTouched && guessTimeZone(title) === timezone ? (
+            <p className="flex items-center gap-2 text-body-s text-[var(--color-text-2)]">
+              <span className="flex-1 min-w-0">{timezoneCity(timezone)} 시간으로 맞췄어</span>
+              <button type="button" onClick={() => setTzTouched(true)} className="pressable tap-target shrink-0 px-1 text-caption font-semibold text-[var(--color-cyan)]">
+                바꾸기
+              </button>
+            </p>
+          ) : (
+            <TimezoneField
+              value={timezone}
+              onChange={(tz) => {
+                setTzTouched(true);
+                setTimezone(tz);
+              }}
+            />
+          )}
         </div>
       </section>
 
