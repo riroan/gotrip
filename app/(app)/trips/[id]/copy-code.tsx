@@ -57,7 +57,8 @@ export function LocationLink({
       onClick={(e) => e.stopPropagation()}
       aria-label={`${location} 지도에서 보기`}
       className={cn(
-        "tap-target truncate underline decoration-dotted underline-offset-2 hover:text-[var(--color-text)]",
+        // truncate 가 tap-target 의 ::after 를 잘라서 안쪽 여백으로 넓힘
+        "py-2 -my-2 truncate underline decoration-dotted underline-offset-2 hover:text-[var(--color-text)]",
         className,
       )}
     >

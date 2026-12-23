@@ -416,7 +416,7 @@ function VisitedChip({
         onClick?.();
       }}
       className={cn(
-        "tap-target shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full transition-colors",
+        "tap-target after:-inset-3! shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full transition-colors",
         tone,
       )}
       aria-label={visited ? "방문 취소" : "다녀왔어!"}

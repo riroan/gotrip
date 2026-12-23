@@ -156,7 +156,7 @@ export function LocationNotice({
             <p className="font-semibold text-[var(--color-text)]">위치 권한이 꺼져 있어</p>
             {/* 설정 경로는 접어 둠 — 작은 화면에서 일정보다 안내가 더 크게 보이지 않게 */}
             <details className="mt-0.5 text-[var(--color-text-3)]">
-              <summary className="cursor-pointer text-[var(--color-amber)]">켜는 방법</summary>
+              <summary className="cursor-pointer py-2 text-[var(--color-amber)]">켜는 방법</summary>
               <p className="mt-1">
                 설정 앱 → 개인정보 보호 및 보안 → 위치 서비스 → Safari 웹 사이트 → &lsquo;앱을 사용하는
                 동안&rsquo; 으로 바꾼 뒤 다시 시도해줘.
@@ -669,7 +669,7 @@ export function TomorrowPreview({
           <button
             type="button"
             onClick={onGoPlan}
-            className="pressable tap-target float-right ml-2 whitespace-nowrap text-micro text-[var(--color-cyan)] px-1"
+            className="pressable tap-target tap-text float-right ml-2 whitespace-nowrap text-micro text-[var(--color-cyan)] px-1"
           >
             Plan 에서 보기
           </button>
@@ -984,7 +984,7 @@ export function TodaySpend({
         <button
           type="button"
           onClick={() => onRecordExpense!("", "food", todayIdx - 1)}
-          className="pressable tap-target mt-1 px-1 text-micro text-[var(--color-text-3)]"
+          className="pressable tap-target tap-text mt-1 px-1 text-micro text-[var(--color-text-3)]"
         >
           어제({formatDayMarker(trip.days[todayIdx - 1].date)}) 기록이 없어 — <span className="text-[var(--color-cyan)]">빠뜨린 거 적기</span>
         </button>
@@ -1810,7 +1810,7 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
           </a>
         )}
       </div>
-      <ul className="mt-1 space-y-1">
+      <ul className="mt-0.5 -mb-1">
         {rows.slice(0, todayIdx < 0 ? 8 : 4).map(({ place, dayIdx, opens }) => (
           <li key={place.id} className="flex items-center gap-2 text-body-s min-w-0">
             <span className="shrink-0 font-mono text-micro tabular-nums text-[var(--color-text-3)]">
@@ -1834,7 +1834,7 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
                   location: place.address ?? undefined,
                 })
               }
-              className="pressable tap-target shrink-0 ml-auto px-1 text-micro text-[var(--color-cyan)]"
+              className="pressable shrink-0 ml-auto h-10 px-1.5 text-micro text-[var(--color-cyan)]"
             >
               예약 넣기
             </button>
@@ -1850,7 +1850,7 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
                   action: { label: "되돌리기", onClick: () => updatePlace.mutate({ id: place.id, notes: before }) },
                 });
               }}
-              className="pressable tap-target shrink-0 px-1 text-micro font-semibold text-[var(--color-cyan)]"
+              className="pressable shrink-0 h-10 pl-1.5 text-micro font-semibold text-[var(--color-cyan)]"
             >
               예약했어
             </button>

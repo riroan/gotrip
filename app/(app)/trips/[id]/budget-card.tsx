@@ -90,7 +90,7 @@ export const BudgetCard = memo(function BudgetCard({ trip }: { trip: TripDetail 
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="pressable tap-target text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+          className="pressable tap-target tap-text text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)]"
         >
           수정
         </button>
