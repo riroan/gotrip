@@ -10,7 +10,9 @@ export type BookingHit = { bookingId: number; kind: string; title: string; sub: 
 export type CheckHit = { checkId: number; text: string; done: boolean; buy: boolean };
 export type ExpenseHit = { query: string; title: string; count: number; totals: [string, number][]; lastDate: string };
 export type NoteHit = { line: string };
+export type DayHit = { idx: number; title: string; date: string };
 export type TripSearchResult = {
+  days: DayHit[];
   places: PlaceHit[];
   bookings: BookingHit[];
   checks: CheckHit[];
@@ -21,7 +23,7 @@ export type TripSearchResult = {
   total: number;
 };
 
-const EMPTY: TripSearchResult = { places: [], bookings: [], checks: [], expenses: [], notes: [], phrases: [], infos: [], total: 0 };
+const EMPTY: TripSearchResult = { days: [], places: [], bookings: [], checks: [], expenses: [], notes: [], phrases: [], infos: [], total: 0 };
 
 // 띄어쓰기·대소문자·전각 숫자 차이는 같은 글자로 ("금각 사" = "금각사", "１２" = "12")
 const norm = (s: string | null | undefined) => (s ?? "").normalize("NFKC").toLowerCase().replace(/\s+/g, "");
@@ -130,7 +132,11 @@ export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide |
     : [];
   const infos = guide ? byRank(guide.info, (it) => rank(terms, [it.title], [it.body]), 3) : [];
 
+  // 하루 이름 — "가마쿠라 언제 가기로 했지?"
+  const days = trip.days.flatMap((d, idx) => (d.title && hasAll(terms, [d.title]) ? [{ idx, title: d.title, date: d.date }] : [])).slice(0, max);
+
   return {
+    days,
     places,
     bookings,
     checks,
@@ -138,6 +144,6 @@ export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide |
     notes,
     phrases,
     infos,
-    total: places.length + bookings.length + checks.length + expenses.length + notes.length + phrases.length + infos.length,
+    total: days.length + places.length + bookings.length + checks.length + expenses.length + notes.length + phrases.length + infos.length,
   };
 }

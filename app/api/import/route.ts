@@ -123,7 +123,7 @@ async function restoreTrip(
     const date = new Date(d(t.startDate).getTime() + i * 86_400_000);
     const day = byDate.get(date.toISOString().slice(0, 10));
     const nd = await tx.day.create({
-      data: { tripId: trip.id, order: i, date, notes: day?.notes ?? null },
+      data: { tripId: trip.id, order: i, date, title: day?.title || null, notes: day?.notes ?? null },
     });
     if (!day) continue;
     const items = day.items.filter((it) => placeId.has(it.placeId));

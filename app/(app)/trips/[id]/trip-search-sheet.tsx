@@ -6,6 +6,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   Banknote,
   BookOpen,
+  CalendarDays,
   Check,
   ChevronRight,
   Copy,
@@ -35,6 +36,7 @@ import { AddressScreen } from "./show-address";
 import { copyValueOf, isPhone } from "./trip-notes";
 
 export type SearchPick =
+  | { kind: "day"; idx: number }
   | { kind: "place"; id: number }
   | { kind: "booking"; id: number }
   | { kind: "check"; id: number }
@@ -108,7 +110,8 @@ export default function TripSearchSheet({
     }
   }
   function pickFirst() {
-    if (res.places[0]) pick({ kind: "place", id: res.places[0].placeId });
+    if (res.days[0]) pick({ kind: "day", idx: res.days[0].idx });
+    else if (res.places[0]) pick({ kind: "place", id: res.places[0].placeId });
     else if (res.bookings[0]) pick({ kind: "booking", id: res.bookings[0].bookingId });
     else if (res.checks[0]) pick({ kind: "check", id: res.checks[0].checkId });
     else if (res.expenses[0]) pick({ kind: "expense", query: res.expenses[0].query });
@@ -216,6 +219,11 @@ export default function TripSearchSheet({
                   </li>
                 );
               })}
+            </Group>
+            <Group title="하루 이름" show={res.days.length > 0}>
+              {res.days.map((d) => (
+                <Row key={d.idx} onClick={() => pick({ kind: "day", idx: d.idx })} Icon={CalendarDays} title={d.title} sub={formatDayMarker(d.date)} right={`D${d.idx + 1}`} />
+              ))}
             </Group>
             <Group title="장소" show={res.places.length > 0}>
               {res.places.map((p) => (

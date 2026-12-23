@@ -1,0 +1,53 @@
+import { describe, it } from "node:test";
+import { expect } from "./expect";
+import { dayTripsFrom, keepFree, titleIdeas, tripHint } from "@/lib/day-title";
+import { pushDays, pushTitles } from "@/lib/day-plan";
+
+describe("하루 이름", () => {
+  it("쉬는 날·당일치기는 추천에서 빼 둠", () => {
+    expect(keepFree("쉬는 날")).toBe(true);
+    expect(keepFree("하코네 당일치기")).toBe(true);
+    expect(keepFree("아사쿠사 쪽")).toBe(false);
+    expect(keepFree(null)).toBe(false);
+  });
+  it("묵는 도시, 없으면 여행 이름의 도시로 당일치기 추천", () => {
+    expect(dayTripsFrom("오사카")[0].name).toBe("교토");
+    expect(dayTripsFrom(null, "도쿄 한 달 살기", "Asia/Tokyo")[0].name).toBe("가마쿠라·에노시마");
+    expect(dayTripsFrom(null, "도쿄 스타일 방콕", "Asia/Bangkok")).toEqual([]);
+    expect(titleIdeas([])[0]).toBe("쉬는 날");
+  });
+  it("적은 이름에서 가는 법 찾기", () => {
+    const t = dayTripsFrom("도쿄");
+    expect(tripHint("에노시마 산책", t)?.startsWith("도쿄역")).toBe(true);
+    expect(tripHint("후지산 보러", t)?.startsWith("신주쿠")).toBe(true);
+    expect(tripHint("", t)).toBe(null);
+    expect(tripHint("쉬는 날", t)).toBe(null);
+  });
+  it("미루면 이름도 따라가고, 이름만 있는 날은 빈 날이 아님", () => {
+    const days = [
+      { items: [1], title: "A" },
+      { items: [], title: "쉬는 날" },
+      { items: [] as number[], title: null },
+      { items: [2], title: "D" },
+    ];
+    expect([...pushDays(days, 0).entries()].sort((a, b) => a[0] - b[0])).toEqual([[0, []], [1, [1]], [2, []]]);
+    expect([...pushTitles(days, 0).entries()].sort((a, b) => a[0] - b[0])).toEqual([[0, null], [1, "A"], [2, "쉬는 날"]]);
+    expect(pushTitles(days, 2).size).toBe(0);
+  });
+  it("마지막 날에 합쳐지면 두 이름 다", () => {
+    expect([...pushTitles([{ items: [1], title: "A" }, { items: [2], title: "B" }], 0).entries()].sort((a, b) => a[0] - b[0])).toEqual([[0, null], [1, "A · B"]]);
+  });
+});
+import { escapeIcs } from "@/lib/ics";
+import { shortTitle } from "@/lib/day-title";
+import { searchTrip } from "@/lib/trip-search";
+it("달력 칸 짧은 이름", () => {
+  expect(["하코네 당일치기", "쉬는 날", "가마쿠라·에노시마 당일치기"].map(shortTitle)).toEqual(["하코네", "쉬는 날", "가마쿠라"]);
+});
+it("하루 이름도 찾기에", () => {
+  const trip = { places: [], bookings: [], checklists: [], expenses: [], notes: null, days: [{ id: 1, date: "2027-03-05T00:00:00.000Z", title: null, items: [] }, { id: 2, date: "2027-03-06T00:00:00.000Z", title: "하코네 당일치기", items: [] }] } as never;
+  expect(searchTrip(trip, "하코네").days.map((d) => d.idx)).toEqual([1]);
+});
+it("ICS 의 ; 도 이스케이프", () => {
+  expect(escapeIcs("a;b,c")).toBe("a\\;b\\,c");
+});

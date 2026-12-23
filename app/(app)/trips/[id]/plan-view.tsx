@@ -7,7 +7,8 @@
 //   - plan-view-day-item-row.tsx    (item row + draggable + grip / drag preview)
 //   - lib/hooks/use-plan-view-state (드래그 힌트 + Day 접기/펼치기 영속 상태)
 import { cn } from "@/lib/utils";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, ListPlus, Plus } from "lucide-react";
+import { OutlineSheet, type OutlineOpen } from "./outline-sheet";
 import { holidayOn } from "@/lib/holidays";
 import { closedOn } from "@/lib/weekday-notes";
 import { formatDayMarker } from "@/lib/trip-helpers";
@@ -117,6 +118,12 @@ export const PlanView = memo(function PlanView({
   // 다른 날과 맞바꾸기 — 고르는 중인 Day
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
   const [spreadOpen, setSpreadOpen] = useState(false);
+  // 하루 이름 (한 달 큰 그림) 시트
+  const [outline, setOutline] = useState<OutlineOpen>(null);
+  const onEditTitle = useCallback((dayId: number) => {
+    primeKeyboard();
+    setOutline({ dayId });
+  }, []);
 
   const { hintOpen, dismissHint } = usePlanHint();
   // 긴 여행(7일+) 중이면 지난 날은 기본으로 접어 둠 — 한 달 살기 중반에 지난 2주를 매번 스크롤하지 않게.
@@ -529,6 +536,16 @@ export const PlanView = memo(function PlanView({
         {/* 긴 여행(4일 이상)에서 Day 전체 접기/펼치기 — 장소 찾기는 위쪽 돋보기(여행 전체 찾기) */}
         {singleDayIdx === undefined && trip.days.length >= 4 && (
           <div className="flex items-center justify-end gap-3 -mt-1 mb-2">
+            {!over && (
+              <button
+                type="button"
+                onClick={() => setOutline({ dayId: null })}
+                className="pressable tap-target mr-auto inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-[var(--color-line-2)] text-caption font-semibold text-[var(--color-cyan)]"
+              >
+                <ListPlus aria-hidden className="w-4 h-4" />
+                {trip.days.length >= 14 ? "한 달 큰 그림 짜기" : "하루 이름 붙이기"}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setAllCollapsed(trip.days.map((d) => d.id), !allCollapsed)}
@@ -605,11 +622,13 @@ export const PlanView = memo(function PlanView({
                       {(() => {
                         const week = trip.days.slice(idx, idx + 7);
                         const n = week.reduce((a, x) => a + x.items.length, 0);
+                        // 장소 없이 이름만 붙인 날
+                        const named = week.filter((x) => x.title && x.items.length === 0).length;
                         // 예보 범위 안이면 맑은 날 수 — 야외·꽃구경 몰아 넣을 주
                         const sunny = week.filter((x) => isSunny(weather[x.date.slice(0, 10)])).length;
                         return (
                           <span className="shrink-0 whitespace-nowrap tabular-nums">
-                            {n === 0 ? "비어 있음" : `${n}곳`}
+                            {[n > 0 && `${n}곳`, named > 0 && `이름만 ${named}일`].filter(Boolean).join(" · ") || "비어 있음"}
                             {sunny > 0 && ` · 맑음 ${sunny}`}
                           </span>
                         );
@@ -666,6 +685,7 @@ export const PlanView = memo(function PlanView({
                   swapWithN={sunnySwap.get(d.id)?.n}
                   onSwapDays={swapDays}
                   // 하루 통째로 다루기 — 지난 날·끝난 여행은 기록이라 빼고
+                  onEditTitle={onEditTitle}
                   onPickSwap={!over && idx >= todayIdx ? setSwapFrom : undefined}
                   onShift={!over && idx >= todayIdx && idx < trip.days.length - 1 ? shiftFrom : undefined}
                   onFillTimes={!over && idx >= todayIdx ? fillTimes : undefined}
@@ -736,6 +756,8 @@ export const PlanView = memo(function PlanView({
         weather={weather}
         onApply={assignMany}
       />
+
+      <OutlineSheet trip={trip} open={outline} onClose={() => setOutline(null)} from={over ? 0 : Math.max(0, todayIdx)} />
 
       <DaySwapSheet
         dayId={swapFrom}

@@ -77,14 +77,36 @@ export function scheduleClash(
  * from 날 일정부터 하루씩 뒤로 — 첫 빈 날이 밀린 만큼을 흡수해서 그 뒤는 그대로.
  * 빈 날이 없으면 마지막 날에 합쳐짐. 바뀐 날만 (index → 새 items). 마지막 날은 밀 곳이 없어 빈 Map.
  */
-export function pushDays<T>(days: { items: T[] }[], from: number): Map<number, T[]> {
-  const out = new Map<number, T[]>();
+type PushDay<T> = { items: T[]; title?: string | null };
+// 이름만 붙인 날("쉬는 날")도 계획이 있는 날 — 밀려온 일정이 그 위에 얹히지 않게
+const blank = <T>(d: PushDay<T>) => d.items.length === 0 && !d.title;
+function pushGap<T>(days: PushDay<T>[], from: number): number | null {
   const last = days.length - 1;
-  if (from < 0 || from >= last || days[from].items.length === 0) return out;
-  let gap = days.findIndex((d, i) => i > from && d.items.length === 0);
-  if (gap < 0) gap = last;
+  if (from < 0 || from >= last || blank(days[from])) return null;
+  const gap = days.findIndex((d, i) => i > from && blank(d));
+  return gap < 0 ? last : gap;
+}
+
+export function pushDays<T>(days: PushDay<T>[], from: number): Map<number, T[]> {
+  const out = new Map<number, T[]>();
+  const gap = pushGap(days, from);
+  if (gap == null) return out;
   for (let i = gap; i > from; i--) out.set(i, [...days[i - 1].items, ...(i === gap ? days[i].items : [])]);
   out.set(from, []);
+  return out;
+}
+
+/** 하루 이름도 일정을 따라 하루씩 뒤로 — 바뀌는 날만 */
+export function pushTitles<T>(days: PushDay<T>[], from: number): Map<number, string | null> {
+  const out = new Map<number, string | null>();
+  const gap = pushGap(days, from);
+  if (gap == null) return out;
+  for (let i = gap; i >= from; i--) {
+    const moved = i === from ? null : days[i - 1].title;
+    // 마지막 날에 합쳐질 땐 두 이름 다
+    const next = [moved, i === gap && i !== from ? days[i].title : null].filter(Boolean).join(" · ").slice(0, 60) || null;
+    if (next !== (days[i].title ?? null)) out.set(i, next);
+  }
   return out;
 }
 

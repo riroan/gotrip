@@ -6,7 +6,7 @@
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
-import { AlarmClock, ArrowLeftRight, CalendarArrowDown, CalendarDays, ChevronDown, ChevronRight, Clock, Ellipsis, Flower2, Hourglass, Route, Share, TrainFront, Wallet, type LucideIcon } from "lucide-react";
+import { AlarmClock, ArrowLeftRight, CalendarArrowDown, CalendarDays, ChevronDown, ChevronRight, Clock, Ellipsis, Flower2, Hourglass, PencilLine, Plus, Route, Share, TrainFront, Wallet, type LucideIcon } from "lucide-react";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { dayShareText } from "@/lib/day-share";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
@@ -73,6 +73,7 @@ function DayBoxImpl({
   swapWithId,
   swapWithN,
   onSwapDays,
+  onEditTitle,
   onPickSwap,
   onShift,
   onFillTimes,
@@ -113,6 +114,8 @@ function DayBoxImpl({
   onSwapDays?: (a: number, b: number) => void;
   /** 다른 날과 맞바꾸기 (고르는 시트 열기) · 이 날부터 하루씩 미루기 · 빈 시작 시각 채우기 */
   onPickSwap?: (dayId: number) => void;
+  /** 하루 이름 고치기 (시트 열기) */
+  onEditTitle?: (dayId: number) => void;
   onShift?: (dayId: number) => void;
   onFillTimes?: (dayId: number) => void;
   /** 오늘만: 남은 일정 30분 늦추기 */
@@ -181,7 +184,7 @@ function DayBoxImpl({
       return p?.lat != null && p?.lng != null;
     }).length >= 3;
   // 다녀온 곳이 있으면 통째로 옮기지 않음 — 방문 기록이 엉뚱한 날로 감
-  const movable = day.items.length > 0 && !day.items.some((it) => it.visitedAt);
+  const movable = (day.items.length > 0 || !!day.title) && !day.items.some((it) => it.visitedAt);
   const share = () =>
     void shareText({
       title: `Day ${dayNumber} 일정`,
@@ -189,6 +192,7 @@ function DayBoxImpl({
         tripTitle: tripTitle ?? "",
         dayNumber,
         dateLabel: dayMarker(day.date),
+        dayTitle: day.title,
         items: day.items,
         placeById,
         events: bookingEvents.map((e) => ({ time: e.time, label: e.label, title: e.booking.title })),
@@ -198,6 +202,7 @@ function DayBoxImpl({
       copiedDescription: "카톡·메시지에 붙여 넣어",
     });
   const dayActions: { label: string; Icon: LucideIcon; run: () => void }[] = [
+    ...(onEditTitle ? [{ label: day.title ? "하루 이름 바꾸기" : "하루 이름 붙이기", Icon: PencilLine, run: () => onEditTitle(day.id) }] : []),
     ...(canOptimize ? [{ label: "동선 정리 — 가까운 순서로", Icon: Route, run: () => onOptimize!(day.id) }] : []),
     ...(onFillTimes && day.items.some((it) => !it.startTime && !it.visitedAt)
       ? [{ label: "시작 시각 채우기", Icon: Clock, run: () => onFillTimes(day.id) }]
@@ -210,11 +215,50 @@ function DayBoxImpl({
     // 동행·가족에게 "오늘 여기 가"
     ...(tripTitle && (day.items.length > 0 || bookingEvents.length > 0) ? [{ label: "이 날 일정 보내기", Icon: Share, run: share }] : []),
   ];
+  // 한 달 계획의 빈 날은 한 줄 — 날짜·이름·추가 버튼만 (예전엔 빈 날마다 118px, 서른 날이면 다섯 화면)
+  const slim = !!compactEmpty && !!onEditTitle && !recordMode && !isToday && day.items.length === 0 && bookingEvents.length === 0;
+  // 날짜 미정에서 고르기 — 이 날 장소와 가까운 순 (동선), 좌표 없는 건 뒤로, 순서 유지
+  const assignItems = () =>
+    (unassignedPlaces ?? [])
+      .map((p) => {
+        const kms = day.items.map((it) => {
+          const o = placeById.get(it.placeId);
+          return o ? haversineKm(p, o) : null;
+        }).filter((k): k is number => k != null);
+        // 빈 날(계획 세울 때 대부분)은 그날 묵는 숙소에서의 거리로 — 예전엔 기준이 없어 순서도 거리도 안 나왔음
+        const fromHome = kms.length === 0 && home ? haversineKm(p, home) : null;
+        return { p, km: kms.length ? Math.min(...kms) : fromHome, fromHome: fromHome != null };
+      })
+      .sort((a, b) => (a.km == null ? (b.km == null ? 0 : 1) : b.km == null ? -1 : a.km - b.km))
+      .map(({ p, km, fromHome }) => (
+        <MenuItem key={p.id} onSelect={() => onAssignPlace?.(p.id, day.id)}>
+          {placeLabel(p)}
+          {km != null && <span className="ml-1.5 text-micro text-[var(--color-text-3)] tabular-nums">{fromHome && "숙소에서 "}{formatKm(km)}</span>}
+          {closedOn(p.notes, day.date.slice(0, 10)) && (
+            <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">이 날 휴무</span>
+          )}
+          {isWet(weather) && isOutdoor(p) && (
+            <span className="ml-1.5 text-micro text-[var(--color-cyan)]">비 예보 · 야외</span>
+          )}
+          {timeZone === "Asia/Tokyo" && museumMaybeClosed(p, day.date.slice(0, 10)) ? (
+            <span className="ml-1.5 text-micro font-semibold text-[var(--color-amber)]">휴관일 듯</span>
+          ) : (
+            isWet(weather) &&
+            isIndoor(p) &&
+            !closedOn(p.notes, day.date.slice(0, 10)) && (
+              <span className="ml-1.5 text-micro text-[var(--color-cyan)]">실내 — 비 와도 OK</span>
+            )
+          )}
+        </MenuItem>
+      ));
+  const plusClass =
+    "pressable tap-target shrink-0 -mr-1 w-9 h-9 inline-flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]";
   return (
     <section
       ref={setNodeRef}
       className={cn(
-        "rounded-[var(--radius-xl)] border p-3 transition-[background-color,border-color,box-shadow] duration-200",
+        "rounded-[var(--radius-xl)] border transition-[background-color,border-color,box-shadow] duration-200",
+        slim ? "px-3 py-1.5" : "p-3",
         isOver
           ? "border-[var(--color-cyan)]"
           : isToday
@@ -228,6 +272,54 @@ function DayBoxImpl({
         boxShadow: isOver ? "var(--shadow-glow-cyan)" : undefined,
       }}
     >
+      {slim && (
+        <header className="flex items-center gap-1 px-1">
+          <button
+            type="button"
+            onClick={() => onEditTitle!(day.id)}
+            aria-label={`Day ${dayNumber} ${day.title ? `${day.title} — 이름 바꾸기` : "이름 붙이기"}`}
+            className="pressable flex-1 min-w-0 min-h-9 flex items-center gap-2.5 text-left"
+          >
+            <span className="font-mono text-caption tracking-[0.14em] font-bold whitespace-nowrap" style={{ color: accent }}>
+              DAY {String(dayNumber).padStart(2, "0")}
+            </span>
+            <span className="text-body-s text-[var(--color-text-2)] whitespace-nowrap">{dayMarker(day.date)}</span>
+            {day.title ? (
+              <span className="min-w-0 text-body-s font-semibold line-clamp-2 break-words">{day.title}</span>
+            ) : (
+              city && <span className="min-w-0 truncate text-micro text-[var(--color-text-4)]">{city}</span>
+            )}
+          </button>
+          {unassignedPlaces?.length || (day.title && onPickSwap) ? (
+            <Menu>
+              <MenuTrigger asChild>
+                <button type="button" aria-label={`Day ${dayNumber} 에 추가`} className={plusClass}>
+                  <Plus aria-hidden className="w-5 h-5" />
+                </button>
+              </MenuTrigger>
+              <MenuContent>
+                <MenuItem onSelect={() => onAddPlace(day.id)}>
+                  <Plus aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
+                  새 장소 찾아 넣기
+                </MenuItem>
+                {day.title && onPickSwap && (
+                  <MenuItem onSelect={() => onPickSwap(day.id)}>
+                    <ArrowLeftRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
+                    다른 날과 맞바꾸기
+                  </MenuItem>
+                )}
+                {!!unassignedPlaces?.length && <p className="px-3 pt-2 pb-1 text-micro text-[var(--color-text-4)]">날짜 미정에서 고르기</p>}
+                {assignItems()}
+              </MenuContent>
+            </Menu>
+          ) : (
+            <button type="button" onClick={() => onAddPlace(day.id)} aria-label={`Day ${dayNumber} 에 장소 추가`} className={plusClass}>
+              <Plus aria-hidden className="w-5 h-5" />
+            </button>
+          )}
+        </header>
+      )}
+      {!slim && (
       <header className="flex items-baseline justify-between px-1 pb-2.5">
         <button
           type="button"
@@ -283,6 +375,18 @@ function DayBoxImpl({
           </Menu>
         )}
       </header>
+      )}
+      {day.title && !slim && (
+        <button
+          type="button"
+          onClick={() => onEditTitle?.(day.id)}
+          disabled={!onEditTitle}
+          aria-label={`하루 이름 ${day.title}${onEditTitle ? " — 바꾸기" : ""}`}
+          className="pressable block w-full text-left px-1 -mt-1.5 pb-2 text-body font-semibold break-words disabled:cursor-default"
+        >
+          {day.title}
+        </button>
+      )}
       {/* 하루 요약 — 헤더 한 줄에 다 넣으면 좁은 폰에서 날짜와 겹쳐서 별도 줄로 */}
       {holiday && (
         <div
@@ -421,7 +525,7 @@ function DayBoxImpl({
       )}
       */}
 
-      {!isCollapsed && (
+      {!isCollapsed && !slim && (
         <>
           {bookingEvents.length > 0 && (
             <ul className="mb-2 flex flex-wrap gap-1.5" aria-label={`Day ${dayNumber} 예약`}>
@@ -578,39 +682,7 @@ function DayBoxImpl({
                 </button>
               </MenuTrigger>
               <MenuContent align="center">
-                {/* 이 날 장소와 가까운 순 (동선) — 좌표 없는 건 뒤로, 순서 유지 */}
-                {unassignedPlaces
-                  .map((p) => {
-                    const kms = day.items.map((it) => {
-                      const o = placeById.get(it.placeId);
-                      return o ? haversineKm(p, o) : null;
-                    }).filter((k): k is number => k != null);
-                    // 빈 날(계획 세울 때 대부분)은 그날 묵는 숙소에서의 거리로 — 예전엔 기준이 없어 순서도 거리도 안 나왔음
-                    const fromHome = kms.length === 0 && home ? haversineKm(p, home) : null;
-                    return { p, km: kms.length ? Math.min(...kms) : fromHome, fromHome: fromHome != null };
-                  })
-                  .sort((a, b) => (a.km == null ? (b.km == null ? 0 : 1) : b.km == null ? -1 : a.km - b.km))
-                  .map(({ p, km, fromHome }) => (
-                  <MenuItem key={p.id} onSelect={() => onAssignPlace(p.id, day.id)}>
-                    {placeLabel(p)}
-                    {km != null && <span className="ml-1.5 text-micro text-[var(--color-text-3)] tabular-nums">{fromHome && "숙소에서 "}{formatKm(km)}</span>}
-                    {closedOn(p.notes, day.date.slice(0, 10)) && (
-                      <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">이 날 휴무</span>
-                    )}
-                    {isWet(weather) && isOutdoor(p) && (
-                      <span className="ml-1.5 text-micro text-[var(--color-cyan)]">비 예보 · 야외</span>
-                    )}
-                    {timeZone === "Asia/Tokyo" && museumMaybeClosed(p, day.date.slice(0, 10)) ? (
-                      <span className="ml-1.5 text-micro font-semibold text-[var(--color-amber)]">휴관일 듯</span>
-                    ) : (
-                      isWet(weather) &&
-                      isIndoor(p) &&
-                      !closedOn(p.notes, day.date.slice(0, 10)) && (
-                        <span className="ml-1.5 text-micro text-[var(--color-cyan)]">실내 — 비 와도 OK</span>
-                      )
-                    )}
-                  </MenuItem>
-                ))}
+                {assignItems()}
               </MenuContent>
             </Menu>
           )}

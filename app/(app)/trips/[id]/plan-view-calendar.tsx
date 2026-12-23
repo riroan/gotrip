@@ -4,6 +4,7 @@
 // 장소가 있는 날은 점, 공휴일은 빨강·연휴 시즌은 주황 숫자, 오늘은 테두리. 요일 칸에 맞춰 첫 주 앞은 비움.
 import { holidayOn } from "@/lib/holidays";
 import { sakuraOn } from "@/lib/sakura";
+import { shortTitle } from "@/lib/day-title";
 import { cn } from "@/lib/utils";
 import { ChevronDown } from "lucide-react";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
@@ -56,7 +57,7 @@ export function MonthCalendar({
   const shut = days.map((d) => !!closedDay?.(d));
   const hol = days.map((d) => holidayOn(timezone, d.date.slice(0, 10))?.kind);
   const cityStart = cities?.map((c, i) => (c && c !== cities[i - 1] ? c : null));
-  const labels = !!cityStart || !!noStay?.some(Boolean) || !!outCities?.some(Boolean);
+  const labels = !!cityStart || !!noStay?.some(Boolean) || !!outCities?.some(Boolean) || days.some((d) => d.title);
   return (
     <div role="group" aria-label="날짜로 이동" className="mb-3 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-2">
       <button
@@ -97,7 +98,7 @@ export function MonthCalendar({
               key={d.id}
               type="button"
               onClick={() => onJump(idx)}
-              aria-label={`Day ${idx + 1} ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일${holiday ? ` ${holiday.name}` : ""}${n ? ` 장소 ${n}곳` : ""}${sakura === "full" ? " 벚꽃 만개 무렵(평년)" : sakura === "blooming" ? " 벚꽃 피기 시작(평년)" : ""}${wet ? ` ${weather![d.date.slice(0, 10)].label} 예보` : ""}${shut[idx] ? " 휴무인 곳 있음" : ""}${noStay?.[idx] ? " 숙소 예약 없음" : cityStart?.[idx] ? ` ${cityStart[idx]} 숙박 시작` : outCities?.[idx] ? ` ${outCities[idx]} 가는 날` : ""}`}
+              aria-label={`Day ${idx + 1} ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일${holiday ? ` ${holiday.name}` : ""}${n ? ` 장소 ${n}곳` : ""}${sakura === "full" ? " 벚꽃 만개 무렵(평년)" : sakura === "blooming" ? " 벚꽃 피기 시작(평년)" : ""}${wet ? ` ${weather![d.date.slice(0, 10)].label} 예보` : ""}${shut[idx] ? " 휴무인 곳 있음" : ""}${d.title ? ` ${d.title}` : ""}${noStay?.[idx] ? " 숙소 예약 없음" : cityStart?.[idx] ? ` ${cityStart[idx]} 숙박 시작` : outCities?.[idx] ? ` ${outCities[idx]} 가는 날` : ""}`}
               aria-current={idx === todayIdx ? "date" : undefined}
               className={cn(
                 "pressable flex flex-col items-center justify-center rounded-[var(--radius-sm)] tabular-nums text-caption",
@@ -121,10 +122,10 @@ export function MonthCalendar({
                 <span
                   className={cn(
                     "h-3 max-w-full truncate text-[10px] max-[359px]:text-[9px] leading-3 font-normal",
-                    noStay?.[idx] ? "text-[var(--color-amber)]" : cityStart?.[idx] ? "text-[var(--color-text-3)]" : "text-[var(--color-cyan)]",
+                    noStay?.[idx] ? "text-[var(--color-amber)]" : d.title ? "text-[var(--color-text-2)]" : cityStart?.[idx] ? "text-[var(--color-text-3)]" : "text-[var(--color-cyan)]",
                   )}
                 >
-                  {noStay?.[idx] ? "숙소 ?" : (cityStart?.[idx] ?? outCities?.[idx] ?? "")}
+                  {noStay?.[idx] ? "숙소 ?" : (d.title ? shortTitle(d.title) : cityStart?.[idx] ?? outCities?.[idx] ?? "")}
                 </span>
               )}
             </button>

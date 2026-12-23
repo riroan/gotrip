@@ -9,8 +9,8 @@ export function tripToText(trip: TripDetail): string {
     `${trip.title} (${formatDayMarker(trip.startDate)} – ${formatDayMarker(trip.endDate)})`,
   ];
   trip.days.forEach((d, i) => {
-    if (d.items.length === 0) return;
-    lines.push("", `[Day ${i + 1} · ${formatDayMarker(d.date)}]`);
+    if (d.items.length === 0 && !d.title) return;
+    lines.push("", `[Day ${i + 1} · ${formatDayMarker(d.date)}]${d.title ? ` ${d.title}` : ""}`);
     for (const it of d.items) {
       const p = placeById.get(it.placeId);
       if (!p) continue;

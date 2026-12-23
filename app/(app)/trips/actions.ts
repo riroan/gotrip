@@ -186,7 +186,7 @@ export async function duplicateTripAction(id: number) {
       placeIdMap.set(p.id, np.id);
     }
     for (const d of src.days) {
-      const nd = await tx.day.create({ data: { tripId: t.id, order: d.order, date: d.date } });
+      const nd = await tx.day.create({ data: { tripId: t.id, order: d.order, date: d.date, title: d.title } });
       const items = d.items
         .filter((it) => placeIdMap.has(it.placeId))
         .map((it, i) => ({

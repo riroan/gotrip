@@ -185,7 +185,7 @@ export function TripNotes({
         onClick={startEdit}
         className="pressable tap-target tap-text mt-2 text-micro text-[var(--color-text-4)] hover:text-[var(--color-text-2)]"
       >
-        {longStay ? "+ 한 달 살기 메모 (도어락·쓰레기 요일 — 채우면 Today 가 알려 줘)" : "+ 여행 메모 (와이파이·비상 연락처 등)"}
+        {longStay ? "+ 한 달 살기 메모 — 도어락·쓰레기 요일" : "+ 여행 메모 (와이파이·비상 연락처 등)"}
       </button>
     );
   }

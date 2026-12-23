@@ -36,6 +36,7 @@ const trip = z.object({
     .array(
       z.object({
         date: day,
+        title: optStr(60),
         notes: optStr(5000),
         items: z
           .array(

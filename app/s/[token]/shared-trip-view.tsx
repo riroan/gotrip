@@ -16,7 +16,7 @@ export type SharedTrip = {
   endDate: Date;
   timezone: string;
   coverColor: string | null;
-  days: { id: number; date: Date; items: { id: number; startTime: string | null; durationMin: number | null; place: SharedPlace }[] }[];
+  days: { id: number; date: Date; title: string | null; items: { id: number; startTime: string | null; durationMin: number | null; place: SharedPlace }[] }[];
   bookings: { id: number; kind: string; title: string; startAt: Date; endAt: Date | null; localTime: boolean }[];
 };
 
@@ -93,6 +93,7 @@ export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; toda
                 </span>
               )}
             </h2>
+            {d.title && <p className="-mt-1 mb-1.5 text-body font-semibold break-words">{d.title}</p>}
             {d.items.length === 0 ? (
               <p className="text-caption text-[var(--color-text-4)]">아직 일정 없음</p>
             ) : (

@@ -63,6 +63,7 @@ export function serializeTrip(trip: TripWithRelations): TripDetail {
       id: d.id,
       date: d.date.toISOString(),
       order: d.order,
+      title: d.title,
       notes: d.notes,
       items: d.items.map((it) => ({
         id: it.id,

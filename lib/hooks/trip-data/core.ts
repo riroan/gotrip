@@ -24,6 +24,8 @@ export type TripDetail = {
     id: number;
     date: string;
     order: number;
+    // 하루 이름 ("가마쿠라 당일치기") — 예전 오프라인 캐시엔 없음
+    title?: string | null;
     notes: string | null;
     items: Array<{
       id: number;
@@ -226,6 +228,8 @@ export const tripMutationFns = {
     _tripId: number,
     { id, notes }: { id: number; notes: string | null },
   ) => apiJson<unknown>(`/api/days/${id}`, { method: "PATCH", body: { notes } }),
+  updateDayTitle: (_tripId: number, { id, title }: { id: number; title: string | null }) =>
+    apiJson<unknown>(`/api/days/${id}`, { method: "PATCH", body: { title } }),
   layout: async (tripId: number, layout: TripLayout) => {
     const res = await apiJson<{ created?: Array<{ tempId: number; id: number }> }>(`/api/trips/${tripId}/layout`, {
       method: "PATCH",

@@ -27,6 +27,7 @@ const loadSharedTrip = cache(async (token: string) => {
         select: {
           id: true,
           date: true,
+          title: true,
           items: {
             orderBy: { order: "asc" },
             select: {

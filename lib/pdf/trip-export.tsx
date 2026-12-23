@@ -158,7 +158,6 @@ const s = StyleSheet.create({
   emptyDay: {
     fontSize: 11,
     color: C.inkMute,
-    fontStyle: "italic",
     paddingVertical: 12,
   },
   pageFooter: {
@@ -181,6 +180,7 @@ type TripPDFData = {
   days: Array<{
     order: number; // 0-based Day index
     date: string; // ISO
+    title: string | null;
     notes: string | null;
     items: Array<{
       placeName: string;
@@ -239,7 +239,10 @@ export function TripPDF({ trip }: { trip: TripPDFData }) {
             <Text style={s.dayNumber}>
               Day {String(day.order + 1).padStart(2, "0")}
             </Text>
-            <Text style={s.dayDate}>{fmtDate(day.date)}</Text>
+            <Text style={s.dayDate}>
+              {fmtDate(day.date)}
+              {day.title ? ` · ${day.title}` : ""}
+            </Text>
           </View>
 
           {day.notes && day.notes.trim().length > 0 && (

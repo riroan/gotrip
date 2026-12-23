@@ -23,7 +23,7 @@ function icsTime(iso: string, localTime: boolean): string {
 }
 
 export function escapeIcs(s: string): string {
-  return s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 }
 
 // RFC 5545: 75 옥텟 넘는 줄은 접기 (CRLF + 공백). UTF-8 바이트 기준, 글자 중간에서 자르지 않음.

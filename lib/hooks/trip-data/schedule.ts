@@ -43,6 +43,17 @@ export function useUpdateDayNotes(tripId: number) {
   });
 }
 
+// 하루 이름 — 낙관적, 오프라인 대기열.
+export function useUpdateDayTitle(tripId: number) {
+  return useTripMutation("updateDayTitle", tripId, {
+    errorTitle: "하루 이름 저장 실패",
+    optimistic: (trip, { id, title }) => ({
+      ...trip,
+      days: trip.days.map((d) => (d.id === id ? { ...d, title } : d)),
+    }),
+  });
+}
+
 // 여행 예산 — 낙관적, 오프라인 대기열.
 export function useUpdateTripBudget(tripId: number) {
   return useTripMutation("updateTripBudget", tripId, {

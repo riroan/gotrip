@@ -1,6 +1,7 @@
 "use client";
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
+import { keepFree } from "@/lib/day-title";
 import { useState } from "react";
 import { BookingDialog } from "./booking-dialog";
 import { arrivalItems, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
@@ -566,7 +567,8 @@ export function EmptyDaySuggest({ trip, dayIdx, word, className = "mt-1.5 mb-2" 
   const addToDay = useAddToDay(trip);
   const allWeather = useTripWeather(trip);
   const day = trip.days[dayIdx];
-  if (!day || day.items.length > 0) return null;
+  // 쉬기로 한 날·당일치기 날엔 권하지 않음
+  if (!day || day.items.length > 0 || keepFree(day.title)) return null;
   const date = day.date.slice(0, 10);
   const weather = allWeather[date];
   // 오늘 제안은 오후 5시 전까지만 (그 뒤엔 '오늘 못 간 곳' 카드가 나오는 시간), 지금 문 닫은 곳은 빼고
@@ -639,7 +641,7 @@ export function TomorrowPreview({
     isSunny(weather) &&
     sakuraOn(date, regionOn(trip, date) ?? null)?.phase === "full";
   // 일정 없는 날(한 달 살기엔 흔함)도 날씨·공휴일·예약만은 — 내일 뭐 할지 정할 때 필요
-  if (day.items.length === 0 && !weather && !holiday && events.length === 0) return null;
+  if (day.items.length === 0 && !day.title && !weather && !holiday && events.length === 0) return null;
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   // 체크인 예약으로 이미 위에 나온 숙소는 장소 줄에서 한 번 더 보이지 않게 ("지도에 올리기"로 만든 숙소)
   const move = moveInfo(trip, date);
@@ -689,6 +691,7 @@ export function TomorrowPreview({
             </span>
           )}
         </h2>
+        {day.title && <p className="mt-0.5 text-body-s font-semibold break-words">{day.title}</p>}
       </div>
       {/* 내일 다른 도시(80km+)로 가는데 교통 예약이 없으면 — 신칸센 지정석은 미리 */}
       {moveLabel && !events.some((e) => e.booking.kind === "transport" || e.booking.kind === "flight") && (
@@ -1483,7 +1486,7 @@ export function WeekPlan({ trip, todayIdx, now, onGoPlan }: { trip: TripDetail; 
   const weather = useTripWeather(trip);
   if (!onGoPlan || trip.days.length < 14 || todayIdx === 0 || todayIdx % 7 !== 0 || tripHour(trip.timezone, now) >= 12) return null;
   const week = trip.days.slice(todayIdx, todayIdx + 7);
-  const empty = week.filter((d) => d.items.length === 0).length;
+  const empty = week.filter((d) => d.items.length === 0 && !keepFree(d.title)).length;
   const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
   const saved = trip.places.filter((p) => !assigned.has(p.id) && p.category !== "stay").length;
   if (empty < 3 || saved === 0) return null;

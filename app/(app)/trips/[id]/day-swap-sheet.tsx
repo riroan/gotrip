@@ -43,7 +43,7 @@ export function DaySwapSheet({
       open={!!src}
       onOpenChange={onOpenChange}
       title={src ? `Day ${srcIdx + 1} 일정, 어느 날로?` : ""}
-      description={src ? `${formatDayMarker(src.date)} · ${names(src)}` : undefined}
+      description={src ? [formatDayMarker(src.date), src.title, names(src)].filter(Boolean).join(" · ") : undefined}
     >
       <ul className="mt-3 flex flex-col gap-1.5">
         {src &&
@@ -53,7 +53,7 @@ export function DaySwapSheet({
             const iso = d.date.slice(0, 10);
             const w = weather[iso];
             const shut = src.items.map((it) => placeById.get(it.placeId)).filter((p) => p && closedOn(p.notes, iso));
-            const empty = d.items.length === 0;
+            const empty = d.items.length === 0 && !d.title;
             const Icon = empty ? ArrowRight : ArrowLeftRight;
             return (
               <li key={d.id}>
@@ -71,7 +71,7 @@ export function DaySwapSheet({
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className={empty ? "block text-caption text-[var(--color-text-3)]" : "block truncate text-caption"}>
-                      {empty ? "비어 있음 — 그대로 옮기기" : names(d)}
+                      {empty ? "비어 있음 — 그대로 옮기기" : [d.title, names(d)].filter(Boolean).join(" · ")}
                     </span>
                     {(w || shut.length > 0) && (
                       <span className="block truncate text-micro text-[var(--color-text-3)]">

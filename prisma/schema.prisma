@@ -119,6 +119,8 @@ model Day {
   trip   Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
   date   DateTime  @db.Date
   order  Int // 0-based Day 번호 (Day 0 = 첫째 날)
+  // 하루 이름 — "가마쿠라 당일치기"·"쉬는 날" (장소를 정하기 전 큰 그림)
+  title  String?   @db.VarChar(60)
   notes  String?
   items  DayItem[]
 

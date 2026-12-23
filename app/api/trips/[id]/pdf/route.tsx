@@ -36,6 +36,7 @@ export const GET = withUser<IdCtx>(async (_req, userId, ctx) => {
     days: trip.days.map((d) => ({
       order: d.order,
       date: d.date.toISOString(),
+      title: d.title,
       notes: d.notes,
       items: d.items.map((it) => ({
         placeName: placeLabel(it.place),

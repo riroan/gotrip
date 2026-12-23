@@ -87,7 +87,10 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   const onSearchPick = useCallback(
     (pick: SearchPick) => {
       setFound({ pick, key: Date.now() });
-      openTab(pick.kind === "place" ? "plan" : pick.kind === "check" ? "checklist" : pick.kind);
+      // 탭이 그려진 다음 그날로 (Plan 을 막 열면 '오늘로 스크롤' 이 먼저 돎)
+      if (pick.kind === "day")
+        window.setTimeout(() => document.querySelector(`[data-day-idx="${pick.idx}"]`)?.scrollIntoView({ block: "start" }), 150);
+      openTab(pick.kind === "place" || pick.kind === "day" ? "plan" : pick.kind === "check" ? "checklist" : pick.kind);
     },
     [openTab],
   );

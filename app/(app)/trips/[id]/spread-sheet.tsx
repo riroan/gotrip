@@ -9,6 +9,7 @@ import { WeatherIcon } from "@/components/weather-icon";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { bookingEventsOn, bookingIsoToInput, isMovingDay, reservedFor } from "@/lib/booking-time";
 import { withinReach } from "@/lib/day-hops";
+import { keepFree } from "@/lib/day-title";
 import { formatKm } from "@/lib/geo";
 import { placeLabel } from "@/lib/place-label";
 import { routeLengthKm } from "@/lib/route-order";
@@ -61,8 +62,8 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
         return {
           iso,
           places: d.items.map((it) => byId.get(it.placeId)).filter((p) => p != null),
-          // 비행기 타는 날·숙소 옮기는 날은 비워 둠
-          skip: i < from || isMovingDay(events) || events.some((e) => e.booking.kind === "flight"),
+          // 비행기 타는 날·숙소 옮기는 날·쉬기로 한 날·당일치기 날은 비워 둠
+          skip: i < from || keepFree(d.title) || isMovingDay(events) || events.some((e) => e.booking.kind === "flight"),
         };
       }),
       {
@@ -103,7 +104,8 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
             <li key={d.id} className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] px-3 pt-2.5 pb-1">
               <div className="flex items-center gap-2 text-micro text-[var(--color-text-3)]">
                 <span className="font-mono font-bold text-[var(--color-cyan)]">DAY {i + 1}</span>
-                <span className="text-caption text-[var(--color-text)]">{formatDayMarker(d.date)}</span>
+                <span className="text-caption text-[var(--color-text)] whitespace-nowrap">{formatDayMarker(d.date)}</span>
+                {d.title && <span className="min-w-0 truncate text-caption">{d.title}</span>}
                 {w && (
                   <span className="tabular-nums">
                     <WeatherIcon label={w.label} /> {w.max}°/{w.min}°

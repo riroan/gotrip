@@ -10,6 +10,7 @@ import {
   tripKey,
   useRemoveDayItem,
   useUpdateDayItem,
+  useUpdateDayTitle,
   type TripDetail,
   type useLayoutMutation,
 } from "@/lib/hooks/use-trip-data";
@@ -19,7 +20,7 @@ import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { sortByTime, suggestStartTime } from "@/lib/time-order";
 import { haptic } from "@/lib/haptic";
 import { toLayout } from "@/lib/trip-layout";
-import { delayRest, fillStartTimes, pushDays, travelMinutes } from "@/lib/day-plan";
+import { delayRest, fillStartTimes, pushDays, pushTitles, travelMinutes } from "@/lib/day-plan";
 import { bookingEventsOn, reservedFor, wallClockNow } from "@/lib/booking-time";
 
 export function usePlanActions(
@@ -29,6 +30,7 @@ export function usePlanActions(
 ) {
   const qc = useQueryClient();
   const updateDayItemMut = useUpdateDayItem(trip.id);
+  const setTitle = useUpdateDayTitle(trip.id).mutate;
 
   // 여행 기록 v2 — recordMode (Today 탭) 일 때만 호출됨.
   // visited 토글: 현재 visitedAt 값 보고 null ↔ now ISO 문자열 swap.
@@ -62,8 +64,13 @@ export function usePlanActions(
       }
       qc.setQueryData(tripKey(trip.id), next);
       layoutMut.mutate(toLayout(next));
+      // 하루 이름도 (맞바꾸기·미루기가 같이 옮겼으면)
+      for (const snap of snapshot) {
+        const d = next.days.find((x) => x.id === snap.id);
+        if (d && (d.title ?? null) !== (snap.title ?? null)) setTitle({ id: d.id, title: snap.title ?? null });
+      }
     },
-    [trip, qc, layoutMut],
+    [trip, qc, layoutMut, setTitle],
   );
 
   // 편집 시트의 "다른 날로 옮기기" — 해당 Day 끝으로 이동 (드래그가 힘든 긴 목록용) + 되돌리기.
@@ -103,6 +110,12 @@ export function usePlanActions(
       b.items.forEach((it, i) => (it.order = i));
       qc.setQueryData(tripKey(trip.id), next);
       layoutMut.mutate(toLayout(next));
+      // "가마쿠라 당일치기" 라는 이름은 일정을 따라감
+      const [ta, tb] = [a.title ?? null, b.title ?? null];
+      if (ta !== tb) {
+        setTitle({ id: a.id, title: tb });
+        setTitle({ id: b.id, title: ta });
+      }
       haptic();
       show({
         variant: "success",
@@ -110,7 +123,7 @@ export function usePlanActions(
         action: { label: "되돌리기", onClick: () => restoreDays(snapshot) },
       });
     },
-    [trip, qc, layoutMut, show, restoreDays],
+    [trip, qc, layoutMut, show, restoreDays, setTitle],
   );
 
   // 이 날부터 하루씩 뒤로 — 아파서 쉰 날·비로 못 간 날. 다음 빈 날까지만 밀리고 그 뒤는 그대로.
@@ -129,6 +142,7 @@ export function usePlanActions(
       for (const [i, items] of moved) next.days[i].items = items.map((it, order) => ({ ...it, order }));
       qc.setQueryData(tripKey(trip.id), next);
       layoutMut.mutate(toLayout(next));
+      for (const [i, title] of pushTitles(trip.days, from)) setTitle({ id: trip.days[i].id, title });
       haptic();
       // 예약은 날짜가 정해져 있어 같이 안 밀림 (숙소 체크인·아웃은 일정과 별개라 빼고)
       const booked = range.some((i) => bookingEventsOn(trip.bookings, trip.days[i].date.slice(0, 10)).some((e) => e.booking.kind !== "stay"));
@@ -140,7 +154,7 @@ export function usePlanActions(
         action: { label: "되돌리기", onClick: () => restoreDays(snapshot) },
       });
     },
-    [trip, qc, layoutMut, show, restoreDays],
+    [trip, qc, layoutMut, show, restoreDays, setTitle],
   );
 
   // 시각이 빈 일정에 시작 시각 채우기 — 앞 일정 끝 + 이동 시간 어림. 정해 둔 시각은 안 건드림.
