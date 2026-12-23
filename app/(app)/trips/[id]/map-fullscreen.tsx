@@ -4,6 +4,7 @@
 // Plan / Today 탭의 mini-map 확장 버튼, DayItemRow "지도에서 보기" 메뉴
 // 모두 이 Dialog 를 띄움. selectedPlaceId 는 부모(trip-detail.tsx) 가 소유.
 import * as Dialog from "@radix-ui/react-dialog";
+import { keepOpenOnToast } from "@/lib/toast";
 import { motion, AnimatePresence, useMotionValue, useTransform } from "motion/react";
 import { IconButton } from "@/components/ui";
 import { LazyMapView } from "./map-view-lazy";
@@ -53,7 +54,7 @@ export function MapFullscreenDialog({
                 exit={{ opacity: 0 }}
               />
             </Dialog.Overlay>
-            <Dialog.Content asChild onOpenAutoFocus={(e) => e.preventDefault()}>
+            <Dialog.Content asChild onOpenAutoFocus={(e) => e.preventDefault()} onInteractOutside={keepOpenOnToast}>
               <motion.div
                 // 글로벌 header 아래에서 시작 — 사용자 요청으로 header 가시성 유지.
                 // top: --header-h — 헤더 실 높이와 일치 (폰 trip 상세에선 상태바 높이).

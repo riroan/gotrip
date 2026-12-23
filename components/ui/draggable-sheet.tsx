@@ -7,6 +7,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion, AnimatePresence, useDragControls } from "motion/react";
 import { X } from "lucide-react";
+import { keepOpenOnToast } from "@/lib/toast";
 import { useEffect } from "react";
 import { useKeyboardInset, useVisualViewportHeight } from "@/lib/hooks/use-keyboard-inset";
 
@@ -62,7 +63,11 @@ export function DraggableSheet({
                 exit={{ opacity: 0 }}
               />
             </Dialog.Overlay>
-            <Dialog.Content asChild onOpenAutoFocus={(e) => e.preventDefault()}>
+            <Dialog.Content
+              asChild
+              onOpenAutoFocus={(e) => e.preventDefault()}
+              onInteractOutside={keepOpenOnToast}
+            >
               <motion.div
                 className="on-overlay fixed z-50 left-0 right-0 md:mx-auto md:max-w-xl md:border-x flex flex-col rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)]"
                 style={{

@@ -72,6 +72,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** 시트(Dialog.Content)의 onInteractOutside — 시트를 연 채 토스트의 '되돌리기' 를 누르면 시트까지 닫혔음.
+ *  터치는 click 뒤에 바깥인지 따지는데, 그땐 토스트가 이미 사라져 Radix 가 '바깥을 눌렀다' 로 봄. */
+export function keepOpenOnToast(e: Event & { detail: { originalEvent: Event } }) {
+  if ((e.detail.originalEvent.target as HTMLElement | null)?.closest?.("[data-gt-toast]")) e.preventDefault();
+}
+
 function ToastItem({ t, onRemove }: { t: ToastMessage; onRemove: () => void }) {
   const fallbackDuration = t.action ? 7000 : 3500;
   const duration = t.duration ?? fallbackDuration;
@@ -132,6 +138,7 @@ function ToastItem({ t, onRemove }: { t: ToastMessage; onRemove: () => void }) {
 
   return (
     <Toast.Root
+      data-gt-toast=""
       duration={Infinity}
       onOpenChange={(open) => {
         if (!open) close();
