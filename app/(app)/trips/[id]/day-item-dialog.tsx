@@ -571,7 +571,7 @@ export function DayItemDialog({
                     type="button"
                     disabled={current || (again && has(d) && !added[d.id])}
                     onClick={() => pickDay(d.id)}
-                    aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} ${again ? (added[d.id] ? "에서 빼기" : has(d) ? "에 이미 있음" : "에도 넣기") : "로 옮기기"}${shut ? " (휴무)" : ""}${far ? " (다른 도시)" : ""}`}
+                    aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} ${again ? (added[d.id] ? "에서 빼기" : has(d) ? "에 이미 있음" : "에도 넣기") : "로 옮기기"}${d.title ? ` — ${d.title}` : ""}, ${d.items.length > 0 ? `${d.items.length}곳` : "빈 날"}${shut ? " (휴무)" : ""}${far ? " (다른 도시)" : ""}`}
                     className={cn(
                       "pressable h-11 flex flex-col items-center justify-center rounded-[var(--radius-sm)] leading-tight",
                       far && !current && "opacity-40",
@@ -592,7 +592,10 @@ export function DayItemDialog({
                     >
                       {dt.getUTCDate() === 1 || i === 0 ? `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}` : dt.getUTCDate()}
                     </span>
-                    <span className={cn("text-[10px] font-mono", current ? "" : "text-[var(--color-text-4)]")}>D{i + 1}</span>
+                    {/* 이름 지은 날은 이름 첫 마디(하코네), 아니면 몇 곳 넣었는지 — 빈칸이면 빈 날 */}
+                    <span className={cn("max-w-full truncate px-px text-[10px] tabular-nums", current ? "" : "text-[var(--color-text-3)]")}>
+                      {d.title?.trim().split(/\s+/)[0] || (d.items.length > 0 ? `${d.items.length}곳` : "\u00a0")}
+                    </span>
                   </button>
                 );
               })}
