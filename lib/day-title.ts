@@ -66,18 +66,25 @@ const TRIPS: Record<string, DayTrip[]> = {
 
 /** 묵는 도시(없으면 여행 이름에 든 도시)에서 다녀올 만한 곳 */
 export function dayTripsFrom(city: string | null, tripTitle = "", timezone?: string): DayTrip[] {
-  if (timezone && timezone !== "Asia/Tokyo") return [];
-  const key = city && TRIPS[city] ? city : Object.keys(TRIPS).find((c) => tripTitle.includes(c) || (c === "도쿄" && tripTitle.includes("동경")));
+  const key = baseCity(city, tripTitle, timezone);
   return key ? TRIPS[key] : [];
+}
+
+/** 이름 거리를 고를 기준 도시 — 묵는 도시, 없으면 여행 이름에 든 도시 */
+export function baseCity(city: string | null, tripTitle = "", timezone?: string): string | null {
+  if (timezone && timezone !== "Asia/Tokyo") return null;
+  if (city && TRIPS[city]) return city;
+  return Object.keys(TRIPS).find((c) => tripTitle.includes(c) || (c === "도쿄" && tripTitle.includes("동경"))) ?? null;
 }
 
 export function cityOf(pt: { lat: number | null; lng: number | null } | null | undefined): string | null {
   return pt?.lat != null && pt.lng != null ? nearCity({ lat: pt.lat, lng: pt.lng }) : null;
 }
 
-/** 골라 넣을 이름들 — 모아 둔 곳이 있는 동네 + 기본 + 당일치기 */
-export function titleIdeas(trips: DayTrip[], areas: string[] = []): string[] {
-  return [...areas.map((a) => `${a} 쪽`), ...BASIC, ...trips.map((t) => `${t.name} 당일치기`)];
+/** 골라 넣을 이름들 — 모아 둔 곳이 있는 동네 + 기본 + 당일치기 + 코스가 있는 동네 */
+export function titleIdeas(trips: DayTrip[], areas: string[] = [], walks: string[] = []): string[] {
+  const near = (list: string[]) => list.map((a) => `${a} 쪽`);
+  return [...new Set([...near(areas), ...BASIC, ...trips.map((t) => `${t.name} 당일치기`), ...near(walks)])];
 }
 
 /** 적은 이름에 든 당일치기 곳의 안내 ("하코네 당일치기" → 가는 법) */

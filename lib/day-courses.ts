@@ -52,3 +52,8 @@ export function courseFor(title: string | null | undefined): { name: string; how
     }),
   };
 }
+
+/** 도시 안 반나절 코스의 동네 이름 — 하루 이름 고를 거리 ("우에노 쪽") */
+export function walksIn(city: string | null): string[] {
+  return COURSES.filter((c) => city != null && c.city === city).map((c) => c.towns[0]);
+}

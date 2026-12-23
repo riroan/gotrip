@@ -211,6 +211,10 @@ function DayBoxImpl({
   const areas = onPickSpots ? areasIn(day.title) : [];
   // 코스는 담아 두기만 하고 이 날에 안 넣은 곳도 넣어 주니 이 날 것만 봄
   const course = areas.length > 0 ? courseFor(day.title) : null;
+  // 아직 어느 날에도 안 넣은 곳 — 다른 날에 다 넣었으면 '코스로 채우기' 를 안 띄움
+  const loose = new Set((unassignedPlaces ?? []).map((p) => p.id));
+  const placed = [...placeById.values()].filter((p) => !loose.has(p.id));
+  const courseLeft = course ? course.stops.filter((x) => !hasSpot(x.spot, placed)).length : 0;
   const seen = course ? day.items.flatMap((it) => placeById.get(it.placeId) ?? []) : [...placeById.values()];
   const spotArea = areas.length > 0 && spotsIn(areas).some((s) => !hasSpot(s, seen)) ? areas[0].name : null;
   const spotLabel = course ? `${course.name} 코스·명소` : `${spotArea} 명소에서 고르기`;
@@ -338,6 +342,14 @@ function DayBoxImpl({
             </button>
           )}
         </header>
+      )}
+      {/* 이름만 적은 날 — 순서대로 넣을 코스가 있으면 바로 */}
+      {slim && course && spotArea && courseLeft > 0 && (
+        <button type="button" onClick={() => onPickSpots!(day.id)} className="pressable w-full min-h-9 px-1 flex items-center gap-1.5 text-left text-caption text-[var(--color-cyan)]">
+          <Route aria-hidden className="w-4 h-4 shrink-0" />
+          <span className="min-w-0 truncate">{course.name} 코스로 채우기</span>
+          <span className="shrink-0 text-[var(--color-text-3)] tabular-nums">{courseLeft}곳</span>
+        </button>
       )}
       {!slim && (
       <header className="flex items-baseline justify-between px-1 pb-2.5">
