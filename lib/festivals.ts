@@ -1,5 +1,6 @@
 // 여행 기간에 걸리는 축제·스모·벼룩시장 — 날짜 규칙이 오래 그대로인 것만 (해마다 발표되는 불꽃축제 등은 뺌).
 // 비·행사 사정으로 바뀔 수 있어서 화면에서는 늘 "가기 전에 확인" 과 같이 보여 줌.
+import type { PrepStep } from "@/lib/pretrip-timeline";
 
 /** 날짜 규칙: 고정 [월,일,(끝 월,끝 일)] · n째 요일 {m, nth(-1=마지막), wd, before: 며칠 전부터} · 매월 {days} / {nths, wd} */
 type Rule =
@@ -120,4 +121,18 @@ export function festivalsIn(isos: string[], cityOn: (iso: string) => string | nu
       else out.push({ ...x, from: iso, to: iso });
     }
   return out;
+}
+
+/** 스모를 담아 둔 여행 — 표는 개막 다섯 주쯤 전에 풀려 금방 나감. 담지 않았으면 재촉하지 않음 */
+export function sumoStep(places: { name: string }[], startDate: string, endDate: string): PrepStep[] {
+  const saved = FESTIVALS.filter((x) => x.name.startsWith("스모") && places.some((p) => p.name === x.name));
+  const start = Date.parse(`${startDate.slice(0, 10)}T00:00:00Z`);
+  for (let t = start; t <= Date.parse(`${endDate.slice(0, 10)}T00:00:00Z`); t += DAY)
+    for (const x of saved) {
+      const s = spanOn(x.rule, new Date(t).toISOString().slice(0, 10));
+      if (!s) continue;
+      const before = Math.round((start - Date.parse(s.from)) / DAY) + 35;
+      return before > 0 ? [{ before, text: "스모 표 — 개막 한 달쯤 전에 풀려, 일본스모협회 사이트에서 판매 시작일 확인", keywords: ["스모"] }] : [];
+    }
+  return [];
 }

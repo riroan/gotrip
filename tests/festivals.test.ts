@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { FESTIVALS, festivalsIn, festivalsOn } from "@/lib/festivals";
+import { FESTIVALS, festivalsIn, festivalsOn, sumoStep } from "@/lib/festivals";
 
 const names = (city: string, iso: string) => festivalsOn(city, iso).map((x) => x.name);
 const range = (from: string, n: number) => Array.from({ length: n }, (_, i) => new Date(Date.parse(`${from}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10));
@@ -38,5 +38,12 @@ describe("축제·행사 날짜", () => {
   });
   it("좌표가 일본 안", () => {
     for (const x of FESTIVALS) expect([x.name, x.lat > 30 && x.lat < 46 && x.lng > 128 && x.lng < 146]).toEqual([x.name, true]);
+  });
+  it("스모를 담았을 때만 표 챙기기 — 개막 35일 전", () => {
+    const at = (start: string, end: string, name = "스모 대회(오사카)") => sumoStep([{ name }], start, end).map((s) => s.before);
+    expect(at("2027-03-05", "2027-04-03")).toEqual([26]); // 개막 3/14
+    expect(at("2027-03-20", "2027-04-03")).toEqual([41]); // 이미 시작한 뒤에 도착
+    expect(at("2027-04-05", "2027-04-20")).toEqual([]);
+    expect(at("2027-03-05", "2027-04-03", "센소지")).toEqual([]);
   });
 });

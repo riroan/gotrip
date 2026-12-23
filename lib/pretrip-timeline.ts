@@ -67,8 +67,9 @@ export function prepTimeline(
   checklist: { text: string; done: boolean }[],
   bookedKinds: string[] = [],
   months: number[] = [],
+  extra: PrepStep[] = [],
 ): { step: PrepStep; status: PrepStatus }[] {
-  const steps = [...BASE, ...(BY_TIMEZONE[timezone] ?? []), ...(tripDays >= 14 ? [...LONG, ...(LONG_BY_TIMEZONE[timezone] ?? [])] : []), ...seasonal(timezone, months)].sort(
+  const steps = [...BASE, ...(BY_TIMEZONE[timezone] ?? []), ...(tripDays >= 14 ? [...LONG, ...(LONG_BY_TIMEZONE[timezone] ?? [])] : []), ...seasonal(timezone, months), ...extra].sort(
     (a, b) => b.before - a.before,
   );
   const done = checklist.filter((c) => c.done).map((c) => c.text.toLowerCase());

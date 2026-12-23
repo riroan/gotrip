@@ -12,6 +12,7 @@ import { paidSteps, prepTimeline, stepDate, type PrepStatus, type PrepStep } fro
 import { useCreateChecklist, useUpdateChecklist } from "@/lib/hooks/trip-data/checklist";
 import { haptic } from "@/lib/haptic";
 import { FestivalCard } from "./festival-card";
+import { sumoStep } from "@/lib/festivals";
 import { LocalGuideCard } from "./local-guide";
 import { Footprint } from "./footprint";
 import { CancelDue, ReservationDue } from "./today-cards";
@@ -352,6 +353,7 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
     [...trip.checklists, ...paidSteps(trip.expenses, trip.startDate)],
     trip.bookings.map((b) => b.kind),
     [...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))],
+    sumoStep(trip.places, trip.startDate, trip.endDate),
   );
   // 접어 두면 다음 할 일 3개만 — 지난 것(지금)부터
   const todo = steps.filter((s) => s.status !== "done");

@@ -1,3 +1,4 @@
+import { sumoStep } from "@/lib/festivals";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { withUser, idParam, notFound, type IdCtx } from "@/lib/api";
@@ -16,7 +17,7 @@ export const GET = withUser<IdCtx>(async (req, userId, ctx) => {
       title: true,
       startDate: true,
       timezone: true,
-      days: { select: { date: true } },
+      days: { orderBy: { order: "asc" }, select: { date: true } },
       checklists: { select: { text: true, done: true } },
       expenses: { select: { memo: true, category: true, spentOn: true } },
       bookings: { orderBy: { startAt: "asc" } },
@@ -44,6 +45,7 @@ export const GET = withUser<IdCtx>(async (req, userId, ctx) => {
       [...trip.checklists, ...paidSteps(trip.expenses, start)],
       trip.bookings.map((b) => b.kind),
       [...new Set(trip.days.map((d) => d.date.getUTCMonth() + 1))],
+      sumoStep(trip.places, start, trip.days.at(-1)?.date.toISOString() ?? start),
     );
     const list = steps.flatMap(({ step, status }, i) =>
       status === "later" ? [{ id: id * 100 + i, uid: "prep", title: step.text, date: stepDate(start, step), label: "" }] : [],
