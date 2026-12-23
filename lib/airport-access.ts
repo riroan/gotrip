@@ -132,12 +132,13 @@ export function ridesFor(airport: Airport, area: StayArea | null): { ride: Ride;
 /** 여행지에 내리는 시각 — 첫날(밤 비행기면 다음 날) 내리는 편만. 귀국편만 적어 둔 여행에서 한국 도착을 보지 않게. late: 막차가 끊기는 시간대 */
 export function landingOf(trip: { days: { date: string }[]; bookings: { kind: string; endAt: string | null; localTime: boolean }[] }): { time: string; late: boolean } | null {
   const day2 = (trip.days[1] ?? trip.days[0])?.date.slice(0, 10) ?? "";
-  for (const b of trip.bookings) {
-    if (b.kind !== "flight" || !b.endAt) continue;
-    const at = bookingIsoToInput(b.endAt, b.localTime);
-    if (at.slice(0, 10) > day2) continue;
-    const time = at.slice(11, 16);
-    return { time, late: time >= "21:00" || time < "05:00" };
-  }
-  return null;
+  const lands = trip.bookings
+    .flatMap((b) => (b.kind === "flight" && b.endAt ? [bookingIsoToInput(b.endAt, b.localTime)] : []))
+    .filter((at) => at.slice(0, 10) <= day2)
+    .sort();
+  // 경유면 그날의 마지막 도착이 여행지
+  const at = lands.filter((x) => x.slice(0, 10) === lands[0].slice(0, 10)).at(-1);
+  if (!at) return null;
+  const time = at.slice(11, 16);
+  return { time, late: time >= "21:00" || time < "05:00" };
 }

@@ -12,7 +12,7 @@ import { BedDouble, ChevronDown, History, type LucideIcon } from "lucide-react";
 import { pastToItems, type PastSpend } from "@/lib/past-spend";
 import { rankStays, stayTotal } from "@/lib/stay-options";
 import { chipClass } from "@/components/ui";
-import { DAILY, planRows, planTotal, type BudgetPlan } from "@/lib/budget-plan";
+import { DAILY, planRows, planTotal, roundMoney, type BudgetPlan } from "@/lib/budget-plan";
 import { CATEGORIES } from "./expense-categories";
 import { cn } from "@/lib/utils";
 
@@ -199,7 +199,18 @@ function BudgetForm({ trip, days, localCur, initial, onSave, onCancel }: { trip:
   const [items, setItems] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(initial?.plan ?? {}).map(([c, v]) => [c, String(Math.round((v ?? 0) / (DAILY.includes(c) ? days : 1)))])),
   );
-  const rates = useKrwRates([cur]);
+  const all = trip.stayOptions ?? [];
+  const rates = useKrwRates([cur, localCur, ...all.map((o) => o.currency)]);
+  const krwOf = (c: string) => (c === "KRW" ? 1 : rates?.[c]);
+  // 통화를 바꾸면 적어 둔 금액도 같이 (예전엔 ¥10,000 이 그대로 ₩10,000). 환율을 모르면 숫자는 그대로
+  function switchCur(next: string) {
+    const [a, b] = [krwOf(cur), krwOf(next)];
+    setCur(next);
+    if (next === cur || !a || !b) return;
+    const conv = (v: string) => (num(v) > 0 ? String(roundMoney((num(v) * a) / b)) : v);
+    setAmount(conv);
+    setItems((v) => Object.fromEntries(Object.entries(v).map(([c, x]) => [c, conv(x)])));
+  }
   // 아는 금액부터 — 같은 나라로 갔던 여행의 하루 지출, 정했거나 제일 싼 숙소 후보
   const pastQ = useQuery({
     queryKey: ["past-spend", trip.id],
@@ -211,10 +222,20 @@ function BudgetForm({ trip, days, localCur, initial, onSave, onCancel }: { trip:
     enabled: byItem,
     staleTime: 5 * 60_000,
   });
-  const past = pastQ.data && pastQ.data.currency === cur ? pastQ.data : null;
-  const options = (trip.stayOptions ?? []).filter((o) => o.currency === cur);
-  const stay = options.find((o) => trip.bookings.some((b) => b.kind === "stay" && b.title === o.name)) ?? rankStays(options, days - 1, (v) => v)[0]?.option;
-  const stayCost = stay ? Math.round(stayTotal(stay, days - 1)) : 0;
+  // 다른 통화로 적은 후보도 같이 견줌 — 환율을 모르면 같은 통화만
+  const toCur = (v: number, from: string) => {
+    if (from === cur) return v;
+    const [a, b] = [krwOf(from), krwOf(cur)];
+    return a && b ? roundMoney((v * a) / b) : null;
+  };
+  const p = pastQ.data;
+  const past =
+    p && toCur(1000, p.currency) != null
+      ? { ...p, currency: cur, perDay: Object.fromEntries(Object.entries(p.perDay).map(([c, v]) => [c, toCur(v, p.currency) ?? 0])) }
+      : null;
+  const options = all.filter((o) => toCur(1000, o.currency) != null);
+  const stay = options.find((o) => trip.bookings.some((b) => b.kind === "stay" && b.title === o.name)) ?? rankStays(options, days - 1, toCur)[0]?.option;
+  const stayCost = stay ? Math.round(toCur(stayTotal(stay, days - 1), stay.currency) ?? 0) : 0;
   const fill = (vals: Record<string, number>) => setItems((v) => ({ ...v, ...Object.fromEntries(Object.entries(vals).map(([c, n]) => [c, String(n)])) }));
   const num = (v: string | undefined) => Number((v ?? "").replace(/,/g, "")) || 0;
   const plan: BudgetPlan = Object.fromEntries(
@@ -235,8 +256,8 @@ function BudgetForm({ trip, days, localCur, initial, onSave, onCancel }: { trip:
     >
       <div className="flex items-center gap-1.5">
         <span className="flex-1 text-micro font-semibold text-[var(--color-text-3)]">여행 전체 예산</span>
-        {[...new Set([localCur, "KRW"])].map((c) => (
-          <button key={c} type="button" onClick={() => setCur(c)} aria-pressed={cur === c} className={chipClass(cur === c)}>
+        {[...new Set([localCur, "KRW", cur])].map((c) => (
+          <button key={c} type="button" onClick={() => switchCur(c)} aria-pressed={cur === c} className={chipClass(cur === c)}>
             {c}
           </button>
         ))}

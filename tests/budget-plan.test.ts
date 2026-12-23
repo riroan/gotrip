@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { parsePlan, planRows, planTotal } from "@/lib/budget-plan";
+import { parsePlan, planRows, planTotal, roundMoney } from "@/lib/budget-plan";
 import { budgetStatus } from "@/lib/money";
 
 describe("항목별 예산", () => {
@@ -37,5 +37,8 @@ describe("항목별 예산", () => {
     expect(rows.map((r) => [r.category, r.spent])).toEqual([["transport", 3000], ["etc", 40000]]);
     const s = budgetStatus({ amount: 200000, currency: "JPY", stay: 90000 }, [flight, train], { start: "2027-03-05", end: "2027-04-03", today: "2027-03-07" });
     expect(Math.round(s.projected!)).toBe(160000); // 항공권 4만 + 숙소 9만 + 하루 1천×30
+  });
+  it("환율로 바꾼 금액은 유효 숫자 세 자리로", () => {
+    expect([94637, 1234567, 947, 86, 0].map(roundMoney)).toEqual([94600, 1230000, 947, 86, 0]);
   });
 });

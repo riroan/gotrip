@@ -61,3 +61,9 @@ export function planRows(
       };
     });
 }
+
+/** 환율로 바꾼 금액을 계획 짜기 좋게 — 유효 숫자 세 자리 (₩94,637 → ₩94,600) */
+export function roundMoney(v: number): number {
+  const unit = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, v))) - 2);
+  return Math.round(v / unit) * unit;
+}

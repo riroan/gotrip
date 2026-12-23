@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { AIRPORTS, airportsOf, ridesFor, stayAreaOf } from "@/lib/airport-access";
+import { AIRPORTS, airportsOf, ridesFor, stayAreaOf, landingOf } from "@/lib/airport-access";
 import { STAY_AREAS } from "@/lib/stay-areas";
 
 const b = (kind: string, title: string, startAt: string, location: string | null = null) => ({ kind, title, startAt, location });
@@ -25,5 +25,15 @@ describe("공항에서 숙소까지", () => {
     expect(area?.name).toBe("긴시초");
     expect(ridesFor(AIRPORTS[0], area)[0].ride.name).toBe("게이세이 액세스 특급");
     expect(ridesFor(AIRPORTS[0], null).map((r) => r.fits)).toEqual([false, false, false, false]);
+  });
+});
+
+describe("도착 시각", () => {
+  const days = ["2027-03-05", "2027-03-06", "2027-03-07"].map((d) => ({ date: `${d}T00:00:00.000Z` }));
+  const flight = (at: string) => ({ kind: "flight", endAt: `${at}:00.000Z`, localTime: true });
+  it("경유면 그날 마지막 도착, 다음 날 국내선이나 귀국편은 안 봄", () => {
+    const got = landingOf({ days, bookings: [flight("2027-03-05T14:00"), flight("2027-03-05T22:30"), flight("2027-03-06T09:00"), flight("2027-03-07T21:00")] });
+    expect(got).toEqual({ time: "22:30", late: true });
+    expect(landingOf({ days, bookings: [flight("2027-03-07T21:00")] })).toBe(null);
   });
 });
