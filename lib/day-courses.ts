@@ -1,7 +1,7 @@
 // 하루 코스 — "하코네 당일치기"·"우에노 쪽" 이라고만 적은 날을 순서·시각까지 한 번에 채우기.
 // 곳은 lib/city-spots 의 명소에서, 시각은 대략 (점심·이동 시간을 끼워 둔 것). 교통은 잘 안 바뀌는 것만.
 import { areasIn } from "@/lib/areas";
-import { citySpots, spotNotes, type CitySpot } from "@/lib/city-spots";
+import { citySpots, hasSpot, spotNotes, type CitySpot } from "@/lib/city-spots";
 import { closedOn } from "@/lib/weekday-notes";
 
 type Course = { name: string; /** 하루 이름에서 찾을 동네 (lib/areas) */ towns: string[]; /** 도시 안 반나절 코스면 그 도시 */ city?: string; how: string; stops: [spot: string, start: string][] };
@@ -42,7 +42,10 @@ export type CourseStop = { spot: CitySpot; start: string };
 export function courseFor(title: string | null | undefined): { name: string; how: string; stops: CourseStop[] } | null {
   const towns = areasIn(title).map((a) => a.name);
   const c = COURSES.find((x) => x.towns.some((t) => towns.includes(t)));
-  if (!c) return null;
+  return c ? build(c) : null;
+}
+
+function build(c: Course) {
   const spots = (c.city ? [c.city] : c.towns).flatMap(citySpots);
   return {
     name: c.name,
@@ -62,4 +65,21 @@ export function walksIn(city: string | null): string[] {
 /** 그날 쉬는 코스의 곳 — 이름 붙일 때 미리 ("우에노 쪽"을 월요일에 적으면 박물관 휴무) */
 export function shutOn(title: string | null | undefined, iso: string): string[] {
   return (courseFor(title)?.stops ?? []).filter((x) => closedOn(spotNotes(x.spot), iso)).map((x) => x.spot.name);
+}
+
+/** 아직 안 간 코스 — 빈 날에 권할 것. title 은 그날 붙일 이름. trips: 그 도시에서 가는 당일치기 곳 이름 */
+export function freshCourses(
+  city: string | null,
+  trips: string[],
+  placed: Parameters<typeof hasSpot>[1],
+  titles: (string | null)[],
+): { title: string; course: NonNullable<ReturnType<typeof courseFor>> }[] {
+  if (!city) return [];
+  const near = areasIn(trips.join(" ")).map((a) => a.name);
+  const used = new Set(titles.map((t) => courseFor(t)?.name));
+  return COURSES.filter((c) => (c.city ? c.city === city : c.towns.some((t) => near.includes(t))) && !used.has(c.name))
+    .map((c) => ({ title: c.city ? `${c.towns[0]} 쪽` : `${c.name} 당일치기`, course: build(c), walk: !!c.city }))
+    .filter((x) => !x.course.stops.some((s) => hasSpot(s.spot, placed)))
+    .sort((a, b) => Number(b.walk) - Number(a.walk))
+    .map(({ title, course }) => ({ title, course }));
 }

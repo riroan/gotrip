@@ -1,7 +1,9 @@
 "use client";
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
-import { FestivalLine, festivalsOnDay } from "./festival-card";
+import { CourseSuggest } from "./course-suggest";
+import { courseFor } from "@/lib/day-courses";
+import { FestivalLine } from "./festival-card";
 import { areasIn, inAreas } from "@/lib/areas";
 import { keepFree } from "@/lib/day-title";
 import { useState } from "react";
@@ -569,8 +571,11 @@ export function EmptyDaySuggest({ trip, dayIdx, word, className = "mt-1.5 mb-2" 
   const addToDay = useAddToDay(trip);
   const allWeather = useTripWeather(trip);
   const day = trip.days[dayIdx];
+  if (!day || day.items.length > 0) return null;
+  // 이름만 적어 둔 날 — 그 코스
+  if (courseFor(day.title)) return <CourseSuggest trip={trip} dayIdx={dayIdx} word={word} className={className} />;
   // 쉬기로 한 날·당일치기 날엔 권하지 않음
-  if (!day || day.items.length > 0 || keepFree(day.title)) return null;
+  if (keepFree(day.title)) return null;
   const date = day.date.slice(0, 10);
   const weather = allWeather[date];
   // 오늘 제안은 오후 5시 전까지만 (그 뒤엔 '오늘 못 간 곳' 카드가 나오는 시간), 지금 문 닫은 곳은 빼고
@@ -596,7 +601,9 @@ export function EmptyDaySuggest({ trip, dayIdx, word, className = "mt-1.5 mb-2" 
   const far = (p: (typeof pool)[number]) => (home && haversineKm(home, p)) ?? 0;
   const fit = byWeather.length > 0 ? byWeather : pool.filter((p) => !(isWet(weather) && isOutdoor(p))).sort((a, b) => far(a) - far(b));
   // 귀국 날엔 날씨와 상관없이 '아무 데나' 권하지 않음
-  if (fit.length === 0 || (byWeather.length === 0 && dayIdx === trip.days.length - 1)) return null;
+  if (byWeather.length === 0 && dayIdx === trip.days.length - 1) return null;
+  // 담아 둔 곳이 다 떨어졌으면 아직 안 간 동네 코스 (비 오는 날은 빼고)
+  if (fit.length === 0) return isWet(weather) || day.title ? null : <CourseSuggest trip={trip} dayIdx={dayIdx} word={word} className={className} />;
   const first = fit[0];
   return (
     <div className={cn("flex items-center gap-2 text-micro text-[var(--color-text-2)]", className)}>
@@ -645,8 +652,6 @@ export function TomorrowPreview({
     trip.timezone === "Asia/Tokyo" &&
     isSunny(weather) &&
     sakuraOn(date, regionOn(trip, date) ?? null)?.phase === "full";
-  // 일정 없는 날(한 달 살기엔 흔함)도 날씨·공휴일·예약만은 — 내일 뭐 할지 정할 때 필요
-  if (day.items.length === 0 && !day.title && !weather && !holiday && events.length === 0 && festivalsOnDay(trip, date).length === 0) return null;
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   // 체크인 예약으로 이미 위에 나온 숙소는 장소 줄에서 한 번 더 보이지 않게 ("지도에 올리기"로 만든 숙소)
   const move = moveInfo(trip, date);

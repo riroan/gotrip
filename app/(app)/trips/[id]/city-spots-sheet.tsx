@@ -45,7 +45,7 @@ function DayBody({ trip, day, onAssign, onDone }: { trip: TripDetail; day: Day; 
 }
 
 // 당일치기 코스 — 순서·시각까지 한 번에. 이미 담아 둔 곳(날짜 미정)은 새로 만들지 않고 이 날로 옮김
-function CourseCard({ trip, day, onAssign, onDone }: { trip: TripDetail; day: Day; onAssign: Assign; onDone: () => void }) {
+export function CourseCard({ trip, day, onAssign, onDone, onUndo }: { trip: TripDetail; day: Day; onAssign: Assign; onDone: () => void; onUndo?: () => void }) {
   const create = useCreatePlace(trip.id);
   const remove = useDeletePlace(trip.id);
   const { show } = useToast();
@@ -79,6 +79,7 @@ function CourseCard({ trip, day, onAssign, onDone }: { trip: TripDetail; day: Da
       action: {
         label: "되돌리기",
         onClick: async () => {
+          onUndo?.();
           await undo?.();
           for (const p of await Promise.all(made)) if (p) remove.mutate(p.id);
         },

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { COURSES, courseFor, shutOn, walksIn } from "@/lib/day-courses";
+import { COURSES, courseFor, freshCourses, shutOn, walksIn } from "@/lib/day-courses";
 
 describe("당일치기 코스", () => {
   it("코스에 적은 곳은 모두 있는 곳, 시각은 차례대로", () => {
@@ -28,5 +28,14 @@ describe("당일치기 코스", () => {
     expect(shutOn("우에노 쪽", "2027-05-17")).toEqual(["도쿄 국립박물관"]); // 월
     expect(shutOn("우에노 쪽", "2027-05-18")).toEqual([]);
     expect(shutOn("쉬는 날", "2027-05-17")).toEqual([]);
+  });
+  it("빈 날에 권하기 — 간 곳이 있는 코스·다른 날에 적은 코스는 빼고, 동네 먼저", () => {
+    const senso = { name: "센소지", lat: 35.7148, lng: 139.7967 };
+    const got = freshCourses("도쿄", ["하코네", "가와고에"], [senso as never], ["우에노 쪽", null]).map((x) => x.title);
+    expect(got.includes("아사쿠사 쪽")).toBe(false);
+    expect(got.includes("우에노 쪽")).toBe(false);
+    expect(got[0]).toBe("하라주쿠 쪽");
+    expect(got.slice(-2)).toEqual(["하코네 당일치기", "가와고에 당일치기"]);
+    expect(freshCourses(null, [], [], [])).toEqual([]);
   });
 });
