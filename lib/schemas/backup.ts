@@ -30,6 +30,7 @@ const trip = z.object({
   coverColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
   budgetAmount: z.number().finite().nonnegative().nullable().optional(),
   budgetCurrency: z.string().regex(/^[A-Za-z]{3}$/).nullable().optional(),
+  budgetPlan: z.record(z.string().max(20), z.number().finite().nonnegative().max(1e12)).nullable().optional(),
   walletCashIn: z.number().finite().nullable().optional(),
   notes: optStr(20000),
   days: z

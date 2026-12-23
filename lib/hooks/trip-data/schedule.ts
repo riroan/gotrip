@@ -62,6 +62,7 @@ export function useUpdateTripBudget(tripId: number) {
       ...trip,
       budgetAmount: budget?.amount ?? null,
       budgetCurrency: budget?.currency ?? null,
+      budgetPlan: budget?.plan ?? null,
     }),
   });
 }

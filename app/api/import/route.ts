@@ -5,6 +5,7 @@ import { rateLimitHit, rateLimitStatus } from "@/lib/rate-limit";
 import { backupSchema, type BackupTrip } from "@/lib/schemas/backup";
 import { placeCategory } from "@/lib/schemas/place";
 import { expenseCategory } from "@/lib/schemas/expense";
+import { parsePlan } from "@/lib/budget-plan";
 import { dayCountInclusive } from "@/lib/day-count";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
@@ -61,6 +62,10 @@ export const POST = withUser(async (req, userId) => {
   );
 });
 
+const planJson = (p: BackupTrip["budgetPlan"]) => {
+  const v = p ? parsePlan(JSON.stringify(p)) : null;
+  return v ? JSON.stringify(v) : null;
+};
 const d = (s: string) => new Date(`${s.slice(0, 10)}T00:00:00.000Z`);
 const dt = (s: string | null | undefined) => {
   if (!s) return null;
@@ -89,6 +94,8 @@ async function restoreTrip(
       coverColor: t.coverColor ?? null,
       budgetAmount: t.budgetAmount ?? null,
       budgetCurrency: t.budgetCurrency ?? null,
+      // 아는 분류만 남김
+      budgetPlan: planJson(t.budgetPlan),
       walletCashIn: t.walletCashIn ?? null,
       notes: t.notes ?? null,
     },

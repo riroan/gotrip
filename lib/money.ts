@@ -126,7 +126,8 @@ export type BudgetStatus = {
 // 예산 대비 현황. 다른 통화 지출은 원화 환율(통화 1단위당 원화)로 예산 통화로 바꿔 더함.
 // 날짜는 여행지 기준 "YYYY-MM-DD" (today 가 여행 기간 밖이면 남은 날을 그에 맞게 자름).
 export function budgetStatus(
-  budget: { amount: number; currency: string },
+  /** stay: 숙소로 잡아 둔 돈 — 아직 안 냈으면 하루에 쓸 수 있는 돈에서 빼 둠 */
+  budget: { amount: number; currency: string; stay?: number },
   expenses: { amount: number; currency: string; category?: string | null }[],
   trip: { start: string; end: string; today: string },
   krwRates: Record<string, number> = {},
@@ -152,15 +153,16 @@ export function budgetStatus(
   const elapsed = Math.min(total, Math.max(0, day(trip.today) - day(trip.start) + 1)); // 오늘까지 지난 날
   const daysLeft = Math.max(0, total - Math.max(0, day(trip.today) - day(trip.start)));
   const remaining = budget.amount - spent;
+  const stayDue = Math.max(0, (budget.stay ?? 0) - fixed);
   return {
     spent,
     remaining,
     pct: budget.amount > 0 ? (spent / budget.amount) * 100 : 0,
     daysLeft: Math.min(daysLeft, total),
-    perDayLeft: daysLeft > 0 ? remaining / Math.min(daysLeft, total) : null,
+    perDayLeft: daysLeft > 0 ? (remaining - stayDue) / Math.min(daysLeft, total) : null,
     // 첫 1~2일은 도착·초기 장보기로 튀어서 예측이 과장됨 → 3일째부터 (짧은 여행은 마지막 날)
     projected:
-      elapsed >= total ? spent : elapsed >= Math.min(3, total) ? fixed + ((spent - fixed) / elapsed) * total : null,
+      elapsed >= total ? spent : elapsed >= Math.min(3, total) ? fixed + stayDue + ((spent - fixed) / elapsed) * total : null,
     unconverted: [...unconverted],
   };
 }

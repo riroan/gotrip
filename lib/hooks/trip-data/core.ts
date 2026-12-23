@@ -1,5 +1,6 @@
 // Trip 상세 데이터 형태 + 서버 호출 + 오프라인 내구성 mutation 레지스트리 (hook 아님).
 // 서버가 getTripById 로 준 것을 그대로 캐시. dnd-kit 작업 중에는 TanStack Query 캐시가 진실 원천.
+import type { BudgetPlan } from "@/lib/budget-plan";
 import { onlineManager, type QueryClient } from "@tanstack/react-query";
 import type { TripLayout } from "@/lib/schemas/layout";
 import type { PlaceCreateInput, PlaceUpdateInput } from "@/lib/schemas/place";
@@ -17,6 +18,8 @@ export type TripDetail = {
   // 여행 예산 (선택)
   budgetAmount: number | null;
   budgetCurrency: string | null;
+  // 항목별 예산 (분류 → 여행 전체 금액) — 예전 오프라인 캐시엔 없음
+  budgetPlan?: BudgetPlan | null;
   // 지갑에 넣은 현금 누계 (현지 통화, 선택)
   walletCashIn?: number | null;
   notes: string | null;
@@ -271,10 +274,10 @@ export const tripMutationFns = {
       method: "PATCH",
       body: patch,
     }),
-  updateTripBudget: (tripId: number, budget: { amount: number; currency: string } | null) =>
+  updateTripBudget: (tripId: number, budget: { amount: number; currency: string; plan?: BudgetPlan | null } | null) =>
     apiJson<unknown>(`/api/trips/${tripId}`, {
       method: "PATCH",
-      body: { budgetAmount: budget?.amount ?? null, budgetCurrency: budget?.currency ?? null },
+      body: { budgetAmount: budget?.amount ?? null, budgetCurrency: budget?.currency ?? null, budgetPlan: budget?.plan ?? null },
     }),
   // 절대값으로 보냄 — 오프라인 대기열이 재전송해도 두 번 더해지지 않게
   updateTripWallet: (tripId: number, walletCashIn: number | null) =>

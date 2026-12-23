@@ -3,7 +3,8 @@
 // 경비 탭 — 현장에서 바로 기록 (Trabee Pocket 류). 통화별 합계, 날짜별 목록, 밀어서 삭제(되돌리기).
 // 오프라인에서도 기록 → 대기열 → 연결되면 전송.
 import { useToast } from "@/lib/toast";
-import { Banknote, BedDouble, Ellipsis, Minus, Plus, ShoppingBag, ShoppingBasket, Ticket, TrainFront, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { Banknote, Ellipsis, Minus, Plus } from "lucide-react";
+import { CATEGORIES } from "./expense-categories";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   useCreateExpense,
@@ -35,16 +36,6 @@ import { AmountHelpers } from "./amount-helpers";
 
 type Expense = TripDetail["expenses"][number];
 
-const CATEGORIES: ReadonlyArray<{ value: string; label: string; Icon: LucideIcon }> = [
-  { value: "food", label: "식비", Icon: UtensilsCrossed },
-  { value: "transport", label: "교통", Icon: TrainFront },
-  { value: "shopping", label: "쇼핑", Icon: ShoppingBag },
-  { value: "sight", label: "관광", Icon: Ticket },
-  { value: "stay", label: "숙소", Icon: BedDouble },
-  // 장보기·빨래·생필품 — 한 달 살기처럼 긴 체류에서 큰 비중
-  { value: "living", label: "생활", Icon: ShoppingBasket },
-  { value: "etc", label: "기타", Icon: Ellipsis },
-];
 const RECENT_DATES = 7;
 // '자주' 칩의 시작 값 — 기록이 없을 때 나라별로 흔한 지출 (분류도 같이 채움)
 const STARTER_MEMOS: Record<string, { memo: string; category: string }[]> = {

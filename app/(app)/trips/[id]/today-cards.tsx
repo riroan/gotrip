@@ -904,7 +904,7 @@ export function TodaySpend({
   // 여행 예산을 어제까지 이미 다 썼으면 하루치가 없음 — "오늘 예산 7,013엔 넘음" 이 오늘 쓴 돈보다 커서 말이 안 됐음
   let overBudget: number | null = null;
   if (trip.budgetAmount && trip.budgetCurrency) {
-    const b = { amount: trip.budgetAmount, currency: trip.budgetCurrency };
+    const b = { amount: trip.budgetAmount, currency: trip.budgetCurrency, stay: trip.budgetPlan?.stay };
     const range = { start: trip.startDate.slice(0, 10), end: trip.endDate.slice(0, 10), today: date };
     const before = budgetStatus(b, trip.expenses.filter((e) => e.spentOn.slice(0, 10) < date), range, rates ?? {});
     const spentToday = budgetStatus(b, today.filter((e) => e.category !== "stay"), range, rates ?? {}).spent;

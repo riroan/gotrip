@@ -10,6 +10,7 @@ import type {
   Expense,
   Prisma,
 } from "@/lib/generated/prisma/client";
+import { parsePlan } from "@/lib/budget-plan";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 
 // 상세 화면이 쓰는 관계 + 정렬 — 페이지(getTripById)와 API 가 같은 순서로 받도록.
@@ -57,6 +58,7 @@ export function serializeTrip(trip: TripWithRelations): TripDetail {
     shareToken: trip.shareToken,
     budgetAmount: trip.budgetAmount,
     budgetCurrency: trip.budgetCurrency,
+    budgetPlan: parsePlan(trip.budgetPlan),
     walletCashIn: trip.walletCashIn,
     notes: trip.notes,
     days: trip.days.map((d) => ({
