@@ -468,7 +468,7 @@ describe("ics", () => {
     expect(withOpens).toContain("DTSTART;VALUE=DATE:20270228\r\n");
     expect(withOpens).toContain("DTEND;VALUE=DATE:20270301\r\n");
     expect(withOpens).toContain("TRIGGER:PT9H");
-    expect(escapeIcs("a,b;c\nd")).toBe("a\\,b\;c\\nd");
+    expect(escapeIcs("a,b;c\nd")).toBe("a\\,b\\;c\\nd");
     const folded = foldLine("SUMMARY:" + "가".repeat(40));
     expect(folded.split("\r\n ").every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
     expect(folded.replace(/\r\n /g, "")).toBe("SUMMARY:" + "가".repeat(40));
