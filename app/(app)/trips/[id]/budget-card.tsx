@@ -7,7 +7,10 @@ import { useUpdateTripBudget, type TripDetail } from "@/lib/hooks/use-trip-data"
 import { useKrwRates } from "@/lib/hooks/use-fx";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { budgetStatus, defaultCurrency, formatMoney } from "@/lib/money";
-import { ChevronDown } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { BedDouble, ChevronDown, History, type LucideIcon } from "lucide-react";
+import { pastToItems, type PastSpend } from "@/lib/past-spend";
+import { rankStays, stayTotal } from "@/lib/stay-options";
 import { chipClass } from "@/components/ui";
 import { DAILY, planRows, planTotal, type BudgetPlan } from "@/lib/budget-plan";
 import { CATEGORIES } from "./expense-categories";
@@ -45,6 +48,7 @@ export const BudgetCard = memo(function BudgetCard({ trip }: { trip: TripDetail 
     }
     return (
       <BudgetForm
+        trip={trip}
         days={n}
         localCur={localCur}
         initial={trip.budgetAmount && trip.budgetCurrency ? { amount: trip.budgetAmount, currency: trip.budgetCurrency, plan } : null}
@@ -174,8 +178,20 @@ const PLAN_ORDER: { c: string; hint: string }[] = [
 
 type Budget = { amount: number; currency: string; plan?: BudgetPlan | null };
 
+function FillButton({ Icon, title, sub, onClick }: { Icon: LucideIcon; title: string; sub: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="pressable w-full min-h-12 px-3 py-2 flex items-center gap-2.5 rounded-[var(--radius-md)] border border-dashed border-[var(--color-line-2)] text-left">
+      <Icon aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-cyan)]" />
+      <span className="min-w-0">
+        <span className="block text-body-s font-semibold text-[var(--color-cyan)]">{title}</span>
+        <span className="block truncate text-caption text-[var(--color-text-3)] tabular-nums">{sub}</span>
+      </span>
+    </button>
+  );
+}
+
 // 총액만 정하거나 항목별로 짜서 합치기 (긴 여행은 항목별이 기본 — "한 달에 얼마면 되지?")
-function BudgetForm({ days, localCur, initial, onSave, onCancel }: { days: number; localCur: string; initial: Budget | null; onSave: (b: Budget | null) => void; onCancel: () => void }) {
+function BudgetForm({ trip, days, localCur, initial, onSave, onCancel }: { trip: TripDetail; days: number; localCur: string; initial: Budget | null; onSave: (b: Budget | null) => void; onCancel: () => void }) {
   const [cur, setCur] = useState(initial?.currency ?? localCur);
   const [byItem, setByItem] = useState(initial ? !!initial.plan : days >= 14);
   const [amount, setAmount] = useState(initial ? String(initial.amount) : "");
@@ -184,6 +200,22 @@ function BudgetForm({ days, localCur, initial, onSave, onCancel }: { days: numbe
     Object.fromEntries(Object.entries(initial?.plan ?? {}).map(([c, v]) => [c, String(Math.round((v ?? 0) / (DAILY.includes(c) ? days : 1)))])),
   );
   const rates = useKrwRates([cur]);
+  // 아는 금액부터 — 같은 나라로 갔던 여행의 하루 지출, 정했거나 제일 싼 숙소 후보
+  const pastQ = useQuery({
+    queryKey: ["past-spend", trip.id],
+    queryFn: async () => {
+      const res = await fetch(`/api/expenses/past?tripId=${trip.id}`);
+      if (!res.ok) throw new Error("past failed");
+      return (await res.json()) as PastSpend | null;
+    },
+    enabled: byItem,
+    staleTime: 5 * 60_000,
+  });
+  const past = pastQ.data && pastQ.data.currency === cur ? pastQ.data : null;
+  const options = (trip.stayOptions ?? []).filter((o) => o.currency === cur);
+  const stay = options.find((o) => trip.bookings.some((b) => b.kind === "stay" && b.title === o.name)) ?? rankStays(options, days - 1, (v) => v)[0]?.option;
+  const stayCost = stay ? Math.round(stayTotal(stay, days - 1)) : 0;
+  const fill = (vals: Record<string, number>) => setItems((v) => ({ ...v, ...Object.fromEntries(Object.entries(vals).map(([c, n]) => [c, String(n)])) }));
   const num = (v: string | undefined) => Number((v ?? "").replace(/,/g, "")) || 0;
   const plan: BudgetPlan = Object.fromEntries(
     PLAN_ORDER.flatMap(({ c }) => (num(items[c]) > 0 ? [[c, num(items[c]) * (DAILY.includes(c) ? days : 1)]] : [])),
@@ -216,6 +248,16 @@ function BudgetForm({ days, localCur, initial, onSave, onCancel }: { days: numbe
           </button>
         ))}
       </div>
+      {byItem && (past || stayCost > 0) && (
+        <div className="flex flex-col gap-1.5">
+          {past && (
+            <FillButton Icon={History} title="지난 여행만큼 채우기" sub={`하루 ${formatMoney(Math.round(DAILY.reduce((a, c) => a + (past.perDay[c] ?? 0), 0)), cur)} · ${past.title}`} onClick={() => fill(pastToItems(past, days))} />
+          )}
+          {stay && stayCost > 0 && num(items.stay) !== stayCost && (
+            <FillButton Icon={BedDouble} title={`숙소 ${formatMoney(stayCost, cur)} 넣기`} sub={`${stay.name} · ${days - 1}박 총액`} onClick={() => fill({ stay: stayCost })} />
+          )}
+        </div>
+      )}
       {byItem ? (
         <ul className="flex flex-col gap-1.5">
           {PLAN_ORDER.map(({ c, hint }) => {
