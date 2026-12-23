@@ -114,9 +114,9 @@ export function DirectionsMenu({
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <MenuItem href={googleDirectionsUrl(place, "transit")}><TrainFront aria-hidden className="w-4 h-4 mr-2 shrink-0" />Google 지도 · 대중교통</MenuItem>
-          <MenuItem href={googleDirectionsUrl(place, "walking")}><Footprints aria-hidden className="w-4 h-4 mr-2 shrink-0" />Google 지도 · 걷기</MenuItem>
-          <MenuItem href={appleDirectionsUrl(place, "transit")}><TrainFront aria-hidden className="w-4 h-4 mr-2 shrink-0" />Apple 지도 · 대중교통</MenuItem>
+          <MenuItem href={googleDirectionsUrl(place, "transit")}><TrainFront aria-hidden className="w-4 h-4 shrink-0" />Google 지도 · 대중교통</MenuItem>
+          <MenuItem href={googleDirectionsUrl(place, "walking")}><Footprints aria-hidden className="w-4 h-4 shrink-0" />Google 지도 · 걷기</MenuItem>
+          <MenuItem href={appleDirectionsUrl(place, "transit")}><TrainFront aria-hidden className="w-4 h-4 shrink-0" />Apple 지도 · 대중교통</MenuItem>
           {/* 택시 기사에게 보여줄 큰 글씨 화면 */}
           <MenuItem
             onSelect={() => {
@@ -124,7 +124,7 @@ export function DirectionsMenu({
               setAddrOpen(true);
             }}
           >
-            <CarTaxiFront aria-hidden className="w-4 h-4 mr-2 shrink-0" />주소 크게 보기
+            <CarTaxiFront aria-hidden className="w-4 h-4 shrink-0" />주소 크게 보기
           </MenuItem>
         </div>
       </MenuContent>

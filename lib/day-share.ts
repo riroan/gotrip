@@ -1,4 +1,5 @@
 // 하루 일정을 카톡·메시지로 보낼 글 — 동행·가족에게 "오늘 여기 가". 장소마다 지도 링크(좌표 있으면).
+import { haversineKm } from "@/lib/geo";
 import { placeLabel } from "@/lib/place-label";
 import { addMinutes } from "@/lib/time-order";
 import { cashOnly } from "@/lib/weekday-notes";
@@ -12,6 +13,19 @@ export function mapLink(p: Pick<Place, "lat" | "lng" | "googlePlaceId">): string
   const q = new URLSearchParams({ api: "1", query: `${p.lat},${p.lng}` });
   if (p.googlePlaceId) q.set("query_place_id", p.googlePlaceId);
   return `https://www.google.com/maps/search/?${q.toString()}`;
+}
+
+const MAX_STOPS = 10; // 구글 링크: 출발 + 경유 + 도착. 앱은 경유 9곳까지, 폰 브라우저는 3곳까지
+
+/** 하루에 갈 곳을 순서대로 이은 구글 지도 길찾기 — 좌표 있는 곳이 둘은 있어야. 다 걸을 만하면 걷기로 */
+export function dayRouteLink(places: (Pick<Place, "lat" | "lng"> | undefined)[]): string | null {
+  const pts = places.filter((p) => p?.lat != null && p.lng != null).slice(0, MAX_STOPS) as { lat: number; lng: number }[];
+  if (pts.length < 2) return null;
+  const at = (p: { lat: number; lng: number }) => `${p.lat},${p.lng}`;
+  const q = new URLSearchParams({ api: "1", origin: at(pts[0]), destination: at(pts[pts.length - 1]) });
+  if (pts.length > 2) q.set("waypoints", pts.slice(1, -1).map(at).join("|"));
+  if (pts.every((p, i) => i === 0 || (haversineKm(pts[i - 1], p) ?? Infinity) <= 2)) q.set("travelmode", "walking");
+  return `https://www.google.com/maps/dir/?${q.toString()}`;
 }
 
 export function dayShareText(opts: {
@@ -40,5 +54,7 @@ export function dayShareText(opts: {
     const where = mapLink(p) ?? p.address;
     if (where) lines.push(`   ${where}`);
   });
+  const route = dayRouteLink(opts.items.map((it) => opts.placeById.get(it.placeId)));
+  if (route) lines.push("", `전체 동선: ${route}`);
   return lines.join("\n").trim();
 }

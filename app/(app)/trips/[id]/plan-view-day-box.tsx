@@ -6,12 +6,12 @@
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
-import { AlarmClock, ArrowLeftRight, CalendarArrowDown, CalendarDays, ChevronDown, ChevronRight, Clock, Ellipsis, Flower2, Hourglass, Landmark, PencilLine, Plus, Route, Share, TrainFront, Wallet, type LucideIcon } from "lucide-react";
+import { AlarmClock, ArrowLeftRight, CalendarArrowDown, CalendarDays, ChevronDown, ChevronRight, Clock, Ellipsis, Flower2, Hourglass, Landmark, Map as MapIcon, PencilLine, Plus, Route, Share, TrainFront, Wallet, type LucideIcon } from "lucide-react";
 import { areasIn } from "@/lib/areas";
 import { hasSpot, spotsIn } from "@/lib/city-spots";
 import { courseFor } from "@/lib/day-courses";
 import { useShareText } from "@/lib/hooks/use-share-text";
-import { dayShareText } from "@/lib/day-share";
+import { dayRouteLink, dayShareText } from "@/lib/day-share";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import { WeatherIcon } from "@/components/weather-icon";
 import { Fragment, memo, useState } from "react";
@@ -207,6 +207,7 @@ function DayBoxImpl({
       copied: `Day ${dayNumber} 일정을 복사했어`,
       copiedDescription: "카톡·메시지에 붙여 넣어",
     });
+  const routeLink = dayRouteLink(day.items.map((it) => placeById.get(it.placeId)));
   // "하코네 당일치기" — 이름에 적은 동네에 아직 안 담은 대표 명소가 있으면
   const areas = onPickSpots ? areasIn(day.title) : [];
   // 코스는 담아 두기만 하고 이 날에 안 넣은 곳도 넣어 주니 이 날 것만 봄
@@ -406,6 +407,12 @@ function DayBoxImpl({
                   {a.label}
                 </MenuItem>
               ))}
+              {routeLink && (
+                <MenuItem href={routeLink}>
+                  <MapIcon aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
+                  구글 지도로 하루 동선 보기
+                </MenuItem>
+              )}
             </MenuContent>
           </Menu>
         )}

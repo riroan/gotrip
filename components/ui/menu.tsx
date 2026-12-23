@@ -85,7 +85,8 @@ export function MenuItem({
       )}
     >
       {href != null ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="flex items-center w-full h-full">
+        // 모양은 위 Item 의 className 이 그대로 합쳐짐 — 여기서 h-full 을 주면 h-10 을 덮어 22px 로 찌그러졌음
+        <a href={href} target="_blank" rel="noopener noreferrer">
           {children}
         </a>
       ) : (

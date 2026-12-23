@@ -1398,7 +1398,7 @@ describe("stayGaps", () => {
   });
 });
 
-import { dayShareText } from "@/lib/day-share";
+import { dayRouteLink, dayShareText } from "@/lib/day-share";
 describe("dayShareText", () => {
   it("lists times, names, memos and map links", () => {
     const placeById = new Map([
@@ -1416,6 +1416,14 @@ describe("dayShareText", () => {
     expect(dayShareText({ tripTitle: "도쿄", dayNumber: 2, dateLabel: "5.11 월", placeById, items: [], weather: "☀️ 15°/6°" }).split("\n")[0]).toBe(
       "도쿄 · Day 2 5.11 월 ☀️ 15°/6°",
     );
+  });
+  it("하루 동선 — 순서대로 잇고, 다 가까울 때만 걷기로", () => {
+    const p = (lat: number, lng: number) => ({ lat, lng });
+    const q = (l: string | null) => new URL(l!).searchParams;
+    const near = q(dayRouteLink([p(35.7, 139.7), { lat: null, lng: null }, p(35.705, 139.705), p(35.71, 139.71)]));
+    expect([near.get("origin"), near.get("waypoints"), near.get("destination"), near.get("travelmode")]).toEqual(["35.7,139.7", "35.705,139.705", "35.71,139.71", "walking"]);
+    expect(q(dayRouteLink([p(35.7, 139.7), p(35.3, 139.5)])).get("travelmode")).toBe(null);
+    expect(dayRouteLink([p(35.7, 139.7)])).toBe(null);
   });
 });
 
