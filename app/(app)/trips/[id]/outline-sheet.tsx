@@ -8,7 +8,7 @@ import { DraggableSheet, chipClass } from "@/components/ui";
 import { useUpdateDayTitle, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { areasIn, busyAreas } from "@/lib/areas";
 import { bookingEventsOn } from "@/lib/booking-time";
-import { walksIn } from "@/lib/day-courses";
+import { shutOn, walksIn } from "@/lib/day-courses";
 import { stayHomeOn } from "@/lib/day-hops";
 import { baseCity, cityOf, DAY_TITLE_MAX, dayTripsFrom, titleIdeas, tripHint } from "@/lib/day-title";
 import { haptic } from "@/lib/haptic";
@@ -56,7 +56,9 @@ function Body({ trip, startId, from }: { trip: TripDetail; startId: number | nul
   const areas = busyAreas(trip.places.filter((p) => !assigned.has(p.id) && p.category !== "stay")).map((a) => a.name);
   const activeIso = activeDay?.date.slice(0, 10);
   const walks = activeIso ? walksIn(baseCity(cityOf(stayHomeOn(trip, activeIso)), trip.title, trip.timezone)) : [];
-  const ideas = titleIdeas(activeIso ? tripsOn(activeIso) : [], areas, walks);
+  // 동네·당일치기는 한 번이면 되니 다른 날에 적은 건 빼고 ('쉬는 날' 같은 건 그대로)
+  const used = new Set(trip.days.filter((d) => d.id !== active).map((d) => valueOf(d).trim()));
+  const ideas = titleIdeas(activeIso ? tripsOn(activeIso) : [], areas, walks).filter((x) => !/( 쪽|당일치기)$/.test(x) || !used.has(x));
   // '쉬는 날'·'장보기·빨래' 처럼 매주 하는 것 — 뒤에 비어 있는 같은 요일에도. 동네·당일치기는 한 번 가면 되니 빼고
   const activeTitle = activeDay ? valueOf(activeDay).trim() : "";
   const weekly =
@@ -146,6 +148,7 @@ function Body({ trip, startId, from }: { trip: TripDetail; startId: number | nul
           const holidayName = holiday && (i === 0 || holidayOn(trip.timezone, days[i - 1].date.slice(0, 10))?.name !== holiday.name) ? holiday.name : null;
           const value = valueOf(d);
           const hint = tripHint(value, tripsOn(iso));
+          const shut = d.items.length === 0 ? shutOn(value, iso) : [];
           const has = [
             ...bookingEventsOn(trip.bookings, iso).map((e) => `${e.label} ${e.booking.title}`),
             ...d.items.map((it) => placeById.get(it.placeId)).filter((p) => p != null).map(placeLabel),
@@ -198,10 +201,15 @@ function Body({ trip, startId, from }: { trip: TripDetail; startId: number | nul
                   placeholder={has || (d.id === active ? "뭐 하는 날?" : undefined)}
                   className="w-full h-12 bg-transparent text-body focus-visible:![box-shadow:none] placeholder:text-[var(--color-text-4)]"
                 />
-                {(hint || holidayName || (has && value)) && (
+                {(hint || shut.length > 0 || holidayName || (has && value)) && (
                   <span className="block -mt-2 pb-2.5 text-micro text-[var(--color-text-3)]">
                     {holidayName && <span className={cn("block", holiday?.kind === "holiday" ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]")}>{holidayName}</span>}
                     {hint && <span className="block text-[var(--color-cyan)]">{hint}</span>}
+                    {shut.length > 0 && (
+                      <span className="block text-[var(--color-amber)]">
+                        이 날 {shut.join("·")} 휴무
+                      </span>
+                    )}
                     {has && value && <span className="block truncate">{has}</span>}
                   </span>
                 )}

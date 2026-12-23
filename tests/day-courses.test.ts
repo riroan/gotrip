@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { COURSES, courseFor, walksIn } from "@/lib/day-courses";
+import { COURSES, courseFor, shutOn, walksIn } from "@/lib/day-courses";
 
 describe("당일치기 코스", () => {
   it("코스에 적은 곳은 모두 있는 곳, 시각은 차례대로", () => {
@@ -23,5 +23,10 @@ describe("당일치기 코스", () => {
     expect(walksIn("도쿄").includes("우에노")).toBe(true);
     expect(walksIn("삿포로")).toEqual([]);
     for (const w of [...walksIn("도쿄"), ...walksIn("오사카"), ...walksIn("교토")]) expect([w, !!courseFor(`${w} 쪽`)]).toEqual([w, true]);
+  });
+  it("그날 쉬는 곳", () => {
+    expect(shutOn("우에노 쪽", "2027-05-17")).toEqual(["도쿄 국립박물관"]); // 월
+    expect(shutOn("우에노 쪽", "2027-05-18")).toEqual([]);
+    expect(shutOn("쉬는 날", "2027-05-17")).toEqual([]);
   });
 });
