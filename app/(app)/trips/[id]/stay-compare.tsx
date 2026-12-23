@@ -2,7 +2,7 @@
 
 // 숙소 후보 비교 — 정하기 전 단계. 관리비·광열비·청소비까지 더한 총액으로 줄 세우고, 고르면 숙소 예약으로.
 import { useState } from "react";
-import { ChevronRight, ExternalLink, Plus, Scale, Share, TrainFront } from "lucide-react";
+import { ChevronDown, ChevronRight, ExternalLink, MapPin, Plus, Scale, Share, TrainFront } from "lucide-react";
 import { Button, DraggableSheet, chipClass, useConfirm } from "@/components/ui";
 import { useUpdateStayOptions, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useKrwRates } from "@/lib/hooks/use-fx";
@@ -11,6 +11,7 @@ import { defaultCurrency, formatMoney } from "@/lib/money";
 import { MAX_STAY_OPTIONS, type StayOption } from "@/lib/schemas/stay-option";
 import { rankStays, staysText, stayTotal } from "@/lib/stay-options";
 import { stayGaps } from "@/lib/stay-gaps";
+import { rankStayAreas, stayAreaIn, stayCityOf, usualKm } from "@/lib/stay-areas";
 import { cn } from "@/lib/utils";
 import { BookingDialog } from "./booking-dialog";
 
@@ -52,6 +53,8 @@ export function StayCompareCard({ trip, className }: { trip: TripDetail; classNa
 
 function StayCompareSheet({ trip, open, onClose }: { trip: TripDetail; open: boolean; onClose: () => void }) {
   const [editing, setEditing] = useState<StayOption | "new" | null>(null);
+  // 동네 목록에서 고른 동네 — 새 후보의 동네 칸을 채움
+  const [area, setArea] = useState("");
   const [picked, setPicked] = useState<StayOption | null>(null);
   const nights = trip.days.length - 1;
   // 이미 숙소를 일부 정했으면 비어 있는 첫 구간을, 아니면 여행 전체를 채움
@@ -71,12 +74,15 @@ function StayCompareSheet({ trip, open, onClose }: { trip: TripDetail; open: boo
         srDescription="숙소 후보를 총액으로 비교"
       >
         {editing ? (
-          <OptionForm key={editing === "new" ? "new" : editing.id} trip={trip} nights={nights} initial={editing === "new" ? null : editing} onDone={() => setEditing(null)} />
+          <OptionForm key={editing === "new" ? "new" : editing.id} trip={trip} nights={nights} initial={editing === "new" ? null : editing} area={area} onDone={() => setEditing(null)} />
         ) : (
           <OptionList
             trip={trip}
             nights={nights}
-            onEdit={setEditing}
+            onEdit={(o, near) => {
+              setArea(near ?? "");
+              setEditing(o);
+            }}
             onPick={(o) => {
               onClose();
               setPicked(o);
@@ -107,7 +113,7 @@ function StayCompareSheet({ trip, open, onClose }: { trip: TripDetail; open: boo
   );
 }
 
-function OptionList({ trip, nights, onEdit, onPick }: { trip: TripDetail; nights: number; onEdit: (o: StayOption | "new") => void; onPick: (o: StayOption) => void }) {
+function OptionList({ trip, nights, onEdit, onPick }: { trip: TripDetail; nights: number; onEdit: (o: StayOption | "new", area?: string) => void; onPick: (o: StayOption) => void }) {
   const share = useShareText();
   const options = trip.stayOptions ?? [];
   const local = defaultCurrency(trip.timezone);
@@ -122,6 +128,8 @@ function OptionList({ trip, nights, onEdit, onPick }: { trip: TripDetail; nights
   const base = options.length > 0 && options.every((o) => o.currency === "KRW") ? "KRW" : local;
   const rows = rankStays(options, nights, convertTo(base));
   const stayBudget = trip.budgetPlan?.stay;
+  const pins = trip.places.filter((p) => p.category !== "stay");
+  const city = stayCityOf(trip.title, pins);
   return (
     <div className="flex flex-col gap-3 pt-3 pb-6">
       {rows.length === 0 && (
@@ -133,6 +141,8 @@ function OptionList({ trip, nights, onEdit, onPick }: { trip: TripDetail; nights
         {rows.map(({ option: o, total, perNight, more }, i) => {
           const krw = o.currency !== "KRW" && krwOf(o.currency) ? total * krwOf(o.currency)! : null;
           const inBudgetCur = stayBudget && trip.budgetCurrency ? convertTo(trip.budgetCurrency)(total, o.currency) : null;
+          const known = stayAreaIn(o.area, city) ?? stayAreaIn(o.name, city);
+          const km = known && usualKm(known, pins);
           const over = stayBudget && inBudgetCur != null ? inBudgetCur - stayBudget : null;
           return (
             <li key={o.id} className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
@@ -143,6 +153,12 @@ function OptionList({ trip, nights, onEdit, onPick }: { trip: TripDetail; nights
                     <span className="mt-0.5 flex items-center gap-1 text-caption text-[var(--color-text-3)]">
                       <TrainFront aria-hidden className="w-3.5 h-3.5 shrink-0" />
                       <span className="min-w-0 truncate">{[o.area, o.walkMin != null ? `역에서 ${o.walkMin}분` : null].filter(Boolean).join(" · ")}</span>
+                    </span>
+                  )}
+                  {km != null && (
+                    <span className="mt-0.5 flex items-center gap-1 text-caption text-[var(--color-text-3)] tabular-nums">
+                      <MapPin aria-hidden className="w-3.5 h-3.5 shrink-0" />
+                      담은 곳까지 보통 {km.toFixed(1)}km
                     </span>
                   )}
                 </button>
@@ -201,14 +217,70 @@ function OptionList({ trip, nights, onEdit, onPick }: { trip: TripDetail; nights
           </Button>
         )}
       </div>
+      {city && <AreaPicker city={city} pins={pins} startOpen={rows.length === 0} onPick={(name) => onEdit("new", name)} full={rows.length >= MAX_STAY_OPTIONS} />}
     </div>
+  );
+}
+
+// 어느 동네가 좋을까 — 후보를 찾기 전 단계. 담아 둔 곳에서 가까운 순
+function AreaPicker({ city, pins, startOpen, full, onPick }: { city: string; pins: TripDetail["places"]; startOpen: boolean; full: boolean; onPick: (name: string) => void }) {
+  const [tag, setTag] = useState<string | null>(null);
+  const all = rankStayAreas(city, pins);
+  const tags = [...new Set(all.flatMap((r) => r.area.tags))];
+  const list = tag ? all.filter((r) => (r.area.tags as string[]).includes(tag)) : all;
+  const byDistance = all[0].km != null;
+  return (
+    <details open={startOpen} className="group rounded-[var(--radius-lg)] border border-[var(--color-line)]">
+      <summary className="pressable cursor-pointer list-none [&::-webkit-details-marker]:hidden min-h-12 px-3.5 flex items-center gap-2">
+        <span className="flex-1 min-w-0">
+          <span className="block text-body-s font-semibold">{city}, 어느 동네가 좋을까</span>
+          {byDistance && <span className="block text-micro text-[var(--color-text-3)]">담은 곳에서 가까운 순 · 직선거리</span>}
+        </span>
+        <ChevronDown aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)] transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="px-3.5 pb-3">
+        <div className="flex flex-wrap gap-1.5 pb-1.5" role="group" aria-label="동네 성격으로 거르기">
+          {tags.map((t) => (
+            <button key={t} type="button" aria-pressed={tag === t} onClick={() => setTag(tag === t ? null : t)} className={chipClass(tag === t)}>
+              {t}
+            </button>
+          ))}
+        </div>
+        <ul>
+          {list.map(({ area, km }) => (
+            <li key={area.name} className="py-2.5 border-t border-[var(--color-line)] first:border-t-0">
+              <div className="flex items-baseline gap-2">
+                <h3 className="min-w-0 text-body-s font-semibold">
+                  {area.name} <span lang="ja" className="text-micro font-normal text-[var(--color-text-3)]">{area.ja}</span>
+                </h3>
+                {km != null && <span className="ml-auto shrink-0 text-caption tabular-nums text-[var(--color-text-2)]">보통 {km.toFixed(1)}km</span>}
+              </div>
+              <p className="flex items-center gap-1 text-caption text-[var(--color-text-3)]">
+                <TrainFront aria-hidden className="w-3.5 h-3.5 shrink-0" />
+                {area.line}
+              </p>
+              <p className="mt-0.5 text-caption text-[var(--color-text-2)] leading-relaxed">{area.note}</p>
+              <div className="mt-1 flex items-center gap-2 text-micro text-[var(--color-text-3)]">
+                <span className="flex-1 min-w-0">{area.tags.join(" · ")}</span>
+                {!full && (
+                  <button type="button" onClick={() => onPick(area.name)} aria-label={`${area.name} 숙소 후보 적기`} className="pressable tap-target shrink-0 px-1 text-caption font-semibold text-[var(--color-cyan)]">
+                    후보 적기
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p className="pt-1 text-micro text-[var(--color-text-4)]">분위기는 대체로 그렇다는 얘기야 — 정하기 전에 역에서 집까지 길을 지도로 봐</p>
+      </div>
+    </details>
   );
 }
 
 const inputClass =
   "w-full h-11 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] outline-none focus:border-[var(--color-cyan)]";
 
-function OptionForm({ trip, nights, initial, onDone }: { trip: TripDetail; nights: number; initial: StayOption | null; onDone: () => void }) {
+function OptionForm({ trip, nights, initial, area, onDone }: { trip: TripDetail; nights: number; initial: StayOption | null; area: string; onDone: () => void }) {
   const save = useUpdateStayOptions(trip.id);
   const confirm = useConfirm();
   const options = trip.stayOptions ?? [];
@@ -217,7 +289,7 @@ function OptionForm({ trip, nights, initial, onDone }: { trip: TripDetail; night
   const [f, setF] = useState({
     name: initial?.name ?? "",
     link: initial?.link ?? "",
-    area: initial?.area ?? "",
+    area: initial?.area ?? area,
     walk: initial?.walkMin != null ? String(initial.walkMin) : "",
     rent: s(initial?.rent),
     utility: s(initial?.utility),
