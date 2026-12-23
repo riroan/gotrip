@@ -3,12 +3,14 @@
 // 대표 명소 고르기 — 새 여행에서 가고 싶은 곳을 빨리 모으기. 누르면 '날짜 미정' 에 담김.
 // 하루 이름에 동네를 적은 날("하코네 당일치기")에서 열면 그 동네 것만, 누르면 바로 그날에.
 import { useRef, useState } from "react";
-import { Check, Plus, Route } from "lucide-react";
+import { Check, Plus, Route, TrainFront } from "lucide-react";
 import { Button, DraggableSheet, chipClass } from "@/components/ui";
 import { useCreatePlace, useDeletePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { areasIn } from "@/lib/areas";
 import { citySpots, hasSpot, spotCitiesFor, spotNotes, spotsIn, type CitySpot, type SpotTheme } from "@/lib/city-spots";
 import { courseFor } from "@/lib/day-courses";
+import { stayHomeOn } from "@/lib/day-hops";
+import { cityOf, dayTripsFrom, tripHint } from "@/lib/day-title";
 import { useToast } from "@/lib/toast";
 import { formatKm, haversineKm } from "@/lib/geo";
 import { haptic } from "@/lib/haptic";
@@ -60,6 +62,8 @@ export function CourseCard({ trip, day, onAssign, onDone, onUndo }: { trip: Trip
   // 다른 날에 이미 넣은 곳·쉬는 곳은 빼고
   const todo = rows.filter((r) => !r.placed && !r.shut);
   if (rows.every((r) => r.placed)) return null;
+  // 묵는 도시에서 가는 법 ("신주쿠에서 로망스카 약 1시간 30분")
+  const way = tripHint(course.name, dayTripsFrom(cityOf(stayHomeOn(trip, iso)), trip.title, trip.timezone));
   function add() {
     haptic();
     const have = todo.filter((r) => r.place);
@@ -92,6 +96,12 @@ export function CourseCard({ trip, day, onAssign, onDone, onUndo }: { trip: Trip
       <h3 className="flex items-center gap-2 text-body-s font-semibold">
         <Route aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-cyan)]" /> {course.name} 코스
       </h3>
+      {way && (
+        <p className="mt-1.5 flex items-start gap-1.5 text-caption leading-relaxed text-[var(--color-text-2)]">
+          <TrainFront aria-hidden className="mt-0.5 w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
+          {way}
+        </p>
+      )}
       <p className="mt-1 text-caption leading-relaxed text-[var(--color-text-2)]">{course.how}</p>
       <ol className="mt-2">
         {rows.map((r) => (
