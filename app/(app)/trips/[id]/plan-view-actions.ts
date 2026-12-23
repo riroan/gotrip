@@ -2,6 +2,7 @@
 
 // Plan/Today 의 Day 조작 — 옮기기·일정에서 빼기·동선 정리·시간순 정렬·배치·방문/별점.
 // 캐시를 낙관적으로 바꾸고 layout API 로 반영, 되돌리기 토스트 제공. (plan-view.tsx 에서 분리)
+import { formatDayMarker } from "@/lib/trip-helpers";
 import { useCallback, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -92,7 +93,7 @@ export function usePlanActions(
       const toIdx = next.days.findIndex((d) => d.id === dayId);
       show({
         variant: "success",
-        title: `Day ${toIdx + 1} 로 옮겼어`,
+        title: `${formatDayMarker(to.date)}(Day ${toIdx + 1})로 옮겼어`,
         action: { label: "되돌리기", onClick: () => restoreDays(snapshot) },
       });
     },
