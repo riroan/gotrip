@@ -925,7 +925,7 @@ export function TodaySpend({
   const missedYesterday =
     !!yesterday && !!onRecordExpense && trip.expenses.length > 0 && !trip.expenses.some((e) => e.spentOn.slice(0, 10) === yesterday);
   return (
-    <div className="mb-4">
+    <div className="my-4">
       <button
         type="button"
         // '기록 >' — 경비 탭으로 가면서 금액 칸에 바로 커서 (한 번 더 누르지 않게)
