@@ -89,7 +89,7 @@ function CourseCard({ trip, day, onAssign, onDone }: { trip: TripDetail; day: Da
   return (
     <section aria-label={`${course.name} 코스`} className="mt-3 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
       <h3 className="flex items-center gap-2 text-body-s font-semibold">
-        <Route aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-cyan)]" /> {course.name} 한 바퀴
+        <Route aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-cyan)]" /> {course.name} 코스
       </h3>
       <p className="mt-1 text-caption leading-relaxed text-[var(--color-text-2)]">{course.how}</p>
       <ol className="mt-2">
