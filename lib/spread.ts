@@ -23,18 +23,27 @@ const GROUP_KM = 2.5; // 빈 날에 같이 묶을 거리
  * @param fits  그날 갈 수 있는지 — 휴무·다른 도시면 false
  * @param score 그날이 얼마나 좋은지 — 날씨 등. 같으면 이른 날
  * @param fixed 예약 때문에 날이 정해진 곳 → 날 순서(없으면 null)
+ * @param even  앞에서부터 채우지 않고 빈 날 사이에 골고루 — 한 달 여행이 첫 주에 몰리지 않게
  * @returns plan: 날 순서 → 새로 넣을 곳(걷기 좋은 순서), left: 넣을 날을 못 찾은 곳
  */
 export function spreadPlaces<T extends P>(
   places: T[],
   days: SpreadDay<T>[],
-  { fits = () => true, score = () => 0, fixed = () => null, max = 3 }: {
+  { fits = () => true, score = () => 0, fixed = () => null, max = 3, even = false }: {
     fits?: (p: T, iso: string) => boolean;
     score?: (p: T, iso: string) => number;
     fixed?: (p: T) => number | null;
     max?: number;
+    even?: boolean;
   } = {},
 ): { plan: Map<number, T[]>; left: T[] } {
+  // 골고루: 몇 날에 나눠질지 먼저 세어 보고, 그만큼 띄움
+  let stride = 1;
+  if (even) {
+    const free = (i: number) => !days[i].skip && !days[i].areas?.length && days[i].places.length === 0;
+    const used = [...spreadPlaces(places, days, { fits, score, fixed, max }).plan.keys()].filter(free).length;
+    stride = Math.max(1, Math.floor(days.filter((_, i) => free(i)).length / Math.max(1, used)));
+  }
   const plan = new Map<number, T[]>();
   const add = (i: number, p: T) => plan.set(i, [...(plan.get(i) ?? []), p]);
   const at = (i: number) => [...days[i].places, ...(plan.get(i) ?? [])];
@@ -95,7 +104,12 @@ export function spreadPlaces<T extends P>(
       if (d.skip || d.areas?.length || at(i).length > 0) continue;
       const ok = group.filter((p) => fits(p, d.iso));
       if (!ok.includes(seed)) continue; // 기준이 되는 곳은 꼭 들어가야 끝이 남
-      const s = ok.length * 10 + ok.reduce((n, p) => n + score(p, d.iso), 0);
+      let s = ok.length * 10 + ok.reduce((n, p) => n + score(p, d.iso), 0);
+      if (stride > 1) {
+        // 뭔가 있는 날에서 stride 만큼 떨어지면 만점 (한 곳 덜 들어가는 것보다는 약하게)
+        const gap = days.reduce((m, _, j) => (at(j).length > 0 ? Math.min(m, Math.abs(i - j)) : m), stride);
+        s += (gap / stride) * 9;
+      }
       if (!best || s > best.s) best = { i, ok, s };
     }
     if (!best) {

@@ -23,6 +23,14 @@ describe("spreadPlaces", () => {
     const r = spreadPlaces([1, 2, 3, 4].map((i) => p(i, i * 0.1)), [day(1), day(2)]);
     expect([...r.plan.values()].map((x) => x.length)).toEqual([3, 1]);
   });
+  it("골고루 — 빈 날 사이에 띄엄띄엄, 이미 있는 날에서도 떨어지게", () => {
+    const far = [p(1, 0), p(2, 20), p(3, 40)];
+    const days = Array.from({ length: 12 }, (_, i) => day(i + 1));
+    expect(ids(spreadPlaces(far, days))).toEqual([[0, [1]], [1, [2]], [2, [3]]]);
+    expect(ids(spreadPlaces(far, days, { even: true }))).toEqual([[0, [1]], [4, [2]], [8, [3]]]);
+    days[0] = day(1, [p(90, 80)]);
+    expect(ids(spreadPlaces(far, days, { even: true }))).toEqual([[3, [1]], [6, [2]], [9, [3]]]);
+  });
   it("그날 쉬는 곳은 다른 날로, 날씨가 더 좋은 날 먼저", () => {
     const r = spreadPlaces([p(1, 0), p(2, 0.5)], [day(1), day(2), day(3)], {
       fits: (x, iso) => !(x.id === 2 && iso.endsWith("-01")),

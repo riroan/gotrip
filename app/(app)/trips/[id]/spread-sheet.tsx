@@ -4,7 +4,7 @@
 // 넣기 전에 어느 날 무엇이 들어가는지 보여 주고, 빼고 싶은 곳은 눌러서 뺌.
 import { useMemo, useState } from "react";
 import { Check } from "lucide-react";
-import { DraggableSheet } from "@/components/ui";
+import { DraggableSheet, chipClass } from "@/components/ui";
 import { WeatherIcon } from "@/components/weather-icon";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { bookingEventsOn, bookingIsoToInput, isMovingDay, reservedFor } from "@/lib/booking-time";
@@ -37,7 +37,7 @@ export function SpreadSheet({ open, onOpenChange, ...props }: Props & { open: bo
       open={open}
       onOpenChange={onOpenChange}
       title="빈 날에 나눠 넣기"
-      description="가까운 곳끼리 하루 3곳까지 묶었어. 빼고 싶은 곳은 눌러서 빼"
+      description="가까운 곳끼리 묶었어. 빼고 싶은 곳은 눌러서 빼"
     >
       {/* 열 때마다 새로 계산 */}
       <SpreadBody {...props} onDone={() => onOpenChange(false)} />
@@ -47,6 +47,9 @@ export function SpreadSheet({ open, onOpenChange, ...props }: Props & { open: bo
 
 function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { onDone: () => void }) {
   const [off, setOff] = useState<Set<number>>(new Set());
+  // 한 달 살기는 하루 두 곳쯤으로 띄엄띄엄, 짧은 여행은 세 곳까지 앞에서부터
+  const long = trip.days.length >= 14;
+  const [max, setMax] = useState(long ? 2 : 3);
   const { plan, left, timeOf } = useMemo(() => {
     const byId = new Map(trip.places.map((p) => [p.id, p]));
     const titles = new Map(trip.days.map((d) => [d.date.slice(0, 10), d.title]));
@@ -67,10 +70,16 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
           // 비행기 타는 날·숙소 옮기는 날·쉬기로 한 날·당일치기 날은 비워 둠
           // 지난 날엔 동네 이름이 맞아도 안 넣음
           areas: i < from ? [] : areasIn(d.title),
-          skip: i < from || keepFree(d.title) || isMovingDay(events) || events.some((e) => e.booking.kind === "flight"),
+          skip:
+            i < from ||
+            // 긴 여행의 도착한 날·떠나는 날은 비워 둠 (항공권을 아직 안 넣었어도)
+            (long && (i === 0 || i === trip.days.length - 1)) ||
+            keepFree(d.title) || isMovingDay(events) || events.some((e) => e.booking.kind === "flight"),
         };
       }),
       {
+        max,
+        even: long,
         // 이름에 적은 당일치기 곳(닛코 등)은 숙소에서 멀어도 됨
         fits: (p, iso) => (inAreas(p, areasIn(titles.get(iso))) != null || withinReach(trip, p, iso)) && !closedOn(p.notes, iso) && !noHoursThatDay(p.notes, iso) && !(japan && museumMaybeClosed(p, iso)),
         score: (p, iso) => {
@@ -89,7 +98,7 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
       },
     );
     return { ...r, timeOf: (p: TripDetail["places"][number]) => bookedAt(p)?.slice(11, 16) ?? null };
-  }, [trip, places, from, weather]);
+  }, [trip, places, from, weather, max, long]);
 
   const list: Assignment[] = [...plan].flatMap(([i, ps]) =>
     ps.filter((p) => !off.has(p.id)).map((p) => ({ placeId: p.id, dayId: trip.days[i].id, startTime: timeOf(p) })),
@@ -103,6 +112,15 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
   }
   return (
     <>
+      <div role="group" aria-label="하루에 몇 곳까지" className="mt-3 flex items-center gap-2">
+        <span className="text-caption text-[var(--color-text-2)]">하루</span>
+        {[1, 2, 3].map((n) => (
+          <button key={n} type="button" aria-pressed={max === n} onClick={() => setMax(n)} className={chipClass(max === n)}>
+            {n}곳까지
+          </button>
+        ))}
+        <span className="ml-auto text-caption tabular-nums text-[var(--color-text-3)]">{plan.size}일에 나눔</span>
+      </div>
       <ul className="mt-3 flex flex-col gap-2">
         {[...plan].map(([i, ps]) => {
           const d = trip.days[i];
