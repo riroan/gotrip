@@ -24,8 +24,19 @@ const BY_TIMEZONE: Record<string, PrepStep[]> = {
 // 2주 이상 체류
 const LONG: PrepStep[] = [
   { before: 45, text: "장기 숙소 계약 — 관리비·청소비·체크아웃 규칙 확인", keywords: ["숙소 계약", "관리비"] },
+  { before: 5, text: "집 비울 준비 — 냉장고·정기배송·우편물·가스 잠그기", keywords: ["집 비울", "정기배송"] },
   { before: 30, text: "통신 요금제·카드 한도를 한 달 기준으로", keywords: ["요금제", "한도"] },
 ];
+
+const LONG_BY_TIMEZONE: Record<string, PrepStep[]> = {
+  // 처방약은 1개월분까지 서류 없이. 슈도에페드린이 많은 코감기약·각성제 성분은 처방이 있어도 안 됨
+  "Asia/Tokyo": [{ before: 20, text: "먹는 약 한 달 치 처방받기 — 일본은 처방약 1개월분까지, 센 코감기약은 반입 금지", keywords: ["처방", "먹는 약"] }],
+};
+
+/** 그 일을 할 날 (YYYY-MM-DD) — 출발일에서 거꾸로 */
+export function stepDate(startDate: string, step: PrepStep): string {
+  return new Date(Date.parse(`${startDate.slice(0, 10)}T00:00:00Z`) - step.before * 86_400_000).toISOString().slice(0, 10);
+}
 
 // 여행 달에 따라 — 일본 봄(3·4월 벚꽃 성수기, 2–4월 꽃가루)
 function seasonal(timezone: string, months: number[]): PrepStep[] {
@@ -46,7 +57,7 @@ export function prepTimeline(
   hasFlightOrStay = false,
   months: number[] = [],
 ): { step: PrepStep; status: PrepStatus }[] {
-  const steps = [...BASE, ...(BY_TIMEZONE[timezone] ?? []), ...(tripDays >= 14 ? LONG : []), ...seasonal(timezone, months)].sort(
+  const steps = [...BASE, ...(BY_TIMEZONE[timezone] ?? []), ...(tripDays >= 14 ? [...LONG, ...(LONG_BY_TIMEZONE[timezone] ?? [])] : []), ...seasonal(timezone, months)].sort(
     (a, b) => b.before - a.before,
   );
   const done = checklist.filter((c) => c.done).map((c) => c.text.toLowerCase());

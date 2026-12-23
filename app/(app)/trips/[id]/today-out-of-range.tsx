@@ -6,13 +6,13 @@ import { BookingDialog } from "./booking-dialog";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { cn } from "@/lib/utils";
-import { prepTimeline, type PrepStatus, type PrepStep } from "@/lib/pretrip-timeline";
+import { prepTimeline, stepDate, type PrepStatus, type PrepStep } from "@/lib/pretrip-timeline";
 import { useCreateChecklist, useUpdateChecklist } from "@/lib/hooks/trip-data/checklist";
 import { haptic } from "@/lib/haptic";
 import { LocalGuideCard } from "./local-guide";
 import { Footprint } from "./footprint";
 import { CancelDue, ReservationDue } from "./today-cards";
-import { CalendarX2, Check, Share } from "lucide-react";
+import { CalendarPlus, CalendarX2, Check, Share } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
 import { Button, EmptyState } from "@/components/ui";
 import { type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -29,6 +29,7 @@ import { holidaysIn } from "@/lib/holidays";
 import { nearestWithin, weatherRegions } from "@/lib/weather-regions";
 import { useCreatePlace } from "@/lib/hooks/trip-data/places";
 import { useToast } from "@/lib/toast";
+import { SeasonLines } from "@/components/season-lines";
 import { climateFor, seasonTipsFor } from "@/lib/local-guide";
 
 // 탭하면 해당 탭으로 가는 요약 카드
@@ -183,6 +184,7 @@ function PreTrip({
           <span className="text-caption font-semibold text-[var(--color-text-3)]">계획 현황</span>
           <span className="font-semibold tabular-nums">
             장소 있는 날 {trip.days.filter((d) => d.items.length > 0).length}/{trip.days.length}일
+            {trip.days.some((d) => d.title && d.items.length === 0) && ` · 이름만 ${trip.days.filter((d) => d.title && d.items.length === 0).length}일`}
           </span>
           <span className="text-body-s text-[var(--color-text-2)] tabular-nums">
             가고 싶은 곳(날짜 미정) {trip.places.filter((p) => !trip.days.some((d) => d.items.some((it) => it.placeId === p.id))).length}곳
@@ -323,7 +325,6 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
     trip.bookings.some((b) => b.kind === "flight" || b.kind === "stay"),
     [...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))],
   );
-  const nowCount = steps.filter((s) => s.status === "now").length;
   const create = useCreateChecklist(trip.id);
   const update = useUpdateChecklist(trip.id);
   // 줄을 눌러 완료/취소 — 같은 키워드의 체크리스트 항목을 체크하거나, 없으면 완료된 항목으로 새로 남김
@@ -342,7 +343,13 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
     <section aria-label="출발 준비 타임라인" className="rounded-[var(--radius-md)] border border-[var(--color-line)] px-3 py-2.5">
       <h3 className="flex items-baseline justify-between text-caption font-semibold text-[var(--color-text-3)] mb-1.5">
         <span>준비 타임라인</span>
-        {nowCount > 0 && <span className="text-[var(--color-cyan)]">지금 할 것 {nowCount}</span>}
+        {/* 앱을 안 열어도 그날 아침 알려 주게 — 앞으로 할 것만 (지난 건 '지금') */}
+        {steps.some((s) => s.status === "later") && (
+          <a href={`/api/trips/${trip.id}/calendar?prep=1`} className="pressable tap-target inline-flex items-center gap-1 font-semibold text-[var(--color-cyan)]">
+            <CalendarPlus aria-hidden className="w-3.5 h-3.5" />
+            캘린더에 넣기
+          </a>
+        )}
       </h3>
       <ol className="flex flex-col">
         {steps.map(({ step, status }) => (
@@ -355,8 +362,9 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
             aria-pressed={status === "done"}
             className="pressable w-full text-left flex items-start gap-2.5 py-1.5 disabled:cursor-default"
           >
-            <span className="shrink-0 w-10 pt-0.5 text-micro font-mono tabular-nums text-[var(--color-text-4)]">
-              D-{step.before}
+            <span className={cn("shrink-0 w-12 pt-0.5 text-micro tabular-nums whitespace-nowrap", status === "now" ? "font-semibold text-[var(--color-cyan)]" : "text-[var(--color-text-3)]")}>
+              <span className="sr-only">출발 {step.before}일 전, </span>
+              {status === "now" ? "지금" : formatDayMarker(`${stepDate(trip.startDate, step)}T00:00:00Z`)}
             </span>
             {status === "done" ? (
               <Check aria-hidden className="shrink-0 mt-0.5 w-4 h-4 text-[var(--color-ok)]" />
@@ -384,7 +392,7 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
           </li>
         ))}
       </ol>
-      <p className="mt-1 text-micro text-[var(--color-text-4)]">줄을 눌러 완료 — 체크리스트에도 남아.</p>
+      <p className="mt-1 text-micro text-[var(--color-text-4)]">줄을 눌러 완료 — 체크리스트에도 남아. 캘린더에 넣으면 그날 아침 9시에 알려 줘.</p>
     </section>
   );
 }
@@ -571,7 +579,9 @@ function SeasonCard({ timezone, months }: { timezone: string; months: number[] }
                   </span>
                 )}
               </p>
-              <p className="mt-0.5 text-caption text-[var(--color-text-2)] leading-relaxed">{t.text}</p>
+              <p className="mt-0.5 text-caption text-[var(--color-text-2)] leading-relaxed">
+                <SeasonLines text={t.text} />
+              </p>
             </li>
           );
         })}

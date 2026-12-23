@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { chipClass, DraggableSheet } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { SeasonLines } from "@/components/season-lines";
 import { climateFor, localGuideFor, seasonTipsFor, type GuideIcon, type Line, type LocalGuide, type Phrase, type ReadGroup, type ReadIcon } from "@/lib/local-guide";
 import { AddressScreen } from "./show-address";
 import { FxCalculator } from "./fx-calculator";
@@ -316,7 +317,7 @@ function LocalGuideSheet({
                           </b>
                         );
                       })()}
-                      {t.text}
+                      <SeasonLines text={t.text} />
                     </span>
                   </li>
                 ))}

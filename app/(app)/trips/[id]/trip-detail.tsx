@@ -111,8 +111,6 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   // 경로가 없어졌다" 고 인지하던 회귀 (collapse 시 expand icon 까지 같이 가려짐). 통제권 회수.
   // 지도 접기는 이 기기에 기억 — 지도를 잘 안 보는 사람이 매번 다시 접지 않게
   const [planMapCollapsedRaw, setPlanMapCollapsedRaw] = useLocalStorageString("gotrip:plan-map-collapsed");
-  const planMapCollapsed = planMapCollapsedRaw === "1";
-  const setPlanMapCollapsed = (f: (c: boolean) => boolean) => setPlanMapCollapsedRaw(f(planMapCollapsed) ? "1" : "0");
   // Plan 스크롤 → strip 지도 동기화용 활성 Day.
   const [activeDayIdx, setActiveDayIdx] = useState<number | "all">(0);
   // 지도의 Day 칩 → 목록도 그 Day 로 스크롤 ("전체" 는 스크롤 안 함)
@@ -184,6 +182,9 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
     () => (found?.pick.kind === "place" ? { id: found.pick.id, key: found.key } : null),
     [found],
   );
+  // 핀이 하나도 없는 새 여행이면 접어서 시작 — 빈 지도가 화면 1/3 을 차지하지 않게 (직접 펼치면 그대로)
+  const planMapCollapsed = planMapCollapsedRaw === "1" || (planMapCollapsedRaw == null && !effective.places.some((p) => p.lat != null));
+  const setPlanMapCollapsed = (f: (c: boolean) => boolean) => setPlanMapCollapsedRaw(f(planMapCollapsed) ? "1" : "0");
   const totalPlaces = effective.places.length;
   // 날짜가 바뀌면(자정·밤새 백그라운드 후 복귀) 다시 그림 — todayDayIndex 를 쓰는 하위 화면도 함께
   const localDate = useTripLocalDate(effective.timezone);

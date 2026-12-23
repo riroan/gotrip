@@ -53,7 +53,7 @@ export function bookingsToIcs(
   tripTitle: string,
   bookings: IcsBooking[],
   now = new Date(),
-  opens: { id: number; title: string; date: string; label?: string }[] = [],
+  opens: { id: number; title: string; date: string; label?: string; /** UID 앞머리 — 종류가 다른데 id 가 겹칠 때 */ uid?: string }[] = [],
 ): string {
   const dtstamp = `${stamp(now.toISOString())}Z`;
   const lines = [
@@ -90,14 +90,14 @@ export function bookingsToIcs(
     const next = new Date(Date.parse(`${o.date}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
     lines.push(
       "BEGIN:VEVENT",
-      `UID:gotrip-${o.label ? "cancel" : "opens"}-${o.id}@gotrip`,
+      `UID:gotrip-${o.uid ?? (o.label ? "cancel" : "opens")}-${o.id}@gotrip`,
       `DTSTAMP:${dtstamp}`,
       `DTSTART;VALUE=DATE:${o.date.replace(/-/g, "")}`,
       `DTEND;VALUE=DATE:${next.replace(/-/g, "")}`,
-      `SUMMARY:${escapeIcs(`${o.label ? "⏰" : "🎟️"} ${o.title} ${what}`)}`,
+      `SUMMARY:${escapeIcs(`${o.label != null ? "⏰" : "🎟️"} ${o.title} ${what}`.trim())}`,
       "BEGIN:VALARM",
       "ACTION:DISPLAY",
-      `DESCRIPTION:${escapeIcs(`${o.title} ${what}`)}`,
+      `DESCRIPTION:${escapeIcs(`${o.title} ${what}`.trim())}`,
       "TRIGGER:PT9H",
       "END:VALARM",
       "END:VEVENT",

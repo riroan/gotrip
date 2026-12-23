@@ -51,3 +51,15 @@ it("하루 이름도 찾기에", () => {
 it("ICS 의 ; 도 이스케이프", () => {
   expect(escapeIcs("a;b,c")).toBe("a\\;b\\,c");
 });
+import { prepTimeline, stepDate } from "@/lib/pretrip-timeline";
+import { bookingsToIcs } from "@/lib/ics";
+it("준비 날짜는 출발일에서 거꾸로, 캘린더엔 종일 일정", () => {
+  const steps = prepTimeline("Asia/Tokyo", 30, 72, [], false, [3, 4]);
+  const visa = steps.find((s) => s.step.text.includes("Visit Japan"))!;
+  expect(stepDate("2027-03-05T00:00:00.000Z", visa.step)).toBe("2027-02-19");
+  expect(steps.some((s) => s.step.text.includes("처방"))).toBe(true);
+  expect(prepTimeline("Asia/Tokyo", 4, 72, []).some((s) => s.step.text.includes("집 비울"))).toBe(false);
+  const ics = bookingsToIcs("t", [], new Date("2026-12-23T00:00:00Z"), [{ id: 1, uid: "prep", title: "짐 싸기", date: "2027-03-04", label: "" }]);
+  expect(ics.includes("UID:gotrip-prep-1@gotrip")).toBe(true);
+  expect(ics.includes("SUMMARY:⏰ 짐 싸기\r\n")).toBe(true);
+});
