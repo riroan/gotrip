@@ -297,7 +297,7 @@ function SpecialDays({ trip }: { trip: TripDetail }) {
   return (
     <section className={card}>
       <span className="text-caption font-semibold text-[var(--color-text-3)]">여행 중 알아 둘 날</span>
-      <ul className="space-y-0.5">
+      <ul className="space-y-1.5">
         {(all ? list : list.slice(0, 8)).map((h) => (
           <li key={`${h.kind}${h.from}${h.name}`} className="flex items-start gap-2 text-body-s">
             <span className="shrink-0 font-mono tabular-nums text-[var(--color-text-3)]">
@@ -312,11 +312,11 @@ function SpecialDays({ trip }: { trip: TripDetail }) {
             >
               {/* 교통편이 없는 이동일은 눌러서 그날 날짜·교통으로 채운 예약 창 */}
               {"book" in h && typeof h.book === "string" ? (
-                <button type="button" onClick={() => setBooking({ title: String(h.book), date: h.from, flight: "flight" in h })} className="pressable py-1 -my-1 text-left underline decoration-dotted underline-offset-2">
+                <button type="button" onClick={() => setBooking({ title: String(h.book), date: h.from, flight: "flight" in h })} className="pressable py-2 -my-2 text-left underline decoration-dotted underline-offset-2">
                   {h.name}
                 </button>
               ) : "gap" in h ? (
-                <button type="button" onClick={() => setBooking({ gap: h.gap })} className="pressable py-1 -my-1 text-left underline decoration-dotted underline-offset-2">
+                <button type="button" onClick={() => setBooking({ gap: h.gap })} className="pressable py-2 -my-2 text-left underline decoration-dotted underline-offset-2">
                   {h.name}
                 </button>
               ) : (
