@@ -5,7 +5,7 @@
 // 호출하는 wrapper 가 height/border 를 결정하므로 loading 은 단순한 fill placeholder.
 import type { ComponentProps } from "react";
 import dynamic from "next/dynamic";
-import { MapErrorBoundary } from "@/components/map-error-boundary";
+import { MapGuard } from "@/components/map-error-boundary";
 
 const MapViewDynamic = dynamic(
   () => import("./map-view").then((m) => m.MapView),
@@ -21,8 +21,8 @@ const MapViewDynamic = dynamic(
 
 export function LazyMapView(props: ComponentProps<typeof MapViewDynamic>) {
   return (
-    <MapErrorBoundary hint="길찾기는 그대로 돼">
+    <MapGuard hint="길찾기는 그대로 돼">
       <MapViewDynamic {...props} />
-    </MapErrorBoundary>
+    </MapGuard>
   );
 }

@@ -349,7 +349,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             >
               <div
                 // 2단(lg)에선 접기 없이 항상 화면 높이만큼
-                className="overflow-hidden lg:!h-[var(--plan-map-h)] lg:!opacity-100"
+                className={cn("overflow-hidden lg:!h-[var(--plan-map-h)] lg:!opacity-100", !planMapCollapsed && "max-lg:has-[[data-map-down]]:!h-12")}
                 // height + opacity 동시 트랜지션으로 collapse 가 더 부드럽게 보임.
                 // height 만 transition 시 220→0 사이 빈 공간이 잠깐 깜빡거림.
                 // ease-out 으로 마지막에 settle — 사용자 의도 반영된 느낌.

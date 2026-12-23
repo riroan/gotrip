@@ -87,7 +87,7 @@ export function TodayView({
       >
         {/* 폰 28%(최대 220px) / 데스크탑 45%(최대 440px) — globals.css --map-strip-h */}
         <div
-          className="overflow-hidden lg:!h-[var(--plan-map-h)] lg:!opacity-100"
+          className={cn("overflow-hidden lg:!h-[var(--plan-map-h)] lg:!opacity-100", !mapCollapsed && "max-lg:has-[[data-map-down]]:!h-12")}
           style={{
             height: mapCollapsed ? 0 : "var(--map-strip-h)",
             opacity: mapCollapsed ? 0 : 1,

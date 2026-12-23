@@ -9,7 +9,7 @@ import { EmptyState, chipClass } from "@/components/ui";
 import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { ArrowLeft, MapPinOff } from "lucide-react";
-import { MapErrorBoundary } from "@/components/map-error-boundary";
+import { MapGuard } from "@/components/map-error-boundary";
 
 type Trip = {
   id: number;
@@ -57,7 +57,7 @@ export function AllTripsMap({ trips }: { trips: Trip[] }) {
     <APIProvider apiKey={apiKey} language="ko" region="KR">
       <div className="relative flex-1 min-h-[420px]">
         <div className="absolute inset-0">
-        <MapErrorBoundary>
+        <MapGuard>
         <GMap
           key={light ? "light" : "dark"}
           mapId="gotrip-dark"
@@ -71,7 +71,7 @@ export function AllTripsMap({ trips }: { trips: Trip[] }) {
         >
           <Pins trips={shown} picked={picked} onPick={setPicked} />
         </GMap>
-        </MapErrorBoundary>
+        </MapGuard>
         </div>
 
         {/* 여행 칩 — 전체 / 한 여행만 */}
