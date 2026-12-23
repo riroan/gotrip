@@ -1,6 +1,7 @@
 // 날짜 미정으로 모아 둔 곳을 여러 날에 나눠 넣기 — 가까운 곳끼리 묶어 빈 날에.
 // ponytail: 욕심쟁이 묶기(가장 가까운 것부터). 한 달·수십 곳이면 충분하고, 결과는 넣기 전에 보여 주고 고름.
 import { haversineKm } from "@/lib/geo";
+import { inAreas, type Area } from "@/lib/areas";
 import { optimizeRoute } from "@/lib/route-order";
 
 type P = { id: number; lat: number | null; lng: number | null };
@@ -11,6 +12,8 @@ export type SpreadDay<T extends P> = {
   places: T[];
   /** 넣지 않을 날 (지난 날·오늘·이동하는 날) */
   skip?: boolean;
+  /** 하루 이름에 적은 동네 — 그 안의 곳만 ("하코네 당일치기" 처럼 skip 인 날도 그 동네 곳은 넣음) */
+  areas?: Area[];
 };
 
 const NEAR_KM = 1.5; // 이미 잡힌 곳 옆이면 그날에
@@ -45,12 +48,29 @@ export function spreadPlaces<T extends P>(
     else pool.push(p);
   }
 
+  // 0) 이름에 적은 동네 안이면 그날에 — 중심에 가까운 곳부터 자리를 채움
+  const wants = pool
+    .flatMap((p) =>
+      days.flatMap((d, i) => {
+        const km = d.areas?.length ? inAreas(p, d.areas) : null;
+        return km != null && fits(p, d.iso) ? [{ p, i, km }] : [];
+      }),
+    )
+    .sort((a, b) => a.km - b.km || a.i - b.i);
+  const placed = new Set<T>();
+  for (const { p, i } of wants) {
+    if (placed.has(p) || at(i).length >= max) continue;
+    placed.add(p);
+    add(i, p);
+  }
+  pool = pool.filter((p) => !placed.has(p));
+
   // 1) 이미 잡힌 곳 바로 옆이면 그날에 (자리가 있을 때)
   pool = pool.filter((p) => {
     let best: { i: number; km: number } | null = null;
     days.forEach((d, i) => {
       const here = at(i);
-      if (d.skip || here.length === 0 || here.length >= max || !fits(p, d.iso)) return;
+      if (d.skip || d.areas?.length || here.length === 0 || here.length >= max || !fits(p, d.iso)) return;
       for (const q of here) {
         const km = haversineKm(p, q);
         if (km != null && km <= NEAR_KM && (!best || km < best.km)) best = { i, km };
@@ -72,7 +92,7 @@ export function spreadPlaces<T extends P>(
       .map((x) => x.p);
     let best: { i: number; ok: T[]; s: number } | null = null;
     for (const [i, d] of days.entries()) {
-      if (d.skip || at(i).length > 0) continue;
+      if (d.skip || d.areas?.length || at(i).length > 0) continue;
       const ok = group.filter((p) => fits(p, d.iso));
       if (!ok.includes(seed)) continue; // 기준이 되는 곳은 꼭 들어가야 끝이 남
       const s = ok.length * 10 + ok.reduce((n, p) => n + score(p, d.iso), 0);

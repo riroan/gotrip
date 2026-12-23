@@ -12,7 +12,8 @@ const BASIC = ["쉬는 날", "동네 산책·카페", "쇼핑", "미술관·박�
 
 /** 달력 칸에 들어갈 짧은 이름 — "하코네 당일치기" → "하코네" */
 export function shortTitle(title: string): string {
-  const t = title.trim();
+  const t = title.trim().replace(/\s*쪽$/, "");
+  if (t === "이동하는 날") return "이동";
   return t.replace(/\s/g, "").length <= 4 ? t : t.split(/[\s·,(/]+/)[0].slice(0, 5);
 }
 
@@ -74,9 +75,9 @@ export function cityOf(pt: { lat: number | null; lng: number | null } | null | u
   return pt?.lat != null && pt.lng != null ? nearCity({ lat: pt.lat, lng: pt.lng }) : null;
 }
 
-/** 골라 넣을 이름들 — 기본 + 당일치기 */
-export function titleIdeas(trips: DayTrip[]): string[] {
-  return [...BASIC, ...trips.map((t) => `${t.name} 당일치기`)];
+/** 골라 넣을 이름들 — 모아 둔 곳이 있는 동네 + 기본 + 당일치기 */
+export function titleIdeas(trips: DayTrip[], areas: string[] = []): string[] {
+  return [...areas.map((a) => `${a} 쪽`), ...BASIC, ...trips.map((t) => `${t.name} 당일치기`)];
 }
 
 /** 적은 이름에 든 당일치기 곳의 안내 ("하코네 당일치기" → 가는 법) */

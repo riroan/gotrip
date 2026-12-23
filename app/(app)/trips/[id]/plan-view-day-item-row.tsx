@@ -211,7 +211,7 @@ function DayItemRowImpl({
               </div>
             )}
             {memoPreview && (
-              <div className="text-micro text-[var(--color-amber)] truncate mt-0.5 leading-tight">
+              <div className="text-micro text-[var(--color-text-2)] truncate mt-0.5 leading-tight">
                 {memoPreview}
               </div>
             )}

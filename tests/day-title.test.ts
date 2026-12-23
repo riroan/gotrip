@@ -42,7 +42,7 @@ import { escapeIcs } from "@/lib/ics";
 import { shortTitle } from "@/lib/day-title";
 import { searchTrip } from "@/lib/trip-search";
 it("달력 칸 짧은 이름", () => {
-  expect(["하코네 당일치기", "쉬는 날", "가마쿠라·에노시마 당일치기"].map(shortTitle)).toEqual(["하코네", "쉬는 날", "가마쿠라"]);
+  expect(["하코네 당일치기", "쉬는 날", "가마쿠라·에노시마 당일치기", "우에노 쪽", "이동하는 날"].map(shortTitle)).toEqual(["하코네", "쉬는 날", "가마쿠라", "우에노", "이동"]);
 });
 it("하루 이름도 찾기에", () => {
   const trip = { places: [], bookings: [], checklists: [], expenses: [], notes: null, days: [{ id: 1, date: "2027-03-05T00:00:00.000Z", title: null, items: [] }, { id: 2, date: "2027-03-06T00:00:00.000Z", title: "하코네 당일치기", items: [] }] } as never;

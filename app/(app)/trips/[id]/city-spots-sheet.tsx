@@ -1,7 +1,7 @@
 "use client";
 
 // 대표 명소 고르기 — 새 여행에서 가고 싶은 곳을 빨리 모으기. 누르면 '날짜 미정' 에 담김.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { DraggableSheet, chipClass } from "@/components/ui";
 import { useCreatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -24,6 +24,7 @@ function Body({ trip }: { trip: TripDetail }) {
   // 여는 순간의 순서로 고정 — 담을 때마다 도시 칩이 움직이지 않게
   const [cities] = useState(() => spotCitiesFor(trip.title, stays.length ? stays : trip.places));
   const [city, setCity] = useState(cities[0]);
+  const tapped = useRef(new Set<string>());
   const [theme, setTheme] = useState<SpotTheme | null>(null);
   const all = citySpots(city);
   const themes = [...new Set(all.map((s) => s.theme))];
@@ -70,8 +71,11 @@ function Body({ trip }: { trip: TripDetail }) {
                 type="button"
                 disabled={has}
                 onClick={() => {
+                  // 빠르게 두 번 눌러도 한 번만
+                  if (tapped.current.has(s.name)) return;
+                  tapped.current.add(s.name);
                   haptic();
-                  create.mutate({ name: s.name, address: s.ja, lat: s.lat, lng: s.lng, category: "sight", notes: spotNotes(s, trip.startDate) });
+                  create.mutate({ name: s.name, address: s.ja, lat: s.lat, lng: s.lng, category: "sight", notes: spotNotes(s, trip.startDate) }, { onError: () => tapped.current.delete(s.name) });
                 }}
                 aria-label={has ? `${s.name} 담음` : `${s.name} 날짜 미정에 담기`}
                 className="pressable w-full flex items-center gap-3 py-2.5 text-left disabled:cursor-default"

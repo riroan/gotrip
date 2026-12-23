@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DraggableSheet, chipClass } from "@/components/ui";
 import { useUpdateDayTitle, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { busyAreas } from "@/lib/areas";
 import { bookingEventsOn } from "@/lib/booking-time";
 import { stayHomeOn } from "@/lib/day-hops";
 import { cityOf, DAY_TITLE_MAX, dayTripsFrom, titleIdeas, tripHint } from "@/lib/day-title";
@@ -46,7 +47,10 @@ function Body({ trip, startId, from }: { trip: TripDetail; startId: number | nul
   const valueOf = (d: TripDetail["days"][number]) => drafts[d.id] ?? d.title ?? "";
   const activeDay = days.find((d) => d.id === active);
   const tripsOn = (iso: string) => dayTripsFrom(cityOf(stayHomeOn(trip, iso)), trip.title, trip.timezone);
-  const ideas = titleIdeas(activeDay ? tripsOn(activeDay.date.slice(0, 10)) : []);
+  // 날짜 미정으로 모아 둔 곳이 있는 동네 — "우에노 쪽" 이라고 적어 두면 '빈 날에 나눠 넣기' 가 그날에 모음
+  const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
+  const areas = busyAreas(trip.places.filter((p) => !assigned.has(p.id) && p.category !== "stay")).map((a) => a.name);
+  const ideas = titleIdeas(activeDay ? tripsOn(activeDay.date.slice(0, 10)) : [], areas);
   const named = days.filter((d) => valueOf(d).trim() || d.items.length > 0).length;
 
   useEffect(() => {

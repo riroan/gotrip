@@ -8,6 +8,7 @@ import { DraggableSheet } from "@/components/ui";
 import { WeatherIcon } from "@/components/weather-icon";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { bookingEventsOn, bookingIsoToInput, isMovingDay, reservedFor } from "@/lib/booking-time";
+import { areasIn, inAreas } from "@/lib/areas";
 import { withinReach } from "@/lib/day-hops";
 import { keepFree } from "@/lib/day-title";
 import { formatKm } from "@/lib/geo";
@@ -48,6 +49,7 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
   const [off, setOff] = useState<Set<number>>(new Set());
   const { plan, left, timeOf } = useMemo(() => {
     const byId = new Map(trip.places.map((p) => [p.id, p]));
+    const titles = new Map(trip.days.map((d) => [d.date.slice(0, 10), d.title]));
     const japan = trip.timezone === "Asia/Tokyo";
     // 이 장소의 식당·체험 예약 — 날과 시각이 이미 정해져 있음
     const bookedAt = (p: TripDetail["places"][number]) => {
@@ -63,13 +65,19 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
           iso,
           places: d.items.map((it) => byId.get(it.placeId)).filter((p) => p != null),
           // 비행기 타는 날·숙소 옮기는 날·쉬기로 한 날·당일치기 날은 비워 둠
+          // 지난 날엔 동네 이름이 맞아도 안 넣음
+          areas: i < from ? [] : areasIn(d.title),
           skip: i < from || keepFree(d.title) || isMovingDay(events) || events.some((e) => e.booking.kind === "flight"),
         };
       }),
       {
-        fits: (p, iso) => withinReach(trip, p, iso) && !closedOn(p.notes, iso) && !noHoursThatDay(p.notes, iso) && !(japan && museumMaybeClosed(p, iso)),
+        // 이름에 적은 당일치기 곳(닛코 등)은 숙소에서 멀어도 됨
+        fits: (p, iso) => (inAreas(p, areasIn(titles.get(iso))) != null || withinReach(trip, p, iso)) && !closedOn(p.notes, iso) && !noHoursThatDay(p.notes, iso) && !(japan && museumMaybeClosed(p, iso)),
         score: (p, iso) => {
           const w = weather[iso];
+          // '미술관·박물관' 이라 적은 날엔 전시만, 그 밖의 이름이 있는 날은 이름 없는 날보다 나중에
+          const title = titles.get(iso);
+          if (title) return /미술관|박물관|전시/.test(title) && isIndoor(p) ? 5 : -5;
           if (isOutdoor(p)) return isWet(w) ? -2 : isSunny(w) ? 1 : 0;
           return isIndoor(p) && isWet(w) ? 1 : 0;
         },

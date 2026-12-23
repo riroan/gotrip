@@ -8,6 +8,7 @@
 //   - lib/hooks/use-plan-view-state (드래그 힌트 + Day 접기/펼치기 영속 상태)
 import { cn } from "@/lib/utils";
 import { ChevronDown, Landmark, ListPlus, Plus } from "lucide-react";
+import { busyAreas } from "@/lib/areas";
 import { CitySpotsSheet } from "./city-spots-sheet";
 import { OutlineSheet, type OutlineOpen } from "./outline-sheet";
 import { holidayOn } from "@/lib/holidays";
@@ -287,6 +288,11 @@ export const PlanView = memo(function PlanView({
     });
     return new Set(cities.filter(Boolean)).size >= 2 ? cities : null;
   }, [trip]);
+  // 이름을 안 붙인 날도 달력에서 어디 가는 날인지 — 담긴 곳이 가장 많은 동네
+  const areaNames = useMemo(() => {
+    const byId = new Map(trip.places.map((p) => [p.id, p]));
+    return trip.days.map((d) => (d.title ? null : (busyAreas(d.items.map((it) => byId.get(it.placeId)).filter((p) => p != null && p.category !== "stay") as TripDetail["places"], 1)[0]?.name ?? null)));
+  }, [trip.days, trip.places]);
   // 묵는 도시 밖으로 나가는 날 (오사카에 묵으며 교토·나라) — 달력 칸에 그 도시 이름: "교토는 언제 가지?"
   const outCities = useMemo(() => {
     const byId = new Map(trip.places.map((p) => [p.id, p]));
@@ -550,12 +556,12 @@ export const PlanView = memo(function PlanView({
 
         {/* 긴 여행(4일 이상)에서 Day 전체 접기/펼치기 — 장소 찾기는 위쪽 돋보기(여행 전체 찾기) */}
         {singleDayIdx === undefined && trip.days.length >= 4 && (
-          <div className="flex items-center justify-end gap-3 -mt-1 mb-2">
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 -mt-1 mb-2">
             {!over && (
               <button
                 type="button"
                 onClick={() => setOutline({ dayId: null })}
-                className="pressable tap-target mr-auto inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-[var(--color-line-2)] text-caption font-semibold text-[var(--color-cyan)]"
+                className="pressable tap-target mr-auto whitespace-nowrap inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-[var(--color-line-2)] text-caption font-semibold text-[var(--color-cyan)]"
               >
                 <ListPlus aria-hidden className="w-4 h-4" />
                 {trip.days.length >= 14 ? "한 달 큰 그림 짜기" : "하루 이름 붙이기"}
@@ -574,7 +580,7 @@ export const PlanView = memo(function PlanView({
             <button
               type="button"
               onClick={() => setAllCollapsed(trip.days.map((d) => d.id), !allCollapsed)}
-              className="pressable tap-target text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)] px-1"
+              className="pressable tap-target whitespace-nowrap text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)] px-1"
             >
               {allCollapsed ? "모두 펼치기" : "모두 접기"}
             </button>
@@ -595,6 +601,7 @@ export const PlanView = memo(function PlanView({
             cities={stayCities}
             noStay={over ? undefined : noStay}
             outCities={outCities}
+            areaNames={areaNames}
             onJump={(idx) => {
               const d = trip.days[idx];
               if (collapsed[d.id]) toggleCollapse(d.id);

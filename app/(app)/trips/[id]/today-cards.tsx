@@ -1,6 +1,7 @@
 "use client";
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
+import { areasIn, inAreas } from "@/lib/areas";
 import { keepFree } from "@/lib/day-title";
 import { useState } from "react";
 import { BookingDialog } from "./booking-dialog";
@@ -575,10 +576,13 @@ export function EmptyDaySuggest({ trip, dayIdx, word, className = "mt-1.5 mb-2" 
   const wall = word === "오늘" ? wallClockNow(trip.timezone, new Date())?.slice(11, 16) : undefined;
   if (wall && wall >= "17:00") return null;
   const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
+  const areas = areasIn(day.title);
   const pool = trip.places.filter(
     (p) =>
       !assigned.has(p.id) &&
       p.category !== "stay" &&
+      // '우에노 쪽' 이라고 적은 날이면 그 동네 것만
+      (areas.length === 0 || inAreas(p, areas) != null) &&
       !(wall && outsideHours(p.notes, wall, date)) &&
       withinReach(trip, p, date) &&
       !closedOn(p.notes, date) &&

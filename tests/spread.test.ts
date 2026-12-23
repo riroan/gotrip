@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
 import { spreadPlaces } from "@/lib/spread";
+import { areasIn, busyAreas } from "@/lib/areas";
 
 // 위도 0.009 ≈ 1km
 const p = (id: number, km: number | null) => ({ id, lat: km == null ? null : 34 + km * 0.009, lng: km == null ? null : 135 });
@@ -33,5 +34,38 @@ describe("spreadPlaces", () => {
     const r = spreadPlaces([p(1, 0), p(2, null), p(3, 30)], [day(1, [p(90, 50)])], { fixed: (x) => (x.id === 1 ? 0 : null) });
     expect(ids(r)).toEqual([[0, [1]]]);
     expect(r.left.map((x) => x.id)).toEqual([2, 3]);
+  });
+});
+
+describe("하루 이름의 동네", () => {
+  const at = (id: number, lat: number, lng: number) => ({ id, lat, lng });
+  it("이름 읽기 — 긴 이름·다른 표기, 낱말 중간은 아님", () => {
+    const names = (t: string) => areasIn(t).map((a) => a.name);
+    expect(names("아사쿠사 쪽")).toEqual(["아사쿠사"]);
+    expect(names("야나카 긴자 산책")).toEqual(["야나카"]);
+    expect(names("시부야·하라주쿠").sort()).toEqual(["시부야", "하라주쿠"]);
+    expect(names("츠키지 아침")).toEqual(["쓰키지"]);
+    expect(names("쉬는 날")).toEqual([]);
+    expect(names("다른나라 이야기")).toEqual([]);
+  });
+  it("적은 동네의 곳은 그날로, 다른 곳은 그날에 안 넣음", () => {
+    const senso = at(1, 35.7148, 139.7967);
+    const shibuya = at(2, 35.6585, 139.7022);
+    const meiji = at(3, 35.6764, 139.6993);
+    const r = spreadPlaces([shibuya, meiji, senso], [
+      { iso: "2027-03-09", places: [], areas: [] },
+      { iso: "2027-03-10", places: [], areas: areasIn("아사쿠사 쪽") },
+    ]);
+    expect([...r.plan].map(([i, ps]) => [i, ps.map((p) => p.id).sort()])).toEqual([[0, [2, 3]], [1, [1]]]);
+  });
+  it("당일치기 날은 비워 두되 거기 있는 곳은 넣음", () => {
+    const hakone = at(1, 35.2045, 139.0252);
+    const ueno = at(2, 35.7148, 139.7745);
+    const r = spreadPlaces([hakone, ueno], [{ iso: "2027-03-08", places: [], skip: true, areas: areasIn("하코네 당일치기") }]);
+    expect([...r.plan].map(([i, ps]) => [i, ps.map((p) => p.id)])).toEqual([[0, [1]]]);
+    expect(r.left.map((p) => p.id)).toEqual([2]);
+  });
+  it("모아 둔 곳이 많은 동네 순", () => {
+    expect(busyAreas([at(1, 35.7148, 139.7745), at(2, 35.7188, 139.7765), at(3, 35.6585, 139.7022)]).map((a) => a.name)).toEqual(["우에노", "시부야"]);
   });
 });
