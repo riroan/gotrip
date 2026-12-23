@@ -36,6 +36,7 @@ import { chipClass, DraggableSheet } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { SeasonLines } from "@/components/season-lines";
 import { climateFor } from "@/lib/climate";
+import { CITY_FOOD } from "@/lib/city-food";
 import { localGuideFor, seasonTipsFor, type GuideIcon, type Line, type LocalGuide, type Phrase, type ReadGroup, type ReadIcon } from "@/lib/local-guide";
 import { AddressScreen } from "./show-address";
 import { FxCalculator } from "./fx-calculator";
@@ -142,6 +143,7 @@ function LocalGuideSheet({
   const thisMonth = Number(today.slice(5, 7));
   const foodMonth = months.length === 0 || months.includes(thisMonth) ? thisMonth : months[0];
   const inSeason = guide.season?.[foodMonth];
+  const food = city && timezone === "Asia/Tokyo" ? CITY_FOOD[city] : undefined;
   // 예전에 ★ 해 둔 안내문은 이제 읽기 표에 있음
   const allPhrases: Phrase[] = [...guide.groups.flatMap((g) => g.phrases), ...(guide.read ?? []).flatMap((g) => g.items)];
   const favPhrases = favs.map((f) => allPhrases.find((p) => p.local === f)).filter((p) => p != null);
@@ -360,6 +362,27 @@ function LocalGuideSheet({
                 </summary>
                 <ul className="border-t border-[var(--color-line)] divide-y divide-[var(--color-line)]">
                   {inSeason.map((it) => (
+                    <li key={it.local}>
+                      <LineRow it={it} lang={guide.lang} onShow={setShown} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </li>
+          )}
+          {food && (
+            <li className="rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
+              <details className="group">
+                <summary className="pressable list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-12 px-3 py-2 flex items-center gap-2">
+                  <UtensilsCrossed aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-cyan)]" />
+                  <span className="shrink-0 text-body-s font-semibold">{city === "나하" ? "오키나와" : city}에서 먹어 볼 것</span>
+                  <span className="flex-1 min-w-0 truncate text-caption text-[var(--color-text-3)]">
+                    {food.map((it) => it.ko.split(" — ")[0]).join("·")}
+                  </span>
+                  <ChevronDown aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)] transition-transform group-open:rotate-180" />
+                </summary>
+                <ul className="border-t border-[var(--color-line)] divide-y divide-[var(--color-line)]">
+                  {food.map((it) => (
                     <li key={it.local}>
                       <LineRow it={it} lang={guide.lang} onShow={setShown} />
                     </li>

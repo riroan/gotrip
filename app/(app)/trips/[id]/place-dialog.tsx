@@ -6,6 +6,7 @@
 import { nearestWithin, regionOn } from "@/lib/weather-regions";
 import { stayHomeOn } from "@/lib/day-hops";
 import { nearbyKeywordsFor } from "@/lib/local-guide";
+import { CITY_FOOD, foodCityOf, foodName } from "@/lib/city-food";
 import { ClipboardPaste, House, Link2, LocateFixed, Plus, Search, Star } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
@@ -75,6 +76,8 @@ export function PlaceDialog({
   dayId: number | null;
 }) {
   const [query, setQuery] = useState("");
+  // 다른 여행 장소는 세 곳만 먼저 — 여덟 줄이 아래 검색 칩을 화면 밖으로 밀어냈음
+  const [allRecent, setAllRecent] = useState(false);
   // 추가 중인 prediction placeId — 항목별 spinner / disabled 표시용.
   const [addingId, setAddingId] = useState<string | null>(null);
 
@@ -222,6 +225,9 @@ export function PlaceDialog({
   const stayPlace = (cachedTrip && dayDate ? stayHomeOn(cachedTrip, dayDate) : undefined) ?? nearestWithin(stayRef, stays, 80) ?? stays[0] ?? null;
   // 이 날 있는 곳 — "다시 가기"에서 다른 도시 장소를 빼는 기준
   const hereRef = stayPlace ?? stayRef;
+  const foodCity = cachedTrip ? foodCityOf(cachedTrip.title, cachedTrip.places, dayCenter) : null;
+  // 먹어 볼 것 칩으로 넣은 일본어가 무슨 음식인지
+  const picked = foodCity ? CITY_FOOD[foodCity].find((f) => f.local === query.trim()) : undefined;
   async function runKeywordSearch(where: "area" | "me" | "stay") {
     const q = query.trim();
     if (!q) return;
@@ -612,10 +618,10 @@ export function PlaceDialog({
         {!query.trim() && recentSuggestions.length > 0 && (
           <div className="mt-3">
             <div className="text-micro font-semibold text-[var(--color-text-3)] mb-1.5">
-              지난 여행에서 담은 곳
+              다른 여행에서 담은 곳
             </div>
             <ul className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)] overflow-hidden">
-              {recentSuggestions.map((r) => {
+              {(allRecent ? recentSuggestions : recentSuggestions.slice(0, 3)).map((r) => {
                 const key = `recent-${r.googlePlaceId ?? r.name}`;
                 return (
                   <li key={key}>
@@ -642,6 +648,13 @@ export function PlaceDialog({
                   </li>
                 );
               })}
+              {!allRecent && recentSuggestions.length > 3 && (
+                <li>
+                  <button type="button" onClick={() => setAllRecent(true)} className="pressable w-full h-11 text-caption text-[var(--color-cyan)]">
+                    {recentSuggestions.length - 3}곳 더 보기
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
         )}
@@ -745,6 +758,28 @@ export function PlaceDialog({
           </div>
         )}
 
+        {/* 그 도시에서 먹어 볼 것 — 일본어로 넣어야 가게가 잘 나와서 검색어는 일본어로 */}
+        {ready && query.trim().length === 0 && foodCity && (
+          <div className="mt-3">
+            <div className="text-micro font-semibold text-[var(--color-text-2)] mb-1.5">{foodCity === "나하" ? "오키나와" : foodCity}에서 먹어 볼 것</div>
+            <div className="-mx-5 px-5 flex gap-1.5 overflow-x-auto scrollbar-hidden" role="group" aria-label="먹어 볼 것으로 찾기">
+              {CITY_FOOD[foodCity].map((f) => (
+                <button
+                  key={f.local}
+                  type="button"
+                  onClick={() => {
+                    setQuery(f.local);
+                    setKw(null);
+                  }}
+                  className={chipClass(false, "shrink-0")}
+                >
+                  {foodName(f)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* 검색어가 비어 있을 때: 종류 칩 — 누르면 검색어로 들어가고 아래 '가게 찾기'가 뜸 */}
         {ready && query.trim().length === 0 && (
           <div className="mt-2">
@@ -770,6 +805,7 @@ export function PlaceDialog({
         {/* 메뉴·종류로 가게 찾기 — "라멘", "스시", "카페" 처럼 가게 이름이 아닌 걸 입력했을 때 */}
         {ready && query.trim().length >= 2 && !isMapsLink && (
           <div className="mt-2">
+            {picked && <p className="mb-2 text-caption text-[var(--color-text-2)]">{picked.ko}</p>}
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"

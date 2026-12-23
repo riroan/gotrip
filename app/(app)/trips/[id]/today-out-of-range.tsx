@@ -13,7 +13,7 @@ import { haptic } from "@/lib/haptic";
 import { LocalGuideCard } from "./local-guide";
 import { Footprint } from "./footprint";
 import { CancelDue, ReservationDue } from "./today-cards";
-import { CalendarPlus, CalendarX2, Check, ChevronDown, Share } from "lucide-react";
+import { CalendarPlus, CalendarX2, Check, ChevronDown, ChevronRight, Share } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
 import { Button, EmptyState } from "@/components/ui";
 import { type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -118,12 +118,16 @@ function PreTrip({
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   const day1Weather = useTripWeather(trip)[day1?.date.slice(0, 10) ?? ""];
   const soon = daysUntil <= 14;
-  const packingCard = (
+  const day1Empty = !!day1 && day1.items.length === 0 && !day1.title;
+  const todo = [
+    !firstBooking && { label: "예약", hint: "항공권·숙소를 넣으면 출발 날 바로 보여", go: onGoBooking },
+    day1Empty && { label: "첫날", hint: "도착한 날 갈 곳 담기", go: onGoPlan },
+    packing.length === 0 && { label: "준비물", hint: "여권부터 적어보자", go: onGoChecklist },
+  ].filter((t) => typeof t === "object");
+  const packingCard = packing.length > 0 && (
       <button type="button" onClick={onGoChecklist} className={card}>
         <span className="text-caption font-semibold text-[var(--color-text-3)]">준비물</span>
-        {packing.length === 0 ? (
-          <span>아직 목록이 없어 — 여권부터 적어보자</span>
-        ) : left.length === 0 ? (
+        {left.length === 0 ? (
           <span className="text-[var(--color-cyan)] font-semibold">다 챙겼어 <Check aria-hidden className="inline w-4 h-4 align-[-0.15em]" /></span>
         ) : (
           <>
@@ -179,20 +183,18 @@ function PreTrip({
       {/* 멀면 계획부터, 2주 안이면 짐·첫날부터 */}
       {soon && packingCard}
       {!soon && planCard}
-      <button type="button" onClick={onGoBooking} className={card}>
-        <span className="text-caption font-semibold text-[var(--color-text-3)]">첫 예약</span>
-        {firstBooking ? (
+      {firstBooking && (
+        <button type="button" onClick={onGoBooking} className={card}>
+          <span className="text-caption font-semibold text-[var(--color-text-3)]">첫 예약</span>
           <span className="truncate">
             <span className="font-mono tabular-nums font-semibold mr-2">
               {formatBookingTime(firstBooking.startAt, firstBooking.localTime)}
             </span>
             {firstBooking.title}
           </span>
-        ) : (
-          <span>항공권·숙소를 넣어두면 출발 날 바로 보여</span>
-        )}
-      </button>
-      {day1 && (
+        </button>
+      )}
+      {day1 && !day1Empty && (
         <button type="button" onClick={onGoPlan} className={card}>
           <span className="text-caption font-semibold text-[var(--color-text-3)]">
             첫날 일정
@@ -203,7 +205,7 @@ function PreTrip({
             )}
           </span>
           {day1.items.length === 0 ? (
-            <span className="text-body-s text-[var(--color-text-2)]">{day1.title ?? "아직 비어 있어 — 일정에서 장소를 담아 봐"}</span>
+            <span className="text-body-s text-[var(--color-text-2)]">{day1.title}</span>
           ) : (
             <span className="text-body-s text-[var(--color-text-2)] truncate">
               {day1.items
@@ -220,6 +222,18 @@ function PreTrip({
         </button>
       )}
       {soon ? planCard : packingCard}
+      {/* 아직 빈 것들은 한 카드에 한 줄씩 — 빈 카드 셋이 화면 절반을 차지했음 */}
+      {todo.length > 0 && (
+        <section aria-label="아직 비어 있는 것" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] py-1">
+          {todo.map((t) => (
+            <button key={t.label} type="button" onClick={t.go} className="pressable w-full min-h-11 px-4 py-2 flex items-center gap-3 text-left">
+              <span className="shrink-0 w-14 text-caption font-semibold text-[var(--color-text-3)]">{t.label}</span>
+              <span className="flex-1 min-w-0 text-body-s text-[var(--color-text-2)]">{t.hint}</span>
+              <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-4)]" />
+            </button>
+          ))}
+        </section>
+      )}
       <SeasonCard timezone={trip.timezone} city={climateCityOf(trip)} months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
       {trip.days.length >= 7 && <SpecialDays trip={trip} />}
       {trip.timezone === "Asia/Tokyo" && <SakuraSpots trip={trip} />}
