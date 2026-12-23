@@ -409,7 +409,7 @@ export function usePlanActions(
 
   // 날짜 미정 여러 곳을 여러 날에 한 번에 (나눠 넣기 시트). 예약 시각이 있으면 시간순 자리에.
   const assignMany = useCallback(
-    (list: { placeId: number; dayId: number; startTime: string | null }[]) => {
+    (list: { placeId: number; dayId: number; startTime: string | null }[], quiet = false) => {
       if (list.length === 0) return;
       const next = structuredClone(trip) as TripDetail;
       const tempIds: number[] = [];
@@ -425,25 +425,28 @@ export function usePlanActions(
       qc.setQueryData(tripKey(trip.id), next);
       const saved = layoutMut.mutateAsync(toLayout(next)).catch(() => null);
       haptic();
+      const undo = async () => {
+        const gone = (id: number) => tempIds.some((t) => id === t || id === savedItemId(t));
+        const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+        qc.setQueryData<TripDetail>(tripKey(trip.id), {
+          ...cur,
+          days: cur.days.map((d) => ({ ...d, items: d.items.filter((it) => !gone(it.id)) })),
+        });
+        await saved;
+        for (const t of tempIds) {
+          const id = savedItemId(t);
+          if (id) removeMutate(id);
+        }
+      };
+      // quiet: 부르는 쪽이 자기 토스트에 묶어 되돌림
+      if (quiet) return undo;
       show({
         variant: "success",
         title: `${tempIds.length}곳을 ${new Set(list.map((x) => x.dayId)).size}일에 나눠 넣었어`,
         duration: 8000,
         action: {
           label: "되돌리기",
-          onClick: async () => {
-            const gone = (id: number) => tempIds.some((t) => id === t || id === savedItemId(t));
-            const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-            qc.setQueryData<TripDetail>(tripKey(trip.id), {
-              ...cur,
-              days: cur.days.map((d) => ({ ...d, items: d.items.filter((it) => !gone(it.id)) })),
-            });
-            await saved;
-            for (const t of tempIds) {
-              const id = savedItemId(t);
-              if (id) removeMutate(id);
-            }
-          },
+          onClick: undo,
         },
       });
     },

@@ -1,5 +1,6 @@
 "use client";
 
+import { sortByTime } from "@/lib/time-order";
 import { useTripMutation, useUndoDelete, definedOnly } from "./mutation-hooks";
 import { makeOptimisticId, type TripDetail } from "./core";
 
@@ -12,6 +13,9 @@ function withoutPlace(trip: TripDetail, placeId: number): TripDetail {
     days: trip.days.map((d) => ({ ...d, items: d.items.filter((it) => it.placeId !== placeId) })),
   };
 }
+
+// 시각과 함께 넣으면 그 시간 자리에 (서버와 같은 순서)
+const byTime = (sort: boolean, items: TripDetail["days"][number]["items"]) => (sort ? sortByTime(items).map((it, order) => ({ ...it, order })) : items);
 
 export function useCreatePlace(tripId: number) {
   // 임시 id 로 바로 보여 줌 (오프라인이면 대기열에 남았다가 연결되면 전송). dayId 가 있으면 서버가
@@ -40,19 +44,19 @@ export function useCreatePlace(tripId: number) {
               d.id === input.dayId
                 ? {
                     ...d,
-                    items: [
+                    items: byTime(!!input.startTime, [
                       ...d.items,
                       {
                         id: makeOptimisticId(),
                         placeId,
                         order: (d.items.at(-1)?.order ?? -1) + 1,
-                        startTime: null,
+                        startTime: input.startTime ?? null,
                         durationMin: null,
                         memo: null,
                         visitedAt: null,
                         rating: null,
                       },
-                    ],
+                    ]),
                   }
                 : d,
             )

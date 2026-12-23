@@ -9,6 +9,7 @@ import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { AlarmClock, ArrowLeftRight, CalendarArrowDown, CalendarDays, ChevronDown, ChevronRight, Clock, Ellipsis, Flower2, Hourglass, Landmark, PencilLine, Plus, Route, Share, TrainFront, Wallet, type LucideIcon } from "lucide-react";
 import { areasIn } from "@/lib/areas";
 import { hasSpot, spotsIn } from "@/lib/city-spots";
+import { courseFor } from "@/lib/day-courses";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { dayShareText } from "@/lib/day-share";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
@@ -208,10 +209,14 @@ function DayBoxImpl({
     });
   // "하코네 당일치기" — 이름에 적은 동네에 아직 안 담은 대표 명소가 있으면
   const areas = onPickSpots ? areasIn(day.title) : [];
-  const spotArea = areas.length > 0 && spotsIn(areas).some((s) => !hasSpot(s, [...placeById.values()])) ? areas[0].name : null;
+  // 코스는 담아 두기만 하고 이 날에 안 넣은 곳도 넣어 주니 이 날 것만 봄
+  const course = areas.length > 0 ? courseFor(day.title) : null;
+  const seen = course ? day.items.flatMap((it) => placeById.get(it.placeId) ?? []) : [...placeById.values()];
+  const spotArea = areas.length > 0 && spotsIn(areas).some((s) => !hasSpot(s, seen)) ? areas[0].name : null;
+  const spotLabel = course ? `${course.name} 코스·명소` : `${spotArea} 명소에서 고르기`;
   const dayActions: { label: string; Icon: LucideIcon; run: () => void }[] = [
     ...(onEditTitle ? [{ label: day.title ? "하루 이름 바꾸기" : "하루 이름 붙이기", Icon: PencilLine, run: () => onEditTitle(day.id) }] : []),
-    ...(spotArea ? [{ label: `${spotArea} 명소에서 고르기`, Icon: Landmark, run: () => onPickSpots!(day.id) }] : []),
+    ...(spotArea ? [{ label: spotLabel, Icon: Landmark, run: () => onPickSpots!(day.id) }] : []),
     ...(canOptimize ? [{ label: "동선 정리 — 가까운 순서로", Icon: Route, run: () => onOptimize!(day.id) }] : []),
     ...(onFillTimes && day.items.some((it) => !it.startTime && !it.visitedAt)
       ? [{ label: "시작 시각 채우기", Icon: Clock, run: () => onFillTimes(day.id) }]
@@ -314,7 +319,7 @@ function DayBoxImpl({
                 {spotArea && (
                   <MenuItem onSelect={() => onPickSpots!(day.id)}>
                     <Landmark aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
-                    {spotArea} 명소에서 고르기
+                    {spotLabel}
                   </MenuItem>
                 )}
                 {day.title && onPickSwap && (

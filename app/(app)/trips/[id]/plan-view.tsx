@@ -791,7 +791,7 @@ export const PlanView = memo(function PlanView({
         onApply={assignMany}
       />
 
-      <CitySpotsSheet trip={trip} open={spotsOpen} onClose={() => setSpotsOpen(null)} />
+      <CitySpotsSheet trip={trip} open={spotsOpen} onClose={() => setSpotsOpen(null)} onAssign={assignMany} />
       <OutlineSheet trip={trip} open={outline} onClose={() => setOutline(null)} from={over ? 0 : Math.max(0, todayIdx)} />
 
       <DaySwapSheet

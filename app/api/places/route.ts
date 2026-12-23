@@ -24,8 +24,12 @@ export const POST = withUser(async (req, userId) => {
       // 같은 여행의 Day 인지 확인 — 남의 Day 에 일정을 꽂지 못하게
       const day = await tx.day.findFirst({ where: { id: input.dayId, tripId: input.tripId }, select: { id: true } });
       if (day) {
-        const last = await tx.dayItem.findFirst({ where: { dayId: day.id }, orderBy: { order: "desc" }, select: { order: true } });
-        await tx.dayItem.create({ data: { dayId: day.id, placeId: created.id, order: (last?.order ?? -1) + 1 } });
+        const items = await tx.dayItem.findMany({ where: { dayId: day.id }, orderBy: { order: "desc" }, select: { id: true, order: true, startTime: true } });
+        const startTime = input.startTime ?? null;
+        // 시각이 있으면 그보다 늦은 일정들 앞자리 — (dayId, order) 가 유일해서 뒤에서부터 한 칸씩 미룸
+        const later = startTime ? items.filter((it) => it.startTime && it.startTime > startTime).at(-1) : undefined;
+        if (later) for (const it of items.filter((x) => x.order >= later.order)) await tx.dayItem.update({ where: { id: it.id }, data: { order: it.order + 1 } });
+        await tx.dayItem.create({ data: { dayId: day.id, placeId: created.id, order: later?.order ?? (items[0]?.order ?? -1) + 1, startTime } });
       }
     }
     return created;

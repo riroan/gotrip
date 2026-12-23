@@ -23,6 +23,8 @@ export const placeCreateSchema = z.object({
   googlePlaceId: z.string().max(200).optional().nullable(),
   // 있으면 그 Day 끝에 일정으로도 넣음 — 장소 생성과 배치를 한 요청으로 (오프라인 대기열에서도 순서 보장)
   dayId: z.number().int().positive().optional().nullable(),
+  // dayId 와 같이 — 그날 시간 순서에 맞는 자리에 넣음 (당일치기 코스)
+  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional().nullable(),
 });
 
 export const placeUpdateSchema = z.object({
