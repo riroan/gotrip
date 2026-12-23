@@ -7,6 +7,7 @@ import { TRIP_DETAIL_INCLUDE } from "@/lib/serialize-trip";
 import { paidSteps, prepTimeline, stepDate } from "@/lib/pretrip-timeline";
 import { createTripWithDays, TOO_MANY_DAYS } from "@/lib/trip-create";
 import { prisma } from "@/lib/db";
+import { dayMoves, defaultDateMode } from "@/lib/trip-dates";
 import {
   tripCreateSchema,
   tripUpdateSchema,
@@ -300,46 +301,50 @@ export async function updateTripAction(
       },
     });
 
-    // 2) Day 동기화
-    if (newDayCount > oldDayCount) {
-      // 늘어남: 뒤쪽에 새 Day append
-      const extra = Array.from({ length: newDayCount - oldDayCount }, (_, i) => ({
-        tripId: current.id,
-        order: oldDayCount + i,
-        date: addDaysUtc(newStart, oldDayCount + i),
-      }));
-      await tx.day.createMany({ data: extra });
-    } else if (newDayCount < oldDayCount) {
-      // 줄어듦: order >= newDayCount 인 Day 삭제.
-      // 삭제 전에 그 Day 들의 일정(DayItem)을 마지막으로 남는 Day 끝으로 옮김 — 예전엔
+    // 2) Day 동기화 — 정해 둔 일정이 날짜를 따라갈지(keep) Day 순서를 따라갈지(shift). 새 번호 = 옛 번호 − by
+    const old = { start: current.startDate.toISOString().slice(0, 10), count: oldDayCount };
+    const next = { start: newStart, count: newDayCount };
+    const mode = formData.get("dateMode");
+    const { by, dropped } = dayMoves(old, next, mode === "keep" || mode === "shift" ? mode : defaultDateMode(old, next));
+    if (dropped.length > 0) {
+      // 없어지는 Day 의 일정(DayItem)은 가장 가까운 남는 Day 끝으로 옮김 — 예전엔
       // Cascade 로 시간·메모·방문 기록이 함께 지워졌고, Day 에 없는 Place 를 보여주는 화면이
       // 없어 사실상 데이터 손실이었음. 사용자는 옮겨진 일정을 원하는 날로 다시 드래그.
-      const daysToDrop = current.days.filter((d) => d.order >= newDayCount).map((d) => d.id);
-      const keepDay = current.days.find((d) => d.order === newDayCount - 1);
+      const gone = new Set(dropped);
+      const kept = current.days.filter((d) => !gone.has(d.order));
+      const dropIds = current.days.filter((d) => gone.has(d.order)).map((d) => d.id);
       // 날짜 미정으로 빼기: 그 Day 들의 일정(DayItem)만 지움 — 장소(Place)는 남아 '날짜 미정' 목록에 뜸
-      const toUnassigned = formData.get("shrinkMode") === "unassigned";
-      if (toUnassigned && daysToDrop.length > 0) {
-        await tx.dayItem.deleteMany({ where: { dayId: { in: daysToDrop } } });
-      } else if (keepDay && daysToDrop.length > 0) {
+      if (formData.get("shrinkMode") === "unassigned") {
+        await tx.dayItem.deleteMany({ where: { dayId: { in: dropIds } } });
+      } else {
         const moving = await tx.dayItem.findMany({
-          where: { dayId: { in: daysToDrop } },
+          where: { dayId: { in: dropIds } },
           orderBy: [{ day: { order: "asc" } }, { order: "asc" }],
-          select: { id: true },
+          select: { id: true, day: { select: { order: true } } },
         });
-        const last = await tx.dayItem.findFirst({
-          where: { dayId: keepDay.id },
-          orderBy: { order: "desc" },
-          select: { order: true },
-        });
-        let next = (last?.order ?? -1) + 1;
-        for (const it of moving) {
-          await tx.dayItem.update({ where: { id: it.id }, data: { dayId: keepDay.id, order: next++ } });
+        for (const [target, list] of [
+          [kept[0], moving.filter((m) => m.day.order < kept[0].order)],
+          [kept[kept.length - 1], moving.filter((m) => m.day.order > kept[0].order)],
+        ] as const) {
+          if (list.length === 0) continue;
+          const last = await tx.dayItem.findFirst({ where: { dayId: target.id }, orderBy: { order: "desc" }, select: { order: true } });
+          let at = (last?.order ?? -1) + 1;
+          for (const it of list) await tx.dayItem.update({ where: { id: it.id }, data: { dayId: target.id, order: at++ } });
         }
       }
-      if (daysToDrop.length > 0) {
-        await tx.day.deleteMany({ where: { id: { in: daysToDrop } } });
-      }
+      await tx.day.deleteMany({ where: { id: { in: dropIds } } });
     }
+    if (by !== 0) {
+      // (tripId, order) 가 유일해야 해서 멀리 옮겼다가 제자리로
+      const FAR = 100_000;
+      await tx.day.updateMany({ where: { tripId: current.id }, data: { order: { increment: FAR } } });
+      await tx.day.updateMany({ where: { tripId: current.id }, data: { order: { increment: -FAR - by } } });
+    }
+    const have = new Set(current.days.map((d) => d.order - by));
+    const extra = Array.from({ length: newDayCount }, (_, i) => i)
+      .filter((i) => !have.has(i))
+      .map((order) => ({ tripId: current.id, order, date: addDaysUtc(newStart, order) }));
+    if (extra.length > 0) await tx.day.createMany({ data: extra });
 
     // 3) 시작일이 바뀐 경우 모든 Day 의 date 를 재계산
     //    (기간이 그대로라도 시프트 가능)

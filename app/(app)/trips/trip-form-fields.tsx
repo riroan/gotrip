@@ -1,10 +1,11 @@
 "use client";
 
 // 새 여행·여행 편집 폼이 같이 쓰는 입력: 현지 시간대, 커버 색.
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Input, Label, chipClass } from "@/components/ui";
 import { isValidTimeZone, TZ_CITY_CHIPS } from "@/lib/timezone";
 import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
+import { timezoneCity } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 
 // 직접 입력할 때 datalist 제안
@@ -32,12 +33,26 @@ export function TimezoneField({
   value,
   onChange,
   name,
+  compact = false,
 }: {
+  /** 이미 맞춰진 시간대면 한 줄만 — 칩 열두 개가 화면 절반을 차지했음 */
+  compact?: boolean;
   value: string;
   onChange: (tz: string) => void;
   name?: string; // 폼 전송 시 필드명 (없으면 상위가 hidden input 등으로 전송)
 }) {
   const listId = useId();
+  const [open, setOpen] = useState(false);
+  if (compact && !open && isValidTimeZone(value))
+    return (
+      <p className="flex items-center gap-2 text-body-s text-[var(--color-text-2)]">
+        {name && <input type="hidden" name={name} value={value} />}
+        <span className="flex-1 min-w-0">현지 시간대 · {timezoneCity(value)}</span>
+        <button type="button" onClick={() => setOpen(true)} className="pressable tap-target shrink-0 px-1 text-caption font-semibold text-[var(--color-cyan)]">
+          바꾸기
+        </button>
+      </p>
+    );
   return (
     <div>
       <Label htmlFor="timezone">현지 시간대</Label>

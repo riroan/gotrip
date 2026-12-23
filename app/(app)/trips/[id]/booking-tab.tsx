@@ -102,6 +102,8 @@ export function BookingTab({
   // 화면이 붙은 뒤에만 — 예전 방식(기기 시간대) 예약은 서버(UTC)와 날짜가 달라질 수 있음
   const hydrated = useHydrated();
   const gaps = hydrated && tripStart && tripEnd ? stayGaps(tripStart, tripEnd, bookings) : [];
+  // 숙소를 다 정했으면 후보 비교는 목록 아래로 — 취소하고 다시 고를 때나 봄
+  const stayDone = bookings.some((b) => b.kind === "stay") && gaps.length === 0;
   const noReturn =
     hydrated &&
     !!tripEnd &&
@@ -186,7 +188,7 @@ export function BookingTab({
             <span className="block text-micro text-[var(--color-cyan)]">숙소 추가하기</span>
           </button>
         )}
-        <StayCompareCard trip={trip} />
+        {!stayDone && <StayCompareCard trip={trip} />}
         {/* 가는 편만 넣었을 때 — 귀국편이 있어야 마지막 날 공항 갈 시각이 나옴 */}
         {noReturn && tripEnd && todayISO && todayISO <= tripEnd.slice(0, 10) && (
           <button
@@ -252,6 +254,7 @@ export function BookingTab({
             </Fragment>
           );
         })}
+        {stayDone && <StayCompareCard trip={trip} />}
       </div>
 
       <BookingDialog

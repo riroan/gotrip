@@ -7,7 +7,7 @@ import { createTripAction, type TripCreateState } from "../actions";
 import { Button, Input, Label, DateRangePreview, chipClass } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { guessNights, guessTimeZone, isValidTimeZone } from "@/lib/timezone";
-import { formatDayMarker, timezoneCity } from "@/lib/trip-helpers";
+import { formatDayMarker } from "@/lib/trip-helpers";
 import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
 import { CoverColorPicker, TimezoneField } from "../trip-form-fields";
 
@@ -214,23 +214,15 @@ export function NewTripForm() {
         )}
         <DateRangePreview startDate={startDate} endDate={endDate} />
         <div className="mt-2">
-          {/* 이름에서 알아낸 나라면 한 줄만 — 칩 열두 개가 화면 절반을 차지했음 */}
-          {!tzTouched && guessTimeZone(title) === timezone ? (
-            <p className="flex items-center gap-2 text-body-s text-[var(--color-text-2)]">
-              <span className="flex-1 min-w-0">{timezoneCity(timezone)} 시간으로 맞췄어</span>
-              <button type="button" onClick={() => setTzTouched(true)} className="pressable tap-target shrink-0 px-1 text-caption font-semibold text-[var(--color-cyan)]">
-                바꾸기
-              </button>
-            </p>
-          ) : (
-            <TimezoneField
-              value={timezone}
-              onChange={(tz) => {
-                setTzTouched(true);
-                setTimezone(tz);
-              }}
-            />
-          )}
+          {/* 이름에서 알아낸 나라면 한 줄만 (바꾸기를 누르면 칩이 펼쳐짐) */}
+          <TimezoneField
+            compact={guessTimeZone(title) != null}
+            value={timezone}
+            onChange={(tz) => {
+              setTzTouched(true);
+              setTimezone(tz);
+            }}
+          />
         </div>
       </section>
 

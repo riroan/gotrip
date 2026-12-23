@@ -2,6 +2,7 @@
 // 한 달이면 장소 60곳·경비 150건이 다섯 탭에 흩어져 "그거 어디 적었더라"가 제일 오래 걸림.
 import type { TripDetail } from "@/lib/hooks/trip-data/core";
 import type { InfoItem, LocalGuide, Phrase } from "@/lib/local-guide";
+import { CITY_FOOD, foodCityOf } from "@/lib/city-food";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { totalsByCurrency } from "@/lib/money";
 
@@ -128,7 +129,7 @@ export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide |
     .map((line) => ({ line }));
 
   const phrases = guide
-    ? byRank<Phrase>([...guide.groups.flatMap((g) => g.phrases), ...(guide.read ?? []).flatMap((g) => g.items), ...new Set(Object.values(guide.season ?? {}).flat())], (p) => rank(terms, [p.ko], [p.local, p.reading, ...(p.replies ?? []).flatMap((r) => [r.ko, r.local])]), 5)
+    ? byRank<Phrase>([...guide.groups.flatMap((g) => g.phrases), ...(guide.read ?? []).flatMap((g) => g.items), ...new Set(Object.values(guide.season ?? {}).flat()), ...(guide.season ? (CITY_FOOD[foodCityOf(trip.title, trip.places) ?? ""] ?? []) : [])], (p) => rank(terms, [p.ko], [p.local, p.reading, ...(p.replies ?? []).flatMap((r) => [r.ko, r.local])]), 5)
     : [];
   const infos = guide ? byRank(guide.info, (it) => rank(terms, [it.title], [it.body]), 3) : [];
 

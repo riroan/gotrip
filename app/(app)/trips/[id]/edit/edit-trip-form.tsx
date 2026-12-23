@@ -11,6 +11,9 @@ import {
   type TripUpdateState,
 } from "../../actions";
 import { dayCountInclusive } from "@/lib/day-count";
+import { dayMoves, defaultDateMode, overlapDays, type DateMode } from "@/lib/trip-dates";
+import { addDaysUtc } from "@/lib/schemas/trip";
+import { formatDayMarker } from "@/lib/trip-helpers";
 import { Button, Input, Label, DateRangePreview, useConfirm } from "@/components/ui";
 import { CoverColorPicker, TimezoneField } from "../../trip-form-fields";
 import { TRIP_COLOR_PRESETS } from "@/lib/brand-colors";
@@ -31,6 +34,8 @@ type Props = {
     assignedDayItemCount: number;
     itemsPerDay: number[];
     stayCheckout: string | null;
+    /** 정해 둔 날 하나 (Day 번호는 0부터) */
+    sample: { order: number; name: string } | null;
   };
 };
 
@@ -54,9 +59,24 @@ export function EditTripForm({ trip }: Props) {
     startDate && endDate && startDate <= endDate
       ? dayCountInclusive(startDate, endDate)
       : 0;
-  const shrinking = nextDayCount > 0 && nextDayCount < trip.dayCount;
-  const daysToBeRemoved = shrinking ? trip.dayCount - nextDayCount : 0;
-  const movingCount = shrinking ? trip.itemsPerDay.slice(nextDayCount).reduce((a, n) => a + n, 0) : 0;
+  const old = { start: trip.startDate, count: trip.dayCount };
+  const next = { start: startDate, count: nextDayCount };
+  // 시작일이 바뀌면 정해 둔 일정을 날짜 그대로 둘지, Day 순서대로 옮길지
+  const [modeChoice, setModeChoice] = useState<DateMode | null>(null);
+  const valid = nextDayCount > 0;
+  const askMode = valid && startDate !== trip.startDate && !!trip.sample && overlapDays(old, next) > 0;
+  const dateMode = (askMode && modeChoice) || (valid ? defaultDateMode(old, next) : "shift");
+  const { by, dropped } = valid ? dayMoves(old, next, dateMode) : { by: 0, dropped: [] };
+  const dayText = (start: string, order: number) => formatDayMarker(addDaysUtc(start, order));
+  const movingCount = dropped.reduce((a, o) => a + (trip.itemsPerDay[o] ?? 0), 0);
+  const goneText = (() => {
+    const label = (o: number) => (dateMode === "keep" ? dayText(trip.startDate, o) : `Day ${o + 1}`);
+    if (dropped.length === 0) return "";
+    // 앞뒤가 같이 없어지면 두 토막
+    const cut = dropped.findIndex((o, i) => i > 0 && o !== dropped[i - 1] + 1);
+    const parts = cut < 0 ? [dropped] : [dropped.slice(0, cut), dropped.slice(cut)];
+    return parts.map((p) => (p.length > 1 ? `${label(p[0])}–${label(p[p.length - 1])}` : label(p[0]))).join(", ");
+  })();
   // 잘리는 일정 처리 — 몇 곳 안 되면 마지막 날로, 많으면(한 달 살기 열흘치) 한 날에 몰리지 않게 날짜 미정으로
   const [shrinkChoice, setShrinkChoice] = useState<"last" | "unassigned" | null>(null);
   const shrinkMode = shrinkChoice ?? (movingCount >= 4 ? "unassigned" : "last");
@@ -123,7 +143,12 @@ export function EditTripForm({ trip }: Props) {
               type="date"
               required
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={(e) => {
+                const v = e.target.value;
+                setStartDate(v);
+                // 시작일이 종료일을 넘어가면 여행 길이만큼 종료일도 같이 — 통째로 미룰 때 두 번 안 고치게
+                if (v && v > endDate) setEndDate(addDaysUtc(v, trip.dayCount - 1).toISOString().slice(0, 10));
+              }}
             />
           </div>
           <div className="min-w-0">
@@ -142,7 +167,38 @@ export function EditTripForm({ trip }: Props) {
         <DateRangePreview startDate={startDate} endDate={endDate} />
       </section>
 
-      {shrinking && (
+      {askMode && trip.sample && (
+        <section aria-label="정해 둔 일정을 어디로" className="flex flex-col gap-1.5">
+          <Label>정해 둔 일정은</Label>
+          <input type="hidden" name="dateMode" value={dateMode} />
+          <div role="radiogroup" aria-label="정해 둔 일정을 어디로" className="flex flex-col gap-1.5">
+            {(
+              [
+                ["keep", "날짜 그대로 두기", trip.sample.name + " — " + (dayMoves(old, next, "keep").dropped.includes(trip.sample.order) ? "그날이 없어져" : `${dayText(trip.startDate, trip.sample.order)} 그대로`)],
+                ["shift", "Day 순서대로 옮기기", trip.sample.name + " — " + (trip.sample.order < nextDayCount ? `${dayText(trip.startDate, trip.sample.order)} → ${dayText(startDate, trip.sample.order)}` : "그날이 없어져")],
+              ] as const
+            ).map(([v, label, hint]) => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={dateMode === v}
+                onClick={() => setModeChoice(v)}
+                className={
+                  "pressable text-left rounded-[var(--radius-md)] border px-3 py-2 " +
+                  (dateMode === v ? "border-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_8%,transparent)]" : "border-[var(--color-line-2)]")
+                }
+              >
+                <span className="block text-body-s font-semibold">{label}</span>
+                <span className="block text-caption text-[var(--color-text-2)] tabular-nums">{hint}</span>
+              </button>
+            ))}
+          </div>
+          {trip.stayCheckout && <p className="text-caption text-[var(--color-text-3)]">예약에 적은 날짜는 안 바뀌어 — 예약도 바꿨으면 예약 탭에서 고쳐줘.</p>}
+        </section>
+      )}
+
+      {dropped.length > 0 && (
         <div
           className="rounded-[var(--radius-md)] border px-4 py-3 flex gap-3"
           style={{
@@ -168,21 +224,21 @@ export function EditTripForm({ trip }: Props) {
           <div className="flex-1 text-body-s">
             {/* 제목은 본문색 — 경고색 글자는 연한 배경 위에서 라이트 테마 대비 4.41 (아이콘이 경고색) */}
             <div className="font-semibold mb-1 text-[var(--color-text)]">
-              기간이 {daysToBeRemoved}일 짧아짐
+              없어지는 날이 {dropped.length}일 있어
             </div>
             {movingCount === 0 ? (
-              <p className="text-[var(--color-text-2)] leading-relaxed">없어지는 날(Day {nextDayCount + 1}~{trip.dayCount})엔 일정이 없어.</p>
+              <p className="text-[var(--color-text-2)] leading-relaxed">{goneText} — 넣어 둔 장소는 없어.</p>
             ) : (
               <>
                 <p className="text-[var(--color-text-2)] leading-relaxed">
-                  없어지는 날(Day {nextDayCount + 1}~{trip.dayCount})의 일정 <b className="text-[var(--color-text)]">{movingCount}곳</b>은:
+                  {goneText}의 일정 <b className="text-[var(--color-text)]">{movingCount}곳</b>은:
                 </p>
                 <input type="hidden" name="shrinkMode" value={shrinkMode} />
                 <div role="radiogroup" aria-label="잘리는 일정 처리" className="mt-2 flex flex-col gap-1.5">
                   {(
                     [
                       ["unassigned", "날짜 미정으로 빼기", "장소는 안 지워져 — 다른 날에 없는 곳은 Plan 아래 '날짜 미정'에 모여"],
-                      ["last", `마지막 날(Day ${nextDayCount}) 끝으로 옮기기`, "시간·메모 그대로, 저장 후 원하는 날로 드래그"],
+                      ["last", by > 0 ? "가장 가까운 날 끝으로 옮기기" : `마지막 날(Day ${nextDayCount}) 끝으로 옮기기`, "시간·메모 그대로, 저장 후 원하는 날로 드래그"],
                     ] as const
                   ).map(([v, label, hint]) => (
                     <button
@@ -215,7 +271,7 @@ export function EditTripForm({ trip }: Props) {
       )}
 
       <section>
-        <TimezoneField name="timezone" value={timezone} onChange={setTimezone} />
+        <TimezoneField compact name="timezone" value={timezone} onChange={setTimezone} />
       </section>
 
       <section>

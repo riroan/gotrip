@@ -33,7 +33,14 @@ export default async function EditTripPage({
     .map((b) => b.endAt!.toISOString().slice(0, 10))
     .sort()
     .pop() ?? null;
-  const itemsPerDay = [...trip.days].sort((a, b) => a.order - b.order).map((d) => d.items.length);
+  const days = [...trip.days].sort((a, b) => a.order - b.order);
+  const itemsPerDay = days.map((d) => d.items.length);
+  // 날짜를 바꿀 때 "이 일정이 어디로 가는지" 보여 줄 보기 하나 — 이름 붙인 날 먼저
+  const placeName = new Map(trip.places.map((p) => [p.id, p.alias?.trim() || p.name]));
+  const planned = days.map((d) => d.title ?? (d.items[0] ? (placeName.get(d.items[0].placeId) ?? null) : null));
+  const pick = days.findIndex((d, i) => i > 0 && !!d.title && planned[i] !== null);
+  const at = pick >= 0 ? pick : planned.findIndex((n) => n !== null);
+  const sample = at >= 0 ? { order: at, name: planned[at]! } : null;
 
   return (
     <div className="flex-1 px-5 pt-4 pb-28 max-w-md mx-auto w-full">
@@ -75,6 +82,7 @@ export default async function EditTripPage({
           assignedDayItemCount,
           itemsPerDay,
           stayCheckout,
+          sample,
         }}
       />
     </div>
