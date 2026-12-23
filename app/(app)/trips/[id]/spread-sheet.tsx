@@ -119,7 +119,6 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
             {n}곳까지
           </button>
         ))}
-        <span className="ml-auto text-caption tabular-nums text-[var(--color-text-3)]">{plan.size}일에 나눔</span>
       </div>
       <ul className="mt-3 flex flex-col gap-2">
         {[...plan].map(([i, ps]) => {
@@ -194,7 +193,7 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
           }}
           className="pressable w-full h-12 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] font-semibold disabled:opacity-40"
         >
-          {list.length}곳 넣기
+          {list.length > 0 ? `${list.length}곳을 ${new Set(list.map((x) => x.dayId)).size}일에 넣기` : "0곳 넣기"}
         </button>
       </div>
     </>
