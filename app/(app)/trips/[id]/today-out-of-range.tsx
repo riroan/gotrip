@@ -202,7 +202,7 @@ function PreTrip({
             )}
           </span>
           {day1.items.length === 0 ? (
-            <span>아직 비어 있어 — Plan 에서 장소를 담아봐</span>
+            <span className="text-body-s text-[var(--color-text-2)]">{day1.title ?? "아직 비어 있어 — 일정에서 장소를 담아 봐"}</span>
           ) : (
             <span className="text-body-s text-[var(--color-text-2)] truncate">
               {day1.items

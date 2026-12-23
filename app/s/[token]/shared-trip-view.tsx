@@ -27,6 +27,7 @@ function mapsUrl(p: SharedPlace) {
 }
 
 export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; todayIdx?: number }) {
+  const blank = (i: number) => i !== todayIdx && !!trip.days[i] && !trip.days[i].title && trip.days[i].items.length === 0;
   return (
     <main className="min-h-dvh px-5 pt-[max(env(safe-area-inset-top),1.5rem)] pb-16 max-w-md mx-auto w-full">
       <BrandMark className="text-title mb-6" />
@@ -61,11 +62,13 @@ export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; toda
                     return K ? <K className="w-3.5 h-3.5" /> : "•";
                   })()}
                 </span>
-                <span className="font-mono tabular-nums text-caption text-[var(--color-text-2)] shrink-0">
-                  {formatBookingTime(b.startAt.toISOString(), b.localTime)}
-                  {b.endAt && <> → {formatBookingTime(b.endAt.toISOString(), b.localTime)}</>}
+                <span className="min-w-0">
+                  <span className="block break-words font-medium">{b.title}</span>
+                  <span className="block font-mono tabular-nums text-caption text-[var(--color-text-2)]">
+                    {formatBookingTime(b.startAt.toISOString(), b.localTime)}
+                    {b.endAt && <> → {formatBookingTime(b.endAt.toISOString(), b.localTime)}</>}
+                  </span>
                 </span>
-                <span className="truncate">{b.title}</span>
               </li>
             ))}
           </ul>
@@ -73,7 +76,23 @@ export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; toda
       )}
 
       <ol className="flex flex-col gap-3">
-        {trip.days.map((d, i) => (
+        {trip.days.map((d, i) => {
+          // 아무것도 안 정한 날이 이어지면 한 줄로 — 한 달 일정에서 '아직 일정 없음' 카드가 스무 개씩 이어지던 것
+          if (blank(i)) {
+            if (blank(i - 1)) return null;
+            let end = i;
+            while (blank(end + 1)) end++;
+            return (
+              <li key={d.id} className="px-3.5 py-1 text-caption text-[var(--color-text-3)]">
+                <span className="font-mono tabular-nums">
+                  {formatDayMarker(d.date)}
+                  {end > i && ` – ${formatDayMarker(trip.days[end].date)}`}
+                </span>{" "}
+                · 아직 안 정했어
+              </li>
+            );
+          }
+          return (
           <li
             key={d.id}
             id={i === todayIdx ? "today" : undefined}
@@ -95,7 +114,7 @@ export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; toda
             </h2>
             {d.title && <p className="-mt-1 mb-1.5 text-body font-semibold break-words">{d.title}</p>}
             {d.items.length === 0 ? (
-              <p className="text-caption text-[var(--color-text-4)]">아직 일정 없음</p>
+              !d.title && <p className="text-caption text-[var(--color-text-3)]">아직 일정 없음</p>
             ) : (
               <ol className="flex flex-col gap-1">
                 {d.items.map((it, j) => (
@@ -125,7 +144,8 @@ export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; toda
               </ol>
             )}
           </li>
-        ))}
+          );
+        })}
       </ol>
       <p className="mt-8 text-center text-micro text-[var(--color-text-4)]">gotrip 으로 만든 일정 · 읽기 전용</p>
     </main>

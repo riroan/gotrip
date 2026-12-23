@@ -1795,7 +1795,7 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
   return (
     <section aria-label="예약 확인" className={cn(className, "rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-amber)_45%,var(--color-line))] bg-[var(--color-surface)] px-3 py-2.5")}>
       <div className="flex items-baseline gap-2 text-caption font-semibold text-[var(--color-amber)]">
-        <span className="flex-1 min-w-0">{"예약했어? — 메모에 '예약 필요'"}</span>
+        <span className="flex-1 min-w-0">미리 예약할 곳</span>
         {/* 다가올 예약 오픈일 — 앱을 안 열어도 그날 아침 캘린더가 알려 주게 (.ics: 종일 일정 + 09:00 알림) */}
         {today && rows.some((r) => r.opens && r.opens >= today) && (
           <a href={`/api/trips/${trip.id}/calendar`} className="pressable tap-target shrink-0 text-micro font-normal text-[var(--color-cyan)]">
