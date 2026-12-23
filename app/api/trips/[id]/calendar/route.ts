@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { withUser, idParam, notFound, type IdCtx } from "@/lib/api";
 import { bookingsToIcs } from "@/lib/ics";
 import { serializeBooking } from "@/lib/serialize-trip";
-import { prepTimeline, stepDate } from "@/lib/pretrip-timeline";
+import { paidSteps, prepTimeline, stepDate } from "@/lib/pretrip-timeline";
 import { freeCancelDaysLeft } from "@/lib/booking-time";
 import { needsReservation, reservationOpens } from "@/lib/weekday-notes";
 
@@ -18,6 +18,7 @@ export const GET = withUser<IdCtx>(async (req, userId, ctx) => {
       timezone: true,
       days: { select: { date: true } },
       checklists: { select: { text: true, done: true } },
+      expenses: { select: { memo: true, category: true, spentOn: true } },
       bookings: { orderBy: { startAt: "asc" } },
       places: { select: { id: true, name: true, alias: true, notes: true, dayItems: { select: { day: { select: { date: true } } } } } },
     },
@@ -40,7 +41,7 @@ export const GET = withUser<IdCtx>(async (req, userId, ctx) => {
       trip.timezone,
       trip.days.length,
       Math.round((Date.parse(start.slice(0, 10)) - Date.parse(today)) / 86_400_000),
-      trip.checklists,
+      [...trip.checklists, ...paidSteps(trip.expenses, start)],
       trip.bookings.map((b) => b.kind),
       [...new Set(trip.days.map((d) => d.date.getUTCMonth() + 1))],
     );

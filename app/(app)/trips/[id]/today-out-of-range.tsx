@@ -7,7 +7,7 @@ import { formatDayMarker } from "@/lib/trip-helpers";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { cn } from "@/lib/utils";
 import { StayCompareCard } from "./stay-compare";
-import { prepTimeline, stepDate, type PrepStatus, type PrepStep } from "@/lib/pretrip-timeline";
+import { paidSteps, prepTimeline, stepDate, type PrepStatus, type PrepStep } from "@/lib/pretrip-timeline";
 import { useCreateChecklist, useUpdateChecklist } from "@/lib/hooks/trip-data/checklist";
 import { haptic } from "@/lib/haptic";
 import { LocalGuideCard } from "./local-guide";
@@ -331,7 +331,7 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
     trip.timezone,
     trip.days.length,
     daysUntil,
-    trip.checklists,
+    [...trip.checklists, ...paidSteps(trip.expenses, trip.startDate)],
     trip.bookings.map((b) => b.kind),
     [...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))],
   );

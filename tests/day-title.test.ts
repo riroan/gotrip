@@ -51,7 +51,7 @@ it("하루 이름도 찾기에", () => {
 it("ICS 의 ; 도 이스케이프", () => {
   expect(escapeIcs("a;b,c")).toBe("a\\;b\\,c");
 });
-import { prepTimeline, stepDate } from "@/lib/pretrip-timeline";
+import { paidSteps, prepTimeline, stepDate } from "@/lib/pretrip-timeline";
 import { bookingsToIcs } from "@/lib/ics";
 it("준비 날짜는 출발일에서 거꾸로, 캘린더엔 종일 일정", () => {
   const steps = prepTimeline("Asia/Tokyo", 30, 72, [], [], [3, 4]);
@@ -62,4 +62,17 @@ it("준비 날짜는 출발일에서 거꾸로, 캘린더엔 종일 일정", () 
   const ics = bookingsToIcs("t", [], new Date("2026-12-23T00:00:00Z"), [{ id: 1, uid: "prep", title: "짐 싸기", date: "2027-03-04", label: "" }]);
   expect(ics.includes("UID:gotrip-prep-1@gotrip")).toBe(true);
   expect(ics.includes("SUMMARY:⏰ 짐 싸기\r\n")).toBe(true);
+});
+
+it("출발 전에 적은 경비는 끝낸 준비로", () => {
+  const paid = paidSteps(
+    [
+      { memo: "항공권", category: "etc", spentOn: "2026-12-23T00:00:00.000Z" },
+      { memo: "먼슬리맨션 보증금", category: "stay", spentOn: "2026-12-24T00:00:00.000Z" },
+      { memo: "여행자 보험", category: "etc", spentOn: "2027-03-06T00:00:00.000Z" }, // 여행 중 — 아님
+    ],
+    "2027-03-05T00:00:00.000Z",
+  );
+  const done = prepTimeline("Asia/Tokyo", 30, 72, paid, [], [3, 4]).filter((s) => s.status === "done").map((s) => s.step.text);
+  expect(done).toEqual(["항공권 예약", "숙소 예약"]);
 });

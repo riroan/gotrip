@@ -1012,6 +1012,10 @@ describe("reservationOpens", () => {
     expect(reservationOpens("予約開始 2月10日", "2027-03-15")).toBe("2027-02-10");
     expect(reservationOpens("티켓 판매 시작 12월 10일", "2027-01-05")).toBe("2026-12-10");
     expect(reservationOpens("예약 필요", "2027-03-15")).toBe(null);
+    expect(reservationOpens("예약 오픈: 전달 10일", "2027-03-15")).toBe("2027-02-10");
+    expect(reservationOpens("예약 오픈: 전달 10일", "2027-04-02")).toBe("2027-03-10");
+    expect(reservationOpens("예약 오픈: 전달 31일", "2027-03-02")).toBe("2027-02-28");
+    expect(reservationOpens("예약 오픈: 전달 10일", "2027-01-05")).toBe("2026-12-10");
   });
 });
 

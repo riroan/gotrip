@@ -7,7 +7,7 @@ const BASE: PrepStep[] = [
   { before: 60, text: "항공권 예약", keywords: ["항공"], byBooking: "flight" },
   { before: 60, text: "숙소 예약", keywords: ["숙소 예약"], byBooking: "stay" },
   { before: 30, text: "여행자 보험 가입", keywords: ["보험"] },
-  { before: 21, text: "eSIM·유심 준비", keywords: ["esim", "유심"] },
+  { before: 21, text: "eSIM·유심 준비", keywords: ["esim", "이심", "유심"] },
   { before: 7, text: "환전·트래블카드 충전, 카드 해외결제 확인", keywords: ["환전", "트래블카드", "해외결제"] },
   { before: 3, text: "숙소 체크인 방법·주소 저장", keywords: ["체크인"] },
   { before: 1, text: "짐 싸기 — 여권·충전기·상비약", keywords: ["짐"] },
@@ -34,6 +34,14 @@ const LONG_BY_TIMEZONE: Record<string, PrepStep[]> = {
   // 처방약은 1개월분까지 서류 없이. 슈도에페드린이 많은 코감기약·각성제 성분은 처방이 있어도 안 됨
   "Asia/Tokyo": [{ before: 20, text: "먹는 약 한 달 치 처방받기 — 일본은 처방약 1개월분까지, 센 코감기약은 반입 금지", keywords: ["처방", "먹는 약"] }],
 };
+
+/** 출발 전에 돈을 낸 것도 끝낸 일로 — 경비에 항공권을 적었으면 '항공권 예약'을 또 재촉하지 않게 */
+export function paidSteps(expenses: { memo: string | null; category: string | null; spentOn: string | Date }[], startDate: string): { text: string; done: boolean }[] {
+  const start = Date.parse(startDate);
+  return expenses.flatMap((e) =>
+    new Date(e.spentOn).getTime() < start ? [{ text: e.category === "stay" ? "숙소 예약" : (e.memo ?? ""), done: true }] : [],
+  );
+}
 
 /** 그 일을 할 날 (YYYY-MM-DD) — 출발일에서 거꾸로 */
 export function stepDate(startDate: string, step: PrepStep): string {

@@ -24,8 +24,8 @@ describe("대표 명소", () => {
     const ghibli = spotNotes(by("도쿄", "지브리 미술관"));
     expect(needsReservation(ghibli)).toBe(true);
     expect(closedOn(ghibli, "2027-03-09")).toBe(true);
-    expect(reservationOpens(spotNotes(by("도쿄", "지브리 미술관"), "2027-03-05"), "2027-03-05")).toBe("2027-02-10");
-    expect(reservationOpens(spotNotes(by("도쿄", "지브리 미술관"), "2027-01-05"), "2027-01-05")).toBe("2026-12-10");
+    expect(reservationOpens(spotNotes(by("도쿄", "지브리 미술관")), "2027-03-05")).toBe("2027-02-10");
+    expect(reservationOpens(spotNotes(by("도쿄", "지브리 미술관")), "2027-01-05")).toBe("2026-12-10");
     const ueno = spotNotes(by("도쿄", "도쿄 국립박물관"));
     expect(closedOn(ueno, "2027-03-08")).toBe(true);
     // 3/22(월) 대체휴일 → 열고 3/23 쉼

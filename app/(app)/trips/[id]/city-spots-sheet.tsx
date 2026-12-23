@@ -105,7 +105,7 @@ function SpotList({ trip, list, day }: { trip: TripDetail; list: CitySpot[]; day
                   if (tapped.current.has(s.name)) return;
                   tapped.current.add(s.name);
                   haptic();
-                  create.mutate({ name: s.name, address: s.ja, lat: s.lat, lng: s.lng, category: "sight", notes: spotNotes(s, trip.startDate), dayId: day?.id }, { onError: () => tapped.current.delete(s.name) });
+                  create.mutate({ name: s.name, address: s.ja, lat: s.lat, lng: s.lng, category: "sight", notes: spotNotes(s), dayId: day?.id }, { onError: () => tapped.current.delete(s.name) });
                 }}
                 aria-label={has ? `${s.name} 담음` : `${s.name} ${day ? "이 날에" : "날짜 미정에"} 담기`}
                 className="pressable w-full flex items-center gap-3 py-2.5 text-left disabled:cursor-default"

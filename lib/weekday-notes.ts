@@ -347,7 +347,14 @@ export function toggleReservation(notes: string): string {
 // 6) "현금만" 메모 — 일본 라멘집·작은 식당은 현금만 받는 곳이 아직 많음
 // 6-2) "예약 오픈: 2/10" / "예약 시작 2월 10일" / "予約開始 2/10" — 지브리(전달 10일)·팀랩·전망대처럼 판매 시작일이 정해진 곳.
 // 연도는 안 적으니 방문일(없으면 여행 시작일) 이전의 가장 가까운 그 날짜로. YYYY-MM-DD 또는 null.
+// "예약 오픈: 전달 10일" 은 가는 달의 전달 — 날짜를 3월에서 4월로 옮기면 오픈일도 3/10 으로 따라감.
 export function reservationOpens(notes: string | null, before: string): string | null {
+  const rel = notes?.match(/(?:예약|예매|판매|티켓)\s*(?:오픈|시작|개시)[^\d\n]{0,4}(?:전달|전\s*달|지난달)\s*(\d{1,2})\s*일|前月\s*(\d{1,2})\s*日/);
+  if (rel) {
+    const [y, mo] = [+before.slice(0, 4), +before.slice(5, 7)];
+    const d = Math.min(+(rel[1] ?? rel[2]), new Date(Date.UTC(y, mo - 1, 0)).getUTCDate());
+    return d >= 1 ? new Date(Date.UTC(y, mo - 2, d)).toISOString().slice(0, 10) : null;
+  }
   const m = notes?.match(/(?:예약|예매|판매|티켓)\s*(?:오픈|시작|개시)[^\d\n]{0,6}(\d{1,2})\s*[/.월]\s*(\d{1,2})|(?:予約|販売|発売)(?:開始|受付)[^\d\n]{0,6}(\d{1,2})\s*[/.月]\s*(\d{1,2})/);
   if (!m) return null;
   const mm = +(m[1] ?? m[3]);

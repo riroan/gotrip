@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUserIdOrLogin } from "@/lib/auth-server";
 import { TRIP_DETAIL_INCLUDE } from "@/lib/serialize-trip";
-import { prepTimeline, stepDate } from "@/lib/pretrip-timeline";
+import { paidSteps, prepTimeline, stepDate } from "@/lib/pretrip-timeline";
 import { createTripWithDays, TOO_MANY_DAYS } from "@/lib/trip-create";
 import { prisma } from "@/lib/db";
 import {
@@ -81,6 +81,7 @@ export async function getNextPrep(tripId: number, daysUntil: number) {
       timezone: true,
       days: { select: { date: true } },
       checklists: { select: { text: true, done: true } },
+      expenses: { select: { memo: true, category: true, spentOn: true } },
       bookings: { select: { kind: true } },
     },
   });
@@ -89,7 +90,7 @@ export async function getNextPrep(tripId: number, daysUntil: number) {
     trip.timezone,
     trip.days.length,
     daysUntil,
-    trip.checklists,
+    [...trip.checklists, ...paidSteps(trip.expenses, trip.startDate.toISOString())],
     trip.bookings.map((b) => b.kind),
     [...new Set(trip.days.map((d) => d.date.getUTCMonth() + 1))],
   ).filter((s) => s.status !== "done");

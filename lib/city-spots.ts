@@ -244,10 +244,9 @@ export function spotCitiesFor(tripTitle: string, points: { lat: number | null; l
 }
 
 /** 장소 메모 — 앱이 읽는 '휴무:'·'예약 필요' 줄로 (일정 넣을 때 쉬는 날 경고·예약 챙기기로 이어짐) */
-export function spotNotes(s: CitySpot, tripStart?: string): string {
-  // 여행 첫 달 표가 풀리는 날 — 캘린더·Today 의 '예약 오픈' 으로 이어짐
-  const m = tripStart ? Number(tripStart.slice(5, 7)) : 0;
-  const opens = m && s.salesDay ? `예약 오픈: ${m === 1 ? 12 : m - 1}/${s.salesDay}` : null;
+export function spotNotes(s: CitySpot): string {
+  // 표가 풀리는 날 — 캘린더·Today 의 '예약 오픈' 으로 이어짐. 가는 달에 따라 달라져서 날짜 대신 '전달'
+  const opens = s.salesDay ? `예약 오픈: 전달 ${s.salesDay}일` : null;
   return [s.hint, s.closed && `휴무: ${s.closed}`, s.reserve && "예약 필요", opens].filter(Boolean).join("\n");
 }
 
