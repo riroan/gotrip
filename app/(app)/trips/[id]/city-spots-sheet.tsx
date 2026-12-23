@@ -41,7 +41,7 @@ function DayBody({ trip, day, onAssign, onDone }: { trip: TripDetail; day: Day; 
     <>
       <CourseCard trip={trip} day={day} onAssign={onAssign} onDone={onDone} />
       <p className="pt-2.5 text-caption text-[var(--color-text-3)]">누르면 이 날에 담겨</p>
-      <SpotList trip={trip} list={spotsIn(areasIn(day.title))} day={day} />
+      <SpotList trip={trip} list={spotsIn(areasIn(day.title))} day={day} onAssign={onAssign} />
     </>
   );
 }
@@ -114,7 +114,7 @@ export function CourseCard({ trip, day, onAssign, onDone, onUndo }: { trip: Trip
       </ol>
       {todo.length > 0 && (
         <Button className="mt-2.5 w-full" onClick={add}>
-          이 순서로 {todo.length}곳 넣기
+          {todo.length < rows.length ? "남은" : "이 순서로"} {todo.length}곳 넣기
         </Button>
       )}
     </section>
@@ -167,7 +167,7 @@ function Body({ trip }: { trip: TripDetail }) {
   );
 }
 
-function SpotList({ trip, list, day }: { trip: TripDetail; list: CitySpot[]; day?: TripDetail["days"][number] }) {
+function SpotList({ trip, list, day, onAssign }: { trip: TripDetail; list: CitySpot[]; day?: Day; onAssign?: Assign }) {
   const create = useCreatePlace(trip.id);
   const tapped = useRef(new Set<string>());
   const stays = trip.places.filter((p) => p.category === "stay" && p.lat != null);
@@ -175,7 +175,10 @@ function SpotList({ trip, list, day }: { trip: TripDetail; list: CitySpot[]; day
     <>
       <ul className="pb-6">
         {list.map((s) => {
-          const has = hasSpot(s, trip.places);
+          const mine = trip.places.find((p) => hasSpot(s, [p]));
+          // 하루에 넣을 땐 '담아 둠' 이 아니라 '날에 넣음' 이 ✓ — 날짜 미정이면 눌러서 이 날로
+          const on = day && mine ? trip.days.find((d) => d.items.some((it) => it.placeId === mine.id)) : undefined;
+          const has = day ? !!on : !!mine;
           // 숙소가 여럿이면 가장 가까운 숙소에서 (다른 도시 숙소면 안 적음)
           const km = Math.min(...stays.map((p) => haversineKm(s, { lat: p.lat!, lng: p.lng! }) ?? Infinity));
           const shut = !!day && closedOn(spotNotes(s), day.date.slice(0, 10));
@@ -189,6 +192,7 @@ function SpotList({ trip, list, day }: { trip: TripDetail; list: CitySpot[]; day
                   if (tapped.current.has(s.name)) return;
                   tapped.current.add(s.name);
                   haptic();
+                  if (day && mine) return void onAssign?.([{ placeId: mine.id, dayId: day.id, startTime: null }], true);
                   create.mutate({ name: s.name, address: s.ja, lat: s.lat, lng: s.lng, category: "sight", notes: spotNotes(s), dayId: day?.id }, { onError: () => tapped.current.delete(s.name) });
                 }}
                 aria-label={has ? `${s.name} 담음` : `${s.name} ${day ? "이 날에" : "날짜 미정에"} 담기`}
@@ -200,6 +204,7 @@ function SpotList({ trip, list, day }: { trip: TripDetail; list: CitySpot[]; day
                   </span>
                   <span className="block text-caption text-[var(--color-text-2)]">{s.hint}</span>
                   {shut && <span className="block text-micro font-semibold text-[var(--color-danger)]">이 날 휴무</span>}
+                  {on && on.id !== day?.id && <span className="block text-micro text-[var(--color-text-3)]">{formatDayMarker(on.date)}에 넣어 둠</span>}
                   {(s.closed || s.reserve || km < 50) && (
                     <span className="block text-micro text-[var(--color-text-3)] tabular-nums">
                       {[km < 50 && `숙소에서 ${formatKm(km)}`, s.closed && `${s.closed.split(" ")[0]}요일 휴무`].filter(Boolean).join(" · ")}
