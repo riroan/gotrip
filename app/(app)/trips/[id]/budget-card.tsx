@@ -69,7 +69,7 @@ export const BudgetCard = memo(function BudgetCard({ trip }: { trip: TripDetail 
   const fmt = (v: number) => formatMoney(Math.round(v), budget.currency);
   const krw = (c: string) => (c === "KRW" ? 1 : rates?.[c]);
   const rows = plan
-    ? planRows(plan, budget.currency, trip.expenses, { total: n, elapsed: today < trip.startDate.slice(0, 10) ? 0 : Math.min(n, n - s.daysLeft + 1) }, (v, from) => {
+    ? planRows(plan, budget.currency, trip.expenses, { total: n, start: trip.startDate, elapsed: today < trip.startDate.slice(0, 10) ? 0 : Math.min(n, n - s.daysLeft + 1) }, (v, from) => {
         const [a, b] = [krw(from), krw(budget.currency)];
         return a && b ? (v * a) / b : null;
       })

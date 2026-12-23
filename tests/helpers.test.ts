@@ -374,7 +374,7 @@ describe("money", () => {
         { amount: 10000, currency: "KRW" },
         { amount: 800, currency: "JPY" },
       ]),
-    ).toEqual([["KRW", 10000], ["JPY", 2000]]);
+    ).toEqual([["JPY", 2000], ["KRW", 10000]]); // 기록이 많은 통화 먼저
   });
   it("formats", () => {
     expect(formatMoney(1200, "JPY")).toContain("1,200");
@@ -385,6 +385,15 @@ describe("money", () => {
 import { expenseSummaryText } from "@/lib/money";
 
 describe("expenseSummaryText", () => {
+  it("출발 전에 낸 돈은 한 줄로, 주차는 여행 첫 기록부터", () => {
+    const daily = Array.from({ length: 12 }, (_, i) => ({ amount: 1000, currency: "JPY", spentOn: `2027-03-${String(5 + i).padStart(2, "0")}T00:00:00.000Z` }));
+    const t = expenseSummaryText("도쿄", [{ amount: 400000, currency: "KRW", spentOn: "2026-12-23T00:00:00.000Z" }, ...daily], 1, (d) => d.slice(5), "2027-03-05T00:00:00.000Z");
+    const lines = t.split("\n");
+    expect(lines[1].indexOf("12,000") < lines[1].indexOf("400,000")).toBe(true); // 기록이 많은 엔화 먼저
+    expect(lines[3]).toContain("출발 전");
+    expect(lines[4]).toContain("1주차 03-05–03-11");
+    expect(lines.length).toBe(6);
+  });
   it("includes totals, per-person and per-day lines", () => {
     const t = expenseSummaryText(
       "도쿄",

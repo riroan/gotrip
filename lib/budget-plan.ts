@@ -33,14 +33,16 @@ export type PlanRow = { category: string; plan: number; spent: number; pct: numb
 export function planRows(
   plan: BudgetPlan,
   currency: string,
-  expenses: { amount: number; currency: string; category?: string | null }[],
-  days: { total: number; elapsed: number },
+  expenses: { amount: number; currency: string; category?: string | null; spentOn?: string }[],
+  /** start: 여행 시작일 — 그 전에 '교통'으로 낸 항공권은 하루 교통비가 아니라 '기타'(항공권·보험·통신)로 */
+  days: { total: number; elapsed: number; start?: string },
   convert: (amount: number, from: string) => number | null,
 ): PlanRow[] {
   const spent: Record<string, number> = {};
   for (const e of expenses) {
     const v = e.currency === currency ? e.amount : convert(e.amount, e.currency);
-    const c = e.category ?? "etc";
+    const early = !!days.start && !!e.spentOn && e.spentOn.slice(0, 10) < days.start.slice(0, 10);
+    const c = !e.category || (early && DAILY.includes(e.category)) ? "etc" : e.category;
     if (v != null) spent[c] = (spent[c] ?? 0) + v;
   }
   return expenseCategory

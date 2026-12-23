@@ -37,11 +37,15 @@ export function formatMoney(amount: number, currency: string): string {
   }
 }
 
-// 통화별 합계, 큰 금액 순 (같은 통화끼리만)
+// 통화별 합계 (같은 통화끼리만) — 기록이 많은 통화 먼저, 같으면 큰 금액 순.
+// 첫 번째가 화면의 주 통화라, 출발 전에 원화로 낸 항공권 한 건(₩40만)이 엔화 기록 수십 건을 밀어내지 않게
 export function totalsByCurrency(items: { amount: number; currency: string }[]): Array<[string, number]> {
-  const m = new Map<string, number>();
-  for (const it of items) m.set(it.currency, (m.get(it.currency) ?? 0) + it.amount);
-  return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  const m = new Map<string, { sum: number; n: number }>();
+  for (const it of items) {
+    const cur = m.get(it.currency);
+    m.set(it.currency, { sum: (cur?.sum ?? 0) + it.amount, n: (cur?.n ?? 0) + 1 });
+  }
+  return [...m.entries()].sort((a, b) => b[1].n - a[1].n || b[1].sum - a[1].sum).map(([c, v]) => [c, v.sum]);
 }
 
 // 경비 정산 공유 텍스트 — "도쿄 경비 / 총 … / 3명 → 1인당 … / 날짜별 …"
@@ -50,21 +54,26 @@ export function expenseSummaryText(
   expenses: { amount: number; currency: string; spentOn: string }[],
   people: number,
   dayLabel: (isoDate: string) => string,
+  /** 여행 시작일 — 그 전에 낸 항공권·보증금은 '출발 전' 한 줄로 */
+  start?: string,
 ): string {
   const lines = [`${title} 경비`];
   const totals = totalsByCurrency(expenses);
   lines.push(`총 ${totals.map(([c, s]) => formatMoney(s, c)).join(" · ")}`);
   if (people > 1) lines.push(`${people}명 → 1인당 ${totals.map(([c, s]) => formatMoney(s / people, c)).join(" · ")}`);
   const byDay = new Map<string, typeof expenses>();
+  const before = start ? expenses.filter((e) => e.spentOn.slice(0, 10) < start.slice(0, 10)) : [];
   for (const e of expenses) {
+    if (before.includes(e)) continue;
     const k = e.spentOn.slice(0, 10);
     byDay.set(k, [...(byDay.get(k) ?? []), e]);
   }
   const days = [...byDay.keys()].sort();
   const sum = (list: typeof expenses) => totalsByCurrency(list).map(([c, s]) => formatMoney(s, c)).join(" · ");
+  if (before.length > 0) lines.push("", `출발 전  ${sum(before)}`);
   if (days.length > 10) {
     // 한 달 살기 — 날짜 30줄은 카톡에서 너무 길어 첫 기록일부터 7일씩 묶음
-    lines.push("");
+    if (before.length === 0) lines.push("");
     const t0 = Date.parse(`${days[0]}T00:00:00Z`);
     const weeks = new Map<number, typeof expenses>();
     for (const d of days) {
@@ -76,8 +85,8 @@ export function expenseSummaryText(
       const to = new Date(t0 + (w * 7 + 6) * 86_400_000).toISOString().slice(0, 10);
       lines.push(`${w + 1}주차 ${dayLabel(from)}–${dayLabel(to)}  ${sum(list)}`);
     }
-  } else if (days.length > 1) {
-    lines.push("");
+  } else if (days.length > 1 || (days.length === 1 && before.length > 0)) {
+    if (before.length === 0) lines.push("");
     for (const d of days) lines.push(`${dayLabel(d)}  ${sum(byDay.get(d)!)}`);
   }
   return lines.join("\n");
@@ -128,14 +137,15 @@ export type BudgetStatus = {
 export function budgetStatus(
   /** stay: 숙소로 잡아 둔 돈 — 아직 안 냈으면 하루에 쓸 수 있는 돈에서 빼 둠 */
   budget: { amount: number; currency: string; stay?: number },
-  expenses: { amount: number; currency: string; category?: string | null }[],
+  expenses: { amount: number; currency: string; category?: string | null; spentOn?: string }[],
   trip: { start: string; end: string; today: string },
   krwRates: Record<string, number> = {},
 ): BudgetStatus {
   const toKrw = (cur: string) => (cur === "KRW" ? 1 : krwRates[cur]);
   const target = toKrw(budget.currency);
   let spent = 0;
-  let fixed = 0; // 숙소 — 한 달 치 월세를 첫날 내면 페이스가 폭주하므로 예측에선 하루치로 늘리지 않음
+  let stayPaid = 0;
+  let fixed = 0; // 숙소·출발 전에 낸 것(항공권) — 한 번에 내는 돈이라 예측에선 하루치로 늘리지 않음
   const unconverted = new Set<string>();
   for (const e of expenses) {
     let v: number;
@@ -146,14 +156,15 @@ export function budgetStatus(
       continue;
     }
     spent += v;
-    if (e.category === "stay") fixed += v;
+    if (e.category === "stay") stayPaid += v;
+    if (e.category === "stay" || (e.spentOn && e.spentOn.slice(0, 10) < trip.start)) fixed += v;
   }
   const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
   const total = day(trip.end) - day(trip.start) + 1;
   const elapsed = Math.min(total, Math.max(0, day(trip.today) - day(trip.start) + 1)); // 오늘까지 지난 날
   const daysLeft = Math.max(0, total - Math.max(0, day(trip.today) - day(trip.start)));
   const remaining = budget.amount - spent;
-  const stayDue = Math.max(0, (budget.stay ?? 0) - fixed);
+  const stayDue = Math.max(0, (budget.stay ?? 0) - stayPaid);
   return {
     spent,
     remaining,

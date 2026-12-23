@@ -27,7 +27,9 @@ import { formatDayMarker, todayDayIndex } from "@/lib/trip-helpers";
 import { haptic } from "@/lib/haptic";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
+import { useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
 import type { ExpenseCreateInput } from "@/lib/schemas/expense";
+import { addDaysUtc } from "@/lib/schemas/trip";
 import { placeLabel } from "@/lib/place-label";
 import { cashOnly } from "@/lib/weekday-notes";
 import { revealWhenReady } from "@/lib/reveal";
@@ -37,6 +39,8 @@ import { AmountHelpers } from "./amount-helpers";
 type Expense = TripDetail["expenses"][number];
 
 const RECENT_DATES = 7;
+// 날짜 선택의 '출발 전'
+const PRE = -1;
 // '자주' 칩의 시작 값 — 기록이 없을 때 나라별로 흔한 지출 (분류도 같이 채움)
 const STARTER_MEMOS: Record<string, { memo: string; category: string }[]> = {
   "Asia/Tokyo": [
@@ -70,6 +74,15 @@ const STARTER_MEMOS: Record<string, { memo: string; category: string }[]> = {
     { memo: "마사지", category: "etc" },
   ],
 };
+// 출발 전에 미리 내는 것
+const PRETRIP_MEMOS = [
+  { memo: "항공권", category: "etc" },
+  { memo: "숙소", category: "stay" },
+  { memo: "여행자 보험", category: "etc" },
+  { memo: "이심", category: "etc" },
+  { memo: "입장권", category: "sight" },
+  { memo: "짐 부치기", category: "etc" },
+];
 const STARTER_DEFAULT = [
   { memo: "식사", category: "food" },
   { memo: "카페", category: "food" },
@@ -118,6 +131,9 @@ export function ExpenseTab({
 
   const todayIdx = todayDayIndex(trip.days, trip.timezone);
   const nowMin = useNowMinute();
+  const startIso = trip.startDate.slice(0, 10);
+  const today = useTripLocalDate(trip.timezone);
+  const beforeTrip = today < startIso;
   let lateNight = false;
   try {
     lateNight = !!nowMin && Number(new Intl.DateTimeFormat("en-GB", { timeZone: trip.timezone, hour: "2-digit", hourCycle: "h23" }).format(nowMin)) < 4;
@@ -128,8 +144,8 @@ export function ExpenseTab({
   // '자주' 칩이 채워 넣은 금액
   const [autoAmount, setAutoAmount] = useState("");
   const amountRef = useRef<HTMLInputElement>(null);
-  const [currency, setCurrency] = useState(localCur);
-  const [category, setCategory] = useState<string | null>(prefill?.category ?? "food");
+  const [currency, setCurrency] = useState(beforeTrip && !prefill ? "KRW" : localCur);
+  const [category, setCategory] = useState<string | null>(prefill?.category ?? (beforeTrip ? "etc" : "food"));
   const [memo, setMemo] = useState(prefill?.memo ?? "");
   // 현금 결제 — 직전 기록을 따라감 (현금 위주로 쓰는 사람은 매번 안 눌러도 되게)
   // 메모에 '현금만' 인 장소에서 넘어온 기록('다녀왔어 → 쓴 돈 기록')이면 현금으로 — 지갑 잔액이 맞게
@@ -159,10 +175,18 @@ export function ExpenseTab({
   const filtering = !!catFilter || !!memoKey || !!dayFilter;
   // 한 달 치 날짜 목록은 길어서 최근 며칠만 먼저 (분류 필터 중엔 전부)
   const [showAllDates, setShowAllDates] = useState(false);
-  // 기록 날짜: 여행 중이면 오늘, 아니면 첫날
-  const [dayIdx, setDayIdx] = useState(prefill?.dayIdx ?? Math.max(0, todayIdx));
+  // 기록 날짜: 여행 중이면 오늘, 출발 전이면 '출발 전'(PRE — 항공권·보증금), 끝났으면 첫날
+  const [dayIdx, setDayIdx] = useState(prefill?.dayIdx ?? (beforeTrip ? PRE : Math.max(0, todayIdx)));
+  // 고치는 기록이 여행 기간 밖이면 그 날짜 그대로 (예전엔 저장하면 첫날로 바뀌었음)
+  const [outsideDate, setOutsideDate] = useState<string | null>(null);
+  const preDate = outsideDate ?? (beforeTrip ? today : addDaysUtc(startIso, -1).toISOString().slice(0, 10));
 
   const totals = useMemo(() => totalsByCurrency(trip.expenses), [trip.expenses]);
+  // 주별·날짜별 그래프는 여행 중 기록의 통화로 — 출발 전에 원화로 낸 것만 있으면 그래프는 비움
+  const tripMain = useMemo(() => {
+    const end = trip.endDate.slice(0, 10);
+    return totalsByCurrency(trip.expenses.filter((e) => e.spentOn.slice(0, 10) >= startIso && e.spentOn.slice(0, 10) <= end))[0]?.[0] ?? null;
+  }, [trip.expenses, startIso, trip.endDate]);
   const cashTotals = useMemo(() => totalsByCurrency(trip.expenses.filter((e) => e.cash)), [trip.expenses]);
   // 외화가 섞여 있으면 "≈ ₩" 대략 환산 (모든 통화 환율을 알 때만)
   // 입력 중인 통화도 포함 → 금액 칸 아래 실시간 "≈ ₩"
@@ -195,7 +219,7 @@ export function ExpenseTab({
   function shareSummary() {
     void shareText({
       title: `${trip.title} 경비`,
-      text: expenseSummaryText(trip.title, trip.expenses, people, (d) => formatDayMarker(`${d}T00:00:00Z`)),
+      text: expenseSummaryText(trip.title, trip.expenses, people, (d) => formatDayMarker(`${d}T00:00:00Z`), trip.startDate),
       copied: "정산 내용을 복사했어",
     });
   }
@@ -230,14 +254,15 @@ export function ExpenseTab({
     });
     const mine = [...m.values()].sort((a, b) => b.n - a.n || b.last - a.last).slice(0, 6);
     // 기록이 적은 여행 초반엔 그 나라에서 흔한 지출로 채움 (내 기록이 쌓이면 자연스럽게 밀려남)
-    const starters = (STARTER_MEMOS[trip.timezone] ?? STARTER_DEFAULT)
+    const starters = (dayIdx === PRE ? PRETRIP_MEMOS : (STARTER_MEMOS[trip.timezone] ?? STARTER_DEFAULT))
       .filter((st) => !m.has(st.memo))
       .map((st) => ({ ...st, n: 0, last: -1, same: undefined }));
-    return [...mine, ...starters].slice(0, 6);
-  }, [trip.expenses, trip.timezone]);
+    // 출발 전엔 아직 안 적은 준비 비용이 먼저 — 항공권을 두 번 적을 일은 드묾
+    return (dayIdx === PRE ? [...starters, ...mine] : [...mine, ...starters]).slice(0, 6);
+  }, [trip.expenses, trip.timezone, dayIdx]);
   // 2주 이상 여행: 주 통화 기준 주차별 합계 (한 달 살기에서 "이번 주 얼마 썼지")
   const weekly = useMemo(() => {
-    const main = totals[0]?.[0];
+    const main = tripMain;
     if (!main || trip.days.length < 14) return null;
     const start = Date.parse(trip.startDate.slice(0, 10) + "T00:00:00Z");
     const weeks = Array.from({ length: Math.ceil(trip.days.length / 7) }, () => 0);
@@ -256,7 +281,7 @@ export function ExpenseTab({
     const daysSoFar = todayIdx >= 0 ? todayIdx + 1 : 0;
     const perDay = daysSoFar > 0 ? (weeks.reduce((a, v) => a + v, 0) - stay) / daysSoFar : null;
     return { main, weeks, max, thisWeek, perDay, daysSoFar, stay };
-  }, [totals, trip.days.length, trip.startDate, trip.expenses, todayIdx]);
+  }, [tripMain, trip.days.length, trip.startDate, trip.expenses, todayIdx]);
   const trend = useMemo(
     () => (weekly && todayIdx >= 0 ? spendTrend(trip.expenses, weekly.main, trip.startDate, todayIdx) : null),
     [weekly, todayIdx, trip.expenses, trip.startDate],
@@ -307,7 +332,7 @@ export function ExpenseTab({
       });
       if (!ok) return;
     }
-    const day = trip.days[dayIdx] ?? trip.days[0];
+    const spentOn = (dayIdx === PRE ? preDate : (trip.days[dayIdx]?.date ?? trip.startDate)).slice(0, 10);
     haptic();
     const payload = {
       amount: n,
@@ -315,7 +340,7 @@ export function ExpenseTab({
       category: category as ExpenseCreateInput["category"],
       memo: memo.trim() || null,
       cash,
-      spentOn: (day?.date ?? trip.startDate).slice(0, 10),
+      spentOn,
     };
     if (editingId != null) {
       if (editingId > 0) updateMut.mutate({ id: editingId, ...payload });
@@ -324,7 +349,10 @@ export function ExpenseTab({
       createMut.mutate(payload);
     }
     // 기록 폼이 맨 위라 아래 목록이 안 보일 수 있음 → 무엇이 저장됐는지 한 줄로
-    const dayLabel = dayIdx === todayIdx ? "" : ` · ${formatDayMarker(day?.date ?? trip.startDate)}`;
+    const dayLabel =
+      dayIdx === PRE
+        ? spentOn < startIso ? " · 출발 전" : ` · ${formatDayMarker(`${spentOn}T00:00:00Z`)}`
+        : dayIdx === todayIdx ? "" : ` · ${formatDayMarker(`${spentOn}T00:00:00Z`)}`;
     show({
       variant: "success",
       title: `${formatMoney(n, currency)} ${editingId != null ? "수정했어" : "기록했어"}`,
@@ -332,6 +360,11 @@ export function ExpenseTab({
     });
     setAmount("");
     setMemo("");
+    if (outsideDate) leaveOutside();
+  }
+  function leaveOutside() {
+    setOutsideDate(null);
+    setDayIdx(beforeTrip ? PRE : Math.max(0, todayIdx));
   }
 
   function startEdit(e: Expense) {
@@ -342,10 +375,12 @@ export function ExpenseTab({
     setMemo(e.memo ?? "");
     setCash(!!e.cash);
     const idx = trip.days.findIndex((d) => d.date.slice(0, 10) === e.spentOn.slice(0, 10));
-    if (idx >= 0) setDayIdx(idx);
+    setDayIdx(idx >= 0 ? idx : PRE);
+    setOutsideDate(idx >= 0 ? null : e.spentOn.slice(0, 10));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function cancelEdit() {
+    if (outsideDate) leaveOutside();
     setEditingId(null);
     setAmount("");
     setMemo("");
@@ -517,6 +552,9 @@ export function ExpenseTab({
             aria-label="날짜"
             className="shrink-0 h-11 md:h-9 px-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-caption"
           >
+            <option value={PRE}>
+              {preDate < startIso ? "출발 전" : "여행 뒤"} · {formatDayMarker(`${preDate}T00:00:00Z`)}
+            </option>
             {trip.days.map((d, i) => (
               <option key={d.id} value={i}>
                 D{i + 1} · {formatDayMarker(d.date)}
@@ -739,11 +777,11 @@ export function ExpenseTab({
         )}
       </section>
 
-      {trip.days.length >= 7 && totals.length > 0 && (
+      {trip.days.length >= 7 && tripMain && (
         <ExpenseCalendar
           days={trip.days}
           expenses={trip.expenses}
-          currency={totals[0][0]}
+          currency={tripMain}
           todayIdx={todayIdx}
           selected={dayFilter}
           onSelect={onSelectDay}
@@ -788,6 +826,7 @@ export function ExpenseTab({
       {/* 날짜별 목록 (최근 날짜 먼저) — memo: 금액 타이핑마다 수십 줄이 다시 그려지지 않게 */}
       <ExpenseGroups
         groups={visibleGroups}
+        start={startIso}
         editingId={editingId}
         onEdit={onEditRow}
         onDelete={onDeleteRow}
@@ -807,11 +846,14 @@ export function ExpenseTab({
 
 const ExpenseGroups = memo(function ExpenseGroups({
   groups,
+  start,
   editingId,
   onEdit,
   onDelete,
 }: {
   groups: [string, Expense[]][];
+  /** 여행 시작일 — 그 전 날짜엔 '출발 전' */
+  start: string;
   editingId: number | null;
   onEdit: (e: Expense) => void;
   onDelete: (id: number, label: string) => void;
@@ -822,6 +864,7 @@ const ExpenseGroups = memo(function ExpenseGroups({
         <section key={date} aria-label={`${formatDayMarker(`${date}T00:00:00Z`)} 경비`}>
           <div className="flex items-baseline justify-between mb-1.5">
             <h3 className="text-caption font-semibold text-[var(--color-text-3)] font-mono">
+              {date < start && "출발 전 · "}
               {formatDayMarker(`${date}T00:00:00Z`)}
             </h3>
             <span className="text-micro text-[var(--color-text-3)] tabular-nums">

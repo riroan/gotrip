@@ -30,4 +30,12 @@ describe("항목별 예산", () => {
     expect(budgetStatus({ amount: 200000, currency: "JPY", stay: 100000 }, [{ amount: 100000, currency: "JPY", category: "stay" }], trip).perDayLeft).toBe(10000);
     expect(budgetStatus({ amount: 200000, currency: "JPY" }, [], trip).perDayLeft).toBe(20000);
   });
+  it("출발 전에 낸 항공권은 하루 페이스에 안 섞임", () => {
+    const flight = { amount: 40000, currency: "JPY", category: "transport", spentOn: "2026-12-23T00:00:00.000Z" };
+    const train = { amount: 3000, currency: "JPY", category: "transport", spentOn: "2027-03-06T00:00:00.000Z" };
+    const rows = planRows({ transport: 30000, etc: 50000 }, "JPY", [flight, train], { total: 30, elapsed: 3, start: "2027-03-05T00:00:00.000Z" }, () => null);
+    expect(rows.map((r) => [r.category, r.spent])).toEqual([["transport", 3000], ["etc", 40000]]);
+    const s = budgetStatus({ amount: 200000, currency: "JPY", stay: 90000 }, [flight, train], { start: "2027-03-05", end: "2027-04-03", today: "2027-03-07" });
+    expect(Math.round(s.projected!)).toBe(160000); // 항공권 4만 + 숙소 9만 + 하루 1천×30
+  });
 });

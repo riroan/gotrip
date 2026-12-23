@@ -47,7 +47,7 @@ function receiptLines(
   if (sorted.length === 0) out.push({ k: "text", text: "아직 기록이 없어", center: true });
   const name = (e: Expense) => e.memo?.trim() || catLabel(e.category);
   for (const [date, list] of byDate) {
-    const day = formatDayMarker(`${date}T00:00:00Z`);
+    const day = `${date < trip.startDate.slice(0, 10) ? "출발 전 " : ""}${formatDayMarker(`${date}T00:00:00Z`)}`;
     if (detail) {
       out.push({ k: "text", text: day, bold: true });
       for (const e of list) out.push({ k: "row", left: `${name(e)}${e.cash ? " [현금]" : ""}`, right: formatMoney(e.amount, e.currency) });
