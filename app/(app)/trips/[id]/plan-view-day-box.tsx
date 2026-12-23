@@ -212,9 +212,12 @@ function DayBoxImpl({
   // 코스는 담아 두기만 하고 이 날에 안 넣은 곳도 넣어 주니 이 날 것만 봄
   const course = areas.length > 0 ? courseFor(day.title) : null;
   // 아직 어느 날에도 안 넣은 곳 — 다른 날에 다 넣었으면 '코스로 채우기' 를 안 띄움
-  const loose = new Set((unassignedPlaces ?? []).map((p) => p.id));
-  const placed = [...placeById.values()].filter((p) => !loose.has(p.id));
-  const courseLeft = course ? course.stops.filter((x) => !hasSpot(x.spot, placed)).length : 0;
+  let courseLeft = 0;
+  if (course && day.items.length === 0) {
+    const loose = new Set((unassignedPlaces ?? []).map((p) => p.id));
+    const placed = [...placeById.values()].filter((p) => !loose.has(p.id));
+    courseLeft = course.stops.filter((x) => !hasSpot(x.spot, placed)).length;
+  }
   const seen = course ? day.items.flatMap((it) => placeById.get(it.placeId) ?? []) : [...placeById.values()];
   const spotArea = areas.length > 0 && spotsIn(areas).some((s) => !hasSpot(s, seen)) ? areas[0].name : null;
   const spotLabel = course ? `${course.name} 코스·명소` : `${spotArea} 명소에서 고르기`;

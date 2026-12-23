@@ -17,7 +17,7 @@ import { googleDirectionsUrl } from "./directions-menu";
 import { primeKeyboard } from "./place-dialog";
 
 const KIND: Record<SpotKind, { Icon: typeof Bike; title: string; button: string; found: string; memo: string }> = {
-  bike: { Icon: Bike, title: "자전거 세운 곳", button: "자전거 세움", found: "찾았어", memo: "메모 (예: 지하 2층 A열)" },
+  bike: { Icon: Bike, title: "자전거 세운 곳", button: "자전거", found: "찾았어", memo: "메모 (예: 지하 2층 A열)" },
   locker: { Icon: Luggage, title: "짐 맡긴 로커", button: "짐 맡김", found: "꺼냈어", memo: "메모 (예: 남쪽 출구 1234번)" },
 };
 const CATS = [
