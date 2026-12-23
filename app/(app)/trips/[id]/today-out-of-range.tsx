@@ -13,7 +13,7 @@ import { haptic } from "@/lib/haptic";
 import { LocalGuideCard } from "./local-guide";
 import { Footprint } from "./footprint";
 import { CancelDue, ReservationDue } from "./today-cards";
-import { CalendarPlus, CalendarX2, Check, Share } from "lucide-react";
+import { CalendarPlus, CalendarX2, Check, ChevronDown, Share } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
 import { Button, EmptyState } from "@/components/ui";
 import { type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -116,11 +116,8 @@ function PreTrip({
   const day1 = trip.days[0];
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   const day1Weather = useTripWeather(trip)[day1?.date.slice(0, 10) ?? ""];
-  return (
-    <div className="px-5 pt-6 pb-[calc(120px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-3 md:max-w-3xl md:mx-auto md:w-full">
-      <h2 className="text-display font-bold">{hydrated ? title : "출발 준비"}</h2>
-      <p className="text-[var(--color-text-3)] text-body-s -mt-1 mb-2">출발일이 되면 여기서 오늘 일정이 펼쳐져.</p>
-
+  const soon = daysUntil <= 14;
+  const packingCard = (
       <button type="button" onClick={onGoChecklist} className={card}>
         <span className="text-caption font-semibold text-[var(--color-text-3)]">준비물</span>
         {packing.length === 0 ? (
@@ -137,7 +134,50 @@ function PreTrip({
           </>
         )}
       </button>
+  );
+  // 한 달 살기 계획은 몇 달에 걸쳐 조금씩 — 얼마나 채웠는지 한눈에
+  const planCard = trip.days.length >= 14 && (
+        <button type="button" onClick={onGoPlan} className={card}>
+          <span className="text-caption font-semibold text-[var(--color-text-3)]">계획 현황</span>
+          <span className="font-semibold tabular-nums">
+            장소 있는 날 {trip.days.filter((d) => d.items.length > 0).length}/{trip.days.length}일
+            {trip.days.some((d) => d.title && d.items.length === 0) && ` · 이름만 ${trip.days.filter((d) => d.title && d.items.length === 0).length}일`}
+          </span>
+          <span className="text-body-s text-[var(--color-text-2)] tabular-nums">
+            가고 싶은 곳(날짜 미정) {trip.places.filter((p) => !trip.days.some((d) => d.items.some((it) => it.placeId === p.id))).length}곳
+            {" · "}
+            <span className="whitespace-nowrap">{trip.budgetAmount && trip.budgetCurrency ? `예산 ${formatMoney(trip.budgetAmount, trip.budgetCurrency)}` : "예산 아직"}</span>
+          </span>
+          {/* 도시별 박 수 — 여러 도시를 도는 여행의 뼈대 */}
+          {(() => {
+            const runs: [string, number][] = [];
+            for (const d of trip.days.slice(0, -1)) {
+              const h = stayHomeOn(trip, d.date.slice(0, 10));
+              const c = h ? nearCity({ lat: h.lat!, lng: h.lng! }) : null;
+              if (!c) continue;
+              if (runs.at(-1)?.[0] === c) runs.at(-1)![1]++;
+              else runs.push([c, 1]);
+            }
+            return runs.length >= 2 ? (
+              <span className="text-body-s text-[var(--color-text-2)] tabular-nums">{runs.map(([c, n]) => `${c} ${n}박`).join(" → ")}</span>
+            ) : null;
+          })()}
+        </button>
+      );
+  return (
+    <div className="px-5 pt-6 pb-[calc(120px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-3 md:max-w-3xl md:mx-auto md:w-full">
+      <h2 className="text-display font-bold">{hydrated ? title : "출발 준비"}</h2>
+      <p className="text-[var(--color-text-3)] text-body-s -mt-1 mb-2">출발일이 되면 여기서 오늘 일정이 펼쳐져.</p>
 
+      {/* 몇 달 전에 여는 이유는 '지금 뭐 해야 하지' — 맨 위. 숫자가 기기 날짜라 붙기 전엔 자리만 */}
+      {hydrated ? <PrepTimeline trip={trip} daysUntil={daysUntil} /> : <div aria-hidden className="h-[236px] rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)]" />}
+      <CancelDue trip={trip} withinDays={14} onGoBooking={onGoBooking} className="" />
+      <ReservationDue trip={trip} todayIdx={-1} className="" />
+      {/* 숙소를 정하기 전 — 몇 달 전엔 이게 제일 큰 일 */}
+      {!trip.bookings.some((b) => b.kind === "stay") && <StayCompareCard trip={trip} />}
+      {/* 멀면 계획부터, 2주 안이면 짐·첫날부터 */}
+      {soon && packingCard}
+      {!soon && planCard}
       <button type="button" onClick={onGoBooking} className={card}>
         <span className="text-caption font-semibold text-[var(--color-text-3)]">첫 예약</span>
         {firstBooking ? (
@@ -151,10 +191,6 @@ function PreTrip({
           <span>항공권·숙소를 넣어두면 출발 날 바로 보여</span>
         )}
       </button>
-
-      {/* 숙소를 정하기 전 — 몇 달 전엔 이게 제일 큰 일 */}
-      {!trip.bookings.some((b) => b.kind === "stay") && <StayCompareCard trip={trip} />}
-
       {day1 && (
         <button type="button" onClick={onGoPlan} className={card}>
           <span className="text-caption font-semibold text-[var(--color-text-3)]">
@@ -182,41 +218,10 @@ function PreTrip({
           )}
         </button>
       )}
-      {/* 한 달 살기 계획은 몇 달에 걸쳐 조금씩 — 얼마나 채웠는지 한눈에 */}
-      {trip.days.length >= 14 && (
-        <button type="button" onClick={onGoPlan} className={card}>
-          <span className="text-caption font-semibold text-[var(--color-text-3)]">계획 현황</span>
-          <span className="font-semibold tabular-nums">
-            장소 있는 날 {trip.days.filter((d) => d.items.length > 0).length}/{trip.days.length}일
-            {trip.days.some((d) => d.title && d.items.length === 0) && ` · 이름만 ${trip.days.filter((d) => d.title && d.items.length === 0).length}일`}
-          </span>
-          <span className="text-body-s text-[var(--color-text-2)] tabular-nums">
-            가고 싶은 곳(날짜 미정) {trip.places.filter((p) => !trip.days.some((d) => d.items.some((it) => it.placeId === p.id))).length}곳
-            {" · "}
-            {trip.budgetAmount && trip.budgetCurrency ? `예산 ${formatMoney(trip.budgetAmount, trip.budgetCurrency)}` : "예산 아직"}
-          </span>
-          {/* 도시별 박 수 — 여러 도시를 도는 여행의 뼈대 */}
-          {(() => {
-            const runs: [string, number][] = [];
-            for (const d of trip.days.slice(0, -1)) {
-              const h = stayHomeOn(trip, d.date.slice(0, 10));
-              const c = h ? nearCity({ lat: h.lat!, lng: h.lng! }) : null;
-              if (!c) continue;
-              if (runs.at(-1)?.[0] === c) runs.at(-1)![1]++;
-              else runs.push([c, 1]);
-            }
-            return runs.length >= 2 ? (
-              <span className="text-body-s text-[var(--color-text-2)] tabular-nums">{runs.map(([c, n]) => `${c} ${n}박`).join(" → ")}</span>
-            ) : null;
-          })()}
-        </button>
-      )}
-      <CancelDue trip={trip} withinDays={14} onGoBooking={onGoBooking} className="" />
-      <ReservationDue trip={trip} todayIdx={-1} className="" />
+      {soon ? planCard : packingCard}
       <SeasonCard timezone={trip.timezone} months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
       {trip.days.length >= 7 && <SpecialDays trip={trip} />}
       {trip.timezone === "Asia/Tokyo" && <SakuraSpots trip={trip} />}
-      {hydrated && <PrepTimeline trip={trip} daysUntil={daysUntil} />}
       <LocalGuideCard timezone={trip.timezone} notes={trip.notes}  months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
     </div>
   );
@@ -326,9 +331,13 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
     trip.days.length,
     daysUntil,
     trip.checklists,
-    trip.bookings.some((b) => b.kind === "flight" || b.kind === "stay"),
+    trip.bookings.map((b) => b.kind),
     [...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))],
   );
+  // 접어 두면 다음 할 일 3개만 — 지난 것(지금)부터
+  const todo = steps.filter((s) => s.status !== "done");
+  const [all, setAll] = useState(false);
+  const shown = all ? steps : steps.filter((s) => todo.slice(0, 3).includes(s));
   const create = useCreateChecklist(trip.id);
   const update = useUpdateChecklist(trip.id);
   // 줄을 눌러 완료/취소 — 같은 키워드의 체크리스트 항목을 체크하거나, 없으면 완료된 항목으로 새로 남김
@@ -344,9 +353,14 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
     else create.mutate({ text: step.text, done: true });
   }
   return (
-    <section aria-label="출발 준비 타임라인" className="rounded-[var(--radius-md)] border border-[var(--color-line)] px-3 py-2.5">
+    <section aria-label="출발 준비 타임라인" className="rounded-[var(--radius-lg)] border border-[color-mix(in_oklab,var(--color-cyan)_35%,var(--color-line))] bg-[var(--color-surface)] px-4 pt-3.5 pb-1">
       <h3 className="flex items-baseline justify-between text-caption font-semibold text-[var(--color-text-3)] mb-1.5">
-        <span>준비 타임라인</span>
+        <span>
+          다음 할 일
+          <span className="ml-1.5 font-normal tabular-nums">
+            {steps.length - todo.length}/{steps.length}
+          </span>
+        </span>
         {/* 앱을 안 열어도 그날 아침 알려 주게 — 앞으로 할 것만 (지난 건 '지금') */}
         {steps.some((s) => s.status === "later") && (
           <a href={`/api/trips/${trip.id}/calendar?prep=1`} className="pressable tap-target inline-flex items-center gap-1 font-semibold text-[var(--color-cyan)]">
@@ -356,7 +370,12 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
         )}
       </h3>
       <ol className="flex flex-col">
-        {steps.map(({ step, status }) => (
+        {todo.length === 0 && !all && (
+          <li className="py-1.5 text-body-s font-semibold text-[var(--color-cyan)]">
+            준비 다 끝났어 <Check aria-hidden className="inline w-4 h-4 align-[-0.15em]" />
+          </li>
+        )}
+        {shown.map(({ step, status }) => (
           <li key={step.text}>
           <button
             type="button"
@@ -386,7 +405,7 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
                 "flex-1 min-w-0 text-body-s",
                 status === "done" && "line-through text-[var(--color-text-4)]",
                 status === "now" && "text-[var(--color-text)] font-semibold",
-                status === "later" && "text-[var(--color-text-3)]",
+                status === "later" && "text-[var(--color-text-2)]",
               )}
             >
               {step.text}
@@ -396,7 +415,16 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
           </li>
         ))}
       </ol>
-      <p className="mt-1 text-micro text-[var(--color-text-4)]">줄을 눌러 완료 — 체크리스트에도 남아. 캘린더에 넣으면 그날 아침 9시에 알려 줘.</p>
+      <button
+        type="button"
+        aria-expanded={all}
+        onClick={() => setAll((v) => !v)}
+        className="pressable w-full min-h-11 -mb-1 flex items-center justify-center gap-1 text-caption text-[var(--color-text-2)]"
+      >
+        {all ? "접기" : "출발까지 전체 보기"}
+        <ChevronDown aria-hidden className={cn("w-4 h-4 transition-transform", all && "rotate-180")} />
+      </button>
+      {all && <p className="mb-1 text-micro text-[var(--color-text-3)]">줄을 눌러 완료 — 체크리스트에도 남아. 캘린더에 넣으면 그날 아침 9시에 알려 줘.</p>}
     </section>
   );
 }
@@ -583,9 +611,18 @@ function SeasonCard({ timezone, months }: { timezone: string; months: number[] }
                   </span>
                 )}
               </p>
-              <p className="mt-0.5 text-caption text-[var(--color-text-2)] leading-relaxed">
-                <SeasonLines text={t.text} />
-              </p>
+              {t.text.includes("\n") ? (
+                // 줄이 여럿인 달은 제목만 — 몇 달 전엔 훑고, 짐 쌀 때 펼쳐 봄
+                <details className="group text-caption text-[var(--color-text-2)] leading-relaxed">
+                  <summary className="pressable tap-target cursor-pointer list-none [&::-webkit-details-marker]:hidden mt-0.5 flex items-center gap-1">
+                    <span className="min-w-0 truncate">{t.text.split("\n").map((l) => l.split(":")[0]).join(" · ")}</span>
+                    <ChevronDown aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)] transition-transform group-open:rotate-180" />
+                  </summary>
+                  <SeasonLines text={t.text} />
+                </details>
+              ) : (
+                <p className="mt-0.5 text-caption text-[var(--color-text-2)] leading-relaxed">{t.text}</p>
+              )}
             </li>
           );
         })}

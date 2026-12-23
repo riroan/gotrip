@@ -54,7 +54,7 @@ it("ICS 의 ; 도 이스케이프", () => {
 import { prepTimeline, stepDate } from "@/lib/pretrip-timeline";
 import { bookingsToIcs } from "@/lib/ics";
 it("준비 날짜는 출발일에서 거꾸로, 캘린더엔 종일 일정", () => {
-  const steps = prepTimeline("Asia/Tokyo", 30, 72, [], false, [3, 4]);
+  const steps = prepTimeline("Asia/Tokyo", 30, 72, [], [], [3, 4]);
   const visa = steps.find((s) => s.step.text.includes("Visit Japan"))!;
   expect(stepDate("2027-03-05T00:00:00.000Z", visa.step)).toBe("2027-02-19");
   expect(steps.some((s) => s.step.text.includes("처방"))).toBe(true);

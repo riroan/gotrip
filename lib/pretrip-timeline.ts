@@ -1,9 +1,11 @@
 // 출발 전 준비 타임라인 — "언제 뭘 해야 하지"를 D-n 기준으로. 체크리스트에서 끝낸 건 완료로 표시.
-export type PrepStep = { before: number; text: string; keywords: string[]; /** 예약 탭에 항공·숙소가 있으면 완료 */ byBooking?: boolean };
+export type PrepStep = { before: number; text: string; keywords: string[]; /** 예약 탭에 이 종류가 있으면 완료 */ byBooking?: "flight" | "stay" };
 export type PrepStatus = "done" | "now" | "later";
 
 const BASE: PrepStep[] = [
-  { before: 60, text: "항공권·숙소 예약", keywords: ["항공", "숙소 예약"], byBooking: true },
+  // 따로 — 숙소만 예약해도 항공권까지 끝난 걸로 보이면 안 됨
+  { before: 60, text: "항공권 예약", keywords: ["항공"], byBooking: "flight" },
+  { before: 60, text: "숙소 예약", keywords: ["숙소 예약"], byBooking: "stay" },
   { before: 30, text: "여행자 보험 가입", keywords: ["보험"] },
   { before: 21, text: "eSIM·유심 준비", keywords: ["esim", "유심"] },
   { before: 7, text: "환전·트래블카드 충전, 카드 해외결제 확인", keywords: ["환전", "트래블카드", "해외결제"] },
@@ -54,7 +56,7 @@ export function prepTimeline(
   tripDays: number,
   daysUntil: number,
   checklist: { text: string; done: boolean }[],
-  hasFlightOrStay = false,
+  bookedKinds: string[] = [],
   months: number[] = [],
 ): { step: PrepStep; status: PrepStatus }[] {
   const steps = [...BASE, ...(BY_TIMEZONE[timezone] ?? []), ...(tripDays >= 14 ? [...LONG, ...(LONG_BY_TIMEZONE[timezone] ?? [])] : []), ...seasonal(timezone, months)].sort(
@@ -63,7 +65,7 @@ export function prepTimeline(
   const done = checklist.filter((c) => c.done).map((c) => c.text.toLowerCase());
   return steps.map((step) => {
     const isDone =
-      (step.byBooking && hasFlightOrStay) || step.keywords.some((k) => done.some((t) => t.includes(k.toLowerCase())));
+      (!!step.byBooking && bookedKinds.includes(step.byBooking)) || step.keywords.some((k) => done.some((t) => t.includes(k.toLowerCase())));
     const status: PrepStatus = isDone ? "done" : daysUntil <= step.before ? "now" : "later";
     return { step, status };
   });

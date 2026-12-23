@@ -41,7 +41,7 @@ export const GET = withUser<IdCtx>(async (req, userId, ctx) => {
       trip.days.length,
       Math.round((Date.parse(start.slice(0, 10)) - Date.parse(today)) / 86_400_000),
       trip.checklists,
-      trip.bookings.some((b) => b.kind === "flight" || b.kind === "stay"),
+      trip.bookings.map((b) => b.kind),
       [...new Set(trip.days.map((d) => d.date.getUTCMonth() + 1))],
     );
     const list = steps.flatMap(({ step, status }, i) =>
