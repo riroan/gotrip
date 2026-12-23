@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonLimited } from "@/lib/body";
 import { prisma } from "@/lib/db";
 import { withUser, errorResponse } from "@/lib/api";
 import { tripCreateSchema } from "@/lib/schemas/trip";
@@ -44,7 +45,7 @@ export const GET = withUser(async (_req, userId) => {
 
 // POST /api/trips — 트립 생성. 웹의 createTripAction 과 같은 로직(lib/trip-create.ts), JSON 으로.
 export const POST = withUser(async (req, userId) => {
-  const parsed = tripCreateSchema.safeParse(await req.json().catch(() => null));
+  const parsed = tripCreateSchema.safeParse(await readJsonLimited(req));
   if (!parsed.success) {
     // 이 라우트는 첫 검증 메시지를 error 로 돌려줌 (기존 응답 형태 유지)
     return errorResponse(400, parsed.error.issues[0]?.message ?? "입력을 확인해줘");

@@ -2,10 +2,11 @@
 // (조작된 파일로 DB 를 부풀리지 못하게). id 들은 파일 안의 연결(일정 ↔ 장소)에만 쓰고 새로 매김.
 import { z } from "zod";
 import { stayOptionsSchema } from "./stay-option";
+import { isRealDate } from "@/lib/day-count";
 import { isValidTimeZone } from "@/lib/timezone";
 
 const iso = z.string().max(40);
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}/);
+const day = z.string().max(40).regex(/^\d{4}-\d{2}-\d{2}/).refine(isRealDate);
 const str = (n: number) => z.string().max(n);
 const optStr = (n: number) => z.string().max(n).nullable().optional();
 

@@ -4,6 +4,7 @@
 import { NextResponse } from "next/server";
 import type { z } from "zod";
 import { requireUserId } from "@/lib/auth-server";
+import { readJsonLimited } from "@/lib/body";
 import { prisma } from "@/lib/db";
 
 export class ApiError extends Error {
@@ -46,14 +47,15 @@ export type IdCtx = { params: Promise<{ id: string }> };
 
 // /[id] 경로 파라미터 → 정수. 아니면 400 invalid_id.
 export async function idParam(ctx: IdCtx): Promise<number> {
-  const id = Number.parseInt((await ctx.params).id, 10);
-  if (!Number.isFinite(id)) throw new ApiError(400, "invalid_id");
+  const raw = (await ctx.params).id;
+  const id = /^\d{1,10}$/.test(raw) ? Number(raw) : NaN;
+  if (!(id > 0 && id <= 2_147_483_647)) throw new ApiError(400, "invalid_id");
   return id;
 }
 
 // JSON 본문을 스키마로 검증. 실패하면 400 invalid + issues.
 export async function parseBody<S extends z.ZodType>(req: Request, schema: S): Promise<z.infer<S>> {
-  const parsed = schema.safeParse(await req.json().catch(() => null));
+  const parsed = schema.safeParse(await readJsonLimited(req));
   if (!parsed.success) {
     throw new ApiError(400, "invalid", { issues: parsed.error.issues.map((i) => i.message) });
   }

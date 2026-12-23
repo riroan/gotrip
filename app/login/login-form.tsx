@@ -97,7 +97,7 @@ export function LoginForm({
       )}
 
       {(state.error || initialError) && (
-        <p className="text-body-s text-[var(--color-danger)]">
+        <p role="alert" className="text-body-s text-[var(--color-danger)]">
           {state.error ?? initialError}
         </p>
       )}

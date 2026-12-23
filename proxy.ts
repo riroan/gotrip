@@ -3,6 +3,7 @@
 // - 그 외는 세션 쿠키 또는 Authorization: Bearer 검증. 둘 다 없거나 무효면
 //   웹 페이지(GET) 는 /login 으로, API/그 외는 401 JSON 으로 응답.
 import { NextResponse, type NextRequest } from "next/server";
+import { API_CSP, newNonce, pageCsp } from "@/lib/csp";
 import {
   SESSION_COOKIE_NAME,
   SESSION_COOKIE_OPTIONS,
@@ -30,13 +31,29 @@ function isSameOrigin(origin: string, req: NextRequest): boolean {
   return allowed.some((h) => h && h === host);
 }
 
+// 다음 단계로 넘기면서 보안 헤더를 붙임. Next 는 요청에 실린 CSP 에서 nonce 를 읽어 자기 스크립트에 달아 줌.
+// 클라이언트가 보낸 x-user-*·x-nonce 는 덮어쓰거나 지움 (사용자 식별은 lib/auth-server.ts 가 토큰으로 직접).
+function pass(req: NextRequest): NextResponse {
+  const headers = new Headers(req.headers);
+  headers.delete("x-user-id");
+  headers.delete("x-user-email");
+  let csp = API_CSP;
+  if (!req.nextUrl.pathname.startsWith("/api/")) {
+    const nonce = newNonce();
+    csp = pageCsp(nonce);
+    headers.set("x-nonce", nonce);
+    headers.set("Content-Security-Policy", csp);
+  }
+  const res = NextResponse.next({ request: { headers } });
+  res.headers.set("Content-Security-Policy", csp);
+  return res;
+}
+
 export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
-  // 인증 페이지와 로그아웃 API는 세션 검증 건너뛰기
-  if (pathname === "/login" || pathname === "/api/auth/logout") {
-    return NextResponse.next();
-  }
+  // 로그인 화면과 읽기 전용 공유 페이지(/s/<token>, 페이지가 토큰을 직접 확인)는 세션 없이
+  if (pathname === "/login" || pathname.startsWith("/s/")) return pass(req);
 
   // CSRF 2중 방어 — 쿠키는 SameSite=Lax 라 다른 사이트의 POST 에 안 실리지만, 혹시 몰라
   // 다른 출처(Origin)에서 온 API 쓰기 요청은 거절. 네이티브(Bearer)는 Origin 을 안 보내서 영향 없음.
@@ -75,12 +92,7 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // 사용자 식별은 각 서버 코드가 토큰을 직접 검증 (lib/auth-server.ts) — 헤더 주입에 의존하지 않음.
-  // 클라이언트가 보낸 x-user-* 헤더는 혹시 모를 옛 코드가 믿지 않도록 지워서 넘김.
-  const requestHeaders = new Headers(req.headers);
-  requestHeaders.delete("x-user-id");
-  requestHeaders.delete("x-user-email");
-  const res = NextResponse.next({ request: { headers: requestHeaders } });
+  const res = pass(req);
 
   // 쓰고 있는 웹 세션은 7일마다 새 토큰으로 (30일 고정 만료 → 쓰는 동안은 안 끊김).
   // 버전(ver)은 그대로 실어서, 이미 끊긴(무효화된) 세션이 이걸로 되살아나지 않음.
@@ -112,8 +124,7 @@ export const config = {
      * - api/health: k8s 프로브 (세션 없음)
      * - api/version: 새 배포 감지용 빌드 ID (민감 정보 없음)
      * - splash: iOS 실행 스플래시 이미지 (홈 화면 추가 시 로그인 전에도 받아야 함)
-     * - s/: 읽기 전용 공유 페이지 (/s/<token>, 페이지가 토큰을 직접 확인)
      */
-    "/((?!_next/static|_next/image|favicon.ico|manifest.json|manifest.webmanifest|icon|apple-icon|splash/|sw\\.js|api/auth|api/health|api/version|s/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.json|manifest.webmanifest|icon|apple-icon|splash/|sw\\.js|api/auth|api/health|api/version).*)",
   ],
 };

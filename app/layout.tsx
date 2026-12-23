@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ServiceWorkerRegister } from "@/lib/sw-register";
@@ -54,9 +55,12 @@ export const viewport: Viewport = {
 
 const THEME_SCRIPT = `try{var t=localStorage.getItem("gotrip:theme")||"dark";var d=document.documentElement;d.dataset.theme=t;var l=t==="light"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=l?"#f5f7fb":"#0a111e"}catch(e){}`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // 요청마다 다른 nonce (proxy.ts) — 여기서 헤더를 읽어서 모든 화면이 요청 때 그려짐. 미리 만들어 둔(static)
+  // 화면에는 nonce 를 못 넣어 스크립트가 전부 막힘
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html
       lang="ko"
@@ -67,7 +71,7 @@ export default function RootLayout({
     >
       <head>
         {/* 화면 테마(다크/라이트/자동) — 첫 페인트 전에 적용해 깜빡임 없게. 상태바 색(theme-color)도 맞춤. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col">
         <ServiceWorkerRegister />

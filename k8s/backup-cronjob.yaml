@@ -38,12 +38,16 @@ spec:
       template:
         spec:
           restartPolicy: OnFailure
+          automountServiceAccountToken: false
           containers:
             - name: mysqldump
               image: mysql:8.4
-              envFrom:
-                - secretRef:
-                    name: gotrip
+              # 세션 키·관리자 비밀번호까지 넘기지 않게 DB 주소만
+              env:
+                - name: DATABASE_URL
+                  valueFrom: { secretKeyRef: { name: gotrip, key: DATABASE_URL } }
+              securityContext:
+                allowPrivilegeEscalation: false
               command:
                 - bash
                 - -euo
@@ -59,6 +63,7 @@ spec:
                   [ "$port" = "$hostport" ] && port=3306
                   # URL 인코딩된 비밀번호(%40 등) 복원
                   pass="$(printf '%b' "${pass//%/\\x}")"
+                  umask 077
                   out="/backup/gotrip-$(date +%Y%m%d-%H%M).sql.gz"
                   MYSQL_PWD="$pass" mysqldump -h "$host" -P "$port" -u "$user" \
                     --single-transaction --quick --routines --no-tablespaces "$db" | gzip > "$out.tmp"

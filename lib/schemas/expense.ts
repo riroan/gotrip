@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isRealDate } from "@/lib/day-count";
 
 export const expenseCategory = z.enum(["food", "transport", "shopping", "stay", "sight", "living", "etc"]);
 
@@ -9,7 +10,7 @@ export const expenseCreateSchema = z.object({
   category: expenseCategory.optional().nullable(),
   memo: z.string().trim().max(200).optional().nullable(),
   cash: z.boolean().optional(),
-  spentOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  spentOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isRealDate),
 });
 
 export type ExpenseCreateInput = z.infer<typeof expenseCreateSchema>;

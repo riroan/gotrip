@@ -28,6 +28,22 @@ export function rateLimitHit(key: string, windowMs: number, now = Date.now()) {
   }
 }
 
+/**
+ * 한 번 쓰기 — 남아 있으면 바로 세고 통과. 비밀번호·코드 확인처럼 중간에 await 가 있는 일은 확인 "전에"
+ * 불러야 함: 틀린 뒤에 세면 동시에 보낸 요청들이 모두 "아직 0번" 으로 보고 제한을 지나감.
+ */
+export function rateLimitTake(key: string, limit: number, windowMs: number, now = Date.now()) {
+  const status = rateLimitStatus(key, limit, now);
+  if (!status.limited) rateLimitHit(key, windowMs, now);
+  return status;
+}
+
+/** 맞았으면 방금 센 한 번을 돌려줌 */
+export function rateLimitRefund(key: string) {
+  const b = buckets.get(key);
+  if (b && b.count > 0) b.count -= 1;
+}
+
 export function rateLimitReset(key: string) {
   buckets.delete(key);
 }

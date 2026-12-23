@@ -51,15 +51,29 @@ export function hotp(secret: Buffer, counter: number, digits = 6): string {
 
 // 앞뒤 30초(시계 오차) 까지 허용, 상수 시간 비교.
 export function verifyTotp(secretB32: string, code: string, now = Date.now()): boolean {
+  return totpStep(secretB32, code, now) !== null;
+}
+
+// 이미 쓴 코드는 다시 못 씀 (RFC 6238 5.2) — 어깨너머로 본 코드를 90초 안에 또 쓰는 것 방지.
+// 메모리에만 둠 (단일 인스턴스, 재시작해도 코드는 90초면 끝).
+const lastStep = new Map<number, number>();
+export function consumeTotp(userId: number, secretB32: string, code: string, now = Date.now()): boolean {
+  const step = totpStep(secretB32, code, now);
+  if (step === null || step <= (lastStep.get(userId) ?? -1)) return false;
+  lastStep.set(userId, step);
+  return true;
+}
+
+function totpStep(secretB32: string, code: string, now: number): number | null {
   const c = code.replace(/\s/g, "");
-  if (!/^\d{6}$/.test(c)) return false;
+  if (!/^\d{6}$/.test(c)) return null;
   const secret = base32Decode(secretB32);
   const step = Math.floor(now / 1000 / 30);
   for (const d of [-1, 0, 1]) {
     const expected = hotp(secret, step + d);
-    if (timingSafeEqual(Buffer.from(expected), Buffer.from(c))) return true;
+    if (timingSafeEqual(Buffer.from(expected), Buffer.from(c))) return step + d;
   }
-  return false;
+  return null;
 }
 
 // 인증 앱에 등록하는 otpauth:// 주소 (아이폰은 탭하면 '암호' 앱에 바로 추가)

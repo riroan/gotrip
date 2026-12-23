@@ -5,16 +5,16 @@ import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import { signSession } from "@/lib/auth";
 import { setSessionCookie } from "@/lib/session-cookie";
-import { GATE_EMAIL_HEADER, isSafeInternalPath, pickGateUser } from "@/lib/gate";
+import { GATE_EMAIL_HEADER, isSafeInternalPath, pickGateUser, trustedGateEmail } from "@/lib/gate";
 
 export async function GET(req: Request) {
-  const gateEmail = (await headers()).get(GATE_EMAIL_HEADER) ?? "";
+  const gateEmail = trustedGateEmail((await headers()).get(GATE_EMAIL_HEADER));
   const users = gateEmail
     ? await prisma.user.findMany({ select: { id: true, email: true, sessionVersion: true } })
     : [];
-  const user = pickGateUser(users, gateEmail);
+  const user = gateEmail ? pickGateUser(users, gateEmail) : null;
   if (!user) {
-    // 입구 없이 들어왔거나(로컬) 고를 계정이 없음 → 비밀번호 로그인 화면 (?gate=0 으로 다시 안 오게)
+    // 입구 없이 들어왔거나(로컬) 허용한 이메일이 아니거나 고를 계정이 없음 → 비밀번호 로그인 화면 (?gate=0 으로 다시 안 오게)
     return redirectTo("/login?gate=0");
   }
   await setSessionCookie(await signSession({ sub: String(user.id), email: user.email, ver: user.sessionVersion }));

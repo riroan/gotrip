@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { GATE_EMAIL_HEADER } from "@/lib/gate";
+import { GATE_EMAIL_HEADER, trustedGateEmail } from "@/lib/gate";
 import { LoginForm } from "./login-form";
 import { BrandMark } from "@/components/ui";
 
@@ -25,7 +25,7 @@ export default async function LoginPage({
   const { next, error, gate } = await searchParams;
 
   // Google 로그인 입구를 통과해 왔으면 비밀번호 없이 바로 (끊긴 세션도 여기서 새로 굽는다)
-  if (gate !== "0" && (await headers()).get(GATE_EMAIL_HEADER)) {
+  if (gate !== "0" && trustedGateEmail((await headers()).get(GATE_EMAIL_HEADER))) {
     redirect(`/api/auth/gate${next ? `?next=${encodeURIComponent(next)}` : ""}`);
   }
 

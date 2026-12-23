@@ -1,0 +1,24 @@
+# gotrip pod 에는 Ingress(Traefik)만 접속 — 클러스터 안 다른 pod 가 입구를 건너뛰고 바로 붙어
+# X-Auth-Request-Email 헤더를 지어내거나 X-Real-Ip 로 로그인 제한을 피하지 못하게.
+# k3s 는 NetworkPolicy 를 기본 지원하고 Traefik 은 kube-system 에 있음 (다르면 이름 바꾸기).
+# kubelet 프로브는 노드에서 와서 막히지 않음. podSelector 의 app 라벨은 실제 Deployment 와 같게.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gotrip-ingress-only
+  namespace: gotrip
+spec:
+  podSelector:
+    matchLabels:
+      app: gotrip
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: 3000

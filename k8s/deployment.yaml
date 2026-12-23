@@ -17,10 +17,20 @@ spec:
       labels:
         app: gotrip
     spec:
+      # 앱은 k8s API 를 안 씀 — 뚫려도 클러스터 토큰이 없게
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001               # Dockerfile 의 nextjs
+        runAsGroup: 1001
+        seccompProfile: { type: RuntimeDefault }
       # MySQL StatefulSet 준비 대기 → migrate deploy → 앱 시작
       initContainers:
         - name: wait-for-mysql
           image: busybox:1.36
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
           command:
             - sh
             - -c
@@ -33,13 +43,16 @@ spec:
         - name: prisma-migrate
           image: ghcr.io/REPLACE_WITH_OWNER/gotrip:latest
           command: ["npx", "prisma", "migrate", "deploy"]
-          envFrom:
-            - secretRef:
-                name: gotrip
+          securityContext: *locked
+          # 마이그레이션엔 DB 주소만
+          env:
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: gotrip, key: DATABASE_URL } }
       containers:
         - name: gotrip
           image: ghcr.io/REPLACE_WITH_OWNER/gotrip:latest
           imagePullPolicy: Always
+          securityContext: *locked
           ports:
             - containerPort: 3000
               name: http

@@ -6,7 +6,7 @@ import { withUser, idParam, parseBody, notFound, map, type IdCtx } from "@/lib/a
 // DayItem 편집 전용 (order·dayId는 layout API에서). 시간·메모·방문기록 (visitedAt·rating) 만 건드림.
 // visitedAt: ISO datetime 문자열 또는 null. rating: 1-5 또는 null.
 const dayItemPatchSchema = z.object({
-  startTime: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
+  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional().nullable(),
   durationMin: z.number().int().min(0).max(24 * 60).optional().nullable(),
   memo: z.string().max(1000).optional().nullable(),
   visitedAt: z.string().datetime().optional().nullable(),

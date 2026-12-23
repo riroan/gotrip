@@ -10,11 +10,16 @@ const nextConfig: NextConfig = {
     APP_BUILD_ID: process.env.GIT_SHA || String(Date.now()),
   },
 
+  // proxy 를 지나는 요청 본문 상한 — 가장 큰 게 백업 되살리기(5MB). 기본 10MB 는 로그인 전에도 메모리를 씀
+  experimental: { proxyClientMaxBodySize: "6mb" },
+
   // LAN 상의 실제 모바일 기기에서 개발 서버로 접속할 때 HMR 허용.
   allowedDevOrigins: ["192.168.0.9"],
 
-  // 보안 헤더. CSP 는 Google Maps(스크립트·타일·폰트 다수 도메인) 때문에 보류 — 대신
-  // 클릭재킹·MIME 스니핑 방지 등 부작용 없는 것만.
+  // 서버가 Next.js 라고 굳이 알리지 않음
+  poweredByHeader: false,
+
+  // 보안 헤더. 스크립트 제한(CSP)은 요청마다 nonce 가 필요해서 proxy.ts 가 붙임 (lib/csp.ts).
   async headers() {
     return [
       {
@@ -25,12 +30,6 @@ const nextConfig: NextConfig = {
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
           // 다른 사이트의 iframe 안에 넣지 못하게 (클릭재킹)
           { key: "X-Frame-Options", value: "DENY" },
-          // 스크립트 출처 제한(script-src)은 Maps 때문에 보류. 대신 부작용 없는 지시어만:
-          // 플러그인 차단, <base> 주입으로 상대경로 가로채기 방지, 폼 전송은 같은 출처로만.
-          {
-            key: "Content-Security-Policy",
-            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
-          },
           // Google Maps 키의 HTTP referrer 제한이 동작하려면 origin 은 보내야 함 → strict-origin 계열
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           // 위치는 Today 탭에서 사용, 나머지 센서는 차단

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { withUser, errorResponse } from "@/lib/api";
+import { readTextLimited } from "@/lib/body";
 import { prisma } from "@/lib/db";
 import { rateLimitHit, rateLimitStatus } from "@/lib/rate-limit";
 import { backupSchema, type BackupTrip } from "@/lib/schemas/backup";
@@ -7,6 +8,7 @@ import { placeCategory } from "@/lib/schemas/place";
 import { expenseCategory } from "@/lib/schemas/expense";
 import { parsePlan } from "@/lib/budget-plan";
 import { dayCountInclusive } from "@/lib/day-count";
+import { safeHttpUrl } from "@/lib/utils";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
 // POST /api/import — 백업 파일(/api/export)로 여행 되살리기. 기존 여행은 절대 덮어쓰지 않고 항상 새 여행으로.
@@ -19,12 +21,8 @@ export const POST = withUser(async (req, userId) => {
     return errorResponse(429, "rate_limited");
   rateLimitHit(key, 10 * 60 * 1000);
 
-  // 본문을 다 읽기 전에 선언된 크기로 먼저 거르고, 읽은 뒤엔 실제 바이트로 한 번 더
-  if (Number(req.headers.get("content-length") ?? 0) > MAX_BYTES)
-    return errorResponse(413, "too_large");
-  const text = await req.text();
-  if (Buffer.byteLength(text, "utf8") > MAX_BYTES)
-    return errorResponse(413, "too_large");
+  const text = await readTextLimited(req, MAX_BYTES);
+  if (text === null) return errorResponse(413, "too_large");
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -113,7 +111,8 @@ async function restoreTrip(
         lat: p.lat ?? null,
         lng: p.lng ?? null,
         category: placeCat(p.category),
-        link: p.link ?? null,
+        // 화면에서도 거르지만(safeHttpUrl) 조작된 파일의 javascript: 링크는 저장부터 안 함
+        link: safeHttpUrl(p.link),
         notes: p.notes ?? null,
         googlePlaceId: p.googlePlaceId ?? null,
       },

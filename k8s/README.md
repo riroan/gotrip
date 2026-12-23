@@ -36,6 +36,7 @@ docker push   ghcr.io/<OWNER>/gotrip:latest
 kubectl apply -f k8s/service.yaml
 kubectl apply -f k8s/deployment.yaml
 kubectl apply -f k8s/ingress.yaml
+kubectl apply -f k8s/networkpolicy.yaml   # Traefik 만 앱에 접속 (라벨이 실제와 같은지 먼저 확인)
 
 # 배포 모니터
 kubectl -n gotrip rollout status deployment/gotrip

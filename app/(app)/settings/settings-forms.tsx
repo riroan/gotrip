@@ -7,8 +7,9 @@ import { useRouter } from "next/navigation";
 import { Button, buttonClass, Input, Label, useConfirm } from "@/components/ui";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useQueryClient } from "@tanstack/react-query";
+import { clearDeviceData, unsentCount } from "@/lib/clear-device-data";
 import { useToast } from "@/lib/toast";
-import { logoutAction } from "../actions";
 import {
   changePasswordAction,
   confirmTotpAction,
@@ -32,6 +33,8 @@ export function SettingsForms({
   const { show } = useToast();
   const confirm = useConfirm();
   const [revoking, startRevoke] = useTransition();
+  const [leaving, startLeave] = useTransition();
+  const client = useQueryClient();
   const [shown, setShown] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
   // 제어 입력 — React 19 는 액션 후 비제어 폼을 비워서, 오류가 나도 입력이 사라졌음
@@ -51,6 +54,29 @@ export function SettingsForms({
     return result;
   }, initial);
 
+
+  async function logout() {
+    const unsent = unsentCount(client);
+    if (unsent > 0) {
+      const ok = await confirm({
+        title: "아직 못 올린 저장이 있어",
+        description: `오프라인에서 저장한 ${unsent}개가 사라져. 인터넷이 될 때 앱을 한 번 열면 올라가.`,
+        confirmLabel: "그래도 로그아웃",
+        tone: "danger",
+      });
+      if (!ok) return;
+    }
+    startLeave(async () => {
+      // 로그아웃이 되고 나서 지움 — 오프라인이라 실패했는데 데이터만 사라지지 않게
+      const res = await fetch("/api/auth/logout", { method: "POST", redirect: "manual" }).catch(() => null);
+      if (!res?.ok) {
+        show({ variant: "error", title: "로그아웃하지 못했어", description: "연결 상태를 확인해줘" });
+        return;
+      }
+      await clearDeviceData(client);
+      window.location.replace("/login?gate=0");
+    });
+  }
 
   async function revokeOthers() {
     const ok = await confirm({
@@ -96,7 +122,7 @@ export function SettingsForms({
 
       {sharedTrips.length > 0 && <SharedLinks trips={sharedTrips} />}
 
-      <TwoFactor enabled={totpEnabled} />
+      <TwoFactor email={email} enabled={totpEnabled} />
 
       <section>
         <h2 className="text-title font-semibold">
@@ -153,11 +179,9 @@ export function SettingsForms({
           <Button variant="tonal" onClick={revokeOthers} disabled={revoking}>
             {revoking ? "처리 중…" : "다른 기기 모두 로그아웃"}
           </Button>
-          <form action={logoutAction}>
-            <Button variant="danger" type="submit" full>
-              이 기기에서 로그아웃
-            </Button>
-          </form>
+          <Button variant="danger" full onClick={logout} disabled={leaving}>
+            {leaving ? "로그아웃 중…" : "이 기기에서 로그아웃"}
+          </Button>
         </div>
       </section>
     </div>
@@ -205,10 +229,12 @@ function SharedLinks({ trips }: { trips: { id: number; title: string }[] }) {
 
 // 2단계 인증 — 비밀번호가 새도 인증 앱 코드 없이는 로그인 못 함.
 // 아이폰은 "인증 앱에 추가" 를 누르면 '암호' 앱에 바로 등록 (otpauth:// 링크).
-function TwoFactor({ enabled: initial }: { enabled: boolean }) {
+function TwoFactor({ email, enabled: initial }: { email: string; enabled: boolean }) {
   const [enabled, setEnabled] = useState(initial);
   const [setup, setSetup] = useState<{ secret: string; url: string } | null>(null);
   const [code, setCode] = useState("");
+  // 켜기 전에 지금 비밀번호 확인 — null 이면 아직 안 물어봄
+  const [password, setPassword] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, startBusy] = useTransition();
   const { show } = useToast();
@@ -234,25 +260,36 @@ function TwoFactor({ enabled: initial }: { enabled: boolean }) {
           : "비밀번호가 새도 인증 앱 코드 없이는 로그인 못 하게. 아이폰 '암호' 앱으로도 돼."}
       </p>
 
-      {!enabled && !setup && (
-        <Button
-          variant="tonal"
-          disabled={busy}
-          onClick={() =>
-            startBusy(async () => {
-              setError(null);
-              try {
-                setSetup(await startTotpSetupAction());
-              } catch {
-                setError(actionErrorMessage());
-              }
-            })
-          }
-        >
+      {!enabled && !setup && password === null && (
+        <Button variant="tonal" onClick={() => setPassword("")}>
           2단계 인증 켜기
         </Button>
       )}
-      {!enabled && !setup && error && <p role="alert" className="text-caption text-[var(--color-danger)]">{error}</p>}
+      {!enabled && !setup && password !== null && (
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            startBusy(async () => {
+              setError(null);
+              const r = await startTotpSetupAction(password).catch(() => ({ error: actionErrorMessage() }));
+              if (r.error !== null) return setError(r.error);
+              setSetup(r as { secret: string; url: string });
+              setPassword(null);
+            });
+          }}
+        >
+          <input type="text" name="username" autoComplete="username" value={email} hidden readOnly />
+          <div>
+            <Label htmlFor="totp-password">지금 비밀번호</Label>
+            <Input id="totp-password" type="password" autoComplete="current-password" autoFocus required value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          {error && <p role="alert" className="text-caption text-[var(--color-danger)]">{error}</p>}
+          <Button type="submit" variant="tonal" disabled={busy || !password}>
+            {busy ? "확인 중…" : "계속"}
+          </Button>
+        </form>
+      )}
 
       {!enabled && setup && (
         <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3">
@@ -279,7 +316,7 @@ function TwoFactor({ enabled: initial }: { enabled: boolean }) {
                 setSetup(null);
                 setCode("");
                 setError(null);
-                show({ variant: "success", title: "2단계 인증을 켰어" });
+                show({ variant: "success", title: "2단계 인증을 켰어", description: "다른 기기는 다시 로그인해야 해" });
               })
             }
           >

@@ -72,6 +72,8 @@ npm run dev                   # http://localhost:3000
 Secrets (k8s Secret 으로):
 - `DATABASE_URL`, `AUTH_SECRET`
 - `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` — 브라우저 번들에 들어가는 값이라 **이미지 빌드 시 build-arg** 로도 주입 필요
+- `AUTH_GATE_EMAILS` — Google 로그인 입구(oauth2-proxy + Traefik forwardAuth) 뒤에서 비밀번호 없이 들어갈 이메일. **안 적으면 자동 로그인이 꺼짐**.
+  입구가 `X-Auth-Request-Email` 을 항상 덮어쓰는 서버에서만 적을 것 (`k8s/networkpolicy.yaml` 로 Traefik 외 접속도 막기)
 - (초기 시드용만) `ADMIN_EMAIL`, `ADMIN_PASSWORD` → seed 실행 후 제거 가능
 
 헬스체크: `GET /api/health` (DB 포함, readiness) · `GET /api/health?probe=live` (liveness). 인증 없음.

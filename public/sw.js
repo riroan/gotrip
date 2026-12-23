@@ -167,7 +167,9 @@ async function networkFirst(cacheName, req) {
   const cache = await caches.open(cacheName);
   try {
     const res = await fetch(req);
-    if (res.ok) cache.put(req, res.clone()).catch(() => undefined);
+    // 서버가 남기지 말라고 한 응답(캘린더 파일 등)은 기기에 안 쌓음
+    const keep = res.ok && !(res.headers.get("cache-control") || "").includes("no-store");
+    if (keep) cache.put(req, res.clone()).catch(() => undefined);
     return res;
   } catch {
     const cached = await cache.match(req);

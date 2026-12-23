@@ -8,6 +8,7 @@ import { persistQueryClient } from "@tanstack/react-query-persist-client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { get, set, del } from "idb-keyval";
 import { useState, useEffect } from "react";
+import { QUERY_CACHE_KEY } from "@/lib/clear-device-data";
 import { registerTripMutationDefaults } from "@/lib/hooks/use-trip-data";
 
 // fetch 자체가 throw (TypeError) = 네트워크 단절. 로밍·지하철처럼 navigator.onLine 은 true 인데
@@ -59,7 +60,7 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
     const persister = createAsyncStoragePersister({
       storage: idbStorage,
       throttleTime: 1000,
-      key: "gotrip-query-cache-v1",
+      key: QUERY_CACHE_KEY,
     });
     const [unsubscribe, restored] = persistQueryClient({
       queryClient: client,

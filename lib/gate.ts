@@ -3,6 +3,18 @@
 
 export const GATE_EMAIL_HEADER = "x-auth-request-email";
 
+/**
+ * 이 헤더는 누구나 붙여 보낼 수 있다 — 입구가 덮어써 주는 서버에서만 믿을 수 있음. 그래서 AUTH_GATE_EMAILS
+ * (들여보낼 Google 이메일, 쉼표로 여럿)를 적어 둔 서버에서만 켜지고, 거기 없는 이메일은 거절한다.
+ * 안 적으면 헤더를 무시하고 비밀번호 로그인만 (헤더 하나로 비밀번호·2단계 인증을 건너뛰지 못하게).
+ */
+export function trustedGateEmail(header: string | null, allowed = process.env.AUTH_GATE_EMAILS): string | null {
+  const email = header?.trim().toLowerCase();
+  if (!email) return null;
+  const list = (allowed ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  return list.includes(email) ? email : null;
+}
+
 // 입구가 알려준 이메일로 gotrip 계정을 고른다. 같은 이메일이 없으면, 계정이 하나뿐일 때 그 계정
 // (입구는 허용한 Google 계정만 들여보내므로 혼자 쓰는 지금은 그게 나).
 // ponytail: 계정이 둘 이상이고 이메일이 다르면 못 고른다 — 그때는 User 에 googleEmail 칸을 두고 이어 붙일 것.

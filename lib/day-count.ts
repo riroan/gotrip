@@ -13,3 +13,9 @@ export function dayCountInclusive(startISO: string, endISO: string): number {
   const diff = Math.round((end - start) / (1000 * 60 * 60 * 24));
   return diff + 1;
 }
+
+/** "2026-02-30" 처럼 모양만 맞고 없는 날짜 거르기 */
+export function isRealDate(iso: string): boolean {
+  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso.slice(0, 10) && iso >= "1900";
+}

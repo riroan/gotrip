@@ -30,6 +30,10 @@ function getSecret(): Uint8Array {
   if (!secret || secret.length < 16) {
     throw new Error("AUTH_SECRET missing or too short. Generate: openssl rand -base64 32");
   }
+  // 저장소가 공개라 예시 값은 누구나 앎 — 그대로 쓰면 아무나 세션을 만들 수 있음
+  if (/^REPLACE_WITH|placeholder/i.test(secret)) {
+    throw new Error("AUTH_SECRET is still the example value. Generate: openssl rand -base64 32");
+  }
   return new TextEncoder().encode(secret);
 }
 

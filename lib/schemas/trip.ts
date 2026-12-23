@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isRealDate } from "@/lib/day-count";
 import { isValidTimeZone } from "@/lib/timezone";
 
 // 공용 Trip 입력 스키마. Server Action / Route Handler 어디서든 재사용.
@@ -6,7 +7,8 @@ import { isValidTimeZone } from "@/lib/timezone";
 
 const dateString = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD 형식이어야 함");
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD 형식이어야 함")
+  .refine(isRealDate, "없는 날짜야");
 
 const tripBase = z.object({
   title: z.string().trim().min(1, "제목을 입력해줘").max(100),
