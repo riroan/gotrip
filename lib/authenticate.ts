@@ -28,7 +28,13 @@ export async function authenticate(email: string, password: string, code?: strin
       rateLimitRefund(key);
       return { ok: false, reason: "need_code" };
     }
+    // 코드는 6자리뿐이라 IP 를 바꿔 가며 찍는 것도 막게 계정별로도 셈. 비밀번호가 맞아야 여기까지 와서
+    // 모르는 사람이 주인을 잠글 수는 없음. (설정의 켜기·끄기와 같은 칸)
+    const codeKey = `totp:${user.id}`;
+    const codeRl = rateLimitTake(codeKey, LOGIN_FAIL_LIMIT, LOGIN_WINDOW_MS);
+    if (codeRl.limited) return { ok: false, reason: "limited", retryAfterMs: codeRl.retryAfterMs };
     if (!consumeTotp(user.id, user.totpSecret, code)) return { ok: false, reason: "bad_code" };
+    rateLimitRefund(codeKey);
   }
   rateLimitRefund(key);
   return { ok: true, user: { id: user.id, email: user.email, sessionVersion: user.sessionVersion } };
