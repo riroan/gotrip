@@ -1,0 +1,22 @@
+import { describe, it } from "node:test";
+import { expect } from "./expect";
+import { suggestedChecklist } from "@/lib/checklist-suggest";
+import { packRule } from "@/lib/pack-rules";
+
+describe("짐 규정", () => {
+  it("이름에 든 낱말로 찾음", () => {
+    expect(packRule("충전기·보조배터리", "Asia/Tokyo")?.includes("지니고 타")).toBe(true);
+    expect(packRule("보조 배터리 2개", "Asia/Bangkok")?.includes("지니고 타")).toBe(true);
+    expect(packRule("eSIM·유심", "Asia/Tokyo")?.includes("설치")).toBe(true);
+    expect(packRule("양말", "Asia/Tokyo")).toBe(null);
+    expect(packRule("미술관 표", "Asia/Tokyo")).toBe(null);
+  });
+  it("일본 규정은 일본 갈 때만", () => {
+    expect(packRule("육포", "Asia/Tokyo")?.includes("못 가져가")).toBe(true);
+    expect(packRule("육포", "Asia/Taipei")).toBe(null);
+  });
+  it("추천 준비물 대부분엔 안 붙음 — 줄마다 안내가 달리지 않게", () => {
+    const list = suggestedChecklist("Asia/Tokyo", 30, [3, 4]);
+    expect(list.filter((t) => packRule(t, "Asia/Tokyo")).length <= list.length / 3).toBe(true);
+  });
+});

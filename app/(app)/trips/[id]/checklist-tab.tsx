@@ -1,5 +1,6 @@
 "use client";
 
+import { packRule } from "@/lib/pack-rules";
 import { ChevronRight, ListChecks, MessageCircleQuestion, Pencil, Plus, ShoppingBasket } from "lucide-react";
 import { useToast } from "@/lib/toast";
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -249,6 +250,7 @@ export function ChecklistTab({
                 key={item.id}
                 item={item}
                 word={word(item.text)}
+                rule={list === "buy" ? null : packRule(item.text, timezone)}
                 onAsk={setAsking}
                 onToggle={() => {
                   if (item.id < 0) return unsavedNotice();
@@ -489,6 +491,7 @@ function QuickAdd({
 function ChecklistRow({
   item,
   word,
+  rule,
   onAsk,
   onToggle,
   onEdit,
@@ -497,6 +500,8 @@ function ChecklistRow({
   item: ChecklistItem;
   /** 살 것: 일본어 상품 이름 */
   word?: BuyWord | null;
+  /** 준비물: 짐 규정 한 줄 (안 챙긴 것만) */
+  rule?: string | null;
   onAsk?: (w: BuyWord) => void;
   onToggle: () => void;
   onEdit: () => void;
@@ -532,7 +537,7 @@ function ChecklistRow({
         type="button"
         onClick={onToggle}
         className="pressable flex-1 min-w-0 flex items-center gap-3 pl-3 py-2.5 min-h-[44px] text-left"
-        aria-label={`${item.text} ${item.done ? "완료 취소" : "완료"}`}
+        aria-label={`${item.text} ${item.done ? "완료 취소" : "완료"}${rule ? ` — ${rule}` : ""}`}
         aria-pressed={item.done}
       >
         <span
@@ -558,6 +563,7 @@ function ChecklistRow({
         >
           {item.text}
           {word && word.ja !== item.text && <span lang="ja-JP" className="block text-caption text-[var(--color-text-3)]">{word.ja}</span>}
+          {rule && <span className="block text-caption leading-snug text-[var(--color-text-3)]">{rule}</span>}
         </span>
       </button>
       {word && onAsk && (
