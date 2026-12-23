@@ -3,6 +3,7 @@
 // Place + DayItem 통합 편집 시트.
 // 한 row 의 정보를 한 곳에서 편집 — 이름·주소는 검색 결과에서 자동 채워지므로 read-only.
 // 대신 별명(alias)으로 목록에 보일 이름을 직접 정할 수 있음.
+import { shortTitle } from "@/lib/day-title";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
@@ -592,9 +593,9 @@ export function DayItemDialog({
                     >
                       {dt.getUTCDate() === 1 || i === 0 ? `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}` : dt.getUTCDate()}
                     </span>
-                    {/* 이름 지은 날은 이름 첫 마디(하코네), 아니면 몇 곳 넣었는지 — 빈칸이면 빈 날 */}
+                    {/* 이름 지은 날은 짧은 이름(하코네), 아니면 몇 곳 넣었는지 — 빈칸이면 빈 날 */}
                     <span className={cn("max-w-full truncate px-px text-[10px] tabular-nums", current ? "" : "text-[var(--color-text-3)]")}>
-                      {d.title?.trim().split(/\s+/)[0] || (d.items.length > 0 ? `${d.items.length}곳` : "\u00a0")}
+                      {(d.title && shortTitle(d.title)) || (d.items.length > 0 ? `${d.items.length}곳` : "\u00a0")}
                     </span>
                   </button>
                 );
