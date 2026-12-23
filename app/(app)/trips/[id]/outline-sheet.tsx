@@ -3,15 +3,17 @@
 // 한 달 큰 그림 — 날마다 한 줄 이름만 먼저 ("가마쿠라 당일치기"·"쉬는 날"). 장소는 나중에.
 // 하루 이름 하나를 고칠 때도 같은 시트 — 앞뒤 날이 보여야 겹치지 않게 정함.
 import { useEffect, useRef, useState } from "react";
+import { Repeat } from "lucide-react";
 import { DraggableSheet, chipClass } from "@/components/ui";
 import { useUpdateDayTitle, type TripDetail } from "@/lib/hooks/use-trip-data";
-import { busyAreas } from "@/lib/areas";
+import { areasIn, busyAreas } from "@/lib/areas";
 import { bookingEventsOn } from "@/lib/booking-time";
 import { stayHomeOn } from "@/lib/day-hops";
 import { cityOf, DAY_TITLE_MAX, dayTripsFrom, titleIdeas, tripHint } from "@/lib/day-title";
 import { haptic } from "@/lib/haptic";
 import { holidayOn } from "@/lib/holidays";
 import { placeLabel } from "@/lib/place-label";
+import { useToast } from "@/lib/toast";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +40,7 @@ export function OutlineSheet({ trip, open, onClose, from }: { trip: TripDetail; 
 
 function Body({ trip, startId, from }: { trip: TripDetail; startId: number | null; from: number }) {
   const save = useUpdateDayTitle(trip.id);
+  const { show } = useToast();
   const days = trip.days.slice(from);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   // 아래 칩이 들어갈 날 — 고른 날, 없으면 아직 빈 첫날
@@ -51,6 +54,12 @@ function Body({ trip, startId, from }: { trip: TripDetail; startId: number | nul
   const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
   const areas = busyAreas(trip.places.filter((p) => !assigned.has(p.id) && p.category !== "stay")).map((a) => a.name);
   const ideas = titleIdeas(activeDay ? tripsOn(activeDay.date.slice(0, 10)) : [], areas);
+  // '쉬는 날'·'장보기·빨래' 처럼 매주 하는 것 — 뒤에 비어 있는 같은 요일에도. 동네·당일치기는 한 번 가면 되니 빼고
+  const activeTitle = activeDay ? valueOf(activeDay).trim() : "";
+  const weekly =
+    activeDay && activeTitle && areasIn(activeTitle).length === 0 && !/당일치기|이동하는/.test(activeTitle)
+      ? days.filter((d) => d.date > activeDay.date && new Date(d.date).getUTCDay() === new Date(activeDay.date).getUTCDay() && !valueOf(d).trim() && d.items.length === 0)
+      : [];
   const named = days.filter((d) => valueOf(d).trim() || d.items.length > 0).length;
 
   useEffect(() => {
@@ -99,12 +108,39 @@ function Body({ trip, startId, from }: { trip: TripDetail; startId: number | nul
             );
           })}
         </div>
+        {activeDay && weekly.length > 0 && (
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              haptic();
+              commit(activeDay, activeTitle);
+              const put = (title: string) => {
+                setDrafts((v) => ({ ...v, ...Object.fromEntries(weekly.map((d) => [d.id, title])) }));
+                for (const d of weekly) save.mutate({ id: d.id, title: title || null });
+              };
+              put(activeTitle);
+              show({
+                variant: "success",
+                title: `${weekly.length}일에 '${activeTitle}' 넣었어`,
+                action: { label: "되돌리기", onClick: () => put("") },
+              });
+            }}
+            className="pressable tap-target mt-2 inline-flex items-center gap-1.5 text-caption font-semibold text-[var(--color-cyan)]"
+          >
+            <Repeat aria-hidden className="w-4 h-4" />
+            매주 {"일월화수목금토"[new Date(activeDay.date).getUTCDay()]}요일에도 넣기
+            <span className="font-normal tabular-nums text-[var(--color-text-3)]">빈 {weekly.length}일</span>
+          </button>
+        )}
       </div>
       <ul className="pb-4">
         {days.map((d, i) => {
           const iso = d.date.slice(0, 10);
           const wd = new Date(d.date).getUTCDay();
           const holiday = holidayOn(trip.timezone, iso);
+          // '봄방학 — 붐빔' 같은 기간은 시작하는 날에만 — 열흘 내내 같은 줄이 이어지면 적은 이름이 안 보임
+          const holidayName = holiday && (i === 0 || holidayOn(trip.timezone, days[i - 1].date.slice(0, 10))?.name !== holiday.name) ? holiday.name : null;
           const value = valueOf(d);
           const hint = tripHint(value, tripsOn(iso));
           const has = [
@@ -159,9 +195,9 @@ function Body({ trip, startId, from }: { trip: TripDetail; startId: number | nul
                   placeholder={has || (d.id === active ? "뭐 하는 날?" : undefined)}
                   className="w-full h-12 bg-transparent text-body focus-visible:![box-shadow:none] placeholder:text-[var(--color-text-4)]"
                 />
-                {(hint || holiday || (has && value)) && (
+                {(hint || holidayName || (has && value)) && (
                   <span className="block -mt-2 pb-2.5 text-micro text-[var(--color-text-3)]">
-                    {holiday && <span className={cn("block", holiday.kind === "holiday" ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]")}>{holiday.name}</span>}
+                    {holidayName && <span className={cn("block", holiday?.kind === "holiday" ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]")}>{holidayName}</span>}
                     {hint && <span className="block text-[var(--color-cyan)]">{hint}</span>}
                     {has && value && <span className="block truncate">{has}</span>}
                   </span>
