@@ -7,7 +7,8 @@
 //   - plan-view-day-item-row.tsx    (item row + draggable + grip / drag preview)
 //   - lib/hooks/use-plan-view-state (드래그 힌트 + Day 접기/펼치기 영속 상태)
 import { cn } from "@/lib/utils";
-import { ChevronDown, ListPlus, Plus } from "lucide-react";
+import { ChevronDown, Landmark, ListPlus, Plus } from "lucide-react";
+import { CitySpotsSheet } from "./city-spots-sheet";
 import { OutlineSheet, type OutlineOpen } from "./outline-sheet";
 import { holidayOn } from "@/lib/holidays";
 import { closedOn } from "@/lib/weekday-notes";
@@ -120,6 +121,9 @@ export const PlanView = memo(function PlanView({
   const [spreadOpen, setSpreadOpen] = useState(false);
   // 하루 이름 (한 달 큰 그림) 시트
   const [outline, setOutline] = useState<OutlineOpen>(null);
+  // 대표 명소 고르기 — 일본 도시만 있음 (lib/city-spots)
+  const [spotsOpen, setSpotsOpen] = useState(false);
+  const spotsHere = trip.timezone === "Asia/Tokyo";
   const onEditTitle = useCallback((dayId: number) => {
     primeKeyboard();
     setOutline({ dayId });
@@ -465,17 +469,28 @@ export const PlanView = memo(function PlanView({
               날짜는 나중에 — 모아 둔 곳은 위쪽 &lsquo;날짜 미정&rsquo;에서 가까운 날로 보낼 수 있어. 구글 지도 링크를
               붙여넣거나 &lsquo;라멘&rsquo;처럼 메뉴로도 찾아.
             </p>
+            <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => {
                 primeKeyboard();
                 setCreateDialog({ open: true, dayId: null });
               }}
-              className="pressable mt-3 h-11 px-4 inline-flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] text-body-s font-semibold"
+              className="pressable h-11 px-4 inline-flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] text-body-s font-semibold"
             >
               <Plus aria-hidden className="w-4 h-4" />
               장소 모으기
             </button>
+            {spotsHere && (
+              <button
+                type="button"
+                onClick={() => setSpotsOpen(true)}
+                className="pressable h-11 px-3 inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-body-s font-semibold"
+              >
+                대표 명소에서
+              </button>
+            )}
+            </div>
           </section>
         )}
         <AnimatePresence>
@@ -544,6 +559,16 @@ export const PlanView = memo(function PlanView({
               >
                 <ListPlus aria-hidden className="w-4 h-4" />
                 {trip.days.length >= 14 ? "한 달 큰 그림 짜기" : "하루 이름 붙이기"}
+              </button>
+            )}
+            {!over && spotsHere && trip.places.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSpotsOpen(true)}
+                className="pressable tap-target inline-flex items-center gap-1 h-9 text-caption text-[var(--color-text-2)] whitespace-nowrap"
+              >
+                <Landmark aria-hidden className="w-4 h-4" />
+                명소 담기
               </button>
             )}
             <button
@@ -757,6 +782,7 @@ export const PlanView = memo(function PlanView({
         onApply={assignMany}
       />
 
+      <CitySpotsSheet trip={trip} open={spotsOpen} onClose={() => setSpotsOpen(false)} />
       <OutlineSheet trip={trip} open={outline} onClose={() => setOutline(null)} from={over ? 0 : Math.max(0, todayIdx)} />
 
       <DaySwapSheet

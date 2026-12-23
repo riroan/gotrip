@@ -1,0 +1,112 @@
+"use client";
+
+// 대표 명소 고르기 — 새 여행에서 가고 싶은 곳을 빨리 모으기. 누르면 '날짜 미정' 에 담김.
+import { useState } from "react";
+import { Check, Plus } from "lucide-react";
+import { DraggableSheet, chipClass } from "@/components/ui";
+import { useCreatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { citySpots, hasSpot, spotCitiesFor, spotNotes, type SpotTheme } from "@/lib/city-spots";
+import { formatKm, haversineKm } from "@/lib/geo";
+import { haptic } from "@/lib/haptic";
+import { cn } from "@/lib/utils";
+
+export function CitySpotsSheet({ trip, open, onClose }: { trip: TripDetail; open: boolean; onClose: () => void }) {
+  return (
+    <DraggableSheet open={open} onOpenChange={(v) => !v && onClose()} title="대표 명소에서 고르기" srDescription="누르면 날짜 미정에 담김">
+      <Body trip={trip} />
+    </DraggableSheet>
+  );
+}
+
+function Body({ trip }: { trip: TripDetail }) {
+  const create = useCreatePlace(trip.id);
+  const stays = trip.places.filter((p) => p.category === "stay" && p.lat != null);
+  // 여는 순간의 순서로 고정 — 담을 때마다 도시 칩이 움직이지 않게
+  const [cities] = useState(() => spotCitiesFor(trip.title, stays.length ? stays : trip.places));
+  const [city, setCity] = useState(cities[0]);
+  const [theme, setTheme] = useState<SpotTheme | null>(null);
+  const all = citySpots(city);
+  const themes = [...new Set(all.map((s) => s.theme))];
+  const list = theme ? all.filter((s) => s.theme === theme) : all;
+  const added = all.filter((s) => hasSpot(s, trip.places)).length;
+  return (
+    <>
+      <div className="sticky top-0 z-10 -mx-5 px-5 pt-2 pb-2.5 bg-[var(--color-overlay)] border-b border-[var(--color-line)] flex flex-col gap-2">
+        <div className="flex gap-1.5 overflow-x-auto scrollbar-hidden -mx-5 px-5" role="group" aria-label="도시">
+          {cities.map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={c === city}
+              onClick={() => {
+                setCity(c);
+                setTheme(null);
+              }}
+              className={cn(chipClass(c === city), "shrink-0")}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto scrollbar-hidden -mx-5 px-5" role="group" aria-label="종류">
+          {[null, ...themes].map((t) => (
+            <button key={t ?? "all"} type="button" aria-pressed={t === theme} onClick={() => setTheme(t)} className={cn(chipClass(t === theme), "shrink-0")}>
+              {t ?? "전체"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="pt-2.5 text-caption text-[var(--color-text-3)] tabular-nums">
+        누르면 &lsquo;날짜 미정&rsquo;에 담겨{added > 0 && ` — ${city} ${added}곳 담음`}
+      </p>
+      <ul className="pb-6">
+        {list.map((s) => {
+          const has = hasSpot(s, trip.places);
+          // 숙소가 여럿이면 가장 가까운 숙소에서 (다른 도시 숙소면 안 적음)
+          const km = Math.min(...stays.map((p) => haversineKm(s, { lat: p.lat!, lng: p.lng! }) ?? Infinity));
+          return (
+            <li key={s.name} className="border-b border-[var(--color-line)] last:border-b-0">
+              <button
+                type="button"
+                disabled={has}
+                onClick={() => {
+                  haptic();
+                  create.mutate({ name: s.name, address: s.ja, lat: s.lat, lng: s.lng, category: "sight", notes: spotNotes(s, trip.startDate) });
+                }}
+                aria-label={has ? `${s.name} 담음` : `${s.name} 날짜 미정에 담기`}
+                className="pressable w-full flex items-center gap-3 py-2.5 text-left disabled:cursor-default"
+              >
+                <span className="flex-1 min-w-0">
+                  <span className="block text-body-s font-semibold">
+                    {s.name} <span className="font-normal text-micro text-[var(--color-text-3)]">{s.ja}</span>
+                  </span>
+                  <span className="block text-caption text-[var(--color-text-2)]">{s.hint}</span>
+                  {(s.closed || s.reserve || km < 50) && (
+                    <span className="block text-micro text-[var(--color-text-3)] tabular-nums">
+                      {[km < 50 && `숙소에서 ${formatKm(km)}`, s.closed && `${s.closed.split(" ")[0]}요일 휴무`].filter(Boolean).join(" · ")}
+                      {s.reserve && (
+                        <span className="text-[var(--color-amber)]">
+                          {(km < 50 || s.closed) && " · "}예약 필요
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </span>
+                <span
+                  aria-hidden
+                  className={cn(
+                    "shrink-0 w-8 h-8 rounded-full inline-flex items-center justify-center border",
+                    has ? "border-transparent text-[var(--color-ok)]" : "border-[var(--color-cyan)] text-[var(--color-cyan)]",
+                  )}
+                >
+                  {has ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="pb-6 text-micro text-[var(--color-text-3)]">휴무는 정기 휴무만 — 연말연시·임시 휴관은 가기 전에 확인해.</p>
+    </>
+  );
+}
