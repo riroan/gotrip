@@ -615,31 +615,25 @@ const SEASONS_BY_TIMEZONE: Record<string, Record<number, string>> = {
   "Asia/Ho_Chi_Minh": VN_SEASONS,
 };
 
-// 도쿄 월별 평년 [낮 최고, 아침 최저] (기상청 1991–2020, 반올림) + 옷차림
-const TOKYO_CLIMATE: Record<number, [number, number, string]> = {
-  1: [10, 1, "두꺼운 코트·목도리"],
-  2: [11, 2, "두꺼운 코트·목도리"],
-  3: [14, 5, "가벼운 코트, 안에 니트"],
-  4: [19, 10, "긴팔에 겉옷 하나"],
-  5: [24, 15, "긴팔·얇은 겉옷"],
-  6: [26, 19, "반팔에 얇은 겉옷, 우산"],
-  7: [30, 22, "반팔·양산"],
-  8: [31, 24, "반팔·양산·모자"],
-  9: [28, 20, "반팔, 말엔 얇은 겉옷"],
-  10: [22, 15, "긴팔·얇은 겉옷"],
-  11: [17, 9, "니트에 재킷"],
-  12: [12, 4, "코트·얇은 내의"],
+// 홋카이도는 눈·벚꽃·장마가 다 달라서 따로
+const HOKKAIDO_SEASONS: Record<number, string> = {
+  1: "한겨울 — 길이 얼어 있어 미끄럼 방지 신발. 1/1–3은 쉬는 가게가 많아.",
+  2: "눈축제 시즌(보통 2월 초) — 숙소는 일찍 예약. 실내는 난방이 세서 겹쳐 입기.",
+  3: "눈이 녹다 얼다 해서 길이 가장 미끄러운 때 — 방수 신발. 꽃은 아직이야.",
+  4: "초순엔 눈이 남아 있고, 벚꽃은 보통 4월 말부터. 말에 골든위크 시작 — 숙소 일찍 예약.",
+  5: "초순까지 벚꽃, 하순엔 라일락. 골든위크(5/3–5/5 전후)는 붐벼.",
+  6: "장마가 거의 없는 맑은 초여름 — 아침저녁은 쌀쌀해. 초순에 요사코이 축제.",
+  7: "후라노 라벤더 절정(보통 중순). 피서객이 많아 숙소·렌터카는 미리.",
+  8: "낮은 더워도 밤은 선선해. 오봉(8/13–16 전후) 귀성 인파.",
+  9: "해산물·감자·옥수수 철. 산은 하순부터 단풍.",
+  10: "단풍이 빨라 — 시내는 하순이 절정. 밤엔 겨울 옷이 필요해.",
+  11: "첫눈이 오고 해가 일찍 져. 일루미네이션 시작.",
+  12: "눈 쌓인 길 — 미끄럼 방지 신발. 12/29경부터 연말연시 휴무, 장보기는 미리.",
 };
 
-/** 짐 쌀 때 — 그 달의 보통 기온과 옷차림 (일본만, 도쿄 기준) */
-export function climateFor(timezone: string, month: number): { max: number; min: number; wear: string } | null {
-  const c = timezone === "Asia/Tokyo" ? TOKYO_CLIMATE[month] : undefined;
-  return c ? { max: c[0], min: c[1], wear: c[2] } : null;
-}
-
 /** 여행이 걸친 달들의 시기 팁 (순서대로, 중복 없이) */
-export function seasonTipsFor(timezone: string, months: number[]): { month: number; text: string }[] {
-  const table = SEASONS_BY_TIMEZONE[timezone];
+export function seasonTipsFor(timezone: string, months: number[], city: string | null = null): { month: number; text: string }[] {
+  const table = timezone === "Asia/Tokyo" && city === "삿포로" ? HOKKAIDO_SEASONS : SEASONS_BY_TIMEZONE[timezone];
   if (!table) return [];
   return [...new Set(months)].filter((m) => table[m]).map((m) => ({ month: m, text: table[m] }));
 }

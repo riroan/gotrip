@@ -13,6 +13,7 @@ const LocalGuideSheet = dynamic(loadSheet, { ssr: false });
 
 export function LocalGuideCard({
   timezone,
+  city = null,
   className,
   variant = "card",
   months = [],
@@ -20,6 +21,8 @@ export function LocalGuideCard({
   notes = null,
 }: {
   timezone: string;
+  /** 기온을 볼 도시 (lib/climate) */
+  city?: string | null;
   /** 여행 메모 — 쓰레기 수거 요일 */
   notes?: string | null;
   className?: string;
@@ -89,7 +92,7 @@ export function LocalGuideCard({
           <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
         </button>
       )}
-      {loaded && <LocalGuideSheet timezone={timezone} notes={notes} months={months} open={open} onOpenChange={setOpen} />}
+      {loaded && <LocalGuideSheet timezone={timezone} city={city} notes={notes} months={months} open={open} onOpenChange={setOpen} />}
     </>
   );
 }

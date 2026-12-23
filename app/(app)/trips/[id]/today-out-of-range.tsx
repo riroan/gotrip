@@ -31,7 +31,8 @@ import { nearestWithin, weatherRegions } from "@/lib/weather-regions";
 import { useCreatePlace } from "@/lib/hooks/trip-data/places";
 import { useToast } from "@/lib/toast";
 import { SeasonLines } from "@/components/season-lines";
-import { climateFor, seasonTipsFor } from "@/lib/local-guide";
+import { climateCityOf, climateFor } from "@/lib/climate";
+import { seasonTipsFor } from "@/lib/local-guide";
 
 // 탭하면 해당 탭으로 가는 요약 카드
 const card =
@@ -219,10 +220,10 @@ function PreTrip({
         </button>
       )}
       {soon ? planCard : packingCard}
-      <SeasonCard timezone={trip.timezone} months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
+      <SeasonCard timezone={trip.timezone} city={climateCityOf(trip)} months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
       {trip.days.length >= 7 && <SpecialDays trip={trip} />}
       {trip.timezone === "Asia/Tokyo" && <SakuraSpots trip={trip} />}
-      <LocalGuideCard timezone={trip.timezone} notes={trip.notes}  months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
+      <LocalGuideCard timezone={trip.timezone} city={climateCityOf(trip)} notes={trip.notes} months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
     </div>
   );
 }
@@ -589,18 +590,17 @@ function SakuraSpots({ trip }: { trip: TripDetail }) {
 }
 
 // 이 시기엔 — 달마다 보통 기온·옷차림과 그 달에 알아 둘 것. 짐 싸기 전에 가장 먼저 궁금한 것.
-function SeasonCard({ timezone, months }: { timezone: string; months: number[] }) {
-  const tips = seasonTipsFor(timezone, months);
+function SeasonCard({ timezone, city, months }: { timezone: string; city: string | null; months: number[] }) {
+  const tips = seasonTipsFor(timezone, months, city);
   if (tips.length === 0) return null;
-  const hasClimate = climateFor(timezone, tips[0].month) != null;
   return (
     <section aria-label="이 시기엔" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4">
       <h3 className="text-caption font-semibold text-[var(--color-text-3)]">
-        이 시기엔{hasClimate && <span className="font-normal"> · 기온은 도쿄 평년</span>}
+        이 시기엔{city && <span className="font-normal"> · 기온은 {city} 평년</span>}
       </h3>
       <ul className="mt-2 flex flex-col gap-3">
         {tips.map((t) => {
-          const c = climateFor(timezone, t.month);
+          const c = climateFor(city, t.month);
           return (
             <li key={t.month}>
               <p className="flex flex-wrap items-baseline gap-x-2">

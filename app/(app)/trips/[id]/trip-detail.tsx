@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
+import { climateCityOf } from "@/lib/climate";
 import { LocalGuideCard } from "./local-guide";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -270,7 +271,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             <Search aria-hidden className="w-5 h-5" />
           </button>
           {/* 현지 가이드 · 더보기(여행 정보 수정·공유) */}
-          <LocalGuideCard timezone={effective.timezone} notes={effective.notes} variant="icon" className={iconButtonClass("md")}  months={[...new Set(effective.days.map((d) => Number(d.date.slice(5, 7))))]} />
+          <LocalGuideCard timezone={effective.timezone} city={climateCityOf(effective)} notes={effective.notes} variant="icon" className={iconButtonClass("md")} months={[...new Set(effective.days.map((d) => Number(d.date.slice(5, 7))))]} />
           <TripShareMenu trip={effective} />
         </div>
 
