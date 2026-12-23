@@ -1,5 +1,6 @@
 // Trip 상세 데이터 형태 + 서버 호출 + 오프라인 내구성 mutation 레지스트리 (hook 아님).
 // 서버가 getTripById 로 준 것을 그대로 캐시. dnd-kit 작업 중에는 TanStack Query 캐시가 진실 원천.
+import type { StayOption } from "@/lib/schemas/stay-option";
 import type { BudgetPlan } from "@/lib/budget-plan";
 import { onlineManager, type QueryClient } from "@tanstack/react-query";
 import type { TripLayout } from "@/lib/schemas/layout";
@@ -20,6 +21,8 @@ export type TripDetail = {
   budgetCurrency: string | null;
   // 항목별 예산 (분류 → 여행 전체 금액) — 예전 오프라인 캐시엔 없음
   budgetPlan?: BudgetPlan | null;
+  // 숙소 후보 — 예전 오프라인 캐시엔 없음
+  stayOptions?: StayOption[];
   // 지갑에 넣은 현금 누계 (현지 통화, 선택)
   walletCashIn?: number | null;
   notes: string | null;
@@ -282,6 +285,9 @@ export const tripMutationFns = {
   // 절대값으로 보냄 — 오프라인 대기열이 재전송해도 두 번 더해지지 않게
   updateTripWallet: (tripId: number, walletCashIn: number | null) =>
     apiJson<unknown>(`/api/trips/${tripId}`, { method: "PATCH", body: { walletCashIn } }),
+  // 목록을 통째로 보냄 — 대기열이 다시 보내도 같은 결과
+  updateStayOptions: (tripId: number, stayOptions: StayOption[]) =>
+    apiJson<unknown>(`/api/trips/${tripId}`, { method: "PATCH", body: { stayOptions } }),
   updateTripTimezone: (tripId: number, timezone: string) =>
     apiJson<unknown>(`/api/trips/${tripId}`, { method: "PATCH", body: { timezone } }),
   updateTripNotes: (tripId: number, notes: string | null) =>

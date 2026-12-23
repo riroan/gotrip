@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { withUser, idParam, parseBody, notFound, map, type IdCtx } from "@/lib/api";
 import { serializeTrip, TRIP_DETAIL_INCLUDE } from "@/lib/serialize-trip";
 import { expenseCategory } from "@/lib/schemas/expense";
+import { stayOptionsSchema } from "@/lib/schemas/stay-option";
 import { isValidTimeZone } from "@/lib/timezone";
 
 // GET /api/trips/[id] — client refetch 용 JSON.
@@ -23,6 +24,7 @@ const patchSchema = z.object({
   budgetAmount: z.number().positive().max(1e12).nullable().optional(),
   budgetCurrency: z.string().regex(/^[A-Z]{3}$/).nullable().optional(),
   budgetPlan: z.partialRecord(expenseCategory, z.number().min(0).max(1e12)).nullable().optional(),
+  stayOptions: stayOptionsSchema.nullable().optional(),
   walletCashIn: z.number().min(0).max(1e12).nullable().optional(),
   // 헤더의 "시간대 바꾸기" 한 번 탭 (제목은 일본인데 시간대가 한국일 때)
   timezone: z.string().max(64).refine(isValidTimeZone).optional(),
@@ -39,6 +41,7 @@ export const PATCH = withUser<IdCtx>(async (req, userId, ctx) => {
       budgetCurrency: body.budgetCurrency,
       // 예전 앱이 총액만 바꾸면 항목 합과 어긋남 → 항목은 비움
       budgetPlan: map(body.budgetPlan === undefined && body.budgetAmount !== undefined ? null : body.budgetPlan, (p) => (p && Object.keys(p).length ? JSON.stringify(p) : null)),
+      stayOptions: map(body.stayOptions, (v) => (v?.length ? JSON.stringify(v) : null)),
       walletCashIn: body.walletCashIn,
       timezone: body.timezone,
     },

@@ -32,7 +32,7 @@ type Booking = TripDetail["bookings"][number];
 // gap: 숙소 없는 밤 구간에서 열면 숙소·체크인/아웃을 미리 채움
 type Mode =
   // preset: Today '예약했어?' 에서 — 식당·체험 예약을 장소 이름·그날 날짜로 미리 채움
-  | { kind: "create"; gap?: { from: string; to: string }; preset?: { title: string; date?: string; time?: string; location?: string; kind?: BookingKind } }
+  | { kind: "create"; gap?: { from: string; to: string }; preset?: { title: string; date?: string; time?: string; location?: string; kind?: BookingKind; notes?: string } }
   | { kind: "edit"; item: Booking };
 
 const KIND_OPTIONS: ReadonlyArray<{
@@ -123,6 +123,7 @@ export function BookingDialog({
         setKind(mode.preset.kind ?? "activity");
         setTitle(mode.preset.title);
         setLocation(mode.preset.location ?? "");
+        setNotes(mode.preset.notes ?? "");
         if (mode.preset.date) setStartLocal(`${mode.preset.date}T${mode.preset.time ?? "12:00"}`);
       }
     } else {

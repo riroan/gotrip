@@ -25,6 +25,7 @@ import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
+import { StayCompareCard } from "./stay-compare";
 import { StayToMap } from "./stay-to-map";
 
 type Booking = TripDetail["bookings"][number];
@@ -50,6 +51,7 @@ function kindMeta(kind: string): KindMeta {
 
 
 export function BookingTab({
+  trip,
   tripId,
   bookings,
   timezone,
@@ -59,6 +61,8 @@ export function BookingTab({
   days,
   focus,
 }: {
+  /** 숙소 후보 비교용 */
+  trip: TripDetail;
   tripId: number;
   bookings: Booking[];
   timezone: string;
@@ -115,6 +119,9 @@ export function BookingTab({
   if (bookings.length === 0) {
     return (
       <>
+        <div className="px-5 pt-4 empty:hidden md:max-w-3xl md:mx-auto md:w-full">
+          <StayCompareCard trip={trip} />
+        </div>
         <EmptyState
           icon={<TicketsPlane aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
           title="아직 예약이 없어"
@@ -179,6 +186,7 @@ export function BookingTab({
             <span className="block text-micro text-[var(--color-cyan)]">숙소 추가하기</span>
           </button>
         )}
+        <StayCompareCard trip={trip} />
         {/* 가는 편만 넣었을 때 — 귀국편이 있어야 마지막 날 공항 갈 시각이 나옴 */}
         {noReturn && tripEnd && todayISO && todayISO <= tripEnd.slice(0, 10) && (
           <button

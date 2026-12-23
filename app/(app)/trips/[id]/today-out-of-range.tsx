@@ -6,6 +6,7 @@ import { BookingDialog } from "./booking-dialog";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { cn } from "@/lib/utils";
+import { StayCompareCard } from "./stay-compare";
 import { prepTimeline, stepDate, type PrepStatus, type PrepStep } from "@/lib/pretrip-timeline";
 import { useCreateChecklist, useUpdateChecklist } from "@/lib/hooks/trip-data/checklist";
 import { haptic } from "@/lib/haptic";
@@ -150,6 +151,9 @@ function PreTrip({
           <span>항공권·숙소를 넣어두면 출발 날 바로 보여</span>
         )}
       </button>
+
+      {/* 숙소를 정하기 전 — 몇 달 전엔 이게 제일 큰 일 */}
+      {!trip.bookings.some((b) => b.kind === "stay") && <StayCompareCard trip={trip} />}
 
       {day1 && (
         <button type="button" onClick={onGoPlan} className={card}>

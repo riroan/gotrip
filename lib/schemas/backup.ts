@@ -1,6 +1,7 @@
 // 백업 파일(/api/export, version 1) 되살리기용 검증. 내보낸 모양 그대로 받되 길이·개수 상한을 둠
 // (조작된 파일로 DB 를 부풀리지 못하게). id 들은 파일 안의 연결(일정 ↔ 장소)에만 쓰고 새로 매김.
 import { z } from "zod";
+import { stayOptionsSchema } from "./stay-option";
 import { isValidTimeZone } from "@/lib/timezone";
 
 const iso = z.string().max(40);
@@ -31,6 +32,8 @@ const trip = z.object({
   budgetAmount: z.number().finite().nonnegative().nullable().optional(),
   budgetCurrency: z.string().regex(/^[A-Za-z]{3}$/).nullable().optional(),
   budgetPlan: z.record(z.string().max(20), z.number().finite().nonnegative().max(1e12)).nullable().optional(),
+  // 형식이 어긋나면 후보만 버리고 나머지는 되살림
+  stayOptions: stayOptionsSchema.nullable().optional().catch(null),
   walletCashIn: z.number().finite().nullable().optional(),
   notes: optStr(20000),
   days: z

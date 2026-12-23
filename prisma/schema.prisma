@@ -49,6 +49,8 @@ model Trip {
   budgetPlan     String?     @db.VarChar(500)
   // 지갑에 넣은 현금 누계(현지 통화) — ATM 인출·환전. 남은 현금 = 이 값 − 현금 경비 합. null = 안 씀
   walletCashIn   Float?
+  // 숙소 후보 목록 JSON — 정하기 전 비교용 (lib/schemas/stay-option)
+  stayOptions    String?     @db.Text
   days       Day[]
   places     Place[]
   checklists ChecklistItem[]

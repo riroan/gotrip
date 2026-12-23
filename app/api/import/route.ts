@@ -96,6 +96,7 @@ async function restoreTrip(
       budgetCurrency: t.budgetCurrency ?? null,
       // 아는 분류만 남김
       budgetPlan: planJson(t.budgetPlan),
+      stayOptions: t.stayOptions?.length ? JSON.stringify(t.stayOptions) : null,
       walletCashIn: t.walletCashIn ?? null,
       notes: t.notes ?? null,
     },

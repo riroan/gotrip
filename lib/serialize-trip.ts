@@ -10,6 +10,7 @@ import type {
   Expense,
   Prisma,
 } from "@/lib/generated/prisma/client";
+import { stayOptionsSchema, type StayOption } from "@/lib/schemas/stay-option";
 import { parsePlan } from "@/lib/budget-plan";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 
@@ -59,6 +60,7 @@ export function serializeTrip(trip: TripWithRelations): TripDetail {
     budgetAmount: trip.budgetAmount,
     budgetCurrency: trip.budgetCurrency,
     budgetPlan: parsePlan(trip.budgetPlan),
+    stayOptions: parseStayOptions(trip.stayOptions),
     walletCashIn: trip.walletCashIn,
     notes: trip.notes,
     days: trip.days.map((d) => ({
@@ -108,4 +110,13 @@ export function serializeTrip(trip: TripWithRelations): TripDetail {
       spentOn: e.spentOn.toISOString(),
     })),
   };
+}
+
+function parseStayOptions(raw: string | null): StayOption[] {
+  if (!raw) return [];
+  try {
+    return stayOptionsSchema.safeParse(JSON.parse(raw)).data ?? [];
+  } catch {
+    return [];
+  }
 }

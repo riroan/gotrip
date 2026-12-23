@@ -75,6 +75,14 @@ export function useUpdateTripWallet(tripId: number) {
   });
 }
 
+// 숙소 후보 — 낙관적, 오프라인 대기열.
+export function useUpdateStayOptions(tripId: number) {
+  return useTripMutation("updateStayOptions", tripId, {
+    errorTitle: "숙소 후보 저장 실패",
+    optimistic: (trip, stayOptions) => ({ ...trip, stayOptions }),
+  });
+}
+
 // 여행 시간대 — 헤더의 한 번 탭 고치기.
 export function useUpdateTripTimezone(tripId: number) {
   return useTripMutation("updateTripTimezone", tripId, {
