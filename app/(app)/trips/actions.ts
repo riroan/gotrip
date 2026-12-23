@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUserIdOrLogin } from "@/lib/auth-server";
 import { TRIP_DETAIL_INCLUDE } from "@/lib/serialize-trip";
+import { prepTimeline, stepDate } from "@/lib/pretrip-timeline";
 import { createTripWithDays, TOO_MANY_DAYS } from "@/lib/trip-create";
 import { prisma } from "@/lib/db";
 import {
@@ -68,6 +69,33 @@ export async function listTripsForUser() {
       },
     },
   });
+}
+
+// 홈의 가장 가까운 '다가오는 여행' 카드용 — 준비 타임라인에서 다음 할 일 하나 (Today 탭의 '다음 할 일' 첫 줄과 같음)
+export async function getNextPrep(tripId: number, daysUntil: number) {
+  const userId = await requireUserId();
+  const trip = await prisma.trip.findFirst({
+    where: { id: tripId, userId },
+    select: {
+      startDate: true,
+      timezone: true,
+      days: { select: { date: true } },
+      checklists: { select: { text: true, done: true } },
+      bookings: { select: { kind: true } },
+    },
+  });
+  if (!trip) return null;
+  const todo = prepTimeline(
+    trip.timezone,
+    trip.days.length,
+    daysUntil,
+    trip.checklists,
+    trip.bookings.map((b) => b.kind),
+    [...new Set(trip.days.map((d) => d.date.getUTCMonth() + 1))],
+  ).filter((s) => s.status !== "done");
+  if (todo.length === 0) return null;
+  const { step, status } = todo[0];
+  return { text: step.text, date: status === "now" ? null : stepDate(trip.startDate.toISOString(), step) };
 }
 
 // 홈의 "여행 중" 카드용 — 여행지 기준 오늘 Day 의 일정 요약 (몇 곳, 남은 곳, 다음 장소).

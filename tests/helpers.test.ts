@@ -677,7 +677,7 @@ describe("budget projection warm-up", () => {
   });
 });
 
-import { suggestedBuyList, suggestedChecklist } from "@/lib/checklist-suggest";
+import { suggestedBuyList, suggestedChecklist, suggestedChecklistGroups } from "@/lib/checklist-suggest";
 
 describe("checklist suggestions", () => {
   it("adds Japan and long-stay items", () => {
@@ -686,6 +686,8 @@ describe("checklist suggestions", () => {
     expect(short.includes("세탁 세제·세탁망")).toBe(false);
     const month = suggestedChecklist("Asia/Tokyo", 30);
     expect(month).toContain("세탁 세제·세탁망");
+    expect(suggestedChecklistGroups("Asia/Tokyo", 30, [3, 4]).map((g) => g.label)).toEqual(["꼭 챙길 것", "현지에서 필요한 것", "3·4월 날씨", "오래 지낼 때"]);
+    expect(suggestedChecklistGroups("Europe/Paris", 3).map((g) => g.label)).toEqual(["꼭 챙길 것"]);
     expect(suggestedChecklist("Europe/Paris", 3).includes("엔화 현금")).toBe(false);
   });
 });

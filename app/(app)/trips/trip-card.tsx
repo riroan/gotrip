@@ -26,13 +26,15 @@ type TripCardProps = {
     left: number;
     next: { label: string; startTime: string | null; now?: boolean } | null;
   } | null;
+  // 다가오는 여행: 다음에 할 준비 (date 없으면 지금 할 차례)
+  prep?: { text: string; date: string | null } | null;
 };
 
 function daysBetween(a: Date, b: Date) {
   return Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-export function TripCard({ trip, status, today }: TripCardProps) {
+export function TripCard({ trip, status, today, prep }: TripCardProps) {
   const ongoing = status?.kind === "ongoing";
   const past = status?.kind === "past";
   const nights = daysBetween(trip.startDate, trip.endDate);
@@ -144,6 +146,12 @@ export function TripCard({ trip, status, today }: TripCardProps) {
                 장소 {trip._count.places}
               </span>
             </div>
+            {prep && (
+              <div className="mt-2.5 pt-2.5 border-t border-[var(--color-line)] flex items-baseline gap-1.5 text-caption">
+                <span className="shrink-0 font-bold tabular-nums text-[var(--color-cyan)]">{prep.date ? formatDayMarker(`${prep.date}T00:00:00Z`) : "지금"}</span>
+                <span className="min-w-0 line-clamp-2 text-[var(--color-text-2)]">{prep.text}</span>
+              </div>
+            )}
             {today && today.total > 0 && (
               <div className="mt-2.5 pt-2.5 border-t border-[var(--color-line)] text-caption">
                 {today.next ? (

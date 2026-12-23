@@ -46,16 +46,22 @@ const SEASONAL: Record<string, Record<number, string[]>> = {
   },
 };
 
-/** months: 여행이 걸친 달들 (없으면 계절 항목 없이) */
+export type SuggestGroup = { label: string; items: string[] };
+
+/** 묶음별 추천 — 한 달 살기는 서른 개 가까이라 한 덩어리로는 고르기 힘듦. months: 여행이 걸친 달들 (없으면 계절 묶음 없이) */
+export function suggestedChecklistGroups(timezone: string, days: number, months: number[] = []): SuggestGroup[] {
+  const seen = new Set<string>();
+  const uniq = (xs: string[]) => xs.filter((x) => !seen.has(x) && !!seen.add(x));
+  return [
+    { label: "꼭 챙길 것", items: uniq(BASE) },
+    { label: "현지에서 필요한 것", items: uniq(BY_TIMEZONE[timezone] ?? []) },
+    { label: `${months.join("·")}월 날씨`, items: uniq(months.flatMap((m) => SEASONAL[timezone]?.[m] ?? [])) },
+    { label: "오래 지낼 때", items: uniq(days >= 14 ? [...LONG_STAY, ...(LONG_STAY_BY_TIMEZONE[timezone] ?? [])] : []) },
+  ].filter((g) => g.items.length > 0);
+}
+
 export function suggestedChecklist(timezone: string, days: number, months: number[] = []): string[] {
-  const seasonal = months.flatMap((m) => SEASONAL[timezone]?.[m] ?? []);
-  const list = [
-    ...BASE,
-    ...(BY_TIMEZONE[timezone] ?? []),
-    ...seasonal,
-    ...(days >= 14 ? [...LONG_STAY, ...(LONG_STAY_BY_TIMEZONE[timezone] ?? [])] : []),
-  ];
-  return [...new Set(list)];
+  return suggestedChecklistGroups(timezone, days, months).flatMap((g) => g.items);
 }
 
 // '살 것' 목록 추천 — 현지 드럭스토어·편의점·기념품에서 많이 사는 것 (상품명보다 종류 위주)

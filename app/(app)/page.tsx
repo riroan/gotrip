@@ -1,4 +1,4 @@
-import { listTripsForUser, getTodaySummary } from "./trips/actions";
+import { listTripsForUser, getNextPrep, getTodaySummary } from "./trips/actions";
 import { ChartNoAxesColumn, Luggage, Map as MapIcon } from "lucide-react";
 import { TripCard } from "./trips/trip-card";
 import { RefreshOnNewDay } from "@/components/refresh-on-new-day";
@@ -57,6 +57,9 @@ export default async function HomePage({
       ongoing.map(async ({ trip }) => [trip.id, await getTodaySummary(trip.id, trip.timezone)] as const),
     ),
   );
+  // 가장 가까운 다가오는 여행 카드엔 다음에 할 준비 하나
+  const soonest = upcoming[0];
+  const nextPrep = soonest?.status.kind === "upcoming" ? await getNextPrep(soonest.trip.id, soonest.status.daysUntil) : null;
 
   return (
     <div className="flex-1 px-5 pt-8 pb-28 max-w-md lg:max-w-4xl mx-auto w-full">
@@ -95,8 +98,8 @@ export default async function HomePage({
         <section className="mb-7">
           <SectionLabel>다가오는 여행</SectionLabel>
           <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {upcoming.map(({ trip, status }) => (
-              <TripCard key={trip.id} trip={trip} status={status} />
+            {upcoming.map(({ trip, status }, i) => (
+              <TripCard key={trip.id} trip={trip} status={status} prep={i === 0 ? nextPrep : null} />
             ))}
           </ul>
         </section>

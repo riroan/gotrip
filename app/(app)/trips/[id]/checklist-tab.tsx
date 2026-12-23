@@ -1,6 +1,6 @@
 "use client";
 
-import { ListChecks, MessageCircleQuestion, Pencil, Plus, ShoppingBasket } from "lucide-react";
+import { ChevronRight, ListChecks, MessageCircleQuestion, Pencil, Plus, ShoppingBasket } from "lucide-react";
 import { useToast } from "@/lib/toast";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { revealWhenReady } from "@/lib/reveal";
@@ -16,7 +16,7 @@ import { askFor, buyWord, shopOf, SHOPS, type BuyWord } from "@/lib/buy-words";
 import { planQuickAdd, splitQuickAdd } from "@/lib/checklist-import";
 import { speak, useCanSpeak } from "@/lib/speak";
 import { AddressScreen } from "./show-address";
-import { suggestedBuyList, suggestedChecklist } from "@/lib/checklist-suggest";
+import { suggestedBuyList, suggestedChecklistGroups, type SuggestGroup } from "@/lib/checklist-suggest";
 import { useShareText } from "@/lib/hooks/use-share-text";
 
 type ChecklistItem = TripDetail["checklists"][number];
@@ -52,8 +52,8 @@ export function ChecklistTab({
   // 오프라인에서 막 넣은(서버에 아직 없는) 항목은 체크·수정·삭제를 보내도 갈 곳이 없어 연결 후 실패·되살아남
   const unsavedNotice = () =>
     show({ variant: "info", title: "아직 저장 전인 항목이야", description: "인터넷이 연결돼 저장되면 체크·수정할 수 있어" });
-  const suggestions = suggestedChecklist(timezone, days, months);
-  const buySuggestions = suggestedBuyList(timezone, months);
+  const suggestions = suggestedChecklistGroups(timezone, days, months);
+  const buySuggestions = [{ label: "", items: suggestedBuyList(timezone, months) }];
   // 목록 두 개: 출발 전 챙길 것(준비물) / 현지에서 살 것 — 한 달 살기면 장보기·드럭스토어·기념품 메모가 많음.
   // 구분은 checklist.category 로 ("buy" = 살 것, 그 외 = 준비물).
   const [list, setList] = useState<"pack" | "buy">(traveling ? "buy" : "pack");
@@ -329,15 +329,16 @@ function CommonItems({
 }: {
   tripId: number;
   items: ChecklistItem[];
-  suggestions: string[];
+  suggestions: SuggestGroup[];
   category?: string | null;
 }) {
   const createMut = useCreateChecklist(tripId);
   // "충전기" 가 이미 있으면 "충전기·보조배터리" 도 숨김 — 칩의 키워드 중 하나라도 들어간 항목이 있으면 있는 것으로
   const texts = items.map((c) => c.text.toLowerCase());
-  const left = suggestions.filter(
-    (t) => !t.split("·").some((kw) => texts.some((x) => x.includes(kw.toLowerCase()))),
-  );
+  const groups = suggestions
+    .map((g) => ({ ...g, items: g.items.filter((t) => !t.split("·").some((kw) => texts.some((x) => x.includes(kw.toLowerCase())))) }))
+    .filter((g) => g.items.length > 0);
+  const left = groups.flatMap((g) => g.items);
   // 이미 3개 이상 적었으면 추천은 접어 둠 — 칩 열 개 가까이가 실제 목록을 아래로 밀어내던 것
   const [expanded, setExpanded] = useState(false);
   if (left.length === 0) return null;
@@ -355,28 +356,46 @@ function CommonItems({
     );
   }
   return (
-    <div className="flex flex-wrap gap-1.5 mt-1" aria-label={category ? "자주 사는 것" : "자주 챙기는 것"}>
-      {left.map((t) => (
-        <button
-          key={t}
-          type="button"
-          onClick={() => createMut.mutate({ text: t, category })}
-          className="pressable tap-target inline-flex items-center gap-1 px-2.5 h-8 rounded-[var(--radius-pill)] text-caption border border-dashed border-[var(--color-line-2)] text-[var(--color-text-3)] hover:text-[var(--color-text)]"
-        >
-          <Plus aria-hidden className="w-3.5 h-3.5" />
-          {t}
-        </button>
-      ))}
-      {/* 한 달 살기 + 3월이면 추천이 스무 개 넘음 — 하나씩 누르지 않고 한 번에 (필요 없는 건 목록에서 지우기) */}
-      {left.length >= 4 && (
-        <button
-          type="button"
-          onClick={() => left.forEach((t) => createMut.mutate({ text: t, category }))}
-          className="pressable tap-target inline-flex items-center gap-1 px-2.5 h-8 rounded-[var(--radius-pill)] text-caption font-semibold border border-[var(--color-cyan)] text-[var(--color-cyan)]"
-        >
-          전부 담기 ({left.length})
-        </button>
-      )}
+    <div className="flex flex-col mt-1" role="group" aria-label={category ? "자주 사는 것" : "자주 챙기는 것"}>
+      {groups.map((g, i) => {
+        const chips = (
+          <div className="flex flex-wrap gap-1.5">
+            {g.items.map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => createMut.mutate({ text: t, category })}
+                className="pressable tap-target inline-flex items-center gap-1 px-2.5 h-8 rounded-[var(--radius-pill)] text-caption border border-dashed border-[var(--color-line-2)] text-[var(--color-text-2)] hover:text-[var(--color-text)]"
+              >
+                <Plus aria-hidden className="w-3.5 h-3.5" />
+                {t}
+              </button>
+            ))}
+            {/* 묶음째로 담고 필요 없는 건 목록에서 지우기 */}
+            {g.items.length >= 4 && (
+              <button
+                type="button"
+                onClick={() => g.items.forEach((t) => createMut.mutate({ text: t, category }))}
+                className="pressable tap-target inline-flex items-center gap-1 px-2.5 h-8 rounded-[var(--radius-pill)] text-caption font-semibold border border-[var(--color-cyan)] text-[var(--color-cyan)]"
+              >
+                {groups.length > 1 ? "이 묶음 담기" : "전부 담기"} ({g.items.length})
+              </button>
+            )}
+          </div>
+        );
+        if (groups.length === 1) return <Fragment key={g.label}>{chips}</Fragment>;
+        return (
+          // 첫 묶음만 펼쳐 둠 — 담아서 사라지면 다음 묶음이 첫째가 됨
+          <details key={g.label} open={i === 0} className="group border-b border-[var(--color-line)] last:border-0">
+            <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-11 flex items-center gap-1.5 text-caption font-semibold text-[var(--color-text-2)]">
+              <ChevronRight aria-hidden className="w-3.5 h-3.5 text-[var(--color-text-3)] transition-transform group-open:rotate-90" />
+              {g.label}
+              <span className="font-normal tabular-nums text-[var(--color-text-3)]">{g.items.length}</span>
+            </summary>
+            <div className="pb-3">{chips}</div>
+          </details>
+        );
+      })}
     </div>
   );
 }
