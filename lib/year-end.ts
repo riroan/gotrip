@@ -23,12 +23,13 @@ export type YearEndClosure = {
 };
 
 const KANSAI = ["오사카", "교토", "고베", "나라"];
-const c = (cities: string[], name: string, ja: string, lat: number, lng: number, from: string, to: string, extra: Pick<YearEndClosure, "part" | "more" | "match"> = {}): YearEndClosure => ({ cities, name, ja, lat, lng, from: `2026-${from}`, to: to < "02" ? `2027-${to}` : `2026-${to}`, ...extra });
+const iso = (md: string) => (md < "02" ? `2027-${md}` : `2026-${md}`);
+const c = (cities: string[], name: string, ja: string, lat: number, lng: number, from: string, to: string, extra: Pick<YearEndClosure, "part" | "more" | "match"> = {}): YearEndClosure => ({ cities, name, ja, lat, lng, from: iso(from), to: iso(to), ...extra });
 
 export const YEAR_END: YearEndClosure[] = [
   c(["오사카", "고베", "나라"], "오사카성", "大阪城", 34.6873, 135.5262, "12-28", "01-01", { part: "천수각", more: "공원은 열려 있어" }),
   c(["오사카"], "오사카 역사박물관", "大阪歴史博物館", 34.6827, 135.5208, "12-28", "01-04"),
-  c(["오사카"], "덴노지 동물원", "天王寺動物園", 34.651, 135.508, "12-28", "12-31", { match: /덴노지 ?동물원|天王寺動物園|tennoji zoo/i }),
+  c(["오사카"], "덴노지 동물원", "天王寺動物園", 34.651, 135.508, "12-28", "12-31", { match: /[덴텐]노지 ?동물원|天王寺動物園|tennoji zoo/i }),
   c(["오사카"], "반파쿠 기념공원", "万博記念公園", 34.8094, 135.5324, "12-31", "01-01", { more: "12/28–30은 문 열어", match: /(?:반파쿠|만박) ?기념 ?공원|태양의 ?탑|万博記念公園|太陽の塔|expo ?'?70/i }),
   c(["오사카"], "국립국제미술관", "国立国際美術館", 34.6917, 135.4919, "12-28", "01-04", { match: /국립 ?국제 ?미술관|国立国際美術館|national museum of art,? osaka/i }),
   c(["오사카"], "오사카 시립과학관", "大阪市立科学館", 34.6914, 135.4914, "12-28", "01-04", { match: /오사카 ?(?:시립 ?)?과학관|大阪市立科学館|osaka science museum/i }),
@@ -40,6 +41,10 @@ export const YEAR_END: YearEndClosure[] = [
   c(["교토"], "교토 국립박물관", "京都国立博物館", 34.99, 135.7731, "12-28", "01-01"),
   c(["교토"], "교토 철도박물관", "京都鉄道博物館", 34.9871, 135.7424, "12-30", "01-01"),
   c(KANSAI, "히메지성", "姫路城", 34.8394, 134.6939, "12-29", "12-30"),
+  c(["오사카", "고베"], "아리마 금탕", "有馬温泉 金の湯", 34.7968, 135.2474, "01-01", "01-01", { match: /금탕|킨노유|金の湯/ }),
+  c(["오사카", "고베"], "아리마 은탕", "有馬温泉 銀の湯", 34.7953, 135.248, "01-01", "01-01", { match: /은탕|긴노유|銀の湯/ }),
+  c([], "와카야마성", "和歌山城", 34.2277, 135.1715, "12-29", "12-31"),
+  c([], "사카이 전통산업회관", "堺伝匠館", 34.5829, 135.4748, "12-29", "01-03"),
   c(["도쿄"], "신주쿠 교엔", "新宿御苑", 35.6852, 139.7101, "12-29", "01-03"),
   c(["도쿄"], "하마리큐 정원", "浜離宮恩賜庭園", 35.6597, 139.7634, "12-29", "01-01"),
   c(["도쿄"], "리쿠기엔", "六義園", 35.7331, 139.7464, "12-29", "01-01"),
@@ -54,7 +59,7 @@ const inside = (x: YearEndClosure, iso: string) => iso >= x.from && iso <= x.to;
 const md = (iso: string) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
 
 /** "12/28–1/1" */
-export const closureRange = (x: YearEndClosure): string => `${md(x.from)}–${md(x.to)}`;
+export const closureRange = (x: YearEndClosure): string => (x.from === x.to ? md(x.from) : `${md(x.from)}–${md(x.to)}`);
 
 /** 그 도시에서 여행 날짜와 겹치는 것 */
 export const yearEndIn = (city: string | null, isos: string[]): YearEndClosure[] =>
@@ -70,6 +75,8 @@ export const yearEndOf = (p: { name: string; alias?: string | null; lat: number 
     return x.match ? km != null && km < 2 && [p.name, p.alias].some((n) => !!n && x.match!.test(n)) : (km ?? 9) < near;
   }) ?? null;
 
+// 일부만 쉬는 곳(오사카성)의 그 부분을 부르는 말
+const PART = /천수각|天守閣|main tower|castle tower|castle keep|tenshu/i;
 /** 휴무로 단정할 때는 더 좁게 — 서양미술관 옆 문화회관, 역사박물관 옆 방송국은 다른 곳 */
 const SAME_SPOT = 0.05;
 
@@ -77,7 +84,7 @@ const SAME_SPOT = 0.05;
 export function shutOn(p: { name: string; alias?: string | null; lat: number | null; lng: number | null; notes: string | null }, iso: string): boolean {
   if (closedOn(p.notes, iso)) return true;
   const x = yearEndOf(p, iso, SAME_SPOT);
-  return !!x && (!x.part || `${p.name} ${p.alias ?? ""}`.includes(x.part));
+  return !!x && (!x.part || PART.test(`${p.name} ${p.alias ?? ""}`));
 }
 
 export const shutOnDay = (p: Parameters<typeof shutOn>[0] | undefined, iso: string) => !!p && shutOn(p, iso);
@@ -85,7 +92,7 @@ export const shutOnDay = (p: Parameters<typeof shutOn>[0] | undefined, iso: stri
 /** 휴무 경고 한 줄 — 메모에 안 적은 연말연시 휴관이면 언제까지 쉬는지도 */
 export function shutLabel(p: Parameters<typeof shutOn>[0], iso: string): string {
   const x = closedOn(p.notes, iso) ? null : yearEndOf(p, iso, SAME_SPOT);
-  return x ? `${x.from.slice(5, 7) === "12" ? "연말연시 " : ""}휴관 ${closureRange(x)}` : "이 날은 휴무";
+  return x ? `${/^(?:12|01)/.test(x.from.slice(5, 7)) ? "연말연시 " : ""}휴관 ${closureRange(x)}` : "이 날은 휴무";
 }
 
 /** 점검·공사로 길게 쉬는 명소 — 발표된 날짜만 */

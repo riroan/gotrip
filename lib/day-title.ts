@@ -4,7 +4,7 @@ import { nearCity } from "@/lib/sakura";
 export const DAY_TITLE_MAX = 60;
 
 /** 하루 종일 있는 놀이공원 — 하루 이름이든 장소 이름이든 */
-export const themePark = (name: string | null | undefined) => !!name && /유니버[설셜] ?스튜디오|유니버[설셜]$|\bUSJ\b|디즈니(?!\s?스토어)|후지큐|레고랜드|에버랜드|롯데월드(?!\s?몰)|Universal Studios|Disney ?(?:land|sea)|ユニバーサル・?スタジオ|ディズニー(?:ランド|シー)/i.test(name);
+export const themePark = (name: string | null | undefined) => !!name && !/호텔|hotel|ホテル|플래그십|flagship/i.test(name) && /유니버[설셜] ?스튜디오|유니버[설셜]$|\bUSJ\b|디즈니(?!\s?스토어)|후지큐|레고랜드|에버랜드|롯데월드(?!\s?몰)|Universal Studios|Disney ?(?:land|sea)|ユニバーサル・?スタジオ|ディズニー(?:ランド|シー)/i.test(name);
 
 /** 장소 추천·나눠 넣기에서 비워 둘 날 — 쉬기로 했거나 멀리 가거나 놀이공원 가는 날 */
 export function keepFree(title: string | null | undefined): boolean {
@@ -40,6 +40,11 @@ const TRIPS: Record<string, DayTrip[]> = {
     { name: "히메지", hint: "신쾌속 약 1시간 — 히메지성, 벚꽃 철엔 아침 줄이 길어" },
     { name: "유니버설 스튜디오", hint: "오사카역에서 약 15분 — 입장권은 미리, 평일이 덜 붐벼" },
     { name: "고야산", hint: "난바에서 약 2시간 — 산속 절 마을, 한겨울·초봄엔 눈" },
+    { name: "아리마 온천", hint: "고속버스 약 1시간, 고베 산노미야에서 약 30분 — 추운 날 반나절 온천" },
+    { name: "우지", hint: "약 1시간 — 뵤도인·말차, 후시미 이나리와 묶기 좋아" },
+    { name: "미노오", hint: "우메다에서 한큐 약 30분 + 숲길 40분 — 폭포까지 걷는 반나절" },
+    { name: "사카이", hint: "난바에서 난카이 약 10분 — 큰 고분과 부엌칼 거리, 반나절" },
+    { name: "와카야마", hint: "난바에서 난카이 특급 약 1시간 — 성과 바닷가 어시장" },
   ],
   교토: [
     { name: "아라시야마", hint: "교토역에서 JR 약 15분 — 대나무 숲은 아침 8시 전이 한가해" },

@@ -36,8 +36,10 @@ describe("대표 명소", () => {
         const n = spotNotes(s);
         if (!!s.reserve !== needsReservation(n)) throw new Error(`예약: ${s.name}`);
         if (openHours(n).length) throw new Error(`영업시간으로 읽힘: ${s.name}`);
-        const closed = ["2027-04-12", "2027-04-13", "2027-04-14", "2027-04-15", "2027-04-16", "2027-04-17", "2027-04-18"].filter((d) => closedOn(n, d)).length;
-        if (closed !== (s.closed ? 1 : 0)) throw new Error(`휴무 ${closed}일: ${s.name}`);
+        const closed = Array.from({ length: 28 }, (_, i) => `2027-04-${String(i + 1).padStart(2, "0")}`).filter((d) => closedOn(n, d)).length;
+        // 매주면 네 번, "둘째·넷째 화" 는 두 번, "셋째 화" 는 한 번
+        const nth = (s.closed?.match(/째/g) ?? []).length;
+        if (closed !== (s.closed ? nth || 4 : 0)) throw new Error(`휴무 ${closed}일: ${s.name}`);
       }
   });
   it("숙소·여행 이름의 도시가 앞", () => {

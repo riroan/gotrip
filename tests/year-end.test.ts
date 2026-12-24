@@ -9,7 +9,7 @@ describe("연말연시에 쉬는 명소", () => {
   it("이름·좌표가 명소 모아보기와 같음", () => {
     const all = [...SPOT_CITIES, ...NEAR_TOWNS].flatMap(citySpots);
     expect(YEAR_END.filter((x) => (!x.match || all.some((s) => s.ja === x.ja)) && !all.some((s) => s.ja === x.ja && s.name === x.name && s.lat === x.lat && s.lng === x.lng)).map((x) => x.name)).toEqual([]);
-    expect(YEAR_END.every((x) => x.from < x.to)).toBe(true);
+    expect(YEAR_END.every((x) => x.from <= x.to)).toBe(true);
   });
   it("여행 날짜와 겹치는 것만, 확인한 해만", () => {
     expect(yearEndIn("오사카", ["2026-12-31"]).map((x) => x.name)).toEqual([
@@ -43,6 +43,7 @@ describe("연말연시에 쉬는 명소", () => {
     expect(yearEndOf(at("The National Museum of Art, Osaka", 34.6919, 135.4921), "2027-01-04")?.to).toBe("2027-01-04");
     expect(yearEndOf(at("Tennoji Zoo", 34.6503, 135.5065), "2026-12-31")?.name).toBe("덴노지 동물원");
     expect(yearEndOf(at("Tennoji Zoo", 34.6503, 135.5065), "2027-01-01")).toBeNull();
+    expect(yearEndOf(at("텐노지 동물원", 34.6503, 135.5065), "2026-12-30")?.name).toBe("덴노지 동물원");
     // 요코하마점은 다른 곳
     expect(yearEndOf(at("컵누들 박물관", 35.4554, 139.6389), "2026-12-30")).toBeNull();
     expect(yearEndOf(at("만박기념공원", 34.806, 135.53), "2026-12-30")).toBeNull();

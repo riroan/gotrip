@@ -94,8 +94,12 @@ export function TodayView({
   const booked = wall && bookingSoon(bookingEventsOn(trip.bookings, date), wall, trip.days[todayIdx].items);
   const bookings = <TodayBookings trip={trip} todayIdx={todayIdx} />;
   // 돌아가는 날 공항으로 나설 때 — 남은 건 예약·공항 길·면세 환급뿐
-  const lastFlight = todayIdx > 0 && todayIdx === trip.days.length - 1 ? bookingEventsOn(trip.bookings, date).filter((e) => e.booking.kind === "flight" && e.label === "출발").at(-1) : undefined;
-  const leaving = !!wall && !!lastFlight && headingOut(lastFlight.time, isDomesticRoute(`${lastFlight.booking.title} ${lastFlight.booking.location ?? ""}`), wall);
+  const lastDay = trip.days.length - 1;
+  const departs = (iso: string) => bookingEventsOn(trip.bookings, iso).filter((e) => e.booking.kind === "flight" && e.label === "출발").at(-1);
+  // 자정 넘어 뜨는 비행기(01:00)는 전날 밤에 나섬
+  const eveOut = todayIdx > 0 && todayIdx === lastDay - 1;
+  const lastFlight = todayIdx > 0 && (eveOut || todayIdx === lastDay) ? departs(trip.days[lastDay].date.slice(0, 10)) : undefined;
+  const leaving = !!wall && !!lastFlight && headingOut(lastFlight.time, isDomesticRoute(`${lastFlight.booking.title} ${lastFlight.booking.location ?? ""}`), wall, eveOut);
   const homeBase = !flying && !leaving && <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />;
 
   const eve = trip.days[todayIdx].date.slice(5, 10) === "12-31";

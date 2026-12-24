@@ -3,6 +3,7 @@
 // 귀국 열흘 전부터 — 못 가고 지나간 곳·날짜 안 정한 곳을 모아 남은 날에. 어제 것은 CarryOver 가 챙기지만 넘기면 지난 날에 묻혔음.
 import { useState } from "react";
 import { MapPinned } from "lucide-react";
+import { bookingEventsOn, reservedFor } from "@/lib/booking-time";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { useTripWeather } from "@/lib/hooks/use-weather";
@@ -18,8 +19,10 @@ export function NotYetCard({ trip, todayIdx }: { trip: TripDetail; todayIdx: num
   // '안 갈래' 한 곳은 다시 안 물음 (이 기기). 그 뒤 새로 못 간 곳이 생기면 그것만
   const [skipped, setSkipped] = useLocalStorageString(`gotrip:not-yet:${trip.id}`);
   const skip = new Set((skipped ?? "").split(",").filter(Boolean).map(Number));
+  // 오늘 예약해 둔 곳은 아직 갈 곳
+  const tonight = bookingEventsOn(trip.bookings, trip.days[todayIdx].date.slice(0, 10)).map((e) => e.booking);
   const { missed, saved } = notYet(trip, todayIdx);
-  const places = [...missed, ...saved].filter((p) => !skip.has(p.id));
+  const places = [...missed, ...saved].filter((p) => !skip.has(p.id) && !reservedFor(tonight, [p.name, p.alias]));
   if (places.length === 0) return null;
   const nMissed = places.filter((p) => missed.includes(p)).length;
   const nSaved = places.length - nMissed;

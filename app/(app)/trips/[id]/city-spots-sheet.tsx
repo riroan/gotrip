@@ -130,7 +130,7 @@ function SpotList({ trip, list, day, onAssign }: { trip: TripDetail; list: CityS
                   {on && on.id !== day?.id && <span className="block text-micro text-[var(--color-text-3)]">{formatDayMarker(on.date)}에 넣어 둠</span>}
                   {(s.closed || s.reserve || km < 50) && (
                     <span className="block text-micro text-[var(--color-text-3)] tabular-nums">
-                      {[km < 50 && `숙소에서 ${formatKm(km)}`, s.closed && `${s.closed.split(" ")[0]}요일 휴무`].filter(Boolean).join(" · ")}
+                      {[km < 50 && `숙소에서 ${formatKm(km)}`, s.closed && `${s.closed.replace(/\s*\(.*$/, "")}요일 휴무`].filter(Boolean).join(" · ")}
                       {s.reserve && (
                         <span className="text-[var(--color-amber)]">
                           {(km < 50 || s.closed) && " · "}예약 필요

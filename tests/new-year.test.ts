@@ -62,6 +62,7 @@ describe("shutOn", () => {
     expect(shutOn(at("히메지성"), "2026-12-31")).toBe(false);
     // 공원은 열려 있음 — 천수각만
     expect([shutOn(at("오사카성 공원", null, 34.6873, 135.5262), "2026-12-30"), shutOn(at("오사카성 천수각", null, 34.6873, 135.5262), "2026-12-30")]).toEqual([false, true]);
+    expect(["大阪城天守閣", "Osaka Castle Main Tower"].map((n) => shutOn(at(n, null, 34.6873, 135.5259), "2026-12-30"))).toEqual([true, true]);
     expect(shutLabel(at("가게", "수요일 휴무"), "2026-12-30")).toBe("이 날은 휴무");
   });
 });

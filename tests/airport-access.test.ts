@@ -53,5 +53,7 @@ describe("headingOut", () => {
   it("공항 도착 권장 시각 한 시간 전부터", () => {
     expect([headingOut("15:55", false, "12:54"), headingOut("15:55", false, "12:55"), headingOut("15:55", true, "12:55")]).toEqual([false, true, false]);
     expect([headingOut("01:20", false, "00:05"), headingOut(undefined, false, "12:00")]).toEqual([true, false]);
+    // 01:00 비행기 — 전날 22시부터. 낮 비행기는 전날 밤에 안 걸림
+    expect([headingOut("01:00", false, "21:59", true), headingOut("01:00", false, "22:00", true), headingOut("15:55", false, "23:30", true)]).toEqual([false, true, false]);
   });
 });

@@ -57,8 +57,15 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
     const japan = trip.timezone === "Asia/Tokyo";
     // 이 장소의 식당·체험 예약 — 날과 시각이 이미 정해져 있음
     const bookedAt = (p: TripDetail["places"][number]) => {
-      const b = trip.bookings.find((b) => b.kind === "activity" && reservedFor([b], [p.name, p.alias]));
-      return b ? bookingIsoToInput(b.startAt, b.localTime) : null;
+      // 이미 지난 예약은 못 갔거나 다녀온 것 — 그 시각을 다른 날에 붙이지 않게
+      const first = trip.days[from]?.date.slice(0, 10) ?? "";
+      return (
+        trip.bookings
+          .filter((b) => b.kind === "activity" && reservedFor([b], [p.name, p.alias]))
+          .map((b) => bookingIsoToInput(b.startAt, b.localTime))
+          .filter((at) => at.slice(0, 10) >= first)
+          .sort()[0] ?? null
+      );
     };
     const r = spreadPlaces(
       places,
@@ -98,11 +105,14 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
         },
       },
     );
-    return { ...r, timeOf: (p: TripDetail["places"][number]) => bookedAt(p)?.slice(11, 16) ?? null };
+    return { ...r, timeOf: (p: TripDetail["places"][number], iso: string) => {
+        const at = bookedAt(p);
+        return at?.slice(0, 10) === iso ? at.slice(11, 16) : null;
+      } };
   }, [trip, places, from, weather, max, long]);
 
   const list: Assignment[] = [...plan].flatMap(([i, ps]) =>
-    ps.filter((p) => !off.has(p.id)).map((p) => ({ placeId: p.id, dayId: trip.days[i].id, startTime: timeOf(p) })),
+    ps.filter((p) => !off.has(p.id)).map((p) => ({ placeId: p.id, dayId: trip.days[i].id, startTime: timeOf(p, trip.days[i].date.slice(0, 10)) })),
   );
   if (plan.size === 0) {
     return (
@@ -146,7 +156,7 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
               <ul>
                 {ps.map((p) => {
                   const on = !off.has(p.id);
-                  const time = timeOf(p);
+                  const time = timeOf(p, d.date.slice(0, 10));
                   return (
                     <li key={p.id}>
                       <button

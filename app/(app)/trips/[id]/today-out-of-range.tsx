@@ -499,7 +499,7 @@ function PostTrip({
     });
   const main = totals[0]?.[0];
   const rates = useKrwRates(totals.map(([c]) => c));
-  const krw = rates && main !== "KRW" ? totalInKrw(totals, rates) : null;
+  const krw = rates && totals.some(([c]) => c !== "KRW") ? totalInKrw(totals, rates) : null;
   // 출발 전에 낸 항공권·입장권은 하루 평균에서 뺌 (경비 탭과 같게)
   const living = main
     ? trip.expenses.filter((e) => e.currency === main && e.category !== "stay" && e.spentOn.slice(0, 10) >= trip.startDate.slice(0, 10)).reduce((a, e) => a + e.amount, 0)

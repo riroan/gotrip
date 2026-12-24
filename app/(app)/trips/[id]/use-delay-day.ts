@@ -4,6 +4,7 @@ import { delayRest, minutesLabel } from "@/lib/day-plan";
 import { haptic } from "@/lib/haptic";
 import { useUpdateDayItem, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useToast } from "@/lib/toast";
+import { stayMinutes } from "./plan-view-helpers";
 
 type Day = TripDetail["days"][number];
 
@@ -18,7 +19,9 @@ export function delayedTimes(trip: TripDetail, day: Day, minutes: number, now: s
       })
       .map((it) => it.id),
   );
-  return { list: [...delayRest(day.items, minutes, now, (id) => fixed.has(id))], fixed };
+  // 화면이 '지난 일정' 으로 치는 것과 같은 기준으로 — 소요를 안 적었으면 다음 일정까지. 떠난 곳이 딸려 오지 않게
+  const items = day.items.map((it, i) => ({ ...it, durationMin: stayMinutes(day.items, i) }));
+  return { list: [...delayRest(items, minutes, now, (id) => fixed.has(id))], fixed };
 }
 
 /** 늦잠·줄 서느라 밀렸을 때 — 남은 일정 시각을 한꺼번에 뒤로 */

@@ -28,11 +28,11 @@ export function airportBy(departHHMM: string, domestic: boolean): { time: string
   return { time: `${String(Math.floor(w / 60)).padStart(2, "0")}:${String(w % 60).padStart(2, "0")}`, prevDay: t < 0 };
 }
 
-/** 돌아가는 날 공항으로 나설 때가 됐는지 — 공항 도착 권장 시각 한 시간 전부터 ('어디 갈까'·'숙소로 돌아가기'를 접음). departs: 오늘 마지막 비행기 출발 */
-export function headingOut(departs: string | undefined, domestic: boolean, wall: string): boolean {
+/** 돌아가는 날 공항으로 나설 때가 됐는지 — 공항 도착 권장 시각 한 시간 전부터 ('어디 갈까'·'숙소로 돌아가기'를 접음). departs: 돌아가는 날 비행기 출발. eve: 지금이 그 전날 — 자정 넘어 뜨는 비행기만 해당 */
+export function headingOut(departs: string | undefined, domestic: boolean, wall: string, eve = false): boolean {
   const by = departs ? airportBy(departs, domestic) : null;
   if (!by) return false;
-  if (by.prevDay) return true;
+  if (by.prevDay !== eve) return by.prevDay;
   const min = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   return min(wall) >= min(by.time) - 60;
 }

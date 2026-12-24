@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { dayTripsFrom, keepFree, titleIdeas, tripHint } from "@/lib/day-title";
+import { dayTripsFrom, keepFree, themePark, titleIdeas, tripHint } from "@/lib/day-title";
 import { pushDays, pushTitles } from "@/lib/day-plan";
 
 describe("하루 이름", () => {
@@ -76,4 +76,8 @@ it("출발 전에 적은 경비는 끝낸 준비로", () => {
   );
   const done = prepTimeline("Asia/Tokyo", 30, 72, paid, [], [3, 4]).filter((s) => s.status === "done").map((s) => s.step.text);
   expect(done).toEqual(["항공권 예약", "숙소 예약"]);
+});
+
+it("놀이공원 이름이 든 호텔·매장은 놀이공원이 아님", () => {
+  expect(["유니버설 스튜디오 재팬", "도쿄 디즈니랜드", "더 파크 프런트 호텔 앳 유니버설 스튜디오 재팬", "디즈니 플래그십 도쿄"].map(themePark)).toEqual([true, true, false, false]);
 });

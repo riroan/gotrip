@@ -46,6 +46,7 @@ import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
 import { computeItemTimeState, stayMinutes } from "./plan-view-helpers";
+import { nearEnd } from "@/lib/not-yet";
 import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
 import { garbageCity, isOsaka, lastPickups, noPickup } from "@/lib/garbage";
 import { GarbageSheet } from "./garbage-lookup";
@@ -1105,10 +1106,13 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
   const today = trip.days[fromIdx];
   const tomorrow = trip.days[fromIdx + 1];
   // 숙소는 "못 간 곳" 이 아니라 돌아가 자는 곳 → 제외. 아직 시각이 안 됐거나 지금 가 있을 일정(18:30 저녁)도 못 간 게 아님
+  // 아침: 벌써 오늘이나 뒷날에 다시 넣은 곳은 뺌 — 두 번 들어가지 않게
+  const again = new Set(morning ? trip.days.slice(todayIdx).flatMap((d) => d.items.map((it) => it.placeId)) : []);
   const left =
     today?.items.filter(
       (it, i) =>
         !it.visitedAt &&
+        !again.has(it.placeId) &&
         placeById.get(it.placeId)?.category !== "stay" &&
         !(it.startTime && computeItemTimeState(it.startTime, stayMinutes(today.items, i), today.date, now, trip.timezone) !== "past"),
     ) ?? [];
@@ -1638,7 +1642,7 @@ export function NearbySaved({
 export function WeekPlan({ trip, todayIdx, now, onGoPlan }: { trip: TripDetail; todayIdx: number; now: Date; onGoPlan?: () => void }) {
   const weather = useTripWeather(trip);
   // 마지막 열흘은 '아직 못 가 본 곳' 카드가 대신
-  if (!onGoPlan || trip.days.length < 14 || trip.days.length - 1 - todayIdx <= 10 || todayIdx === 0 || todayIdx % 7 !== 0 || tripHour(trip.timezone, now) >= 12) return null;
+  if (!onGoPlan || trip.days.length < 14 || nearEnd(trip.days.length, todayIdx) || todayIdx === 0 || todayIdx % 7 !== 0 || tripHour(trip.timezone, now) >= 12) return null;
   const week = trip.days.slice(todayIdx, todayIdx + 7);
   const empty = week.filter((d) => d.items.length === 0 && !keepFree(d.title)).length;
   const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));

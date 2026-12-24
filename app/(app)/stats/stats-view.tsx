@@ -38,7 +38,7 @@ export function StatsView({ stats }: { stats: TripStats }) {
   const one = inOneCurrency(stats, rates);
   const cur = one.currency;
   // 원화로 합친 숫자는 환율 어림값
-  const money = (v: number) => (cur ? `${cur !== main ? "≈ " : ""}${formatMoney(Math.round(v), cur)}` : "");
+  const money = (v: number) => (cur ? `${stats.totals.length > 1 && krw != null ? "≈ " : ""}${formatMoney(Math.round(v), cur)}` : "");
   const catSum = one.byCat.reduce((a, [, v]) => a + v, 0);
 
   return (

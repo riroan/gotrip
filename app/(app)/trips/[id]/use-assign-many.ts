@@ -21,9 +21,11 @@ export function useAssignMany(trip: TripDetail, shared?: ReturnType<typeof useLa
       for (const { placeId, dayId, startTime } of list) {
         const day = next.days.find((d) => d.id === dayId);
         if (!day) continue;
+        // 지난 날에 넣었다 못 간 곳이면 그때 적은 메모·소요도 같이
+        const was = trip.days.slice(0, trip.days.findIndex((d) => d.id === dayId)).flatMap((d) => d.items).findLast((it) => it.placeId === placeId && !it.visitedAt);
         const id = makeOptimisticId();
         tempIds.push(id);
-        const it = { id, placeId, order: day.items.length, startTime, durationMin: null, memo: null, visitedAt: null, rating: null };
+        const it = { id, placeId, order: day.items.length, startTime, durationMin: was?.durationMin ?? null, memo: was?.memo ?? null, visitedAt: null, rating: null };
         day.items = startTime ? mergeByTime([it], day.items) : [...day.items, it];
         day.items.forEach((it, i) => (it.order = i));
       }

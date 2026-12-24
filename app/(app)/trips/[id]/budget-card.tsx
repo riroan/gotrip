@@ -85,6 +85,7 @@ export const BudgetCard = memo(function BudgetCard({ trip }: { trip: TripDetail 
   const missing = totalsByCurrency(trip.expenses.filter((e) => s.unconverted.includes(e.currency)))
     .map(([c, v]) => formatMoney(v, c))
     .join(" · ");
+  const missingLine = rates ? `${missing} 은 환율을 못 받아서 아직 못 더했어` : `${missing} 환율 확인 중`;
   const paceOver = s.projected != null && s.projected > budget.amount * 1.02;
   const barColor = over ? "var(--color-danger)" : s.pct >= 80 || paceOver ? "var(--color-amber)" : "var(--color-cyan)";
 
@@ -112,7 +113,7 @@ export const BudgetCard = memo(function BudgetCard({ trip }: { trip: TripDetail 
       <ul className="mt-2 flex flex-col gap-0.5 text-caption tabular-nums">
         <li className={cn(over ? "text-[var(--color-danger)]" : "text-[var(--color-text-2)]")}>
           {/* 못 더한 지출이 있으면 '얼마 남음·예산 안' 은 틀린 안심 */}
-          {missing ? `${missing} 은 환율을 못 받아서 아직 못 더했어` : over ? `${fmt(-s.remaining)} 초과` : `${fmt(s.remaining)} 남음`}
+          {over ? `${fmt(-s.remaining)}${missing ? " 넘게" : ""} 초과` : missing ? missingLine : `${fmt(s.remaining)} 남음`}
           {!missing && s.daysLeft > 0 && s.perDayLeft != null && !over && (
             <span className="text-[var(--color-text-3)]">
               {" "}
@@ -120,8 +121,9 @@ export const BudgetCard = memo(function BudgetCard({ trip }: { trip: TripDetail 
             </span>
           )}
         </li>
+        {over && missing && <li className="text-[var(--color-text-3)]">{missingLine}</li>}
         {/* 환율 받는 동안 둘째 줄 자리 — 받고 나서 아래가 안 밀리게 */}
-        {missing && !rates && s.daysLeft > 0 && <li aria-hidden className="invisible">.</li>}
+        {missing && !rates && !over && s.daysLeft > 0 && <li aria-hidden className="invisible">.</li>}
         {!missing && s.projected != null && s.daysLeft > 0 && (
           <li className={paceOver ? "text-[var(--color-amber)]" : "text-[var(--color-text-3)]"}>
             지금 페이스면 총 {fmt(s.projected)}
