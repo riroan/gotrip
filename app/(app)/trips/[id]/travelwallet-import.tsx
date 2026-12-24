@@ -58,7 +58,7 @@ export function TravelWalletImport({ trip }: { trip: TripDetail }) {
     }
   }
 
-  const link = "pressable tap-target self-start text-caption text-[var(--color-cyan)]";
+  const link = "pressable tap-target tap-text self-start text-caption text-[var(--color-cyan)]";
   return (
     <div className="flex flex-col gap-1.5">
       <input

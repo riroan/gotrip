@@ -285,7 +285,7 @@ export function DayItemDialog({
               <button
                 type="button"
                 onClick={() => setStartTime("")}
-                className="pressable tap-target mt-1.5 text-micro text-[var(--color-text-3)]"
+                className="pressable min-h-10 pr-4 text-micro text-[var(--color-text-3)]"
               >
                 시간 지우기
               </button>

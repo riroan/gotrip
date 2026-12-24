@@ -41,7 +41,7 @@ export function StatsView({ stats }: { stats: TripStats }) {
     <div className="flex-1 px-5 pt-8 pb-28 max-w-md lg:max-w-2xl mx-auto w-full flex flex-col gap-3">
       <div className="flex items-baseline justify-between mb-3">
         <h1 className="text-display font-bold tracking-tight">여행 결산</h1>
-        <UpLink href="/" className="tap-target text-caption font-semibold text-[var(--color-text-3)]">
+        <UpLink href="/" className="tap-target tap-text text-caption font-semibold text-[var(--color-text-3)]">
           <ArrowLeft aria-hidden className="inline w-3.5 h-3.5 mr-0.5 align-[-0.15em]" />
           내 여행
         </UpLink>

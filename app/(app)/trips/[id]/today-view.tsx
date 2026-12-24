@@ -220,7 +220,7 @@ function MoreCards({ children }: { children: React.ReactNode }) {
   }, []);
   return (
     <details className={cn("group mt-4", n === 0 && "hidden")}>
-      <summary className="pressable tap-target list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-1.5 text-caption font-semibold text-[var(--color-text-3)] hover:text-[var(--color-text-2)]">
+      <summary className="pressable tap-target tap-text list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-1.5 text-caption font-semibold text-[var(--color-text-3)] hover:text-[var(--color-text-2)]">
         <ChevronUp aria-hidden className="w-3.5 h-3.5 rotate-90 transition-transform group-open:rotate-180" />
         참고할 것 {n}개 더 보기
       </summary>

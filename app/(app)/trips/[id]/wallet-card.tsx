@@ -147,7 +147,7 @@ export const WalletCard = memo(function WalletCard({ trip }: { trip: TripDetail 
       <button
         type="button"
         onClick={() => setMode("set")}
-        className="pressable tap-target shrink-0 text-micro text-[var(--color-text-3)]"
+        className="pressable tap-target tap-text shrink-0 text-micro text-[var(--color-text-3)]"
       >
         맞추기
       </button>

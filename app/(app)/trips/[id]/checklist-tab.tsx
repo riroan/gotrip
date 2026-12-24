@@ -481,6 +481,7 @@ function QuickAdd({
         placeholder={category === BUY ? "예: 우유, 계란, 치약" : "빠르게 추가 (쉼표로 여러 개)"}
         enterKeyHint="enter"
         aria-label="체크리스트 빠른 추가"
+        data-quick-input
         autoFocus={autoFocus}
         maxLength={200}
         // 포커스 표시는 바깥 틀(focus-within cyan)이 담당 — 전역 focus ring 이 겹쳐 보이지 않게

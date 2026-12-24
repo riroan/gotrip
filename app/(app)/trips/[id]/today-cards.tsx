@@ -1329,7 +1329,7 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
       </span>
       {trip.timezone === "Asia/Tokyo" && (
         <>
-          <button type="button" onClick={() => setOpen(true)} className="pressable tap-target shrink-0 px-1 text-caption text-[var(--color-cyan)]">
+          <button type="button" onClick={() => setOpen(true)} className="pressable tap-target tap-text shrink-0 px-1 text-caption text-[var(--color-cyan)]">
             분류 찾기
           </button>
           <GarbageSheet open={open} onOpenChange={setOpen} notes={trip.notes} timezone={trip.timezone} city={city} />
@@ -1437,7 +1437,7 @@ export function TodayRoutines({ trip, todayIdx, onGoChecklist }: { trip: TripDet
         )}
       </span>
       {buy > 0 && onGoChecklist && (
-        <button type="button" onClick={onGoChecklist} className="pressable tap-target shrink-0 inline-flex items-center text-micro text-[var(--color-cyan)]">
+        <button type="button" onClick={onGoChecklist} className="pressable tap-target tap-text shrink-0 inline-flex items-center text-micro text-[var(--color-cyan)]">
           살 것 {buy}
           <ChevronRight aria-hidden className="w-3.5 h-3.5" />
         </button>

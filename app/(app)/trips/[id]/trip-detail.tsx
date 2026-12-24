@@ -101,8 +101,11 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   const setTab = useCallback(
     (next: TripTabValue) => {
       setFound(null); // 탭을 직접 바꾸면 찾기 강조는 끝 — 돌아왔을 때 다시 끌려가지 않게
-      // 지금 탭을 다시 누르면 맨 위로 (iOS 탭바 관례)
-      if (next === tabRef.current) window.scrollTo({ top: 0, behavior: "smooth" });
+      // 지금 탭을 다시 누르면 맨 위로 (iOS 탭바 관례). 이미 맨 위면 바로 적게 — 경비는 금액, 체크리스트는 빠른 추가 칸
+      if (next === tabRef.current) {
+        if (window.scrollY > 40) window.scrollTo({ top: 0, behavior: "smooth" });
+        else document.querySelector<HTMLInputElement>("[data-quick-input]")?.focus();
+      }
       else openTab(next);
     },
     [openTab],

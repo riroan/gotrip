@@ -48,7 +48,7 @@ export function TimezoneField({
       <p className="flex items-center gap-2 text-body-s text-[var(--color-text-2)]">
         {name && <input type="hidden" name={name} value={value} />}
         <span className="flex-1 min-w-0">현지 시간대 · {timezoneCity(value)}</span>
-        <button type="button" onClick={() => setOpen(true)} className="pressable tap-target shrink-0 px-1 text-caption font-semibold text-[var(--color-cyan)]">
+        <button type="button" onClick={() => setOpen(true)} className="pressable tap-target tap-text shrink-0 px-1 text-caption font-semibold text-[var(--color-cyan)]">
           바꾸기
         </button>
       </p>

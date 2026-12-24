@@ -494,6 +494,7 @@ export function ExpenseTab({
             enterKeyHint="done"
             placeholder="금액"
             aria-label="금액"
+            data-quick-input
             autoFocus={!!prefill}
             className={cn(
               "flex-1 min-w-0 h-11 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-title font-bold tabular-nums outline-none focus:border-[var(--color-cyan)]",

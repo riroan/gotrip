@@ -621,7 +621,7 @@ export const PlanView = memo(function PlanView({
             <button
               type="button"
               onClick={() => setAllCollapsed(trip.days.map((d) => d.id), !allCollapsed)}
-              className="pressable tap-target whitespace-nowrap text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)] px-1"
+              className="pressable tap-target tap-text whitespace-nowrap text-micro text-[var(--color-text-3)] hover:text-[var(--color-text)] px-1"
             >
               {allCollapsed ? "모두 펼치기" : "모두 접기"}
             </button>
