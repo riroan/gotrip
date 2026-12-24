@@ -192,7 +192,7 @@ function Body({ trip, days }: { trip: TripDetail; days: string[] }) {
                     <span className="flex-1 min-w-0">
                       {x.name}
                       {x.part && ` ${x.part}`}
-                      {x.more && <span className="block text-micro text-[var(--color-text-3)]">{x.more}</span>}
+                      {x.more && <span className="block text-micro text-balance text-[var(--color-text-3)]">{x.more}</span>}
                     </span>
                     <span className="shrink-0 font-mono tabular-nums">{closureRange(x)}</span>
                   </li>
