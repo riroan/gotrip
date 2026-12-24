@@ -186,7 +186,8 @@ export function ExpenseTab({
   // 한 달 치 날짜 목록은 길어서 최근 며칠만 먼저 (분류 필터 중엔 전부)
   const [showAllDates, setShowAllDates] = useState(false);
   // 기록 날짜: 여행 중이면 오늘, 출발 전이면 '출발 전'(PRE — 항공권·보증금), 끝났으면 첫날
-  const [dayIdx, setDayIdx] = useState(prefill?.dayIdx ?? (beforeTrip ? PRE : Math.max(0, todayIdx)));
+  // 끝난 여행에 뒤늦게 적는 건 대개 마지막 날 것 (첫날로 들어갔음)
+  const [dayIdx, setDayIdx] = useState(prefill?.dayIdx ?? (beforeTrip ? PRE : todayIdx >= 0 ? todayIdx : Math.max(0, trip.days.length - 1)));
   // 고치는 기록이 여행 기간 밖이면 그 날짜 그대로 (예전엔 저장하면 첫날로 바뀌었음)
   const [outsideDate, setOutsideDate] = useState<string | null>(null);
   // 고치기 전의 새 기록 칸 — 고치고 나면 그대로 되돌림 (안 그러면 다음 기록이 고친 기록의 옛 날짜·통화로 들어감)

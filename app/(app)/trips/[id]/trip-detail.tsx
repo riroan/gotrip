@@ -486,6 +486,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             days={effective.days.length}
             months={[...new Set(effective.days.map((d) => Number(d.date.slice(5, 7))))]}
             traveling={todayIdx >= 0}
+            over={!!localDate && !!effective.days.length && effective.days[effective.days.length - 1].date.slice(0, 10) < localDate}
             focus={foundFor("check")}
             onRecordExpense={(memo) => {
               // 생필품·장보기류는 '생활', 나머지는 '쇼핑'

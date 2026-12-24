@@ -33,6 +33,7 @@ export function ChecklistTab({
   days = 1,
   months = [],
   traveling = false,
+  over = false,
   onRecordExpense,
   focus,
 }: {
@@ -44,14 +45,16 @@ export function ChecklistTab({
   months?: number[];
   /** 여행 중이면 '살 것' 목록부터 — 짐은 이미 쌌고 현지에선 장보기·기념품 메모를 봄 */
   traveling?: boolean;
+  /** 끝난 여행 — 추천을 빼고 적어 둔 것만 */
+  over?: boolean;
   /** '살 것'을 체크하면 토스트의 "경비 기록" → 경비 탭(메모 채움) */
   onRecordExpense?: (memo: string) => void;
   /** 찾기에서 고른 항목 — 그 목록(준비물·살 것)으로 바꾸고 그 줄로 */
   focus?: { id: number; key: number } | null;
 }) {
   const { show } = useToast();
-  const suggestions = suggestedChecklistGroups(timezone, days, months);
-  const buySuggestions = [{ label: "", items: suggestedBuyList(timezone, months) }];
+  const suggestions = over ? [] : suggestedChecklistGroups(timezone, days, months);
+  const buySuggestions = over ? [] : [{ label: "", items: suggestedBuyList(timezone, months) }];
   // 목록 두 개: 출발 전 챙길 것(준비물) / 현지에서 살 것 — 한 달 살기면 장보기·드럭스토어·기념품 메모가 많음.
   // 구분은 checklist.category 로 ("buy" = 살 것, 그 외 = 준비물).
   const [list, setList] = useState<"pack" | "buy">(traveling ? "buy" : "pack");
