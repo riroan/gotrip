@@ -53,12 +53,12 @@ function MapDown({ text, onRetry }: { text: string; onRetry?: () => void }) {
     <div
       role="status"
       data-map-down
-      className="w-full h-full bg-[var(--color-surface)] flex items-center justify-center gap-2 px-4 text-caption text-[var(--color-text-3)]"
+      className="w-full h-full bg-[var(--color-surface)] flex items-center justify-center gap-2 px-4 text-micro text-[var(--color-text-3)] border-b border-[var(--color-line)]"
     >
       <MapPinOff aria-hidden className="shrink-0 w-4 h-4" />
       <span className="text-balance">{text}</span>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="pressable tap-target shrink-0 h-8 px-3 rounded-full border border-[var(--color-line-2)] text-[var(--color-text-2)]">
+        <button type="button" onClick={onRetry} className="pressable tap-target shrink-0 h-7 px-2.5 rounded-full border border-[var(--color-line-2)] text-[var(--color-text-2)]">
           다시 시도
         </button>
       )}

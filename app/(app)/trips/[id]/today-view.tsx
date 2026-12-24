@@ -109,7 +109,7 @@ export function TodayView({
       >
         {/* 폰 28%(최대 220px) / 데스크탑 45%(최대 440px) — globals.css --map-strip-h */}
         <div
-          className={cn("overflow-hidden lg:!h-[var(--plan-map-h)] lg:!opacity-100", !mapCollapsed && "max-lg:has-[[data-map-down]]:!h-12")}
+          className={cn("peer overflow-hidden lg:!h-[var(--plan-map-h)] lg:!opacity-100", !mapCollapsed && "max-lg:has-[[data-map-down]]:!h-9")}
           style={{
             height: mapCollapsed ? 0 : "var(--map-strip-h)",
             opacity: mapCollapsed ? 0 : 1,
@@ -137,7 +137,10 @@ export function TodayView({
           onClick={() => setMapCollapsed(mapCollapsed ? "0" : "1")}
           aria-label={mapCollapsed ? "지도 펼치기" : "지도 접기"}
           aria-expanded={!mapCollapsed}
-          className="lg:hidden pressable tap-target w-full h-7 flex items-center justify-center border-b border-[var(--color-line)] bg-[var(--color-app)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)] transition-colors"
+          className={cn(
+            "lg:hidden pressable tap-target w-full h-7 flex items-center justify-center border-b border-[var(--color-line)] bg-[var(--color-app)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)] transition-colors",
+            !mapCollapsed && "peer-has-[[data-map-down]]:hidden",
+          )}
         >
           <ChevronUp aria-hidden className={cn("w-4 h-4 transition-transform", mapCollapsed && "rotate-180")} />
         </button>

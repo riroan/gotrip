@@ -385,7 +385,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
               // 지도를 접었거나 못 불러왔으면 그만큼 위로 — 예전엔 '오늘로' 를 눌러도 전날이 먼저 보였음
               planMapCollapsed
                 ? "max-lg:[--day-scroll-margin:calc(var(--header-h)+var(--tabbar-h)+40px)]"
-                : "max-lg:has-[[data-map-down]]:[--day-scroll-margin:calc(var(--header-h)+var(--tabbar-h)+3rem+40px)]",
+                : "max-lg:has-[[data-map-down]]:[--day-scroll-margin:calc(var(--header-h)+var(--tabbar-h)+2.25rem+12px)]",
             )}
           >
             {/* 스티키 지도 strip + 토글. 글로벌 header(sticky top-0, pt-safe + py-3 + 56px content) 아래 정렬.
@@ -421,7 +421,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             >
               <div
                 // 2단(lg)에선 접기 없이 항상 화면 높이만큼
-                className={cn("overflow-hidden lg:!h-[var(--plan-map-h)] lg:!opacity-100", !planMapCollapsed && "max-lg:has-[[data-map-down]]:!h-12")}
+                className={cn("peer overflow-hidden lg:!h-[var(--plan-map-h)] lg:!opacity-100", !planMapCollapsed && "max-lg:has-[[data-map-down]]:!h-9")}
                 // height + opacity 동시 트랜지션으로 collapse 가 더 부드럽게 보임.
                 // height 만 transition 시 220→0 사이 빈 공간이 잠깐 깜빡거림.
                 // ease-out 으로 마지막에 settle — 사용자 의도 반영된 느낌.
@@ -451,7 +451,11 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
                 onClick={() => setPlanMapCollapsed((c) => !c)}
                 aria-label={planMapCollapsed ? "지도 펼치기" : "지도 접기"}
                 aria-expanded={!planMapCollapsed}
-                className="lg:hidden pressable tap-target w-full h-7 flex items-center justify-center border-b border-[var(--color-line)] bg-[var(--color-app)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)] transition-colors"
+                className={cn(
+                  "lg:hidden pressable tap-target w-full h-7 flex items-center justify-center border-b border-[var(--color-line)] bg-[var(--color-app)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)] transition-colors",
+                  // 지도가 안 뜨는 동안은 접을 것도 없음
+                  !planMapCollapsed && "peer-has-[[data-map-down]]:hidden",
+                )}
               >
                 <svg
                   viewBox="0 0 24 24"
