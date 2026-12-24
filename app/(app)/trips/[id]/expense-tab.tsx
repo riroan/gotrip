@@ -929,7 +929,13 @@ const ExpenseGroups = memo(function ExpenseGroups({
   return (
     <>
       {groups.map(([date, list]) => (
-        <section key={date} aria-label={`${formatDayMarker(`${date}T00:00:00Z`)} 경비`}>
+        <section
+          key={date}
+          aria-label={`${formatDayMarker(`${date}T00:00:00Z`)} 경비`}
+          // 화면 밖 날짜는 그리지 않음 (한 달이면 150줄) — 한 줄 약 52px
+          className="[content-visibility:auto]"
+          style={{ containIntrinsicHeight: `auto ${18 + list.length * 52}px` }}
+        >
           <div className="flex items-baseline justify-between mb-1.5">
             <h3 className="text-caption font-semibold text-[var(--color-text-3)] font-mono">
               {date < start && "출발 전 · "}
