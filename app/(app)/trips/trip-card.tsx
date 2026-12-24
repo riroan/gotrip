@@ -118,9 +118,6 @@ export function TripCard({ trip, status, today, prep }: TripCardProps) {
             ongoing
               ? "border-[var(--color-cyan)] shadow-[var(--shadow-glow-cyan)] py-5"
               : "border-[var(--color-line)] hover:border-[var(--color-line-2)]",
-            // 지난 여행은 흐리게 — 카드 자체에 opacity 를 주면 뒤의 SwipeRow 빨간 삭제 패널이
-            // 비쳐 보이므로 배경은 불투명하게 두고 내용만 흐림.
-            past && "[&>*]:opacity-60",
           )}
         >
           <div
@@ -141,7 +138,8 @@ export function TripCard({ trip, status, today, prep }: TripCardProps) {
               </div>
             )}
             <div className="flex items-baseline justify-between gap-3">
-              <h3 className="text-title font-bold line-clamp-2 leading-snug tracking-tight">
+              {/* 지난 여행은 한 톤 낮게 — 통째로 흐리게 하면 날짜·박수가 안 읽혔음 */}
+              <h3 className={cn("text-title line-clamp-2 leading-snug tracking-tight", past ? "font-semibold text-[var(--color-text-2)]" : "font-bold")}>
                 {trip.title}
               </h3>
               <span className="text-micro font-mono tracking-wider text-[var(--color-text-3)] uppercase shrink-0">

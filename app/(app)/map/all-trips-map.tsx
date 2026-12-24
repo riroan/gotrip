@@ -97,7 +97,7 @@ export function AllTripsMap({ trips }: { trips: Trip[] }) {
             >
               <span aria-hidden className="w-2 h-2 rounded-full" style={{ background: t.color }} />
               {t.title}
-              <span className="tabular-nums opacity-60">{t.places.length}</span>
+              <span className="tabular-nums">{t.places.length}</span>
             </button>
           ))}
         </div>

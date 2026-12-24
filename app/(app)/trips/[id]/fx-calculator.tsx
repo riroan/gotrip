@@ -76,7 +76,7 @@ export function FxCalculator({ currency, onSpeak }: { currency: string; onSpeak?
               onClick={() => setOff(off === d.off ? 0 : d.off)}
               className={cn(chipClass(off === d.off), "px-0 text-center whitespace-nowrap")}
             >
-              <span lang="ja">{d.label}</span> <span className="opacity-60 tabular-nums">-{d.off}%</span>
+              <span lang="ja">{d.label}</span> <span className="tabular-nums">-{d.off}%</span>
             </button>
           ))}
         </div>

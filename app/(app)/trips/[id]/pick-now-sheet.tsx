@@ -71,10 +71,10 @@ function Body({ trip, todayIdx, now, userLocation, onDone }: Props & { onDone: (
       cashOnly(p.notes) && "현금만",
     ].filter(Boolean);
     return (
-      <div className={cn("flex items-center gap-1 py-2", x.state === "closed" && "opacity-60")}>
+      <div className="flex items-center gap-1 py-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className={cn("truncate font-semibold", big ? "text-title" : "text-body-s")}>{label}</span>
+            <span className={cn("truncate", x.state === "closed" ? "text-[var(--color-text-3)]" : "font-semibold", big ? "text-title" : "text-body-s")}>{label}</span>
             {x.rating != null && (
               <span aria-label={`별점 ${x.rating}`} className="shrink-0 inline-flex items-center gap-0.5 text-micro text-[var(--color-amber)] tabular-nums">
                 <Star aria-hidden className="w-3 h-3 fill-current" />

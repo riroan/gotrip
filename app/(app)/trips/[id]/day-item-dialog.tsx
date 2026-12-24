@@ -612,7 +612,7 @@ export function DayItemDialog({
                 const iso = d.date.slice(0, 10);
                 const shut = !!place && (closedOn(place.notes, iso) || (!!japan && museumMaybeClosed(place, iso)));
                 const hol = japan ? holidayOn("Asia/Tokyo", iso)?.kind : undefined;
-                // 그날엔 다른 도시에 묵음 (오사카 장소를 후쿠오카 날로) — 누를 순 있되 흐리게
+                // 그날엔 다른 도시에 묵음 (오사카 장소를 후쿠오카 날로) — 누를 순 있되 점선·흐린 글씨로
                 const far = !!place && !!reach && !reach(place, iso);
                 return (
                   <button
@@ -623,12 +623,13 @@ export function DayItemDialog({
                     aria-label={`Day ${i + 1} ${formatDayMarker(d.date)} ${again ? (added[d.id] ? "에서 빼기" : has(d) ? "에 이미 있음" : "에도 넣기") : "로 옮기기"}${d.title ? ` — ${d.title}` : ""}, ${d.items.length > 0 ? `${d.items.length}곳` : "빈 날"}${shut ? " (휴무)" : ""}${far ? " (다른 도시)" : ""}`}
                     className={cn(
                       "pressable h-11 flex flex-col items-center justify-center rounded-[var(--radius-sm)] leading-tight",
-                      far && !current && "opacity-40",
                       current
                         ? "bg-[var(--color-cyan)] text-[var(--color-app)] font-bold"
                         : again && has(d)
                           ? "border border-[var(--color-cyan)] text-[var(--color-cyan)]"
-                          : "border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:bg-[var(--color-elevated)]",
+                          : far
+                            ? "border border-dashed border-[var(--color-line-2)] text-[var(--color-text-4)]"
+                            : "border border-[var(--color-line-2)] text-[var(--color-text-2)] hover:bg-[var(--color-elevated)]",
                     )}
                   >
                     <span
