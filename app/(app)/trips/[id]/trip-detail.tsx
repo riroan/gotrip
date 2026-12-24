@@ -165,7 +165,8 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   const foundFor = <K extends SearchPick["kind"]>(kind: K) =>
     found?.pick.kind === kind ? { ...(found.pick as Extract<SearchPick, { kind: K }>), key: found.key } : null;
   useEffect(() => {
-    idleLoad(loadExpense, loadChecklist, loadBooking);
+    // 시트도 전부 — 붙어 있는 화면 것만 받으면, 오늘 탭만 보다 신호가 끊겼을 때 예약 추가가 안 열렸음
+    idleLoad(...REST);
   }, []);
   const [selectedPlaceId, setSelectedPlaceId] = useState<number | null>(null);
   // Plan 탭 상단의 작은 지도 strip 접기/펼치기. 기본 펼침. 사용자 토글로만 변경 —
