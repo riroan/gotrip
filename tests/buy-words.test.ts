@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { askFor, buyWord, shopOf } from "@/lib/buy-words";
+import { askFor, buyHits, buyWord, shopOf } from "@/lib/buy-words";
 import { suggestedBuyList } from "@/lib/checklist-suggest";
 
 describe("buyWord", () => {
@@ -42,5 +42,17 @@ describe("shopOf", () => {
     expect(["우유 1L", "두통약", "주방 세제", "킷캣 말차", "엄마 선물", "선물용 커피", "ロイヒつぼ膏", "조카 장난감"].map(shopOf)).toEqual([
       "super", "drug", "home", "gift", "gift", "gift", "drug", null,
     ]);
+  });
+});
+
+describe("buyHits", () => {
+  it("치는 중인 말로도, 한 글자는 딱 그것만", () => {
+    expect(buyHits("감기")[0]).toEqual({ ko: "감기약", ja: "風邪薬", reading: "카제구스리" });
+    expect(buyHits("물").map((w) => w.ko)).toEqual(["물"]);
+    expect(buyHits("세제").length).toBe(4);
+    expect(buyHits("우유식빵")[0].ja).toBe("食パン");
+  });
+  it("물건이 아닌 말엔 없음", () => {
+    for (const q of ["와이파이", "숙소", "병원", "우", " "]) expect(buyHits(q)).toHaveLength(0);
   });
 });

@@ -272,6 +272,25 @@ export function buyWord(text: string): BuyWord | null {
   return hit ? { ja: hit.ja, reading: hit.reading } : null;
 }
 
+/** 찾기에서 — 치는 중인 말("감기")로도. 목록에 적지 않아도 일본어 이름을 바로 */
+export function buyHits(query: string, max = 4): (BuyWord & { ko: string })[] {
+  const q = query.trim().replace(/\s+/g, " ");
+  if (!q) return [];
+  const out = new Map<string, BuyWord & { ko: string }>();
+  const add = (ko: string, w: Word) => out.has(w.ja) || out.set(w.ja, { ko, ja: w.ja, reading: w.reading });
+  const tight = q.replace(/ /g, "");
+  const at = (n: (k: string) => boolean) => FLAT.forEach(({ k, w }) => n(k.replace(/ /g, "")) && add(k, w));
+  at((k) => k === tight);
+  // 한 글자는 딱 그것만 — '물'에 물티슈·물안경까지 나오지 않게
+  if (tight.length >= 2) {
+    at((k) => k.startsWith(tight));
+    at((k) => k.includes(tight));
+  }
+  const hit = out.size === 0 && tight.length >= 2 ? find(q) : undefined;
+  if (hit) add(q, hit);
+  return [...out.values()].slice(0, max);
+}
+
 /** 점원에게 — "○○はありますか？" */
 export function askFor(w: BuyWord): { local: string; reading: string } {
   return { local: `${w.ja}はありますか？`, reading: w.reading ? `${w.reading}와 아리마스카?` : "~와 아리마스카? (있나요?)" };

@@ -23,13 +23,15 @@ import { DraggableSheet, chipClass } from "@/components/ui";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatBookingTime } from "@/lib/booking-time";
-import { localGuideFor, type Phrase } from "@/lib/local-guide";
+import { localGuideFor } from "@/lib/local-guide";
 import { formatMoney } from "@/lib/money";
 import { useToast } from "@/lib/toast";
 import { searchTrip } from "@/lib/trip-search";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
+import { askFor, buyHits } from "@/lib/buy-words";
 import { garbageHits } from "@/lib/garbage";
+import { speak, useCanSpeak } from "@/lib/speak";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import { GarbageRows } from "./garbage-lookup";
 import { AddressScreen } from "./show-address";
@@ -74,7 +76,11 @@ export default function TripSearchSheet({
   const guide = useMemo(() => localGuideFor(trip.timezone), [trip.timezone]);
   const res = useMemo(() => searchTrip(trip, dq, guide), [trip, dq, guide]);
   const garbage = useMemo(() => (trip.timezone === "Asia/Tokyo" ? garbageHits(dq) : []), [trip.timezone, dq]);
-  const [shown, setShown] = useState<Phrase | null>(null);
+  // 살 물건 이름 — '살 것'에 적지 않아도 일본어로 바로 물어보게
+  const buy = useMemo(() => (trip.timezone === "Asia/Tokyo" ? buyHits(dq) : []), [trip.timezone, dq]);
+  const found = res.total + garbage.length + buy.length;
+  const canSpeak = useCanSpeak();
+  const [shown, setShown] = useState<{ local: string; reading: string } | null>(null);
   const [recentRaw, setRecentRaw] = useLocalStorageString(`gotrip:search-recent:${trip.id}`);
   const recent = parseRecent(recentRaw);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -185,17 +191,17 @@ export default function TripSearchSheet({
               </section>
             )}
             <p className="text-caption text-[var(--color-text-3)] leading-relaxed">
-              장소 이름·주소·메모, 예약 번호, 살 것, 경비, 여행 메모{guide ? ", 회화·생활 정보" : ""}까지 한 번에 찾아.
+              장소 이름·주소·메모, 예약 번호, 살 것, 경비, 여행 메모{guide ? ", 회화·생활 정보" : ""}{trip.timezone === "Asia/Tokyo" && ", 살 물건의 일본어 이름"}까지 한 번에 찾아.
             </p>
           </div>
-        ) : res.total + garbage.length === 0 ? (
+        ) : found === 0 ? (
           <p role="status" className="py-8 text-center text-body-s text-[var(--color-text-3)]">
             ‘{dq.trim()}’ — 찾은 게 없어
           </p>
         ) : (
           <div className="flex flex-col gap-4">
             <span role="status" className="sr-only">
-              {res.total + garbage.length}개 찾음
+              {found}개 찾음
             </span>
             {/* 메모(와이파이 비번·도어락)는 급할 때 찾는 것 — 맨 위 */}
             <Group title="여행 메모" show={res.notes.length > 0}>
@@ -292,6 +298,24 @@ export default function TripSearchSheet({
                 />
               ))}
             </Group>
+            <Group title="가게에서 물어보기" show={buy.length > 0}>
+              {buy.map((w) => (
+                <Row
+                  key={w.ja}
+                  onClick={() => {
+                    remember();
+                    setShown(askFor(w));
+                  }}
+                  Icon={ShoppingBasket}
+                  title={w.ko}
+                  sub={
+                    <>
+                      <span lang="ja">{w.ja}</span> {w.reading}
+                    </>
+                  }
+                />
+              ))}
+            </Group>
             <Group title="생활 정보" show={res.infos.length > 0}>
               {res.infos.map((it) => (
                 <li key={it.title}>
@@ -338,6 +362,7 @@ export default function TripSearchSheet({
         name={shown?.local ?? ""}
         address={shown?.reading ?? null}
         lang={guide?.lang}
+        onSpeak={canSpeak && shown && guide ? () => speak(shown.local, guide.lang) : undefined}
       />
     </DraggableSheet>
   );
