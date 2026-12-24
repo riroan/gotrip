@@ -120,7 +120,7 @@ export function DraggableSheet({
               onInteractOutside={keepOpenOnToast}
             >
               <motion.div
-                className="on-overlay fixed z-50 left-0 right-0 md:mx-auto md:max-w-xl md:border-x flex flex-col rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)]"
+                className="on-overlay fixed z-50 left-0 right-0 pl-safe pr-safe md:mx-auto md:max-w-xl md:border-x flex flex-col rounded-t-[28px] bg-[var(--color-overlay)] border-t border-[var(--color-line-2)]"
                 style={{
                   maxHeight:
                     visibleHeight != null
@@ -155,7 +155,7 @@ export function DraggableSheet({
                 </div>
                 <Dialog.Close
                   aria-label="닫기"
-                  className="pressable tap-target absolute z-20 right-3 top-5 w-8 h-8 inline-flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)]"
+                  className="pressable tap-target absolute z-20 right-[calc(env(safe-area-inset-right)+0.75rem)] top-5 w-8 h-8 inline-flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)]"
                 >
                   <X aria-hidden className="w-5 h-5" />
                 </Dialog.Close>

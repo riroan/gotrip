@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+/* 옆으로 돌린 폰은 폭이 768px 를 넘어도 폰 화면 그대로 — 데스크탑 상단바·탭 바·큰 지도가 375px 높이를 다 차지하고
+   하단 탭이 사라졌음. 아래 @media 와 hide-on-trip-detail.tsx 도 같은 조건. */
+@custom-variant md {
+  @media (width >= 768px) and (height > 500px), (width >= 768px) and (pointer: fine) {
+    @slot;
+  }
+}
+@custom-variant max-md {
+  @media (width < 768px), (height <= 500px) and (pointer: coarse) {
+    @slot;
+  }
+}
+
 /* gotrip 디자인 시스템
    Remix v1 방향 (Dark Bento + Map Strip) 위에 semantic 토큰 + 모션 + 엘리베이션 계층.
    원칙:
@@ -241,7 +254,7 @@ button,
 :root {
   --map-strip-h: min(220px, 28dvh);
 }
-@media (min-width: 768px) {
+@media (width >= 768px) and (height > 500px), (width >= 768px) and (pointer: fine) {
   :root {
     --map-strip-h: min(440px, 45dvh);
   }
@@ -252,7 +265,7 @@ button,
   --header-h: calc(max(env(safe-area-inset-top), 0.75rem) + 32px + 0.75rem);
   --tabbar-h: 0px;
 }
-@media (min-width: 768px) {
+@media (width >= 768px) and (height > 500px), (width >= 768px) and (pointer: fine) {
   :root {
     --tabbar-h: 44px;
   }

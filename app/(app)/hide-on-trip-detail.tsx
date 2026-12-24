@@ -10,7 +10,7 @@ export function HideOnTripDetail({ children }: { children: React.ReactNode }) {
   if (!/^\/trips\/\d+$/.test(usePathname())) return children;
   return (
     <>
-      <style>{`@media (max-width: 767px) { :root { --header-h: env(safe-area-inset-top); } }`}</style>
+      <style>{`@media (width < 768px), (height <= 500px) and (pointer: coarse) { :root { --header-h: env(safe-area-inset-top); } }`}</style>
       <div
         aria-hidden
         className="md:hidden fixed top-0 inset-x-0 z-30 h-[env(safe-area-inset-top)] bg-[var(--color-app)]"

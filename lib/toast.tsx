@@ -70,10 +70,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         ))}
         {/* 모바일: bottom nav (~88px + safe-area) 위로 띄움 — 토스트가 탭바에 가려지면 안 됨.
             데스크탑(sm+)은 bottom nav 없으므로 24px 만 띄움.
-            inset 계산은 inline style 로 (calc + env). sm:bottom-6 으로 desktop override. */}
+            inset 계산은 inline style 로 (calc + env). md:bottom-6 으로 desktop override. */}
         <Toast.Viewport
           data-gt-toast-viewport=""
-          className="fixed z-[100] left-4 right-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] sm:left-auto sm:right-6 sm:bottom-6 sm:w-[min(380px,calc(100vw-3rem))] flex flex-col gap-2 m-0 list-none outline-none"
+          className="fixed z-[100] left-4 right-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] md:left-auto md:right-6 md:bottom-6 md:w-[min(380px,calc(100vw-3rem))] flex flex-col gap-2 m-0 list-none outline-none"
         />
       </Toast.Provider>
     </ToastContext.Provider>
