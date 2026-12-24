@@ -1361,6 +1361,11 @@ describe("wrapUpItems", () => {
     expect(new Set(jp.map((i) => i.id)).size).toBe(jp.length);
     expect(wrapUpItems("Europe/Paris").some((i) => i.id === "checkin")).toBe(true);
   });
+  it("이틀 안 남으면 공항 택배는 빼고, 떠나는 날엔 체크인부터", () => {
+    expect(wrapUpItems("Asia/Tokyo", 2).some((i) => i.id === "luggage")).toBe(true);
+    expect(wrapUpItems("Asia/Tokyo", 1).some((i) => i.id === "luggage")).toBe(false);
+    expect(wrapUpItems("Asia/Tokyo", 0).map((i) => i.id)).toEqual(["checkin", "chargers", "return", "garbage", "ic", "fridge"]);
+  });
 });
 
 import { arrivalItems } from "@/lib/wrap-up";

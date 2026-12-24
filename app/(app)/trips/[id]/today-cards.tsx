@@ -1246,7 +1246,8 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
   const kinds = garbageOn(rules, iso);
   if (kinds.length === 0) return null;
   // 떠나기 전 마지막 수거 — 놓치면 쓰레기를 안고 나가야 함
-  const last = lastPickups(rules, iso, (stay?.e ?? trip.endDate).slice(0, 10));
+  // 연말연시라 안 걷을 수 있는 날엔 '마지막 수거'라고 하지 않음 (그 앞 수거 때 이미 알려 줬음)
+  const last = trip.timezone === "Asia/Tokyo" && noPickup(iso) ? [] : lastPickups(rules, iso, (stay?.e ?? trip.endDate).slice(0, 10));
   return (
     <div
       role="status"
@@ -1591,7 +1592,7 @@ function TodoCard({ label, sub, storageKey, items }: { label: string; sub: strin
           aria-expanded={expanded}
           className="pressable tap-target mt-1 text-micro text-[var(--color-cyan)]"
         >
-          {expanded ? "접기" : `${hiddenCount}개 더 보기 (한 것 포함)`}
+          {expanded ? "접기" : `${hiddenCount}개 더 보기${left < items.length ? " (한 것 포함)" : ""}`}
         </button>
       )}
     </section>
@@ -1607,7 +1608,7 @@ export function WrapUp({ trip, todayIdx }: { trip: TripDetail; todayIdx: number 
       label="떠나기 전 할 일"
       sub={dLeft === 0 ? "오늘 출발" : `출발 D-${dLeft}`}
       storageKey={`gotrip:wrapup:${trip.id}`}
-      items={wrapUpItems(trip.timezone)}
+      items={wrapUpItems(trip.timezone, dLeft)}
     />
   );
 }

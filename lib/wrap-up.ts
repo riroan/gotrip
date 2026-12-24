@@ -6,6 +6,7 @@ const COMMON: WrapUpItem[] = [
   { id: "fridge", text: "냉장고·남은 식재료 정리", hint: "마지막 날 아침까지 먹을 것만" },
   { id: "checkin", text: "귀국편 온라인 체크인 · 공항 가는 길 확인", hint: "보통 출발 24시간 전부터" },
   { id: "chargers", text: "충전기·어댑터·빨래 건조대에 걸린 옷 챙기기" },
+  { id: "return", text: "빌린 것 돌려주기", hint: "숙소 열쇠·포켓 와이파이·자전거 — 공항 반납함 위치도" },
 ];
 
 const BY_TIMEZONE: Record<string, WrapUpItem[]> = {
@@ -22,8 +23,14 @@ const BY_TIMEZONE: Record<string, WrapUpItem[]> = {
   "Asia/Ho_Chi_Minh": [{ id: "cash", text: "남은 동(VND) 쓰기 — 한국에서 다시 바꾸기 어려움" }],
 };
 
-export function wrapUpItems(timezone: string): WrapUpItem[] {
-  return [...(BY_TIMEZONE[timezone] ?? []), ...COMMON];
+// 떠나는 날엔 급한 것부터 — 체크인·짐·반납이 먼저
+const LAST_DAY = ["checkin", "chargers", "return"];
+
+/** dLeft: 떠나는 날까지 남은 날 (0 = 오늘 출발). 이미 늦은 것(공항 택배는 이틀 전까지)은 뺌 */
+export function wrapUpItems(timezone: string, dLeft = 2): WrapUpItem[] {
+  const all = [...(BY_TIMEZONE[timezone] ?? []), ...COMMON].filter((i) => i.id !== "luggage" || dLeft >= 2);
+  if (dLeft > 0) return all;
+  return [...all.filter((i) => LAST_DAY.includes(i.id)), ...all.filter((i) => !LAST_DAY.includes(i.id))];
 }
 
 // 도착 후 할 일 — 1주 넘는 여행의 첫 이틀. 동네에 '사는' 준비.
