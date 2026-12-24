@@ -62,6 +62,8 @@ type RowProps = {
   timeState?: ItemTimeState;
   // Today 탭: 방문체크·별점 인터랙션 활성. Plan 탭: read-only 표시만.
   recordMode?: boolean;
+  /** 예약 탭에 이곳 예약이 있음 */
+  reserved?: boolean;
   /** 다녀왔어 체크·별점을 누를 수 있나 — Today 탭, 그리고 Plan 탭의 오늘·지난 날(며칠 뒤에 정리) */
   canCheck?: boolean;
   onRegisterRef: (placeId: number, el: HTMLLIElement | null) => void;
@@ -80,6 +82,7 @@ function DayItemRowImpl({
   timeWarning,
   closed,
   closedGuess,
+  reserved,
   accent,
   place,
   selected,
@@ -98,7 +101,7 @@ function DayItemRowImpl({
   // 메모: 편집 시트가 저장하는 place.notes 가 주, 예전 데이터의 DayItem.memo 도 표시.
   const memo = (place.notes ?? item.memo ?? "").trim();
   // 바로 위 경고와 같은 말, 이미 예약한 곳의 '예약 필요' 는 빼고
-  const memoLines = memo ? memo.split(/\n+/).filter((l) => l.trim() !== closed && !(l.trim() === "예약 필요" && !needsReservation(memo))) : [];
+  const memoLines = memo ? memo.split(/\n+/).filter((l) => l.trim() !== closed && !(l.trim() === "예약 필요" && (reserved || !needsReservation(memo)))) : [];
   const memoPreview = memoLines.map((l) => l.trim()).join(" · ");
   // 메모가 있으면 주소 줄은 뺌 (시트에 있음) — 줄이 좁아 둘 다 잘렸는데, 가서 볼 건 적어 둔 메모. 별명의 원래 이름은 간판과 맞춰 봐야 해서 남김
   const subLabel = memoPreview && !place.alias?.trim() ? null : placeSubLabel(place);

@@ -30,7 +30,8 @@ export function tripStats(all: StatsTrip[], today: string) {
   const byName = new Map<string, { name: string; count: number; trips: Set<number> }>();
   for (const e of expenses) {
     const name = e.memo?.trim();
-    if (!name) continue;
+    // 지하철·코인로커·관리비는 자주 써도 '단골 가게' 가 아님
+    if (!name || e.category === "transport" || e.category === "stay" || /코인\s*(?:로커|락커|라커)|충전|환전|수수료/.test(name)) continue;
     const r = byName.get(name.toUpperCase()) ?? { name, count: 0, trips: new Set<number>() };
     r.count++;
     r.trips.add(e.trip.id);

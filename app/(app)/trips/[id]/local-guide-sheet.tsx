@@ -177,7 +177,7 @@ function LocalGuideSheet({
                 className="pressable flex-1 min-w-0 text-left px-3 py-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]"
               >
                 <span className="block text-body-s text-[var(--color-text)]">{p.ko}</span>
-                <span lang={guide.lang} className="block text-body font-semibold">
+                <span lang={guide.lang} className="block text-body font-semibold text-balance">
                   {p.local}
                 </span>
                 <span className="block text-micro text-[var(--color-text-3)]">{p.reading}</span>

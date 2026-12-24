@@ -648,6 +648,7 @@ function DayBoxImpl({
                     index={i}
                     legKm={legs[i]}
                     timeWarning={!past && timeWarnIds.has(it.id) && timeOrderSig !== timeOrderOk}
+                    reserved={needsReservation(place.notes) && !!reservedFor(bookingEvents.map((e) => e.booking), [place.name, place.alias])}
                     closed={
                       past || it.visitedAt || longGone
                         ? undefined

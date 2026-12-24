@@ -786,11 +786,11 @@ export function TomorrowPreview({
           <div className="mb-2 text-micro text-[var(--color-text-2)]">
             {leave ? (
               <>
-                <b className="text-[var(--color-text)] tabular-nums">{leave}</b> 쯤 나서면 첫 일정에 맞아 — 숙소에서 {formatKm(km)} ·{" "}
+                <b className="text-[var(--color-text)] tabular-nums">{leave}</b> 쯤 나서면 첫 일정에 맞아 — 숙소에서 {formatKm(km)}{" "}
               </>
             ) : (
               <>
-                첫 일정 {placeLabel(first)} — 숙소에서 {formatKm(km)} ·{" "}
+                첫 일정 {placeLabel(first)} — 숙소에서 {formatKm(km)}{" "}
               </>
             )}
             <a

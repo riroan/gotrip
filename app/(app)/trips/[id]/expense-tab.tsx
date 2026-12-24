@@ -596,7 +596,7 @@ export function ExpenseTab({
                     }
                   }}
                   aria-pressed={memo === f.memo}
-                  className={cn(chip(memo === f.memo), "shrink-0 inline-flex items-center max-w-[10rem]", memo !== f.memo && "border-dashed")}
+                  className={cn(chip(memo === f.memo), "shrink-0 inline-flex items-center max-w-[12rem]", memo !== f.memo && "border-dashed")}
                 >
                   {C && <C aria-hidden className="w-3.5 h-3.5 mr-1 shrink-0" />}
                   <span className="truncate">{f.memo}</span>
