@@ -95,6 +95,8 @@ export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; toda
               </li>
             );
           }
+          // 체크인·체크아웃 줄에 나온 숙소는 장소로 또 안 보이게
+          const items = d.items.filter((it) => !events[i].some((e) => e.booking.kind === "stay" && e.booking.title === it.place.name));
           return (
           <li
             key={d.id}
@@ -127,11 +129,11 @@ export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; toda
                 ))}
               </ul>
             )}
-            {d.items.length === 0 ? (
+            {items.length === 0 ? (
               !d.title && events[i].length === 0 && <p className="text-caption text-[var(--color-text-3)]">아직 일정 없음</p>
             ) : (
               <ol className="flex flex-col gap-1">
-                {d.items.map((it, j) => (
+                {items.map((it, j) => (
                   <li key={it.id} className="flex items-start gap-3 py-1.5">
                     <span className="w-5 shrink-0 font-mono text-caption text-[var(--color-text-3)] text-right">{j + 1}</span>
                     <div className="min-w-0 flex-1">

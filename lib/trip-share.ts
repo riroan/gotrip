@@ -17,7 +17,7 @@ export function tripToText(trip: TripDetail): string {
     for (const e of events) lines.push(`${e.time} [${e.label}] ${e.booking.title}`);
     for (const it of d.items) {
       const p = placeById.get(it.placeId);
-      if (!p) continue;
+      if (!p || events.some((e) => e.booking.kind === "stay" && e.booking.title === p.name)) continue; // 체크인 줄에 나온 숙소
       const time = it.startTime ? `${it.startTime} ` : "· ";
       lines.push(`${time}${placeLabel(p)}`);
     }
