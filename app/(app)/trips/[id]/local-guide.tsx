@@ -7,6 +7,8 @@ import { BookOpen, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { GUIDE_COUNTRY } from "@/lib/local-guide-meta";
 import { dailyPhrase, dailyPhraseLang } from "@/lib/daily-phrase";
+import { tripHour } from "@/lib/booking-time";
+import { useNowMinute } from "@/lib/hooks/use-now-minute";
 
 const loadSheet = () => import("./local-guide-sheet");
 const LocalGuideSheet = dynamic(loadSheet, { ssr: false });
@@ -39,6 +41,7 @@ export function LocalGuideCard({
   variant?: "card" | "icon";
 }) {
   const country = GUIDE_COUNTRY[timezone];
+  const now = useNowMinute();
   const [open, setOpen] = useState(false);
   // 한 번 연 뒤로는 시트를 계속 마운트 (닫힘 애니메이션·스크롤 위치 유지)
   const [loaded, setLoaded] = useState(false);
@@ -52,7 +55,7 @@ export function LocalGuideCard({
     else setTimeout(run, 2000);
   }, [country]);
   if (!country) return null;
-  const phrase = dailyPhrase(timezone, dayIdx, date, last);
+  const phrase = dailyPhrase(timezone, dayIdx, date, last, now ? tripHour(timezone, now) : undefined);
   const openSheet = () => {
     setLoaded(true);
     setOpen(true);

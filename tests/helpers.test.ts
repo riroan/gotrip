@@ -1343,6 +1343,11 @@ describe("dailyPhrase", () => {
     expect(on("2027-01-03", true)).toBe("お世話になりました");
     expect(dailyPhrase("Asia/Taipei", 1, "2027-01-01")?.local).toBe("謝謝");
   });
+  it("인사는 지금 시각에 맞게", () => {
+    const at = (day: number, hour?: number) => dailyPhrase("Asia/Tokyo", day, "2027-01-06", false, hour)?.local;
+    expect([at(27, 10), at(27, 14), at(27, 20), at(26, 20), at(27)]).toEqual(["おはようございます", "こんにちは", "こんばんは", "こんばんは", "こんばんは"]);
+    expect(at(0, 20)).toBe("すみません");
+  });
 });
 
 describe("dailyPhrase other countries", () => {

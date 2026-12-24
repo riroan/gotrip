@@ -12,6 +12,7 @@ import { arrivalItems, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
 import { hasStayTonight } from "@/lib/stay-gaps";
 import { airportBy, isDomesticRoute } from "@/lib/airports";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
+import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, Footprints, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
@@ -52,11 +53,13 @@ import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 // 오늘의 예약 이벤트 (TripIt 처럼 "오늘" 화면에 항공·숙소를 함께). Booking 탭에 따로 가지
 // 않아도 출발·체크인 시각과 예약번호(탭하면 복사)가 바로 보이게.
 export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+  const now = useNowMinute();
   const date = trip.days[todayIdx]?.date.slice(0, 10);
   if (!date) return null;
   const events = bookingEventsOn(trip.bookings, date);
   if (events.length === 0) return null;
   const moving = isMovingDay(events);
+  const wall = now && wallClockNow(trip.timezone, now);
   return (
     <ul className="mb-4 grid grid-cols-1 gap-2" aria-label="오늘의 예약">
       {events.map(({ booking, label, time }) => {
@@ -94,7 +97,7 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
                 <span className="min-w-0 flex-[1_1_9rem] line-clamp-2 text-body-s">{booking.title}</span>
               </div>
               {/* 오늘 비행기 출발 — 공항 도착 권장 시각 (국내선 1시간·국제선 2시간 전) */}
-              {booking.kind === "flight" && label === "출발" && (() => {
+              {booking.kind === "flight" && label === "출발" && !(wall && wall > `${date}T${time}`) && (() => {
                 const by = airportBy(time, isDomesticRoute(`${booking.title} ${booking.location ?? ""}`));
                 return by ? (
                   <div className="mt-0.5 text-micro font-semibold text-[var(--color-amber)]">
@@ -632,6 +635,9 @@ export function TomorrowPreview({
   const allWeather = useTripWeather(trip);
   const weather = allWeather[day?.date.slice(0, 10) ?? ""];
   const moveItem = useMoveItem(trip);
+  const now = useNowMinute();
+  // 저녁에 맡긴 택배는 내일 안에 못 갈 수 있음 — 오후 5시부터는 다르게 말함
+  const late = !!now && tripHour(trip.timezone, now) >= 17;
   // "교통편 예약이 없어" 를 누르면 내일 날짜로 교통 예약 창
   const [moveOpen, setMoveOpen] = useState(false);
   if (!day) return null;
@@ -778,7 +784,7 @@ export function TomorrowPreview({
       })()}
       {moving && (
         <div className={cn("mb-2 text-micro text-[var(--color-amber)]", day.items.length === 0 && "mt-1.5")}>
-          내일 숙소 이동 — {trip.timezone === "Asia/Tokyo" ? "큰 짐은 오늘 택배(宅急便)로 다음 숙소에 보내면 몸만 이동 (숙소에 미리 말해 두기)" : "체크아웃 뒤 짐은 숙소·역 보관함에"}
+          내일 숙소 이동 — {trip.timezone === "Asia/Tokyo" ? (late ? "지금 택배(宅急便)를 맡기면 모레 도착할 수 있어. 보내려면 내일 쓸 건 빼 두기" : "큰 짐은 오늘 택배(宅急便)로 다음 숙소에 보내면 몸만 이동 (숙소에 미리 말해 두기)") : "체크아웃 뒤 짐은 숙소·역 보관함에"}
         </div>
       )}
       {day.items.length === 0 && <EmptyDaySuggest trip={trip} dayIdx={todayIdx + 1} word="내일" />}

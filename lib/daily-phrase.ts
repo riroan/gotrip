@@ -101,12 +101,19 @@ function seasonal(date: string): DailyPhrase | null {
   if (md <= "01-03") return { local: "あけましておめでとうございます", reading: "아케마시테 오메데토 고자이마스", ko: "새해 복 많이 받으세요 (1월 1일부터)" };
   return null;
 }
+const GREET: DailyPhrase[] = [
+  { local: "おはようございます", reading: "오하요 고자이마스", ko: "안녕하세요 (아침)" },
+  { local: "こんにちは", reading: "콘니치와", ko: "안녕하세요 (낮)" },
+  { local: "こんばんは", reading: "콘방와", ko: "안녕하세요 (저녁)" },
+];
 const FAREWELL: DailyPhrase = { local: "お世話になりました", reading: "오세와니 나리마시타", ko: "그동안 신세 많았습니다 (숙소를 떠날 때)" };
 
-/** dayIdx: 여행 Day (0부터). 여행 중이 아니면 null. date: 그날(YYYY-MM-DD), last: 여행 마지막 날 */
-export function dailyPhrase(timezone: string, dayIdx: number, date?: string, last = false): DailyPhrase | null {
+/** dayIdx: 여행 Day (0부터). 여행 중이 아니면 null. date: 그날(YYYY-MM-DD), last: 여행 마지막 날, hour: 지금 몇 시 */
+export function dailyPhrase(timezone: string, dayIdx: number, date?: string, last = false, hour?: number): DailyPhrase | null {
   const list = BY_TIMEZONE[timezone];
   if (!list || dayIdx < 0) return null;
   const special = timezone === "Asia/Tokyo" ? (last ? FAREWELL : date ? seasonal(date) : null) : null;
-  return special ?? list[dayIdx % list.length];
+  const p = special ?? list[dayIdx % list.length];
+  // 아침 인사 날 저녁엔 저녁 인사, 저녁 인사 날 낮엔 낮 인사로
+  return hour != null && (p.local === GREET[0].local || p.local === GREET[2].local) ? GREET[hour >= 4 && hour < 11 ? 0 : hour >= 11 && hour < 18 ? 1 : 2] : p;
 }
