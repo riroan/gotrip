@@ -2,7 +2,7 @@
 
 import { enterToNext } from "@/lib/enter-to-next";
 import { dateFormat } from "@/lib/intl";
-import { Check, ClipboardPaste } from "lucide-react";
+import { Check, ClipboardPaste, MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
 import { keepBookingDraft, readBookingDraft } from "@/lib/booking-draft";
 import { parseBookings, type ParsedBooking } from "@/lib/booking-parse";
@@ -28,7 +28,8 @@ import {
   DraggableSheet,
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { bookingIsoToInput, tripHour, wallClockToIso } from "@/lib/booking-time";
+import { bookingIsoToInput, reservedFor, tripHour, wallClockToIso } from "@/lib/booking-time";
+import { placeLabel, shortAddress } from "@/lib/place-label";
 import { addDaysUtc } from "@/lib/day-count";
 import { todayDayIndex } from "@/lib/trip-helpers";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
@@ -297,6 +298,11 @@ export function BookingDialog({
     return n;
   }
   // 연도가 없는 날짜("12월 20일")는 여행 시작 연도로
+  // 제목과 같은 저장해 둔 곳 — 주소를 옮겨 적지 않게
+  const savedPlaces =
+    kind === "activity" && !location.trim() && title.trim().length >= 2
+      ? (qc.getQueryData<TripDetail>(tripKey(tripId))?.places ?? []).filter((p) => p.address && reservedFor([{ kind, title }], [p.name, p.alias])).slice(0, 2)
+      : [];
   const tripStart = qc.getQueryData<TripDetail>(tripKey(tripId))?.startDate;
   const tripYear = Number(tripStart?.slice(0, 4)) || new Date().getFullYear();
 
@@ -505,6 +511,13 @@ export function BookingDialog({
                     : "정류장"
             }
           />
+          {savedPlaces.map((p) => (
+            <button key={p.id} type="button" onClick={() => setLocation(p.address!)} className={cn(chipClass(false), "mt-1.5 max-w-full flex items-center gap-1.5")}>
+              <MapPin aria-hidden className="shrink-0 w-4 h-4 text-[var(--color-cyan)]" />
+              <span className="shrink-0 max-w-[50%] truncate">{placeLabel(p)}</span>
+              <span className="min-w-0 truncate text-[var(--color-text-3)]">{shortAddress(p.address!)}</span>
+            </button>
+          ))}
         </div>
 
         <div>

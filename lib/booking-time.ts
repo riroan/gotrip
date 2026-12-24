@@ -83,7 +83,7 @@ export function reservedFor(bookings: { kind: string; title: string }[], names: 
     // 제목은 한글, 장소는 영어·일본어 이름 ("규카츠 모토무라" = "Gyukatsu Motomura") — 낱말이 전부 맞을 때만
     const words = b.title.split(/\s+/).filter((w) => w && !/^(?:예약|점심|저녁|식사|런치|디너)$/.test(w));
     // '스시 예약' 하나로 Sushi 로 시작하는 가게가 전부 예약된 걸로 보이지 않게
-    return words.some((w) => !GENERIC.test(w)) && names.some((n) => words.every((w) => soundsLike(w, n)));
+    return words.some((w) => !GENERIC.test(w)) && names.some((n) => !!n && words.every((w) => norm(n).includes(norm(w)) || soundsLike(w, n)));
   });
 }
 

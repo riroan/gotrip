@@ -21,4 +21,8 @@ test("한글 제목 예약이 영어 이름 장소의 예약인지 — 낱말이
   expect(reservedFor(b("스시 예약"), ["Sushi Zanmai"])).toBe(false);
   expect(reservedFor(b("도톤보리"), ["Ichiran Dotonbori"])).toBe(false);
   expect(reservedFor(b("저녁 예약"), ["Ichiran Dotonbori"])).toBe(false);
+  expect(reservedFor(b("규카츠 모토무라 저녁"), ["미정 — 규카츠 모토무라"])).toBe(true);
+  expect(reservedFor(b("하루카스 저녁"), ["하루카스 300"])).toBe(true);
+  expect(reservedFor(b("규카츠 저녁"), ["미정 — 규카츠 모토무라"])).toBe(false);
+  expect(reservedFor(b("오사카성 투어"), ["나라 공원 투어"])).toBe(false);
 });
