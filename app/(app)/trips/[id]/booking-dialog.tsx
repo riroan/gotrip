@@ -28,10 +28,11 @@ import {
   DraggableSheet,
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { bookingIsoToInput, reservedFor, tripHour, wallClockToIso } from "@/lib/booking-time";
+import { bookingIsoToInput, reservedFor, tripHour, unplannedBooking, wallClockToIso } from "@/lib/booking-time";
 import { placeLabel, shortAddress } from "@/lib/place-label";
 import { addDaysUtc } from "@/lib/day-count";
 import { todayDayIndex } from "@/lib/trip-helpers";
+import { useAddToDay, useMoveItem } from "./today-cards";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 
 type Booking = TripDetail["bookings"][number];
@@ -99,6 +100,8 @@ export function BookingDialog({
   const [asCopy, setAsCopy] = useState(false);
   const isEdit = mode.kind === "edit" && !asCopy;
   const createMut = useCreateBooking(tripId);
+  const addToDay = useAddToDay({ id: tripId });
+  const moveItem = useMoveItem({ id: tripId });
   const updateMut = useUpdateBooking(tripId);
   const deleteMut = useDeleteBooking(tripId);
   const confirm = useConfirm();
@@ -250,9 +253,33 @@ export function BookingDialog({
         await settleUnlessOffline(updateMut.mutateAsync({ id: mode.item.id, ...payload }));
       }
       onOpenChange(false);
+      if (mode.kind === "create" || asCopy) offerPlan();
     } catch {
       /* toast in hook */
     }
+  }
+
+  // 저장해 둔 가게를 예약했는데 그날 일정엔 없으면 — 예약한 시각에 바로 넣게
+  function offerPlan() {
+    const trip = qc.getQueryData<TripDetail>(tripKey(tripId));
+    const found = trip && unplannedBooking(trip, { kind, title: title.trim(), date: startLocal.slice(0, 10) }, todayDayIndex(trip.days, trip.timezone));
+    if (!found) return;
+    const { place, dayIdx, planned } = found;
+    const at = startLocal.slice(11, 16);
+    const label = placeLabel(place);
+    const day = `Day\u00a0${dayIdx + 1}`;
+    show({
+      variant: "success",
+      title: "예약 저장했어",
+      description: planned ? `${label} 일정은 Day\u00a0${planned.dayIdx + 1} 에 있어` : `${label} — ${day} 일정엔 아직 없어`,
+      action: {
+        label: planned ? `${day} 로 옮기기` : "일정에도 넣기",
+        onClick: () =>
+          planned
+            ? moveItem(planned.itemId, planned.dayIdx, dayIdx, `${label} — ${day} ${at} 로 옮겼어`, at)
+            : addToDay(place.id, dayIdx, `${label} — ${day} ${at} 에 넣었어`, at),
+      },
+    });
   }
 
   async function onDelete() {

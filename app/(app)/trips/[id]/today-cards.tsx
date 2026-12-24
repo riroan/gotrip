@@ -540,24 +540,23 @@ export function DayDone({ trip, todayIdx }: { trip: TripDetail; todayIdx: number
 // 날짜 미정 장소를 그날 끝에 넣기 (근처 저장한 곳·내일 미리보기).
 // 서버의 layout 은 항목을 지우지 않음 → 되돌리기는 저장을 보류했다가 토스트가 닫힐 때 저장
 // (Plan 의 removeFromDay 와 같은 방식).
-export function useAddToDay(trip: TripDetail) {
+export function useAddToDay(trip: TripDetail | { id: number }) {
   const qc = useQueryClient();
   const layoutMut = useLayoutMutation(trip.id);
   const removeItem = useRemoveDayItem(trip.id);
   const { show } = useToast();
-  return (placeId: number, dayIdx: number, title: string) => {
-    const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+  return (placeId: number, dayIdx: number, title: string, startTime: string | null = null) => {
+    const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? ("days" in trip ? trip : null);
+    if (!prev) return;
     const tempId = makeOptimisticId();
+    const fresh = { id: tempId, placeId, order: 0, startTime, durationMin: null, memo: null, visitedAt: null, rating: null };
     const withItem = (cur: TripDetail): TripDetail => ({
       ...cur,
       days: cur.days.map((d, i) =>
         i === dayIdx
           ? {
               ...d,
-              items: [
-                ...d.items,
-                { id: tempId, placeId, order: d.items.length, startTime: null, durationMin: null, memo: null, visitedAt: null, rating: null },
-              ],
+              items: (startTime ? mergeByTime([fresh], d.items) : [...d.items, fresh]).map((it, j) => ({ ...it, order: j })),
             }
           : d,
       ),
@@ -574,7 +573,7 @@ export function useAddToDay(trip: TripDetail) {
       action: {
         label: "되돌리기",
         onClick: async () => {
-          const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+          const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? next;
           qc.setQueryData(tripKey(trip.id), {
             ...cur,
             days: cur.days.map((d, i) => (i === dayIdx ? { ...d, items: d.items.filter((it) => it.id !== tempId && it.id !== savedItemId(tempId)) } : d)),
@@ -592,14 +591,16 @@ export function useAddToDay(trip: TripDetail) {
 
 // 내일 미리보기 — 저녁에 탭 전환 없이 내일 첫 일정·장소 수 확인.
 // 기존 Day 항목을 다른 날 끝으로 — 기존 항목(id 있음)이라 layout 으로 바로 저장하고 되돌리기도 layout
-export function useMoveItem(trip: TripDetail) {
+export function useMoveItem(trip: TripDetail | { id: number }) {
   const qc = useQueryClient();
   const layoutMut = useLayoutMutation(trip.id);
+  const updateItem = useUpdateDayItem(trip.id);
   const { show } = useToast();
-  return (itemId: number, fromIdx: number, toIdx: number, title: string) => {
-    const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-    const item = prev.days[fromIdx]?.items.find((it) => it.id === itemId);
-    if (!item || !prev.days[toIdx]) return;
+  return (itemId: number, fromIdx: number, toIdx: number, title: string, startTime?: string) => {
+    const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? ("days" in trip ? trip : null);
+    const old = prev?.days[fromIdx]?.items.find((it) => it.id === itemId);
+    if (!prev || !old || !prev.days[toIdx]) return;
+    const item = startTime ? { ...old, startTime } : old;
     const apply = (next: TripDetail) => {
       qc.setQueryData(tripKey(trip.id), next);
       layoutMut.mutate(toLayout(next));
@@ -614,6 +615,8 @@ export function useMoveItem(trip: TripDetail) {
             : d,
       ),
     });
+    // layout 저장은 자리만 — 시각은 따로
+    if (startTime && startTime !== old.startTime) updateItem.mutate({ id: itemId, startTime });
     haptic();
     show({
       variant: "success",
@@ -621,8 +624,9 @@ export function useMoveItem(trip: TripDetail) {
       action: {
         label: "되돌리기",
         onClick: () => {
-          const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
+          const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? prev;
           apply({ ...cur, days: restoreItems(cur.days, [prev.days[fromIdx], prev.days[toIdx]], new Set([itemId])) });
+          if (startTime && startTime !== old.startTime) updateItem.mutate({ id: itemId, startTime: old.startTime });
         },
       },
     });
