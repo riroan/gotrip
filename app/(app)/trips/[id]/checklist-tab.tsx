@@ -1,6 +1,6 @@
 "use client";
 
-import { packRule } from "@/lib/pack-rules";
+import { bringHomeRule, packRule } from "@/lib/pack-rules";
 import { ChevronRight, ListChecks, MessageCircleQuestion, Pencil, Plus, ShoppingBasket } from "lucide-react";
 import { useToast } from "@/lib/toast";
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -249,7 +249,7 @@ export function ChecklistTab({
                 key={item.id}
                 item={item}
                 word={word(item.text)}
-                rule={list === "buy" ? null : packRule(item.text, timezone)}
+                rule={list === "buy" ? (item.done ? null : bringHomeRule(item.text, timezone)) : packRule(item.text, timezone)}
                 onAsk={setAsking}
                 onToggle={() => {
                   haptic();

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
 import { suggestedChecklist } from "@/lib/checklist-suggest";
-import { packRule } from "@/lib/pack-rules";
+import { bringHomeRule, packRule } from "@/lib/pack-rules";
 
 describe("짐 규정", () => {
   it("이름에 든 낱말로 찾음", () => {
@@ -18,5 +18,11 @@ describe("짐 규정", () => {
   it("추천 준비물 대부분엔 안 붙음 — 줄마다 안내가 달리지 않게", () => {
     const list = suggestedChecklist("Asia/Tokyo", 30, [3, 4]);
     expect(list.filter((t) => packRule(t, "Asia/Tokyo")).length <= list.length / 3).toBe(true);
+  });
+  it("살 것 — 한국에 못 가져가는 것만, 평소 장보기엔 안 붙음", () => {
+    const jp = (t: string) => bringHomeRule(t, "Asia/Tokyo");
+    expect(["이브", "EVE 진통제", "파브론 골드", "육포", "고형 카레", "컵라면", "곤약젤리", "위스키"].filter((t) => !jp(t)).length).toBe(0);
+    expect(["우유", "계란", "귤", "돼지고기", "햄버거", "시세이도 eveready", "미술관 엽서", "킷캣 지역 한정", "안약"].filter((t) => jp(t))).toEqual([]);
+    expect(bringHomeRule("육포", "Asia/Taipei")).toBe(null);
   });
 });

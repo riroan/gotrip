@@ -13,6 +13,7 @@ const BY_TIMEZONE: Record<string, WrapUpItem[]> = {
   "Asia/Tokyo": [
     { id: "luggage", text: "큰 짐은 택배로 공항에 (空港宅配)", hint: "보통 출발 2일 전까지 편의점·숙소 프런트에서 접수" },
     { id: "garbage", text: "남은 쓰레기 — 마지막 수거일 확인", hint: "못 버리면 집주인에게 어떻게 할지 물어보기" },
+    { id: "korea", text: "한국에 못 가져가는 것 빼기", hint: "이브·일부 감기약, 고기 든 식품(육포·카레·컵라면), 곤약젤리, 생과일" },
     { id: "ic", text: "IC카드 잔액·동전 털기", hint: "편의점 결제로 0엔 맞추기 — 동전은 한국에서 못 바꿔" },
   ],
   "Asia/Taipei": [

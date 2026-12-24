@@ -4,7 +4,7 @@ type Rule = { keys: RegExp; text: string; /** 이 시간대(나라)로 갈 때�
 
 const JAPAN = "Asia/Tokyo";
 const RULES: Rule[] = [
-  { keys: /보조\s?배터리|배터리\s?팩/, text: "부치면 안 돼 — 몸에 지니고 타" },
+  { keys: /보조\s?배터리|배터리\s?팩/, text: "부치면 안 돼 — 두 개까지만 지니고 타, 기내에선 충전도 안 돼" },
   { keys: /선풍기|손풍기|전자담배/, text: "배터리가 있어 — 부치지 말고 들고 타" },
   { keys: /선크림|선스틱|샴푸|린스|로션|스킨|토너|화장품|치약|향수|세안|클렌징|렌즈\s?(액|세척)/, text: "들고 타려면 100ml 이하로, 지퍼백에" },
   { keys: /가위|주머니칼|맥가이버|커터|과도|식칼/, text: "들고 못 타 — 부치는 짐에" },
@@ -22,4 +22,20 @@ const RULES: Rule[] = [
 /** 준비물 이름에 걸리는 규정 하나 (없으면 null) */
 export function packRule(text: string, timezone: string): string | null {
   return RULES.find((r) => (!r.tz || r.tz === timezone) && r.keys.test(text))?.text ?? null;
+}
+
+// 일본에서 사서 한국으로 가져올 때 걸리는 것 — 살 것 목록에 붙임. 장보기로 사서 여기서
+// 먹을 고기·과일까지 적으면 시끄러워서 선물로 들고 갈 만한 것만. 약은 이름이 아니라 성분으로 갈려서 '일부' 로 적음.
+const BRING_HOME: Rule[] = [
+  { keys: /이브|(^|[^a-z])eve([^a-z]|$)|진통제|두통약/i, text: "이브(EVE) 진통제는 대부분 한국에 못 가져가 — 성분 때문에 압수돼" },
+  { keys: /파브론|루루|감기약|기침약|코감기/, text: "파브론·루루 감기약은 성분에 따라 한국 반입 금지 — 여기서 먹을 만큼만" },
+  { keys: /육포|소시지|스팸|햄(?!버)/, text: "고기 든 식품은 한국에 못 가져가 — 여기서 먹기" },
+  { keys: /카레|라면|라멘|컵누들/, text: "고기·소기름이 든 건 한국 검역에 걸려 — 뒷면 성분 확인" },
+  { keys: /곤약\s?젤리/, text: "곤약젤리는 한국 반입 금지 — 여기서 먹기" },
+  { keys: /위스키|사케|정종|소주|와인|매실주|(^|\s)술($|\s)/, text: "한국은 한 사람 2리터·400달러까지 면세" },
+];
+
+/** 살 것 이름에 걸리는 한국 반입 규정 하나 — 일본 여행에서만 (없으면 null) */
+export function bringHomeRule(text: string, timezone: string): string | null {
+  return timezone === JAPAN ? (BRING_HOME.find((r) => r.keys.test(text))?.text ?? null) : null;
 }
