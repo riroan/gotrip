@@ -77,7 +77,9 @@ export default function TripSearchSheet({
   const res = useMemo(() => searchTrip(trip, dq, guide), [trip, dq, guide]);
   const garbage = useMemo(() => (trip.timezone === "Asia/Tokyo" ? garbageHits(dq) : []), [trip.timezone, dq]);
   // 살 물건 이름 — '살 것'에 적지 않아도 일본어로 바로 물어보게
-  const buy = useMemo(() => (trip.timezone === "Asia/Tokyo" ? buyHits(dq) : []), [trip.timezone, dq]);
+  const buy = useMemo(() =>
+      // 회화에 같은 말("감기약 있나요?")이 이미 나왔으면 빼고
+      trip.timezone === "Asia/Tokyo" ? buyHits(dq).filter((w) => !res.phrases.some((p) => p.local === askFor(w).local)) : [], [trip.timezone, dq, res.phrases]);
   const found = res.total + garbage.length + buy.length;
   const canSpeak = useCanSpeak();
   const [shown, setShown] = useState<{ local: string; reading: string } | null>(null);

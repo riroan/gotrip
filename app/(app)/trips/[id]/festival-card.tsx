@@ -64,7 +64,7 @@ export function FestivalCard({ trip }: { trip: TripDetail }) {
                 disabled={has}
                 onClick={() => add(x)}
                 aria-label={has ? `${x.name} 담았어` : `${x.name} 담기`}
-                className={cn("pressable tap-target shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-full", has ? "text-[var(--color-success)]" : "border border-[var(--color-line-2)] text-[var(--color-cyan)]")}
+                className={cn("pressable tap-target shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-full", has ? "text-[var(--color-ok)]" : "border border-[var(--color-line-2)] text-[var(--color-cyan)]")}
               >
                 {has ? <Check aria-hidden className="w-4 h-4" /> : <Plus aria-hidden className="w-4 h-4" />}
               </button>
