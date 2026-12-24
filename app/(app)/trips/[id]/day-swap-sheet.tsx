@@ -6,6 +6,7 @@ import { ArrowLeftRight, ArrowRight } from "lucide-react";
 import { DraggableSheet } from "@/components/ui";
 import { WeatherIcon } from "@/components/weather-icon";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import { bookingEventsOn } from "@/lib/booking-time";
 import { placeLabel } from "@/lib/place-label";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { closedOn } from "@/lib/weekday-notes";
@@ -18,6 +19,8 @@ export function DaySwapSheet({
   from,
   placeById,
   weather,
+  bookings,
+  fits,
   onSwap,
 }: {
   /** null = 닫힘 */
@@ -28,6 +31,9 @@ export function DaySwapSheet({
   from: number;
   placeById: Map<number, TripDetail["places"][number]>;
   weather: Record<string, DayWeather>;
+  bookings: TripDetail["bookings"];
+  /** 그날 밤 숙소에서 갈 만한 거리인지 — 다른 도시로 옮긴 날 알리기 */
+  fits: (placeId: number, iso: string) => boolean;
   onSwap: (aId: number, bId: number) => void;
 }) {
   const srcIdx = days.findIndex((d) => d.id === dayId);
@@ -53,6 +59,8 @@ export function DaySwapSheet({
             const iso = d.date.slice(0, 10);
             const w = weather[iso];
             const shut = src.items.map((it) => placeById.get(it.placeId)).filter((p) => p && closedOn(p.notes, iso));
+            const booked = bookingEventsOn(bookings, iso).filter((e) => e.booking.kind !== "stay");
+            const away = src.items.some((it) => !fits(it.placeId, iso));
             const empty = d.items.length === 0 && !d.title;
             const Icon = empty ? ArrowRight : ArrowLeftRight;
             return (
@@ -84,6 +92,11 @@ export function DaySwapSheet({
                         {shut.length > 0 && (
                           <span className="font-semibold text-[var(--color-danger)]">{placeLabel(shut[0]!)} 휴무</span>
                         )}
+                      </span>
+                    )}
+                    {(away || booked.length > 0) && (
+                      <span className="block truncate text-micro text-[var(--color-warn)]">
+                        {[away && "숙소가 다른 도시", booked[0] && `예약 ${booked[0].time} ${booked[0].booking.title}`].filter(Boolean).join(" · ")}
                       </span>
                     )}
                   </span>

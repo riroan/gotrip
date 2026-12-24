@@ -119,6 +119,10 @@ export function usePlanActions(
       show({
         variant: "success",
         title: `Day ${next.days.indexOf(a) + 1} ↔ Day ${next.days.indexOf(b) + 1} 일정 바꿨어`,
+        // 예약은 날짜가 정해져 있어 같이 안 옮겨짐
+        description: [a, b].some((d) => bookingEventsOn(trip.bookings, d.date.slice(0, 10)).some((e) => e.booking.kind !== "stay"))
+          ? "예약 날짜는 그대로야 — 시간 정해진 예약이 있는지 봐 줘"
+          : undefined,
         action: { label: "되돌리기", onClick: () => restoreDays(snapshot) },
       });
     },

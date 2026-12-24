@@ -329,6 +329,13 @@ export const PlanView = memo(function PlanView({
   const weather = useTripWeather(trip);
   // 달력·Day 벚꽃: 그날 있는 지역 (도쿄→교토 이동하는 여행)
   const weatherRegionList = weatherRegions(trip);
+  const reachable = useCallback(
+    (placeId: number, iso: string) => {
+      const p = placeById.get(placeId);
+      return !p || withinReach(trip, p, iso);
+    },
+    [trip, placeById],
+  );
   // 비 예보 + 야외 일정인 날 → 바꿀 맑은 날 (오늘 이후, 야외 일정 없는 첫 날)
   const sunnySwap = useMemo(
     () =>
@@ -343,12 +350,9 @@ export const PlanView = memo(function PlanView({
           // 도착·출발하는 날과 시각이 정해진 예약이 있는 날은 통째로 못 바꿈
           return (i === trip.days.length - 1 && i > 0) || keepFree(d.title) || isMovingDay(events) || events.some((e) => e.booking.kind !== "stay");
         },
-        (placeId, iso) => {
-          const p = placeById.get(placeId);
-          return !p || withinReach(trip, p, iso);
-        },
+        reachable,
       ),
-    [trip, weather, placeById, todayIdx],
+    [trip, weather, placeById, todayIdx, reachable],
   );
 
   const parseOver = useMemo(() => makeParseOver(itemIndex), [itemIndex]);
@@ -824,6 +828,8 @@ export const PlanView = memo(function PlanView({
         from={Math.max(0, todayIdx)}
         placeById={placeById}
         weather={weather}
+        bookings={trip.bookings}
+        fits={reachable}
         onSwap={swapDays}
       />
 
