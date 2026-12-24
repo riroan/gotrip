@@ -36,7 +36,7 @@ import { useToast } from "@/lib/toast";
 import { NewYearCard } from "./new-year-card";
 import { localDateIn } from "@/lib/hooks/use-trip-local-date";
 import { SeasonLines } from "@/components/season-lines";
-import { climateCityOf, climateFor } from "@/lib/climate";
+import { climateCityIn, climateCityOf, climateFor } from "@/lib/climate";
 import { seasonTipsFor } from "@/lib/local-guide";
 
 // 탭하면 해당 탭으로 가는 요약 카드
@@ -241,7 +241,7 @@ function PreTrip({
           ))}
         </section>
       )}
-      <SeasonCard timezone={trip.timezone} city={climateCityOf(trip)} months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
+      <SeasonCard trip={trip} />
       {trip.days.length >= 7 && <SpecialDays trip={trip} />}
       <FestivalCard trip={trip} />
       {trip.timezone === "Asia/Tokyo" && <SakuraSpots trip={trip} />}
@@ -615,9 +615,15 @@ function SakuraSpots({ trip }: { trip: TripDetail }) {
 }
 
 // 이 시기엔 — 달마다 보통 기온·옷차림과 그 달에 알아 둘 것. 짐 싸기 전에 가장 먼저 궁금한 것.
-function SeasonCard({ timezone, city, months }: { timezone: string; city: string | null; months: number[] }) {
-  const tips = seasonTipsFor(timezone, months, city);
+function SeasonCard({ trip }: { trip: TripDetail }) {
+  const months = [...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))];
+  const tips = months.flatMap((m) => {
+    const city = climateCityIn(trip, m);
+    return seasonTipsFor(trip.timezone, [m], city).map((t) => ({ ...t, city }));
+  });
   if (tips.length === 0) return null;
+  // 달마다 있는 도시가 다르면 줄마다 도시 이름을
+  const city = tips.every((t) => t.city === tips[0].city) ? tips[0].city : null;
   return (
     <section aria-label="이 시기엔" className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4">
       <h3 className="text-caption font-semibold text-[var(--color-text-3)]">
@@ -625,14 +631,14 @@ function SeasonCard({ timezone, city, months }: { timezone: string; city: string
       </h3>
       <ul className="mt-2 flex flex-col gap-3">
         {tips.map((t) => {
-          const c = climateFor(city, t.month);
+          const c = climateFor(t.city, t.month);
           return (
             <li key={t.month}>
               <p className="flex flex-wrap items-baseline gap-x-2">
                 <span className="font-semibold tabular-nums">{t.month}월</span>
                 {c && (
                   <span className="text-body-s tabular-nums">
-                    낮 {c.max}° · 아침 {c.min}° <span className="text-[var(--color-text-2)]">— {c.wear}</span>
+                    {!city && `${t.city} `}낮 {c.max}° · 아침 {c.min}° <span className="text-[var(--color-text-2)]">— {c.wear}</span>
                   </span>
                 )}
               </p>

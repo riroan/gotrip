@@ -42,6 +42,17 @@ export function climateCityOn(trip: Parameters<typeof stayHomeOn>[0] & { title: 
   return climateCityOf(home ? { ...trip, places: [home] } : trip);
 }
 
+/** 그달에 가장 오래 있는 도시 — 12월은 도쿄, 1월은 교토인 여행의 달마다 기온 */
+export function climateCityIn(trip: Parameters<typeof climateCityOn>[0], month: number): string | null {
+  const count = new Map<string | null, number>();
+  for (const d of trip.days) {
+    if (Number(d.date.slice(5, 7)) !== month) continue;
+    const c = climateCityOn(trip, d.date.slice(0, 10));
+    count.set(c, (count.get(c) ?? 0) + 1);
+  }
+  return count.size ? [...count].sort((a, b) => b[1] - a[1])[0][0] : climateCityOf(trip);
+}
+
 function wearFor(max: number, min: number): string {
   if (max <= 5) return "두꺼운 패딩·장갑·미끄럼 방지 신발";
   if (max <= 11) return "두꺼운 코트·목도리";

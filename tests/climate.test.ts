@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { climateCityOf, climateCityOn, climateFor } from "@/lib/climate";
+import { climateCityOf, climateCityIn, climateCityOn, climateFor } from "@/lib/climate";
 import { seasonTipsFor } from "@/lib/local-guide";
 
 const trip = (title: string, places: { lat: number; lng: number; category: string | null }[] = [], timezone = "Asia/Tokyo") => ({ title, timezone, places });
@@ -33,6 +33,8 @@ describe("도시별 평년 기온", () => {
       bookings: [stay("긴시초 집", "2026-12-10", "2026-12-25"), stay("교토 집", "2026-12-25", "2027-01-05"), stay("가고시마 집", "2027-01-05", "2027-01-08")],
     };
     expect(["2026-12-24", "2026-12-25", "2027-01-06", undefined].map((d) => climateCityOn(t, d))).toEqual(["도쿄", "교토", null, "도쿄"]);
+    const days = Array.from({ length: 27 }, (_, i) => ({ date: new Date(Date.UTC(2026, 11, 10 + i)).toISOString(), items: [] }));
+    expect([12, 1].map((m) => climateCityIn({ ...t, days }, m))).toEqual(["도쿄", "교토"]);
   });
   it("삿포로 3월은 겨울 — 벚꽃 안내 대신 빙판", () => {
     expect(climateFor("삿포로", 3)!.wear).toContain("패딩");

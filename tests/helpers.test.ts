@@ -246,6 +246,9 @@ describe("tripToText", () => {
       ],
     };
     expect(tripToText(trip)).toBe("도쿄 (12.6 일 – 12.7 월)\n\n[Day 1 · 12.6 일]\n09:00 숙소\n· Ichiran");
+    // 일정 없이 비행기만 있는 날도, 예약번호는 빼고
+    const bookings = [{ id: 1, kind: "flight", title: "NRT → ICN", startAt: "2026-12-07T17:00:00.000Z", endAt: null, localTime: true, location: null, code: "ABC123", notes: null }];
+    expect(tripToText({ ...trip, bookings }).split("\n\n")[2]).toBe("[Day 2 · 12.7 월]\n17:00 [출발] NRT → ICN");
   });
 });
 

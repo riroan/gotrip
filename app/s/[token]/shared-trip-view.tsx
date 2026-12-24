@@ -2,7 +2,7 @@
 import { ArrowDown } from "lucide-react";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "@/app/(app)/trips/[id]/booking-icons";
 import { formatDayMarker, timezoneCity } from "@/lib/trip-helpers";
-import { formatBookingEnd, formatBookingTime } from "@/lib/booking-time";
+import { bookingEventsOn, formatBookingEnd, formatBookingTime } from "@/lib/booking-time";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { addMinutes } from "@/lib/time-order";
 import { BrandMark } from "@/components/ui";
@@ -27,7 +27,10 @@ function mapsUrl(p: SharedPlace) {
 }
 
 export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; todayIdx?: number }) {
-  const blank = (i: number) => i !== todayIdx && !!trip.days[i] && !trip.days[i].title && trip.days[i].items.length === 0;
+  // 날마다 그날 출발·도착·체크인 — 비행기만 있는 마지막 날이 '아직 안 정했어' 로 보이던 것
+  const bookings = trip.bookings.map((b) => ({ ...b, startAt: b.startAt.toISOString(), endAt: b.endAt?.toISOString() ?? null }));
+  const events = trip.days.map((d) => bookingEventsOn(bookings, d.date.toISOString().slice(0, 10)));
+  const blank = (i: number) => i !== todayIdx && !!trip.days[i] && !trip.days[i].title && trip.days[i].items.length === 0 && events[i].length === 0;
   return (
     <main className="min-h-dvh px-5 pt-[max(env(safe-area-inset-top),1.5rem)] pb-16 max-w-md mx-auto w-full">
       <BrandMark className="text-title mb-6" />
@@ -113,8 +116,19 @@ export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; toda
               )}
             </h2>
             {d.title && <p className="-mt-1 mb-1.5 text-body font-semibold break-words">{d.title}</p>}
+            {events[i].length > 0 && (
+              <ul className="mb-1.5 flex flex-col gap-1" aria-label="그날 예약">
+                {events[i].map((e) => (
+                  <li key={`${e.booking.id}-${e.label}`} className="flex items-baseline gap-2 text-caption text-[var(--color-text-2)]">
+                    <span className="shrink-0 font-mono tabular-nums">{e.time}</span>
+                    <span className="shrink-0 text-[var(--color-text-3)]">{e.label}</span>
+                    <span className="min-w-0 break-words">{e.booking.title}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
             {d.items.length === 0 ? (
-              !d.title && <p className="text-caption text-[var(--color-text-3)]">아직 일정 없음</p>
+              !d.title && events[i].length === 0 && <p className="text-caption text-[var(--color-text-3)]">아직 일정 없음</p>
             ) : (
               <ol className="flex flex-col gap-1">
                 {d.items.map((it, j) => (
