@@ -26,6 +26,11 @@ export function localDateIn(timezone: string, at = new Date()): string {
 }
 
 export function useTripLocalDate(timezone: string): string {
-  const snap = () => localDateIn(timezone);
-  return useSyncExternalStore(subscribe, snap, snap);
+  // 느린 망에선 서비스워커가 어젯밤 저장본을 줌 — 이어 붙일 땐 그 화면의 날짜로, 붙은 다음 오늘로.
+  // 전엔 글자가 달라 React 가 화면을 통째로 버리고 다시 그렸음.
+  const drawn = () => {
+    const at = typeof document === "undefined" ? 0 : Number(document.body.dataset.renderedAt);
+    return localDateIn(timezone, at ? new Date(at) : undefined);
+  };
+  return useSyncExternalStore(subscribe, () => localDateIn(timezone), drawn);
 }

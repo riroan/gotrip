@@ -187,12 +187,18 @@ export const PlanView = memo(function PlanView({
   // 여행 중 Plan 탭을 열면 오늘 Day 로 스크롤 (3일차부터 매번 내려야 하던 불편).
   // 마운트 1회만 — 이후 사용자의 스크롤을 빼앗지 않음. 첫 Day 면 이미 위라 생략.
   const scrolledToToday = useRef(false);
+  const latestToday = useRef(todayIdx);
+  useEffect(() => {
+    latestToday.current = todayIdx;
+  }, [todayIdx]);
   useEffect(() => {
     if (!startAtToday || scrolledToToday.current || singleDayIdx !== undefined || todayIdx <= 0) return;
     scrolledToToday.current = true;
-    const day = trip.days[todayIdx];
-    const el = day ? dayRefs.current.get(day.id) : null;
-    if (el) requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
+    // 어젯밤 저장본으로 열렸으면 바로 뒤에 날짜가 오늘로 바뀜 (use-trip-local-date) — 그다음에
+    requestAnimationFrame(() => {
+      const day = trip.days[latestToday.current];
+      if (day) dayRefs.current.get(day.id)?.scrollIntoView({ block: "start" });
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

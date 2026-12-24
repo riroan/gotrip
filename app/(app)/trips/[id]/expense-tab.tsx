@@ -25,7 +25,7 @@ import { TravelWalletImport } from "./travelwallet-import";
 import { ReceiptDialog } from "./receipt";
 import { useKrwRates } from "@/lib/hooks/use-fx";
 import { useShareText } from "@/lib/hooks/use-share-text";
-import { formatDayMarker, todayDayIndex } from "@/lib/trip-helpers";
+import { formatDayMarker } from "@/lib/trip-helpers";
 import { haptic } from "@/lib/haptic";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
@@ -144,10 +144,10 @@ export function ExpenseTab({
     return [...set];
   }, [localCur, trip.expenses]);
 
-  const todayIdx = todayDayIndex(trip.days, trip.timezone);
   const nowMin = useNowMinute();
   const startIso = trip.startDate.slice(0, 10);
   const today = useTripLocalDate(trip.timezone);
+  const todayIdx = trip.days.findIndex((d) => d.date.slice(0, 10) === today);
   const beforeTrip = today < startIso;
   let lateNight = false;
   try {
