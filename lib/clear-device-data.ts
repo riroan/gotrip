@@ -9,7 +9,7 @@ let cache: { key: string; stop: () => void } | null = null;
 export const setDeviceCache = (c: typeof cache) => void (cache = c);
 
 // 자전거·로커 위치(gotrip:spots)나 쓰다 만 메모(notes-draft)는 여기에만 있어서 지우면 되돌릴 수 없음 — 남김
-const PRIVATE_KEYS = /^gotrip:(search-recent:|booking-draft:|created-items$)/;
+const PRIVATE_KEYS = /^gotrip:(search-recent:|booking-draft:|created-items$|memo-draft$)/;
 export const isPrivateKey = (key: string) => PRIVATE_KEYS.test(key);
 
 /** 오프라인에서 저장했는데 아직 서버에 못 올린 것 수 */

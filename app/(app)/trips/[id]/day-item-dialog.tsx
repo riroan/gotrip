@@ -6,7 +6,8 @@
 import { AfterOpen } from "@/components/ui/after-open";
 import { shortTitle } from "@/lib/day-title";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { keepMemoDraft, readMemoDraft } from "@/lib/memo-draft";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
 import { cashOnly, irregularClosed, toggleIrregularClosed, closedDays, closedOn, closesBeforeEnd, fitHours, hasHolidayShift, markedReservation, needsReservation, museumMaybeClosed, openHours, outsideHours, toggleClosedDay, toggleHolidayShift, toggleCashOnly, toggleReservation } from "@/lib/weekday-notes";
 import {
@@ -63,7 +64,7 @@ type Props = {
 export function DayItemDialog({
   tripId,
   open,
-  onOpenChange,
+  onOpenChange: setOpen,
   item,
   place,
   days,
@@ -92,13 +93,26 @@ export function DayItemDialog({
   // 시트가 열리는 순간에만 폼을 초기화 (React 권장 "prop 변화 시 state 조정" 패턴 — 렌더 중
   // 이전 값과 비교). effect 로 하면 렌더가 한 번 더 돌고, 열린 동안 백그라운드 refetch 로
   // item 이 바뀔 때마다 입력 중인 값이 덮어써졌음.
+  const [resumed, setResumed] = useState(false); // 적다가 앱이 꺼진 메모를 되살림
+  const placeId = place?.id;
+  const savedNotes = place?.notes ?? "";
+  useEffect(() => {
+    if (open && placeId != null) keepMemoDraft(placeId, savedNotes, notes);
+  }, [open, placeId, savedNotes, notes]);
+  function onOpenChange(v: boolean) {
+    if (!v && placeId != null) keepMemoDraft(placeId, savedNotes, null);
+    setOpen(v);
+  }
+
   const [prevOpen, setPrevOpen] = useState(false);
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
       setStartTime(item?.startTime ?? "");
       setDurationMin(item?.durationMin != null ? String(item.durationMin) : "");
-      setNotes(place?.notes ?? "");
+      const left = place ? readMemoDraft(place.id, savedNotes) : null;
+      setNotes(left ?? savedNotes);
+      setResumed(left !== null);
       setAlias(place?.alias ?? "");
       setLink(place?.link ?? "");
       setCategory((place?.category as Category) ?? null);
@@ -211,6 +225,7 @@ export function DayItemDialog({
       onOpenChange={onOpenChange}
       maxHeightDvh={88}
       busy={pending}
+      unsaved={resumed}
       draft={JSON.stringify([startTime, durationMin, notes.trim(), alias.trim(), link.trim(), category])}
       title={
         <span className="block truncate">
@@ -381,6 +396,21 @@ export function DayItemDialog({
           <Label htmlFor="di-notes" optional>
             메모
           </Label>
+          {resumed && (
+            <p role="status" className="flex items-center justify-between gap-3 mb-1.5 text-caption text-[var(--color-text-2)]">
+              적다 만 메모를 이어서 열었어
+              <button
+                type="button"
+                className="tap-target shrink-0 font-semibold text-[var(--color-cyan)]"
+                onClick={() => {
+                  setNotes(savedNotes);
+                  setResumed(false);
+                }}
+              >
+                되돌리기
+              </button>
+            </p>
+          )}
           <Textarea
             id="di-notes"
             rows={3}

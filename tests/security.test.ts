@@ -104,7 +104,7 @@ describe("세션 키", () => {
 
 describe("로그아웃할 때 기기 정리", () => {
   it("서버에 원본이 있는 것만 지우고 기기에만 있는 것·설정은 남김", () => {
-    expect(["gotrip:search-recent:2", "gotrip:booking-draft:2", "gotrip:created-items"].every(isPrivateKey)).toBe(true);
+    expect(["gotrip:search-recent:2", "gotrip:booking-draft:2", "gotrip:memo-draft", "gotrip:created-items"].every(isPrivateKey)).toBe(true);
     expect(["gotrip:spots:2", "gotrip:notes-draft:2", "gotrip:theme", "gotrip:split:2"].some(isPrivateKey)).toBe(false);
   });
 });
