@@ -113,7 +113,7 @@ export function AllTripsMap({ trips }: { trips: Trip[] }) {
                 {pickedTrip.title} · {formatDayMarker(pickedTrip.startDate)} – {formatDayMarker(pickedTrip.endDate)}
               </div>
             </div>
-            <Link href={`/trips/${pickedTrip.id}?tab=plan`} className="pressable tap-target shrink-0 text-caption font-semibold text-[var(--color-cyan)]">
+            <Link href={`/trips/${pickedTrip.id}?tab=plan`} prefetch className="pressable tap-target shrink-0 text-caption font-semibold text-[var(--color-cyan)]">
               여행 열기
             </Link>
           </div>

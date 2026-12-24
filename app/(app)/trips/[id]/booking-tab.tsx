@@ -127,6 +127,7 @@ export function BookingTab({
           <StayCompareCard trip={trip} />
         </div>
         <EmptyState
+          aboveTabBar
           icon={<TicketsPlane aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
           title="아직 예약이 없어"
           description="항공편이나 숙소를 추가하면 여기 모여."

@@ -137,6 +137,7 @@ export function ChecklistTab({
       <>
         {segment}
         <EmptyState
+          aboveTabBar
           compact
           icon={
             list === "buy" ? (

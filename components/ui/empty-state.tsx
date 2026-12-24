@@ -8,6 +8,7 @@ export function EmptyState({
   className,
   icon,
   compact,
+  aboveTabBar,
 }: {
   title: string;
   description?: string;
@@ -17,12 +18,15 @@ export function EmptyState({
   icon?: React.ReactNode;
   /** 입력칸이 함께 있는 빈 상태 — 위아래 여백·그림을 줄여 키보드가 떠도 입력칸이 보이게 */
   compact?: boolean;
+  /** 아래에 탭 바가 떠 있는 화면(여행 안) — 끝까지 내려도 마지막 버튼이 탭 바에 가리지 않게 */
+  aboveTabBar?: boolean;
 }) {
   return (
     <div
       className={cn(
         "flex-1 flex flex-col items-center justify-center text-center px-6",
         compact ? "py-6" : "py-12",
+        aboveTabBar && "pb-[calc(88px+env(safe-area-inset-bottom))] md:pb-12",
         className,
       )}
     >

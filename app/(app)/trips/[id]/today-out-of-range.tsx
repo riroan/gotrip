@@ -89,6 +89,7 @@ export function OutOfRangeView({
   if (range.kind === "after") return <PostTrip trip={trip} onGoPlan={onGoPlan} onGoExpense={onGoExpense} />;
   return (
     <EmptyState
+      aboveTabBar
         icon={<CalendarX2 aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
       title="오늘은 일정 없어"
       description="Plan 탭에서 전체 일정 확인."

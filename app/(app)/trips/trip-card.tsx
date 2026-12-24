@@ -98,6 +98,9 @@ export function TripCard({ trip, status, today, prep }: TripCardProps) {
       >
         <Link
           href={`/trips/${trip.id}`}
+          // 홈에 있는 동안 여행 데이터·화면 코드까지 미리 — 누른 뒤에 차례로 받느라 느린 통신에서 2초 넘게 뼈대만 보였음.
+          // 미리 받은 게 몇 분 지났어도 열리면 useTripData 가 새로 확인함 (기기에 더 새 사본이 있으면 그걸 씀)
+          prefetch
           className={cn(
             "liftable group flex gap-4 p-4 rounded-[var(--radius-lg)]",
             "bg-[var(--color-surface)] border hover:bg-[var(--color-elevated)] focus-visible:border-[var(--color-cyan)]",
@@ -182,6 +185,7 @@ export function TripCard({ trip, status, today, prep }: TripCardProps) {
         <div className="mt-1.5 grid grid-cols-2 gap-1.5">
           <Link
             href={`/trips/${trip.id}?record=1`}
+            prefetch
             className="pressable h-11 inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] text-caption font-semibold text-[var(--color-text)]"
           >
             <Wallet aria-hidden className="w-4 h-4 text-[var(--color-cyan)]" />
@@ -189,6 +193,7 @@ export function TripCard({ trip, status, today, prep }: TripCardProps) {
           </Link>
           <Link
             href={`/trips/${trip.id}?tab=checklist`}
+            prefetch
             className="pressable h-11 inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] text-caption font-semibold text-[var(--color-text)]"
           >
             <ShoppingBasket aria-hidden className="w-4 h-4 text-[var(--color-cyan)]" />
