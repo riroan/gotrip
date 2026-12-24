@@ -90,3 +90,14 @@ describe("실제로 옮겨 적는 영업시간·휴무 메모", () => {
     expect(shopOf("라면 1박스")).toBe("super");
   });
 });
+
+describe("한국 사람이 많이 사 오는 상표", () => {
+  it("일본어 이름과 파는 곳", () => {
+    for (const [t, ja, shop] of [
+      ["로이스 생초콜릿 (공항에서)", "ロイズ 生チョコレート", "gift"], ["이치란 라멘 키트 2", "一蘭のラーメン", "gift"], ["카베진 300정", "キャベジン", "drug"],
+      ["EVE 2통", "イブA錠", "drug"], ["이브퀵", "イブクイック頭痛薬", "drug"], ["호로요이 복숭아", "ほろよい", "super"], ["나고야 회", "お刺身", "super"],
+    ]) expect([t, buyWord(t)?.ja, shopOf(t)]).toEqual([t, ja, shop]);
+    for (const t of ["크리스마스 이브 장식", "크리스마스이브 장식"]) expect([t, buyWord(t)]).toEqual([t, null]);
+    expect(shopOf("회사 선물")).toBe("gift");
+  });
+});

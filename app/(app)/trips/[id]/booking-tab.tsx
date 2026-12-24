@@ -460,12 +460,15 @@ function NextBookingCountdown({ bookings, timezone }: { bookings: Booking[]; tim
       </span>
       <div className="flex-1 min-w-0 text-body-s">
         <div className="font-semibold line-clamp-2">{best.b.title}</div>
-        <div className="text-[var(--color-text-2)]">{verb}까지</div>
+        {/* 남은 시간은 제목 아래에 — 옆에 두면 긴 이름이 세 줄로 접혔음. 여섯 시간 넘게 남았으면 분은 군더더기.
+            출발지 시간대가 다른 항공편은 몇 시간 어긋날 수 있어 "약" */}
+        <div className="text-[var(--color-text-2)] tabular-nums">
+          {verb}까지{" "}
+          <span className="font-bold" style={{ color }}>
+            약 {formatCountdown(best.min >= 360 && best.min < 1440 ? Math.round(best.min / 60) * 60 : best.min)}
+          </span>
+        </div>
       </div>
-      <span className="shrink-0 font-mono font-bold tabular-nums max-[359px]:text-caption" style={{ color }}>
-        {/* 출발지 시간대가 다른 항공편은 몇 시간 어긋날 수 있어 "약" */}
-        약 {formatCountdown(best.min)}
-      </span>
     </div>
   );
 }

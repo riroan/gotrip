@@ -6,7 +6,7 @@ type Word = { shop: Shop; keys: string[]; ja: string; reading: string };
 const WORDS: Word[] = [
   // 드럭스토어
   { shop: "drug", keys: ["휴족시간", "다리 파스"], ja: "休足時間", reading: "큐소쿠지칸" },
-  { shop: "drug", keys: ["동전파스", "동전 파스", "로이히"], ja: "ロイヒつぼ膏", reading: "로이히 츠보코" },
+  { shop: "drug", keys: ["동전파스", "동전 파스", "로이히", "로이히츠보코"], ja: "ロイヒつぼ膏", reading: "로이히 츠보코" },
   { shop: "drug", keys: ["파스"], ja: "湿布", reading: "싯푸" },
   { shop: "drug", keys: ["안약", "인공눈물"], ja: "目薬", reading: "메구스리" },
   { shop: "drug", keys: ["두통약", "진통제"], ja: "頭痛薬", reading: "즈츠우야쿠" },
@@ -146,7 +146,7 @@ const WORDS: Word[] = [
   { shop: "home", keys: ["빨래건조대", "빨래 건조대"], ja: "物干しスタンド", reading: "모노호시 스탄도" },
   { shop: "home", keys: ["냄비"], ja: "鍋", reading: "나베" },
   { shop: "home", keys: ["프라이팬", "후라이팬"], ja: "フライパン", reading: "후라이팡" },
-  { shop: "home", keys: ["식칼", "부엌칼"], ja: "包丁", reading: "호초" },
+  { shop: "home", keys: ["식칼", "부엌칼", "칼"], ja: "包丁", reading: "호초" },
   { shop: "home", keys: ["도마"], ja: "まな板", reading: "마나이타" },
   { shop: "home", keys: ["가위"], ja: "はさみ", reading: "하사미" },
   { shop: "home", keys: ["테이프", "박스테이프"], ja: "テープ", reading: "테푸" },
@@ -198,7 +198,7 @@ const WORDS: Word[] = [
   { shop: "super", keys: ["레몬"], ja: "レモン", reading: "레몬" },
   { shop: "super", keys: ["딸기"], ja: "いちご", reading: "이치고" },
   { shop: "super", keys: ["포도"], ja: "ぶどう", reading: "부도" },
-  { shop: "super", keys: ["라면", "봉지라면"], ja: "袋麺", reading: "후쿠로멘" },
+  { shop: "super", keys: ["라면", "봉지라면", "라멘"], ja: "袋麺", reading: "후쿠로멘" },
   { shop: "super", keys: ["우동", "우동면"], ja: "うどん", reading: "우동" },
   { shop: "super", keys: ["소면"], ja: "そうめん", reading: "소멘" },
   { shop: "super", keys: ["파스타", "파스타면", "스파게티"], ja: "パスタ", reading: "파스타" },
@@ -239,6 +239,66 @@ const WORDS: Word[] = [
   { shop: "gift", keys: ["녹찻잎", "찻잎"], ja: "茶葉", reading: "차바" },
   { shop: "gift", keys: ["엽서"], ja: "はがき", reading: "하가키" },
   { shop: "gift", keys: ["스티커"], ja: "シール", reading: "시루" },
+  // 한국 사람이 많이 사 오는 상표 — 제품 이름 그대로 보여 줘야 통함
+  { shop: "drug", keys: ["카베진", "캬베진"], ja: "キャベジン", reading: "캬베진" },
+  { shop: "drug", keys: ["이브퀵"], ja: "イブクイック頭痛薬", reading: "이부 쿠잇쿠" },
+  { shop: "drug", keys: ["이브약"], ja: "イブA錠", reading: "이부 에이죠" },
+  { shop: "drug", keys: ["타이레놀"], ja: "タイレノール", reading: "타이레노루" },
+  { shop: "drug", keys: ["오타이산", "오타이산약"], ja: "太田胃散", reading: "오타 이산" },
+  { shop: "drug", keys: ["샤론파스", "사론파스"], ja: "サロンパス", reading: "사론파스" },
+  { shop: "drug", keys: ["무히"], ja: "ムヒ", reading: "무히" },
+  { shop: "drug", keys: ["오로나인"], ja: "オロナイン軟膏", reading: "오로나인 난코" },
+  { shop: "drug", keys: ["멘소래담", "멘소레담"], ja: "メンソレータム", reading: "멘소레타무" },
+  { shop: "drug", keys: ["메구리즘", "온열 안대", "온열안대"], ja: "めぐりズム", reading: "메구리즈무" },
+  { shop: "drug", keys: ["퍼펙트휩", "퍼펙트 휩", "센카"], ja: "パーフェクトホイップ", reading: "파훼쿠토 호잇푸" },
+  { shop: "drug", keys: ["아네사", "아넷사"], ja: "アネッサ", reading: "아넷사" },
+  { shop: "drug", keys: ["비오레"], ja: "ビオレ", reading: "비오레" },
+  { shop: "drug", keys: ["캔메이크"], ja: "キャンメイク", reading: "캰메이쿠" },
+  { shop: "drug", keys: ["마스카라"], ja: "マスカラ", reading: "마스카라" },
+  { shop: "drug", keys: ["뷰러"], ja: "ビューラー", reading: "뷰라" },
+  { shop: "drug", keys: ["기저귀"], ja: "おむつ", reading: "오무츠" },
+  { shop: "drug", keys: ["분유"], ja: "粉ミルク", reading: "코나 미루쿠" },
+  { shop: "drug", keys: ["콘돔"], ja: "コンドーム", reading: "콘도무" },
+  { shop: "home", keys: ["츄르"], ja: "ちゅ〜る", reading: "츄루" },
+  { shop: "home", keys: ["고양이 간식"], ja: "猫のおやつ", reading: "네코노 오야츠" },
+  { shop: "home", keys: ["강아지 간식"], ja: "犬のおやつ", reading: "이누노 오야츠" },
+  { shop: "super", keys: ["호로요이"], ja: "ほろよい", reading: "호로요이" },
+  { shop: "super", keys: ["생맥주캔", "생맥주 캔"], ja: "生ジョッキ缶", reading: "나마 좃키칸" },
+  { shop: "super", keys: ["자가비"], ja: "じゃがビー", reading: "쟈가비" },
+  { shop: "super", keys: ["자가리코"], ja: "じゃがりこ", reading: "쟈가리코" },
+  { shop: "super", keys: ["포키"], ja: "ポッキー", reading: "폿키" },
+  { shop: "super", keys: ["야끼소바", "야키소바"], ja: "焼きそば", reading: "야키소바" },
+  { shop: "super", keys: ["돈베이"], ja: "どん兵衛", reading: "돈베에" },
+  { shop: "super", keys: ["와사비"], ja: "わさび", reading: "와사비" },
+  { shop: "super", keys: ["쯔유", "츠유"], ja: "めんつゆ", reading: "멘츠유" },
+  { shop: "super", keys: ["폰즈"], ja: "ポン酢", reading: "폰즈" },
+  { shop: "super", keys: ["명란", "명란젓"], ja: "明太子", reading: "멘타이코" },
+  { shop: "super", keys: ["포카리", "포카리스웨트"], ja: "ポカリスエット", reading: "포카리 스엣토" },
+  { shop: "super", keys: ["이로하스"], ja: "いろはす", reading: "이로하스" },
+  { shop: "super", keys: ["호지차"], ja: "ほうじ茶", reading: "호지차" },
+  { shop: "super", keys: ["드립백", "드립 백"], ja: "ドリップコーヒー", reading: "도립푸 코히" },
+  { shop: "super", keys: ["빵"], ja: "パン", reading: "팡" },
+  { shop: "super", keys: ["과일"], ja: "果物", reading: "쿠다모노" },
+  { shop: "super", keys: ["고기"], ja: "お肉", reading: "오니쿠" },
+  { shop: "super", keys: ["회"], ja: "お刺身", reading: "오사시미" },
+  { shop: "super", keys: ["초밥", "스시"], ja: "お寿司", reading: "오스시" },
+  { shop: "super", keys: ["오니기리", "삼각김밥"], ja: "おにぎり", reading: "오니기리" },
+  { shop: "gift", keys: ["로이스", "로이스 초콜릿", "로이스 생초콜릿"], ja: "ロイズ 生チョコレート", reading: "로이즈 나마 초코레토" },
+  { shop: "gift", keys: ["생초콜릿"], ja: "生チョコレート", reading: "나마 초코레토" },
+  { shop: "gift", keys: ["시로이코이비토", "시로이 코이비토"], ja: "白い恋人", reading: "시로이 코이비토" },
+  { shop: "gift", keys: ["히요코"], ja: "ひよ子", reading: "히요코" },
+  { shop: "gift", keys: ["카스테라", "카스텔라"], ja: "カステラ", reading: "카스테라" },
+  { shop: "gift", keys: ["이치란", "이치란 라멘", "이치란 라면"], ja: "一蘭のラーメン", reading: "이치란노 라멘" },
+  { shop: "gift", keys: ["가쿠빈", "카쿠빈"], ja: "角瓶", reading: "카쿠빈" },
+  { shop: "gift", keys: ["야마자키", "야마자키 위스키"], ja: "山崎", reading: "야마자키" },
+  { shop: "gift", keys: ["히비키", "히비키 위스키"], ja: "響", reading: "히비키" },
+  { shop: "gift", keys: ["하쿠슈", "하쿠슈 위스키"], ja: "白州", reading: "하쿠슈" },
+  { shop: "gift", keys: ["매실주", "우메슈"], ja: "梅酒", reading: "우메슈" },
+  { shop: "gift", keys: ["피규어"], ja: "フィギュア", reading: "휘규아" },
+  { shop: "gift", keys: ["가챠", "가챠퐁"], ja: "ガチャガチャ", reading: "가챠가챠" },
+  { shop: "gift", keys: ["인형"], ja: "ぬいぐるみ", reading: "누이구루미" },
+  { shop: "gift", keys: ["건프라", "건담"], ja: "ガンプラ", reading: "감푸라" },
+  { shop: "gift", keys: ["마그넷"], ja: "マグネット", reading: "마구넷토" },
 ];
 
 const FLAT = WORDS.flatMap((w) => w.keys.map((k) => ({ k, w }))).sort((a, b) => b.k.length - a.k.length);
@@ -257,7 +317,9 @@ export const SHOPS: { id: Shop | null; label: string }[] = [
 // "귤 1박스"·"라면 한 봉지" 의 세는 말은 물건이 아님 ('박스 2개' 의 박스는 물건)
 const COUNT = /(?:\d+|(?<![가-힣])(?:한|두|세|네))\s*(?:박스|봉지?|팩|병|캔|통|개|줄)(?![가-힣])/g;
 function find(raw: string) {
-  const text = raw.replace(COUNT, " ").trim() || raw;
+  // "EVE"·"이브" 는 두통약 — '크리스마스 이브' 는 아님
+  const named = /크리스마스\s*이브/.test(raw) ? raw : raw.replace(/\beve\b\s*(?:퀵|quick)/i, "이브퀵").replace(/\beve\b|(?<![가-힣])이브(?![가-힣])/i, "이브약");
+  const text = named.replace(COUNT, " ").trim() || raw;
   const words = text.split(/[\s·,/()0-9a-zA-Z]+/).map((w) => w.replace(/(?<=..)(?:리필|세트|묶음)$/, ""));
   return FLAT.find(({ k }) => (k.includes(" ") ? text.includes(k) : words.some((w) => (k.length === 1 ? w === k : w.endsWith(k)))))?.w;
 }

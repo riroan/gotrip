@@ -2,6 +2,7 @@
 
 // 예약번호·편명 탭 → 클립보드 복사. 체크인 카운터·항공사 앱에 바로 붙여넣기.
 import { useToast } from "@/lib/toast";
+import { shortAddress } from "@/lib/place-label";
 import { cn } from "@/lib/utils";
 
 export function CopyCode({ code, className }: { code: string; className?: string }) {
@@ -62,7 +63,7 @@ export function LocationLink({
         className,
       )}
     >
-      {location}
+      {shortAddress(location)}
     </a>
   );
 }
