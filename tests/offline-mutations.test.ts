@@ -92,3 +92,51 @@ describe("이어서 보낸 배치", () => {
     expect(out.days[0].items).toEqual([{ id: 4, placeId: 9 }]);
   });
 });
+
+import { fetchTrip, refetchTripAfter, retryMutation, withOnceKey } from "@/lib/hooks/trip-data/core";
+describe("안 닿는 서버", () => {
+  const down = (async () => { throw new TypeError("Load failed"); }) as typeof fetch;
+  it("서버에 안 닿은 저장은 버리지 않고, 서버가 거절한 것만 그만둠", async () => {
+    globalThis.fetch = down;
+    const err = await tripMutationFns.updateTripWallet(7, 1).catch((e: Error) => e);
+    expect(retryMutation(50, err as Error)).toBe(true);
+    globalThis.fetch = (async () => new Response("", { status: 502 })) as typeof fetch;
+    const deploying = await tripMutationFns.updateTripWallet(7, 1).catch((e: Error) => e);
+    expect(retryMutation(50, deploying as Error)).toBe(true);
+    globalThis.fetch = (async () => new Response('{"error":"not_found"}', { status: 404 })) as typeof fetch;
+    const gone = await tripMutationFns.updateTripWallet(7, 1).catch((e: Error) => e);
+    expect(retryMutation(1, gone as Error)).toBe(false);
+  });
+  it("다시 보내도 같은 표를 달고, 본문엔 안 섞임", async () => {
+    const seen: [string | undefined, string][] = [];
+    globalThis.fetch = (async (_u: string, init: RequestInit) => {
+      seen.push([(init.headers as Record<string, string>)["idempotency-key"], String(init.body)]);
+      return new Response("{}");
+    }) as typeof fetch;
+    const vars = withOnceKey("createChecklist", { text: "우산" });
+    expect(withOnceKey("createChecklist", vars)).toEqual(vars);
+    expect(withOnceKey("updateChecklist", { id: 1 })).toEqual({ id: 1 });
+    await tripMutationFns.createChecklist(7, vars);
+    await tripMutationFns.createChecklist(7, JSON.parse(JSON.stringify(vars)));
+    expect(!!seen[0][0]).toBe(true);
+    expect(seen[1]).toEqual(seen[0]);
+    expect(seen[0][1]).toBe('{"text":"우산","tripId":7}');
+  });
+  it("안 보낸 저장이 남아 있으면 서버 값으로 안 덮고, 다 끝나면 다시 가져옴", async () => {
+    const c = new QueryClient();
+    c.setQueryData(["trip", 7], { title: "화면" });
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    globalThis.fetch = (async () => new Response('{"title":"서버"}')) as typeof fetch;
+    const o = new MutationObserver(c, { mutationKey: ["trip-mut", "updateTripNotes", 7], mutationFn: () => gate, onSettled: () => refetchTripAfter(c, 7) });
+    const done = o.mutate();
+    expect((await fetchTrip(c, 7)).title).toBe("화면");
+    let refetched = 0;
+    c.getQueryCache().subscribe((e) => { if (e.type === "updated" && e.action.type === "invalidate") refetched++; });
+    release();
+    await done;
+    await new Promise((r) => setTimeout(r, 5));
+    expect(refetched).toBe(1);
+    expect((await fetchTrip(c, 7)).title).toBe("서버");
+  });
+});

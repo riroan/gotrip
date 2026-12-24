@@ -29,7 +29,20 @@ model User {
   // 캘린더 구독 주소(/cal/<token>) — 추측 불가능한 랜덤 값, null 이면 꺼짐
   calendarToken     String? @unique @db.VarChar(64)
   trips     Trip[]
+  onceKeys  OnceKey[]
   createdAt DateTime @default(now())
+}
+
+// 새로 만드는 요청의 중복 방지 — 앱이 답을 못 받고 다시 보낸 것(지하철·앱 재시작)을 두 번 만들지 않게.
+// result: 처음 만든 응답(그대로 다시 돌려줌) 또는 일정 항목 id. null = 처리 중. 2주 지난 건 지움(대기열은 7일 보관).
+model OnceKey {
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key       String   @db.VarChar(64)
+  result    Json?
+  createdAt DateTime @default(now())
+
+  @@id([userId, key])
 }
 
 model Trip {

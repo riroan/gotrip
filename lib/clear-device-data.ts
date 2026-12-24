@@ -8,7 +8,7 @@ export const isPrivateKey = (key: string) => PRIVATE_KEYS.test(key);
 
 /** 오프라인에서 저장했는데 아직 서버에 못 올린 것 수 */
 export const unsentCount = (client: QueryClient) =>
-  client.getMutationCache().getAll().filter((m) => m.state.isPaused).length;
+  client.getMutationCache().getAll().filter((m) => m.state.status === "pending").length;
 
 /**
  * 직접 로그아웃할 때 이 기기에 저장된 여행 사본을 지움 (숙소 주소·예약번호가 7일간 남아 있었음).

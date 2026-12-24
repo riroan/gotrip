@@ -1,33 +1,33 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { useMutationState } from "@tanstack/react-query";
+import { onlineManager, useMutationState } from "@tanstack/react-query";
+import { UNSENT_FAILED } from "@/lib/hooks/trip-data/core";
+import { useToast } from "@/lib/toast";
 import { usePathname } from "next/navigation";
 
-function subscribeOnline(cb: () => void) {
-  window.addEventListener("online", cb);
-  window.addEventListener("offline", cb);
-  return () => {
-    window.removeEventListener("online", cb);
-    window.removeEventListener("offline", cb);
-  };
-}
-
-// navigator.onLine 을 구독. 오프라인 전환 시 상단 얇은 배너.
+// 연결 상태(신호가 없거나, 있어도 서버에 안 닿음 — lib/connection)를 구독. 오프라인 전환 시 상단 얇은 배너.
 // 쓰기 mutation 은 오프라인이면 pause → IndexedDB 에 보관 → 온라인 복귀 시 자동 전송.
 // 이 배너는 "지금 저장이 대기 중" 임을 알려주는 역할.
 export function OfflineIndicator() {
-  // navigator.onLine 구독 — 서버 렌더에선 온라인으로 가정.
+  // 서버 렌더에선 온라인으로 가정.
   const online = useSyncExternalStore(
-    subscribeOnline,
-    () => navigator.onLine,
+    (cb) => onlineManager.subscribe(cb),
+    () => onlineManager.isOnline(),
     () => true,
   );
   // 오프라인 대기 중인 저장 건수 (앱 재시작 후 복원된 것 포함).
   const pendingCount = useMutationState({
-    filters: { predicate: (m) => m.state.isPaused },
+    filters: { status: "pending" },
   }).length;
+  const { show } = useToast();
+  useEffect(() => {
+    const on = () =>
+      show({ variant: "error", title: "오프라인에서 적은 것 하나를 저장 못 했어", description: "그 사이 지워졌거나 바뀐 항목일 수 있어 — 빠진 게 없는지 봐 줘" });
+    window.addEventListener(UNSENT_FAILED, on);
+    return () => window.removeEventListener(UNSENT_FAILED, on);
+  }, [show]);
   // 여행 화면(일정·경비·준비물…)만 오프라인 기록이 대기열로 자동 저장됨. 여행 편집·새 여행·설정·로그인은
   // 서버에 바로 보내야 해서 '자동 저장'이라고 하면 오해 → 그 화면에선 연결 후 다시 하라고.
   const pathname = usePathname() ?? "";

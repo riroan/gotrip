@@ -33,8 +33,25 @@ export const PATCH = withUser<IdCtx>(async (req, userId, ctx) => {
     }
   }
 
-  const days = sanitizeLayout(layout, { placeIds: tripPlaceIds, itemIds: tripItemIds });
-  const created = await prisma.$transaction((tx) => reconcileLayout(tx, days));
+  // 새 항목은 임시 id 로 한 번만 만듦 — 앱이 답을 못 받고 다시 보낸 배치가 같은 장소를 또 넣지 않게
+  const itemKey = (tempId: number) => `item:${tempId}`;
+  const tempIds = layout.days.flatMap((d) => d.items.flatMap((it) => (it.id == null && it.tempId != null ? [it.tempId] : [])));
+  const made = tempIds.length
+    ? await prisma.onceKey.findMany({ where: { userId, key: { in: tempIds.map(itemKey) } }, select: { key: true, result: true } })
+    : [];
+  const madeId = new Map(made.map((m) => [m.key, Number(m.result)]));
+  const known = layout.days.map((d) => ({
+    ...d,
+    items: d.items.map((it) => (it.id == null && it.tempId != null && madeId.has(itemKey(it.tempId)) ? { ...it, id: madeId.get(itemKey(it.tempId)) } : it)),
+  }));
+
+  const days = sanitizeLayout({ days: known }, { placeIds: tripPlaceIds, itemIds: tripItemIds });
+  const fresh = await prisma.$transaction(async (tx) => {
+    const list = await reconcileLayout(tx, days);
+    if (list.length > 0) await tx.onceKey.createMany({ data: list.map((c) => ({ userId, key: itemKey(c.tempId), result: c.id })), skipDuplicates: true });
+    return list;
+  });
+  const created = [...fresh, ...tempIds.flatMap((t) => (madeId.has(itemKey(t)) ? [{ tempId: t, id: madeId.get(itemKey(t))! }] : []))];
 
   return NextResponse.json({ ok: true, created });
 });

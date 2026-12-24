@@ -7,7 +7,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useToast } from "@/lib/toast";
-import { mutOpts, tripKey, type MutData, type MutName, type MutVars, type TripDetail } from "./core";
+import { mutOpts, refetchTripAfter, tripKey, withOnceKey, type MutData, type MutName, type MutVars, type TripDetail } from "./core";
 
 export function useTripMutation<K extends MutName>(
   name: K,
@@ -37,7 +37,7 @@ export function useTripMutation<K extends MutName>(
       if (ctx?.prev) qc.setQueryData(key, ctx.prev);
       show({ variant: "error", title: opts.errorTitle, description: String(err.message ?? err) });
     },
-    onSettled: () => (opts.refetch === false ? undefined : qc.invalidateQueries({ queryKey: key })),
+    onSettled: () => refetchTripAfter(qc, tripId, opts.refetch !== false),
   });
   // 오프라인에서 막 만든(음수 임시 id) 항목을 고치거나 지우거나 옮기면 서버에 보낼 대상이 없음 —
   // 예전엔 연결된 뒤 '실패' 토스트로 되돌아가거나 조용히 버려졌음. 저장될 때까지 막고 알림.
@@ -50,10 +50,10 @@ export function useTripMutation<K extends MutName>(
     ...m,
     mutate: ((vars: MutVars<K>, o?: Parameters<typeof m.mutate>[1]) => {
       if (guard(vars)) return;
-      m.mutate(vars, o);
+      m.mutate(withOnceKey(name, vars), o);
     }) as typeof m.mutate,
     mutateAsync: ((vars: MutVars<K>, o?: Parameters<typeof m.mutateAsync>[1]) =>
-      guard(vars) ? Promise.reject(new Error("unsaved")) : m.mutateAsync(vars, o)) as typeof m.mutateAsync,
+      guard(vars) ? Promise.reject(new Error("unsaved")) : m.mutateAsync(withOnceKey(name, vars), o)) as typeof m.mutateAsync,
   };
 }
 

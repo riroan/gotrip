@@ -4,7 +4,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/lib/toast";
 import { useTripMutation, definedOnly } from "./mutation-hooks";
-import { mutOpts, tripKey, type TripDetail } from "./core";
+import { mutOpts, refetchTripAfter, type TripDetail } from "./core";
 
 type DayItem = TripDetail["days"][number]["items"][number];
 
@@ -108,7 +108,6 @@ export function useLayoutMutation(tripId: number) {
     ...mutOpts("layout", tripId),
     onMutate: async (layout) => ({ layout }),
     onError: (err, vars, ctx) => {
-      qc.invalidateQueries({ queryKey: tripKey(tripId) });
       show({
         variant: "error",
         title: "드래그 저장 실패",
@@ -116,9 +115,7 @@ export function useLayoutMutation(tripId: number) {
         action: { label: "재시도", onClick: () => mut.mutate(ctx?.layout ?? vars) },
       });
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: tripKey(tripId) });
-    },
+    onSettled: () => refetchTripAfter(qc, tripId),
   });
   return mut;
 }

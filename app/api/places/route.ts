@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { withUser, parseBody, assertTripOwned } from "@/lib/api";
+import { parseBody, assertTripOwned } from "@/lib/api";
+import { withUserOnce } from "@/lib/once";
 import { placeCreateSchema } from "@/lib/schemas/place";
 
-export const POST = withUser(async (req, userId) => {
+export const POST = withUserOnce(async (req, userId) => {
   const input = await parseBody(req, placeCreateSchema);
   await assertTripOwned(input.tripId, userId, "trip_not_found");
   const data = {
