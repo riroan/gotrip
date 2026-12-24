@@ -213,12 +213,13 @@ function DayItemRowImpl({
                   미방문 + 앞날 = 아무것도 안 보임. */}
               {canCheck && (
                 <VisitedChip
+                  label={label}
                   visited={item.visitedAt != null}
                   onClick={() => onToggleVisited?.(item.id)}
                 />
               )}
               {!canCheck && item.visitedAt != null && (
-                <VisitedChip visited readOnly />
+                <VisitedChip label={label} visited readOnly />
               )}
               {item.visitedAt != null && (
                 <RatingStars
@@ -424,10 +425,12 @@ export const DayItemRow = memo(DayItemRowImpl);
 // 방문 체크 chip — Today 탭에서 한 번 탭으로 visitedAt 토글, Plan 탭에선 read-only 배지.
 // data-no-swipe + stopPropagation 로 SwipeRow 가로 swipe 와 본체 click 분리.
 function VisitedChip({
+  label,
   visited,
   readOnly,
   onClick,
 }: {
+  label: string;
   visited: boolean;
   readOnly?: boolean;
   onClick?: () => void;
@@ -462,7 +465,7 @@ function VisitedChip({
         "tap-target after:-inset-3! shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full transition-colors",
         tone,
       )}
-      aria-label={visited ? "방문 취소" : "다녀왔어!"}
+      aria-label={`${label} 다녀왔어`}
       aria-pressed={visited}
     >
       <CheckIcon />

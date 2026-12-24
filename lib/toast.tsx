@@ -2,6 +2,7 @@
 
 // Toast: info / success / error + 선택적 action 버튼 (재시도용).
 // 모바일 우선 — viewport 는 화면 하단(고정), 인디케이터는 8px 원형 dot + halo glow.
+import { useKeyboardInset } from "@/lib/hooks/use-keyboard-inset";
 import * as Toast from "@radix-ui/react-toast";
 import { createContext, useContext, useState, useCallback, useId, useMemo, useEffect, useRef } from "react";
 import { cn } from "./utils";
@@ -71,12 +72,22 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {/* 모바일: bottom nav (~88px + safe-area) 위로 띄움 — 토스트가 탭바에 가려지면 안 됨.
             데스크탑(sm+)은 bottom nav 없으므로 24px 만 띄움.
             inset 계산은 inline style 로 (calc + env). md:bottom-6 으로 desktop override. */}
-        <Toast.Viewport
-          data-gt-toast-viewport=""
-          className="fixed z-[100] left-4 right-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] md:left-auto md:right-6 md:bottom-6 md:w-[min(380px,calc(100vw-3rem))] flex flex-col gap-2 m-0 list-none outline-none"
-        />
+        <ToastViewport />
       </Toast.Provider>
     </ToastContext.Provider>
+  );
+}
+
+// 글자판이 떠 있으면 그 바로 위로 — 경비·체크리스트를 이어서 적는 동안 알림과 '되돌리기' 가 글자판 뒤에 숨었음
+function ToastViewport() {
+  const keyboard = useKeyboardInset();
+  return (
+    <Toast.Viewport
+      data-gt-toast-viewport=""
+      data-keyboard={keyboard > 0 ? "" : undefined}
+      style={{ "--keyboard": `${keyboard}px` } as React.CSSProperties}
+      className="fixed z-[100] left-4 right-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] md:left-auto md:right-6 md:bottom-6 md:w-[min(380px,calc(100vw-3rem))] flex flex-col gap-2 m-0 list-none outline-none"
+    />
   );
 }
 
