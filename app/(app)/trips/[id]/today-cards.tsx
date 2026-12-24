@@ -28,7 +28,7 @@ import {
   makeOptimisticId,
   savedItemId, tripKey, useLayoutMutation, useRemoveDayItem, useUpdateDayItem, useUpdatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useToast } from "@/lib/toast";
-import { toLayout } from "@/lib/trip-layout";
+import { restoreItems, toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { nearestWithin, regionOn } from "@/lib/weather-regions";
@@ -213,10 +213,12 @@ export function NextUp({
   for (const [i, item] of day.items.entries()) {
     if (item.visitedAt) continue;
     const state = computeItemTimeState(item.startTime, stayMinutes(day.items, i), day.date, now, trip.timezone);
-    if (state !== "past") {
+    // 시각 없는 일정이 앞에 남아 있어도, 정한 시각이 지금인 일정이 먼저
+    if (state === "now") {
       found = { item, state };
       break;
     }
+    if (state !== "past") found ??= { item, state };
   }
   if (!found) return null;
   const foundItem = found.item;
@@ -551,10 +553,7 @@ export function useMoveItem(trip: TripDetail) {
         label: "되돌리기",
         onClick: () => {
           const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-          apply({
-            ...cur,
-            days: cur.days.map((d, i) => (i === fromIdx || i === toIdx ? { ...d, items: prev.days[i].items } : d)),
-          });
+          apply({ ...cur, days: restoreItems(cur.days, [prev.days[fromIdx], prev.days[toIdx]], new Set([itemId])) });
         },
       },
     });
@@ -911,7 +910,8 @@ export function TodaySpend({
   let todayLeft: number | null = null;
   // 여행 예산을 어제까지 이미 다 썼으면 하루치가 없음 — "오늘 예산 7,013엔 넘음" 이 오늘 쓴 돈보다 커서 말이 안 됐음
   let overBudget: number | null = null;
-  if (trip.budgetAmount && trip.budgetCurrency) {
+  // 환율을 아직 못 받아 다른 통화 지출을 못 더했으면 하루치를 말하지 않음 (₩220만을 쓰고도 "남음" 이 떴음)
+  if (trip.budgetAmount && trip.budgetCurrency && budgetStatus({ amount: 1, currency: trip.budgetCurrency }, trip.expenses, { start: date, end: date, today: date }, rates ?? {}).unconverted.length === 0) {
     const b = { amount: trip.budgetAmount, currency: trip.budgetCurrency, stay: trip.budgetPlan?.stay };
     const range = { start: trip.startDate.slice(0, 10), end: trip.endDate.slice(0, 10), today: date };
     const before = budgetStatus(b, trip.expenses.filter((e) => e.spentOn.slice(0, 10) < date), range, rates ?? {});
@@ -999,11 +999,13 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
   const today = trip.days[todayIdx];
   const tomorrow = trip.days[todayIdx + 1];
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
-  // 숙소는 "못 간 곳" 이 아니라 돌아가 자는 곳 → 제외. 아직 시각이 안 된 일정(19:00 저녁 예약)도 못 간 게 아님
-  const wall = wallClockNow(trip.timezone, now)?.slice(11, 16) ?? "";
+  // 숙소는 "못 간 곳" 이 아니라 돌아가 자는 곳 → 제외. 아직 시각이 안 됐거나 지금 가 있을 일정(18:30 저녁)도 못 간 게 아님
   const left =
     today?.items.filter(
-      (it) => !it.visitedAt && placeById.get(it.placeId)?.category !== "stay" && !(it.startTime && it.startTime > wall),
+      (it, i) =>
+        !it.visitedAt &&
+        placeById.get(it.placeId)?.category !== "stay" &&
+        !(it.startTime && computeItemTimeState(it.startTime, stayMinutes(today.items, i), today.date, now, trip.timezone) !== "past"),
     ) ?? [];
   if (!today || !tomorrow || left.length === 0 || tripHour(trip.timezone, now) < 17) return null;
 
@@ -1033,12 +1035,7 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
         label: "되돌리기",
         onClick: () => {
           const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-          apply({
-            ...cur,
-            days: cur.days.map((d, i) =>
-              i === todayIdx || i === todayIdx + 1 ? { ...d, items: prev.days[i].items } : d,
-            ),
-          });
+          apply({ ...cur, days: restoreItems(cur.days, [prev.days[todayIdx], prev.days[todayIdx + 1]], ids) });
         },
       },
     });
@@ -1083,32 +1080,37 @@ export function HomeBase({
   userLocation?: { lat: number; lng: number } | null;
 }) {
   const today = trip.days[todayIdx]?.date.slice(0, 10);
+  // 새벽 4시까지는 전날 밤으로 — 숙소를 옮기는 날 0시 반에 아직 체크인도 안 한 새 숙소로 안내하던 것
+  const yesterday = trip.days[todayIdx - 1]?.date.slice(0, 10);
   // 묵는 중인 숙소 예약 — 체크아웃 당일도 포함하되, 같은 날 체크인하는 다음 숙소가 있으면 그쪽 우선
   const stayRange = (b: TripDetail["bookings"][number]) => ({
     s: bookingIsoToInput(b.startAt, b.localTime).slice(0, 10),
     e: bookingIsoToInput(b.endAt!, b.localTime).slice(0, 10),
   });
   const stayBookings = today ? trip.bookings.filter((b) => b.kind === "stay" && b.endAt) : [];
+  const stayOn = (iso: string) => stayBookings.find((b) => stayRange(b).s <= iso && iso < stayRange(b).e);
+  const lateNight = !!now && tripHour(trip.timezone, now) < 4 && !!yesterday && !!stayOn(yesterday);
+  const asOf = lateNight ? yesterday! : today;
   const stayBooking =
-    stayBookings.find((b) => stayRange(b).s <= today! && today! < stayRange(b).e) ??
+    (asOf ? stayOn(asOf) : undefined) ??
     stayBookings.find((b) => stayRange(b).e === today);
   const stays = trip.places.filter((p) => p.category === "stay" && canNavigate(p));
   const todayIds = new Set((trip.days[todayIdx]?.items ?? []).map((it) => it.placeId));
-  // 오늘 Day 에 든 숙소 → 오늘 있는 지역(80km) 안의 숙소 → (숙소 예약 주소가 있으면 그것) → 아무 숙소.
+  // 오늘 밤을 덮는 예약의 숙소 → 오늘 Day 에 든 숙소 → 오늘 있는 지역(80km) 안의 숙소 → (숙소 예약 주소가 있으면 그것) → 아무 숙소.
   // 도쿄 2주 + 교토 2주면 교토 구간에 도쿄 집으로 '돌아가기' 가 뜨던 것.
-  const nearStay = today ? nearestWithin(regionOn(trip, today), stays, 80) : undefined;
-  const stayPlace = stays.find((p) => todayIds.has(p.id)) ?? nearStay ?? (stayBooking?.location ? undefined : stays[0]);
+  const home = asOf ? stayHomeOn(trip, asOf) : undefined;
+  // 다른 기간에 잡아 둔 숙소는 빼고 — 같은 도시에서 옮기면 가까운 쪽(지난·다음 숙소)이 뜨거나 카드가 통째로 사라졌음.
+  // (같은 숙소를 두 번 잡은 여행 — 지금 묵는 예약이 그중 하나면 그대로)
+  const isAt = (b: { title: string }, p: { name: string }) => b.title.length >= 2 && (p.name.includes(b.title) || b.title.includes(p.name));
+  const open = stays.filter((p) => (stayBooking && isAt(stayBooking, p)) || !stayBookings.some((b) => isAt(b, p)));
+  const nearStay = today ? nearestWithin(regionOn(trip, today), open, 80) : undefined;
+  const stayPlace = home ?? stays.find((p) => todayIds.has(p.id)) ?? nearStay ?? (stayBooking?.location ? undefined : open[0]);
   const stay =
     stayPlace ??
     (stayBooking?.location
       ? { name: stayBooking.title, alias: null, address: stayBooking.location, lat: null, lng: null, googlePlaceId: null }
       : null);
   if (!stay) return null;
-  // 이미 체크아웃한(또는 아직 체크인 전인) 숙소 — 예약 기간이 오늘을 안 걸치면 '돌아가기'가 아님
-  // (귀국 날·숙소 없는 밤에 어제 나온 집으로 안내하던 것). 오늘 일정에 넣어 둔 숙소는 그대로.
-  // (같은 숙소를 두 번 잡은 여행 — 지금 묵는 예약이 그중 하나면 그대로 보여 줌)
-  const sameStay = stayPlace ? stayBookings.filter((b) => b.title === stayPlace.name) : [];
-  if (stayPlace && !todayIds.has(stayPlace.id) && sameStay.length > 0 && !sameStay.some((b) => b === stayBooking)) return null;
   let checkout: { date: string; nights: number; time: string } | null = null;
   if (stayBooking?.endAt && today) {
     const endAt = bookingIsoToInput(stayBooking.endAt, stayBooking.localTime);
@@ -1223,9 +1225,9 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
   const stays = trip.bookings
     .filter((b) => b.kind === "stay" && b.endAt)
     .map((b) => ({ s: bookingIsoToInput(b.startAt, b.localTime), e: bookingIsoToInput(b.endAt!, b.localTime) }));
-  // 오늘 밤 묵는 곳 우선 — 호텔 체크아웃 날 = 에어비앤비 체크인 날이면 에어비앤비 기준
+  // 아침에 내놓는 거라 그 전날 밤 잔 곳 기준 — 에어비앤비에서 나가는 날 아침이 마지막 수거 (다음 호텔 기준이면 안 떴음)
   const stay =
-    stays.find((b) => b.s.slice(0, 10) <= iso && iso < b.e.slice(0, 10)) ?? stays.find((b) => b.e.slice(0, 10) === iso);
+    stays.find((b) => b.s.slice(0, 10) < iso && iso <= b.e.slice(0, 10)) ?? stays.find((b) => b.s.slice(0, 10) === iso);
   if (stay && dayN(stay.e) - dayN(stay.s) < 7) return null;
   // 한 달 살기 첫 사흘(동네 익히는 때)만 — 규칙을 적어 두면 알려 준다는 걸 한 번 알려 줌
   if (rules.length === 0) {

@@ -15,12 +15,16 @@ export function lastTrain(notes: string | null, wall: string, timezone: string):
   const night = clock < DAY_END;
   const date = night ? new Date(Date.parse(`${wall.slice(0, 10)}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10) : wall.slice(0, 10);
   // 일본 시간표는 토·일·공휴일이 한 묶음(土休日). 요일을 하나씩 적었으면 공휴일은 일요일 것
-  const holiday = holidayOn(timezone, date)?.kind === "holiday";
+  // 연말연시(12/30–1/3)는 평일이어도 휴일 시간표로 다님
+  const yearEnd = timezone === "Asia/Tokyo" && /-(?:12-3[01]|01-0[1-3])$/.test(date);
+  const holiday = yearEnd || holidayOn(timezone, date)?.kind === "holiday";
   const wd = holiday ? 0 : new Date(`${date}T00:00:00Z`).getUTCDay();
   // 다른 요일 것만 적혀 있으면 모르는 것 — 틀린 막차를 알려 주느니 안 알려 줌
   const hit = list.find((x) => x.days?.includes(wd)) ?? list.find((x) => !x.days);
   if (!hit) return null;
   const left = hit.at + (hit.at < DAY_END ? 1440 : 0) - (clock + (night ? 1440 : 0));
+  // 섣달그믐 밤엔 밤새·새벽 3시까지 다니는 노선이 있음 — 끊겼다고 단정하지 않음
+  if (left < 0 && timezone === "Asia/Tokyo" && date.endsWith("-12-31")) return null;
   return left > 4 * 60 ? null : { time: hit.time, left };
 }
 

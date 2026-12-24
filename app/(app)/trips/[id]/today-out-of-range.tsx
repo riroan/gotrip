@@ -484,8 +484,9 @@ function PostTrip({
       return p ? [`${placeLabel(p)} ${n}번`] : [];
     });
   const main = totals[0]?.[0];
+  // 출발 전에 낸 항공권·입장권은 하루 평균에서 뺌 (경비 탭과 같게)
   const living = main
-    ? trip.expenses.filter((e) => e.currency === main && e.category !== "stay").reduce((a, e) => a + e.amount, 0)
+    ? trip.expenses.filter((e) => e.currency === main && e.category !== "stay" && e.spentOn.slice(0, 10) >= trip.startDate.slice(0, 10)).reduce((a, e) => a + e.amount, 0)
     : 0;
   return (
     <div className="px-5 pt-6 pb-[calc(120px+env(safe-area-inset-bottom))] md:pb-28 flex flex-col gap-3 md:max-w-3xl md:mx-auto md:w-full">

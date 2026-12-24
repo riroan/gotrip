@@ -33,7 +33,7 @@ export function formatBookingEnd(startIso: string, endIso: string, localTime: bo
 }
 
 // Today 탭용 — 특정 날짜(YYYY-MM-DD, 여행 현지)에 일어나는 예약 이벤트.
-// 항공: 출발/도착, 숙소: 체크인/체크아웃, 교통: 출발. 시각순 정렬.
+// 항공: 출발/도착, 숙소: 체크인/체크아웃, 교통: 출발(다음 날 내리면 도착도). 시각순 정렬.
 export type BookingEvent<B> = { booking: B; label: string; time: string };
 
 type BookingLike = {
@@ -46,7 +46,7 @@ type BookingLike = {
 const EVENT_LABELS: Record<string, [start: string, end: string | null]> = {
   flight: ["출발", "도착"],
   stay: ["체크인", "체크아웃"],
-  transport: ["출발", null],
+  transport: ["출발", "도착"], // 도착은 다음 날 내릴 때만 (야간버스)
   activity: ["예약", null], // 식당·체험 — 시작 시각만
 };
 
@@ -61,7 +61,7 @@ export function bookingEventsOn<B extends BookingLike>(
     if (start.slice(0, 10) === date) out.push({ booking: b, label: startLabel, time: start.slice(11, 16) });
     if (b.endAt && endLabel) {
       const end = bookingIsoToInput(b.endAt, b.localTime);
-      if (end.slice(0, 10) === date) out.push({ booking: b, label: endLabel, time: end.slice(11, 16) });
+      if (end.slice(0, 10) === date && !(endLabel === "도착" && b.kind !== "flight" && start.slice(0, 10) === date)) out.push({ booking: b, label: endLabel, time: end.slice(11, 16) });
     }
   }
   return out.sort((a, b) => a.time.localeCompare(b.time));

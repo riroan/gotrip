@@ -21,7 +21,7 @@ import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { sortByTime, suggestStartTime } from "@/lib/time-order";
 import { haptic } from "@/lib/haptic";
 import { placeLabel } from "@/lib/place-label";
-import { toLayout } from "@/lib/trip-layout";
+import { restoreItems, toLayout } from "@/lib/trip-layout";
 import { delayRest, fillStartTimes, pushDays, pushTitles, travelMinutes } from "@/lib/day-plan";
 import { closedOn } from "@/lib/weekday-notes";
 import { bookingEventsOn, reservedFor, wallClockNow } from "@/lib/booking-time";
@@ -56,15 +56,9 @@ export function usePlanActions(
 
   // 지정한 Day 들의 항목 배열을 스냅샷 시점으로 되돌림 (되돌리기용) — 현재 캐시의 최신 항목 값 유지.
   const restoreDays = useCallback(
-    (snapshot: TripDetail["days"]) => {
+    (snapshot: TripDetail["days"], ids?: Set<number>) => {
       const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-      const next = structuredClone(cur) as TripDetail;
-      const latest = new Map(next.days.flatMap((d) => d.items).map((it) => [it.id, it]));
-      for (const snap of snapshot) {
-        const d = next.days.find((x) => x.id === snap.id);
-        if (!d) continue;
-        d.items = snap.items.map((it, i) => ({ ...(latest.get(it.id) ?? it), order: i }));
-      }
+      const next = { ...cur, days: restoreItems(cur.days, snapshot, ids) };
       qc.setQueryData(tripKey(trip.id), next);
       layoutMut.mutate(toLayout(next));
       // 하루 이름도 (맞바꾸기·미루기가 같이 옮겼으면)
@@ -94,7 +88,7 @@ export function usePlanActions(
       show({
         variant: "success",
         title: `${formatDayMarker(to.date)}(Day ${toIdx + 1})로 옮겼어`,
-        action: { label: "되돌리기", onClick: () => restoreDays(snapshot) },
+        action: { label: "되돌리기", onClick: () => restoreDays(snapshot, new Set([itemId])) },
       });
     },
     [trip, qc, layoutMut, show, restoreDays],
@@ -277,8 +271,9 @@ export function usePlanActions(
       const d = next.days.find((x) => x.id === dayId);
       if (!d) return;
       const byId = new Map(d.items.map((it) => [it.id, it]));
-      d.items = items
-        .map((it) => byId.get(it.id))
+      const listed = new Set(items.map((it) => it.id));
+      // 되돌리기를 누르기 전에 새로 넣은 것은 끝에 그대로
+      d.items = [...items.map((it) => byId.get(it.id)), ...d.items.filter((it) => !listed.has(it.id))]
         .filter((it): it is NonNullable<typeof it> => !!it)
         .map((it, i) => ({ ...it, order: i }));
       qc.setQueryData(tripKey(trip.id), next);

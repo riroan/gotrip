@@ -16,11 +16,15 @@ export function stayGaps(tripStart: string, tripEnd: string, bookings: B[]): { f
     .filter((b) => b.kind === "stay" && b.endAt)
     .map((b) => [bookingIsoToInput(b.startAt, b.localTime).slice(0, 10), bookingIsoToInput(b.endAt!, b.localTime).slice(0, 10)] as const);
   if (stays.length === 0) return [];
+  // 야간버스·밤 비행기에서 자는 밤 — 새벽 4시 넘어 내릴 때만 (0시 35분 도착이면 그날 밤 잘 곳이 필요)
+  const rides = bookings
+    .filter((b) => (b.kind === "transport" || b.kind === "flight") && b.endAt)
+    .map((b) => [bookingIsoToInput(b.startAt, b.localTime), bookingIsoToInput(b.endAt!, b.localTime)] as const);
   const start = tripStart.slice(0, 10);
   const end = tripEnd.slice(0, 10);
   const gaps: { from: string; to: string; nights: number }[] = [];
   for (let night = start; night < end; night = addDay(night, 1)) {
-    const covered = stays.some(([inD, outD]) => inD <= night && night < outD);
+    const covered = stays.some(([inD, outD]) => inD <= night && night < outD) || rides.some(([a, b]) => a.slice(0, 10) <= night && `${addDay(night, 1)}T04:00` <= b);
     if (covered) continue;
     const last = gaps.at(-1);
     if (last && addDay(last.to, 1) === night) {

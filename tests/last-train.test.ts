@@ -19,6 +19,13 @@ describe("lastTrain", () => {
     expect(at(n, "2027-01-01T23:00")?.time).toBe("23:48"); // 설날(금)
     expect(at("막차: 평일 0:05", "2026-12-26T23:00")).toBe(null);
   });
+  it("연말연시는 평일이어도 휴일 시간표, 섣달그믐 밤엔 끊겼다고 하지 않음", () => {
+    const n = "막차: 평일 0:05 / 주말 23:48";
+    expect(at(n, "2026-12-29T23:00")?.time).toBe("0:05");
+    expect(at(n, "2026-12-30T23:00")?.time).toBe("23:48");
+    expect(at(n, "2026-12-31T23:00")?.time).toBe("23:48");
+    expect(at(n, "2027-01-01T00:30")).toBe(null);
+  });
   it("낮·빈 칸·메모 없음은 null", () => {
     expect(at("막차: 23:52", "2026-12-22T14:00")).toBe(null);
     expect(at("막차: \n영사콜센터: 02", "2026-12-22T23:00")).toBe(null);
