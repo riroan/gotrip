@@ -67,8 +67,9 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
     <ul className="mb-4 grid grid-cols-1 gap-2" aria-label="오늘의 예약">
       {events.map(({ booking, label, time }) => {
         const min = left(time);
-        // 두 시간 지나면 끝난 것으로. 체크인은 늦게 가도 되니 빼고
-        const over = min != null && min < -120 && label !== "체크인";
+        // 끝 시각이 지나면, 안 적었으면 두 시간 지나면 끝난 것으로. 체크인은 늦게 가도 되니 빼고
+        const till = booking.kind === "activity" && booking.endAt ? bookingIsoToInput(booking.endAt, booking.localTime) : null;
+        const over = min != null && label !== "체크인" && (till ? wall! >= till : min < -120);
         // 곧 갈 식당·체험·열차 — 몇 분 남았는지와 가는 길 ("신오사카 → 도쿄" 는 타는 곳까지)
         const soon = min != null && min > 0 && min <= 90 && label !== "도착" && (booking.kind === "activity" || booking.kind === "transport");
         const goal = soon ? booking.location?.split(/\s*(?:→|->|➔|⇒)\s*/)[0].trim() : null;
@@ -212,6 +213,20 @@ export function LocationNotice({
   );
 }
 
+/** 지금 있을 곳, 없으면 다음에 갈 곳 */
+function nextItem(trip: TripDetail, day: TripDetail["days"][number], now: Date) {
+  let found: { item: (typeof day.items)[number]; state: "now" | "upcoming" } | null = null;
+  for (const [i, item] of day.items.entries()) {
+    if (item.visitedAt) continue;
+    const state = computeItemTimeState(item.startTime, stayMinutes(day.items, i), day.date, now, trip.timezone);
+    // 시각 없는 일정이 앞에 남아 있어도, 정한 시각이 지금인 일정이 먼저
+    if (state === "now") return { item, state };
+    if (state !== "past") found ??= { item, state };
+  }
+  return found;
+}
+
+
 // 다음 일정 카드 (Citymapper·Google 지도 내비 카드처럼) — 오늘 일정 중 아직 안 끝났고
 // 다녀왔어 표시도 안 한 첫 항목. 현재 위치를 알면 거리·도보 시간, 그리고 큰 길찾기 버튼.
 export function NextUp({
@@ -234,17 +249,7 @@ export function NextUp({
   const day = trip.days[todayIdx];
   const rain = useTripWeather(trip)[day?.date.slice(0, 10) ?? ""]?.rain;
   if (!day) return null;
-  let found: { item: (typeof day.items)[number]; state: "now" | "upcoming" } | null = null;
-  for (const [i, item] of day.items.entries()) {
-    if (item.visitedAt) continue;
-    const state = computeItemTimeState(item.startTime, stayMinutes(day.items, i), day.date, now, trip.timezone);
-    // 시각 없는 일정이 앞에 남아 있어도, 정한 시각이 지금인 일정이 먼저
-    if (state === "now") {
-      found = { item, state };
-      break;
-    }
-    if (state !== "past") found ??= { item, state };
-  }
+  const found = nextItem(trip, day, now);
   if (!found) return null;
   const foundItem = found.item;
   const place = trip.places.find((p) => p.id === foundItem.placeId);
@@ -1045,7 +1050,7 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
     ) ?? [];
   if (!today || !tomorrow || left.length === 0 || (!morning && hour < 17)) return null;
   // 저녁 8시 전에 시각 안 적은 곳 하나만 남았으면 바로 위 '다음 일정' 이 그곳 — 아직 갈 수 있음
-  if (!morning && hour < 20 && left.length === 1 && !left[0].startTime) return null;
+  if (!morning && hour < 20 && left.length === 1 && !left[0].startTime && nextItem(trip, today, now)?.item === left[0]) return null;
 
   function apply(next: TripDetail) {
     qc.setQueryData(tripKey(trip.id), next);

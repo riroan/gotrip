@@ -101,6 +101,8 @@ function pageKey(href) {
 function isCacheablePage(href, res) {
   const u = new URL(href, self.location.origin);
   if (!CACHEABLE_PAGE.test(u.pathname)) return false;
+  // 단축어가 금액을 채워 연 화면 — 남겨 두면 다음에 열 때 지난 금액이 또 채워짐
+  if (u.searchParams.has("record")) return false;
   // redirected = 세션 만료로 /login 으로 튕긴 응답 → 저장하면 안 됨.
   if (!res.ok || res.redirected || res.type !== "basic") return false;
   return (res.headers.get("content-type") || "").includes("text/html");

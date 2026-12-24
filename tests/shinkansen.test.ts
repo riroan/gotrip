@@ -16,7 +16,7 @@ describe("신칸센", () => {
   it("큰 짐 안내는 도카이도·산요·규슈 신칸센 예약에만", () => {
     const tip = (title: string, notes: string | null = null, kind = "transport") => !!bigBagTip({ kind, title, location: null, notes });
     expect(["신칸센 도쿄 → 교토", "のぞみ 215号", "노조미 32호 신오사카 → 하카타"].map((t) => tip(t))).toEqual([true, true, true]);
-    expect(["특급 하루카 24호 텐노지 → 교토", "신칸센 도쿄 → 센다이", "はやぶさ 11号 新幹線", "사쿠라 정식 버스"].map((t) => tip(t))).toEqual([false, false, false, false]);
+    expect(["특급 하루카 24호 텐노지 → 교토", "신칸센 도쿄 → 센다이", "はやぶさ 11号 新幹線", "사쿠라 정식 버스", "신칸센 가가야키 503", "하야부사 신칸센", "신칸센 도쿄 → 도야마", "신칸센 도쿄 → 에치고유자와"].filter((t) => tip(t))).toEqual([]);
     expect(tip("신칸센 도쿄 → 교토", "짐칸 자리 예약함")).toBe(false);
     expect(tip("신칸센 박물관", null, "activity")).toBe(false);
   });

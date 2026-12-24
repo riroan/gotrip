@@ -24,7 +24,7 @@ import type { SearchPick } from "./trip-search-sheet";
 import { iconButtonClass } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { formatDayMarker, parseTripTab, timezoneCity } from "@/lib/trip-helpers";
+import { formatDayMarker, parseRecord, parseTripTab, timezoneCity, todayDayIndex } from "@/lib/trip-helpers";
 import { guessTimeZone } from "@/lib/timezone";
 
 type Props = {
@@ -149,23 +149,27 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
     ? loaded
     : { ...loaded, bookings: loaded.bookings.filter((b) => b.localTime) };
 
-  // 오프라인에선 서비스워커가 저장해 둔 화면(다른 탭으로 그려진 것일 수 있음)을 주므로 주소의 탭을 한 번 더 확인.
-  // 예전엔 비행기 모드에서 장보기를 열어 두고 앱을 다시 켜면 다른 탭이 떴음
+  // 느리거나 끊기면 서비스워커가 저장해 둔 화면(다른 탭·다른 금액으로 그려진 것일 수 있음)을 주므로 지금 주소를 한 번 더 확인.
+  // 예전엔 비행기 모드에서 장보기를 열어 두고 앱을 다시 켜면 다른 탭이, 단축어로 열면 금액이 빈 칸이나 지난번 것이 떴음.
+  // ?record=1 은 한 번만 쓰고 주소에서 지움 — 새로고침하면 다시 커서가 튀지 않게 (tab=expense 로 남김)
+  const urlRead = useRef(false);
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    const want = q.has("record") ? "expense" : parseTripTab(q.get("tab"));
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 주소는 화면이 붙은 뒤에만 믿을 수 있음
-    if (want) openTab(want);
-  }, [openTab]);
-
-  // ?record=1 은 한 번만 — 새로고침하면 다시 커서가 튀지 않게 주소에서 지움 (tab=expense 로 남김)
-  useEffect(() => {
-    if (!record) return;
+    if (urlRead.current) return;
+    urlRead.current = true;
     const url = new URL(window.location.href);
-    for (const k of ["record", "amount", "memo", "cash"]) url.searchParams.delete(k);
-    url.searchParams.set("tab", "expense");
-    window.history.replaceState(null, "", url);
-  }, [record]);
+    const asked = parseRecord(Object.fromEntries(url.searchParams));
+    if (JSON.stringify(asked) !== JSON.stringify(record))
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 주소는 화면이 붙은 뒤에만 믿을 수 있음
+      setExpensePrefill(asked && { ...asked, memo: asked.memo ?? "", key: Date.now() });
+    if (asked) {
+      for (const k of ["record", "amount", "memo", "cash"]) url.searchParams.delete(k);
+      url.searchParams.set("tab", "expense");
+      window.history.replaceState(null, "", url);
+    }
+    openTab(asked ? "expense" : (parseTripTab(url.searchParams.get("tab")) ?? (todayDayIndex(initial.days, initial.timezone) >= 0 ? "today" : "plan")));
+    // 화면이 붙을 때 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 생성/수정 직후 한 번만 토스트 (effect 가 두 번 돌아도 한 번 — 개발 모드에서 토스트가 두 개 떴음)
   const flashed = useRef(false);

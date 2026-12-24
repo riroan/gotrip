@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { tripStatus, todayDayIndex, parseTripTab, timezoneCity } from "@/lib/trip-helpers";
+import { tripStatus, todayDayIndex, parseRecord, parseTripTab, timezoneCity } from "@/lib/trip-helpers";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { footprint } from "@/lib/footprint";
 import { tripStats } from "@/lib/trip-stats";
@@ -2013,5 +2013,13 @@ describe("moveInfo", () => {
     expect(m?.label).toBe("오카야마로 이동");
     expect(m?.from?.lat).toBe(33.59);
     expect(m?.to?.lat).toBe(34.66);
+  });
+});
+
+describe("parseRecord — 단축어가 붙인 금액·메모", () => {
+  it("record=1 일 때만, 배열·빈 값은 버림", () => {
+    expect(parseRecord({ record: "1", amount: " 540 ", memo: "로손", cash: "1" })).toEqual({ amount: "540", memo: "로손", cash: true });
+    expect(parseRecord({ amount: "540" })).toBeNull();
+    expect(parseRecord({ record: "1", amount: ["1", "2"], memo: " " })).toEqual({ amount: undefined, memo: undefined, cash: false });
   });
 });

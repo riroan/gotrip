@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { requireUserIdOrLogin } from "@/lib/auth-server";
+import { RefreshOnNewDay } from "@/components/refresh-on-new-day";
 import { AllTripsMap } from "./all-trips-map";
 
 // 내 모든 여행의 장소·동선을 한 지도에 — 여행별 색.
@@ -25,16 +26,23 @@ export default async function AllTripsMapPage() {
     },
   });
   return (
-    <AllTripsMap
-      trips={trips.map((t) => ({
-        id: t.id,
-        title: t.title,
-        startDate: t.startDate.toISOString(),
-        endDate: t.endDate.toISOString(),
-        color: t.coverColor,
-        places: t.places.map((p) => ({ id: p.id, label: p.alias?.trim() || p.name, lat: p.lat!, lng: p.lng! })),
-        routes: t.days.map((d) => d.items.map((it) => it.placeId)),
-      }))}
-    />
+    <>
+      <RefreshOnNewDay renderedAt={serverNow()} />
+      <AllTripsMap
+        trips={trips.map((t) => ({
+          id: t.id,
+          title: t.title,
+          startDate: t.startDate.toISOString(),
+          endDate: t.endDate.toISOString(),
+          color: t.coverColor,
+          places: t.places.map((p) => ({ id: p.id, label: p.alias?.trim() || p.name, lat: p.lat!, lng: p.lng! })),
+          routes: t.days.map((d) => d.items.map((it) => it.placeId)),
+        }))}
+      />
+    </>
   );
+}
+
+function serverNow() {
+  return Date.now();
 }

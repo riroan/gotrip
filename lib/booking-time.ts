@@ -168,14 +168,14 @@ export function freeCancelDaysLeft(b: BookingLike & { notes?: string | null }, t
 
 const mins = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
-/** 숙소 말고 시각이 정해진 예약이 90분 안에 있고, 그 전에 갈 시각 적은 일정이 없는지. wall: 여행지 지금 "HH:MM" */
-export function bookingSoon(
-  events: { booking: { kind: string }; time: string }[],
+/** 90분 안에 있는 숙소 말고 다른 예약 — 그 전에 갈 시각 적은 일정이 있으면 없음(undefined). wall: 여행지 지금 "HH:MM" */
+export function bookingSoon<E extends { booking: { kind: string }; time: string }>(
+  events: E[],
   wall: string,
   items: { startTime: string | null; visitedAt: unknown }[],
-): boolean {
+): E | undefined {
   const now = mins(wall);
-  return events.some((e) => {
+  return events.find((e) => {
     const at = mins(e.time);
     return (
       e.booking.kind !== "stay" &&

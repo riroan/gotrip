@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { requireUserIdOrLogin } from "@/lib/auth-server";
 import { tripStats } from "@/lib/trip-stats";
+import { RefreshOnNewDay } from "@/components/refresh-on-new-day";
 import { StatsView } from "./stats-view";
 
 // 여행 결산 — 지금까지 다녀온 모든 여행을 합친 숫자.
@@ -31,5 +32,14 @@ export default async function StatsPage() {
     // ponytail: 오늘을 한국·일본 시각(UTC+9)으로 — UTC 로 세면 아침 9시 전까지 하루 모자람. 다른 시간대 여행까지 맞추려면 여행별 timezone 으로
     new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date()),
   );
-  return <StatsView stats={stats} />;
+  return (
+    <>
+      <RefreshOnNewDay renderedAt={serverNow()} />
+      <StatsView stats={stats} />
+    </>
+  );
+}
+
+function serverNow() {
+  return Date.now();
 }

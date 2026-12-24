@@ -127,10 +127,12 @@ function Pins({ trips, picked, onPick }: { trips: Colored[]; picked: Picked | nu
   const map = useMap();
 
   // 보이는 여행이 바뀌면 그 범위로
+  // 뒤에서 새로 받아도 장소가 그대로면 다시 맞추지 않음 — 확대해 보던 자리가 풀리지 않게
+  const spots = JSON.stringify(trips.flatMap((t) => t.places.map((p) => ({ lat: p.lat, lng: p.lng }))));
   useEffect(() => {
     if (!map) return;
     const bounds = new google.maps.LatLngBounds();
-    for (const t of trips) for (const p of t.places) bounds.extend(p);
+    for (const p of JSON.parse(spots) as { lat: number; lng: number }[]) bounds.extend(p);
     if (bounds.isEmpty()) return;
     map.fitBounds(bounds, { top: 70, bottom: 50, left: 40, right: 40 });
     // 장소가 한 곳뿐이면 fitBounds 가 끝까지 당김
@@ -138,7 +140,7 @@ function Pins({ trips, picked, onPick }: { trips: Colored[]; picked: Picked | nu
       if ((map.getZoom() ?? 0) > 15) map.setZoom(15);
     });
     return () => once.remove();
-  }, [map, trips]);
+  }, [map, spots]);
 
   // Day 동선 — 여행 색 가는 선
   useEffect(() => {

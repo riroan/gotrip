@@ -45,6 +45,12 @@ export function parseTripTab(v: string | null | undefined): TripTabValue | null 
   return TAB_VALUES.includes(v as TripTabValue) ? (v as TripTabValue) : null;
 }
 
+/** 주소의 ?record=1&amount=540&memo=로손&cash=1 — 채워만 두고 저장은 직접 눌러야 함. 없으면 null */
+export function parseRecord(q: Record<string, unknown>): { amount?: string; memo?: string; cash: boolean } | null {
+  const text = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
+  return q.record === "1" ? { amount: text(q.amount, 30), memo: text(q.memo, 200), cash: q.cash === "1" } : null;
+}
+
 // 여행 상태 — 홈 목록 그룹핑·배지용. Trip.timezone 기준 "오늘" 로 판단.
 // startDate/endDate 는 UTC 자정으로 저장된 날짜 (formatDayMarker 와 같은 규약).
 export type TripStatus =

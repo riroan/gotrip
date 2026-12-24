@@ -27,16 +27,19 @@ export default async function HomePage({
 
   if (trips.length === 0) {
     return (
-      <EmptyState
-        icon={<Luggage aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
-        title="아직 여행이 없어"
-        description="첫 여행을 만들어봐. 날짜와 가고 싶은 곳부터. 드래그로 일자별 배치."
-        action={
-          <Link href="/trips/new" className={buttonClass({ size: "lg" })}>
-            새 여행 만들기
-          </Link>
-        }
-      />
+      <>
+        <RefreshOnNewDay renderedAt={serverNow()} />
+        <EmptyState
+          icon={<Luggage aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
+          title="아직 여행이 없어"
+          description="첫 여행을 만들어봐. 날짜와 가고 싶은 곳부터. 드래그로 일자별 배치."
+          action={
+            <Link href="/trips/new" className={buttonClass({ size: "lg" })}>
+              새 여행 만들기
+            </Link>
+          }
+        />
+      </>
     );
   }
 
