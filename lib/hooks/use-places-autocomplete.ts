@@ -152,10 +152,12 @@ export function usePlacesAutocomplete(_options?: {
 
   // 메뉴·종류로 가게 찾기 ("라멘", "카페", "스시") — Text Search. 자동완성은 가게 이름 위주라
   // 메뉴로는 잘 안 나옴. 근처(center 반경 3km) 또는 여행지 범위에서. 버튼을 눌렀을 때만 호출 (과금).
+  // null = 검색 자체가 안 됨(연결 끊김·한도) — '이 근처엔 없음'(빈 목록)과 다름
   const findByKeyword = useCallback(
     (query: string, where: { center?: { lat: number; lng: number }; bounds?: google.maps.LatLngBoundsLiteral | null }) =>
-      new Promise<KeywordResult[]>((resolve) => {
-        if (!placesServiceRef.current || !query.trim()) return resolve([]);
+      new Promise<KeywordResult[] | null>((resolve) => {
+        if (!query.trim()) return resolve([]);
+        if (!placesServiceRef.current) return resolve(null);
         const req: google.maps.places.TextSearchRequest = { query };
         if (where.center) {
           req.location = where.center;
@@ -164,7 +166,8 @@ export function usePlacesAutocomplete(_options?: {
           req.bounds = where.bounds;
         }
         placesServiceRef.current.textSearch(req, (results, status) => {
-          if (status !== google.maps.places.PlacesServiceStatus.OK || !results) return resolve([]);
+          if (status === google.maps.places.PlacesServiceStatus.ZERO_RESULTS) return resolve([]);
+          if (status !== google.maps.places.PlacesServiceStatus.OK || !results) return resolve(null);
           resolve(
             results
               .filter((r) => r.place_id && r.geometry?.location && r.business_status !== "CLOSED_PERMANENTLY")

@@ -104,7 +104,7 @@ export function SpotCards({ trip, now, userLocation }: { trip: TripDetail; now: 
 
 /** 저장 버튼 셋 */
 export function RememberHere({ trip }: { trip: TripDetail }) {
-  const { ready, update } = useSpots(trip.id);
+  const { ready, spots, update } = useSpots(trip.id);
   const { show } = useToast();
   const [busy, setBusy] = useState<SpotKind | null>(null);
   const [shop, setShop] = useState(false);
@@ -115,12 +115,15 @@ export function RememberHere({ trip }: { trip: TripDetail }) {
     const here = await getHere({ precise: true });
     setBusy(null);
     if (!here) return show(NO_HERE);
+    const before = spots.find((s) => s.kind === kind);
     update((l) => putSpot(l, { kind, ...here, at: new Date().toISOString(), memo: "" }));
     haptic();
     show({
       variant: "success",
       title: `${KIND[kind].title} 기억했어`,
       description: here.accuracy > 50 ? `위치 오차가 ${Math.round(here.accuracy)}m 정도야 — 메모도 적어 둬` : "Today 위쪽에서 길찾기",
+      // 하나씩만 기억해서 전에 적어 둔 자리는 바뀜
+      action: before && { label: "전 자리로", onClick: () => update((l) => putSpot(l, before)) },
     });
   }
 

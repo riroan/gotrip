@@ -34,8 +34,12 @@ export function StayToMap({
     setBusy(true);
     try {
       // 주소 먼저 — 예약 제목은 "오사카 에어비앤비"처럼 내가 붙인 이름일 때가 많아 엉뚱한 곳이 잡힘
-      const hit =
-        (await findByKeyword(booking.location!, {}))[0] ?? (await findByKeyword(`${booking.title} ${booking.location}`, {}))[0];
+      const byAddress = await findByKeyword(booking.location!, {});
+      if (!byAddress) {
+        show({ variant: "error", title: "위치를 못 찾았어", description: "인터넷 연결을 확인하고 다시 눌러 줘" });
+        return;
+      }
+      const hit = byAddress[0] ?? (await findByKeyword(`${booking.title} ${booking.location}`, {}))?.[0];
       if (!hit) {
         show({ variant: "error", title: "위치를 못 찾았어", description: "예약의 주소를 확인하거나 Plan 에서 직접 검색해 넣어줘" });
         return;

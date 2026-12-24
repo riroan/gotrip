@@ -18,6 +18,7 @@ type Req = { q: string; n: number };
 export function useStoreSearch(trip: TripDetail, dayIdx: number | "all", top: string) {
   const [req, setReq] = useState<Req | null>(null);
   const [results, setResults] = useState<KeywordResult[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [sel, setSel] = useState<KeywordResult | null>(null);
   const [text, setText] = useState("");
   const create = useCreatePlace(trip.id);
@@ -30,6 +31,7 @@ export function useStoreSearch(trip: TripDetail, dayIdx: number | "all", top: st
     row.current?.scrollTo({ left: 0 });
     setSel(null);
     setResults(null);
+    setFailed(false);
     setReq({ q: q.trim(), n: Date.now() });
   };
   const clear = () => {
@@ -39,11 +41,15 @@ export function useStoreSearch(trip: TripDetail, dayIdx: number | "all", top: st
     setText("");
   };
   const day = dayIdx === "all" ? null : trip.days[dayIdx];
-  const have = new Set(trip.places.map((p) => p.name));
+  // 체인점은 지점마다 이름이 같을 때가 많음 — 구글 장소 번호로, 번호 없이 적어 둔 곳만 이름으로
+  const has = (r: KeywordResult) => trip.places.some((p) => (p.googlePlaceId ? p.googlePlaceId === r.placeId : p.name === r.name));
   const glass = { background: "color-mix(in oklab, var(--color-app) 90%, transparent)" };
 
   const pins = (
-    <StorePins req={req} onResults={setResults} results={results ?? []} selId={sel?.placeId ?? null} onSelect={setSel} />
+    <StorePins req={req} onResults={(r) => {
+        setFailed(r == null);
+        setResults(r ?? []);
+      }} results={results ?? []} selId={sel?.placeId ?? null} onSelect={setSel} />
   );
 
   const overlay = (
@@ -58,7 +64,7 @@ export function useStoreSearch(trip: TripDetail, dayIdx: number | "all", top: st
         {req ? (
           <button type="button" onClick={clear} className={chipClass(true, "shrink-0 backdrop-blur inline-flex items-center gap-1")} style={glass}>
             <X aria-hidden className="w-3.5 h-3.5" />
-            {loading ? `'${req.q}' 찾는 중…` : `'${req.q}' ${results!.length > 0 ? `${results!.length}곳` : "— 이 근처엔 없어"}`}
+            {loading ? `'${req.q}' 찾는 중…` : `'${req.q}' ${results!.length > 0 ? `${results!.length}곳` : failed ? "— 연결을 확인해 줘" : "— 이 근처엔 없어"}`}
           </button>
         ) : (
           <form
@@ -131,7 +137,7 @@ export function useStoreSearch(trip: TripDetail, dayIdx: number | "all", top: st
               {sel.address && ` · ${sel.address}`}
             </div>
           </div>
-          {have.has(sel.name) ? (
+          {has(sel) ? (
             <span className="shrink-0 text-caption text-[var(--color-text-3)]">담음</span>
           ) : (
             <button
@@ -163,7 +169,7 @@ export function useStoreSearch(trip: TripDetail, dayIdx: number | "all", top: st
     </>
   );
 
-  return { pins, overlay, active: sel != null };
+  return { pins, overlay, active: sel != null, searching: req != null };
 }
 
 function StorePins({
@@ -175,7 +181,7 @@ function StorePins({
 }: {
   req: Req | null;
   results: KeywordResult[];
-  onResults: (r: KeywordResult[]) => void;
+  onResults: (r: KeywordResult[] | null) => void;
   selId: string | null;
   onSelect: (r: KeywordResult) => void;
 }) {

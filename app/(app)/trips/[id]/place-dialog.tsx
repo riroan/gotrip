@@ -255,6 +255,10 @@ export function PlaceDialog({
         center: center ?? undefined,
         bounds: center ? null : t ? searchBias(t.places, t.timezone, t.title) : null,
       });
+      if (!results) {
+        show({ variant: "error", title: "찾지 못했어", description: "인터넷 연결을 확인하고 다시 눌러 줘" });
+        return;
+      }
       setKw({ query: q, label, center, results });
     } finally {
       setKwLoading(false);

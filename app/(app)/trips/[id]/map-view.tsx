@@ -162,6 +162,7 @@ export function MapView({
           reveal={reveal}
           // 전체 화면은 위에 Day 칩 + 가게 찾기 줄이 덮여 있어 핀이 그 밑에 숨었음
           topPad={fullscreen && !hideDayTabs ? 150 : 60}
+          hold={!compact && store.searching}
         />
         {!compact && store.pins}
         {userLocation && (
@@ -310,8 +311,11 @@ function DayPins({
   onSelectPlace,
   reveal,
   topPad,
+  hold,
 }: {
   topPad: number;
+  /** 가게를 찾는 중 — 찾은 곳을 일정에 넣어도 보던 지도 그대로 */
+  hold: boolean;
   trip: TripDetail;
   selectedDayIdx: number | "all";
   selectedPlaceId: number | null;
@@ -401,9 +405,17 @@ function DayPins({
   }, [visibleDayIdxs, selectedDayIdx, trip]);
   const shown = useMemo(() => (reveal == null ? pins : pins.slice(0, reveal)), [pins, reveal]);
 
-  // fitBounds — 선택된 pin 있으면 거기로 강조, 없으면 전체
+  // fitBounds — 선택된 pin 있으면 거기로 강조, 없으면 전체.
+  // 자리가 바뀔 때만 다시 맞춤: 다녀왔어 체크·메모·다른 기기 저장만으로도 pins 가 새로 만들어져서 보던 위치·확대가 날아갔음
+  const spots = JSON.stringify(pins.map((p) => [p.placeId, p.lat, p.lng]));
+  const seen = useRef<{ map: google.maps.Map; view: string } | null>(null);
   useEffect(() => {
     if (!map) return;
+    const view = `${selectedDayIdx}/${selectedPlaceId}`;
+    const same = seen.current?.map === map && seen.current.view === view;
+    seen.current = { map, view };
+    if (hold && same) return;
+    const pins = (JSON.parse(spots) as [number, number, number][]).map(([placeId, lat, lng]) => ({ placeId, lat, lng }));
     if (selectedPlaceId != null) {
       const sp = pins.find((p) => p.placeId === selectedPlaceId);
       if (sp) {
@@ -424,7 +436,9 @@ function DayPins({
     const bounds = new google.maps.LatLngBounds();
     for (const p of pins) bounds.extend({ lat: p.lat, lng: p.lng });
     map.fitBounds(bounds, { top: topPad, bottom: 40, left: 40, right: 40 });
-  }, [map, pins, selectedPlaceId, topPad]);
+    // hold 는 지금 값만 봄 — 찾기를 끝냈다고 지도가 튀지 않게
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, spots, selectedDayIdx, selectedPlaceId, topPad]);
 
   // 밝은 지도에선 연한 회색 점선이 안 보여서 진하게
   const lightMap = useLightTheme();
