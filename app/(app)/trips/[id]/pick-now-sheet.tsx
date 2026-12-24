@@ -2,7 +2,7 @@
 
 // "지금 어디 가지?" — 저장해 둔 곳과 다녀와서 좋았던 곳을 지금 열려 있고 가까운 순으로.
 // 못 고르겠으면 하나 골라 줌.
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Clock, Dices, Star } from "lucide-react";
 import { DraggableSheet } from "@/components/ui";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
@@ -89,7 +89,12 @@ function Body({ trip, todayIdx, now, userLocation, onDone }: Props & { onDone: (
                 {facts.length > 0 && " · "}
               </span>
             )}
-            {facts.join(" · ")}
+            {facts.map((t, i) => (
+              <Fragment key={i}>
+                {i > 0 && " · "}
+                <span className="whitespace-nowrap">{t}</span>
+              </Fragment>
+            ))}
           </div>
         </div>
         {canNavigate(p) && (
@@ -122,7 +127,8 @@ function Body({ trip, todayIdx, now, userLocation, onDone }: Props & { onDone: (
   const fixed = nextFixed(trip.bookings, trip.days[todayIdx].date.slice(0, 10), wall);
 
   return (
-    <div className="mt-3" onClickCapture={(e) => keepHeight(e.currentTarget)}>
+    // 종류마다 곳 수가 달라도 같은 높이로 (짧은 목록에서 긴 목록으로 바꾸면 좁은 칸에 갇히지 않게 처음부터 넉넉히)
+    <div className="mt-3 min-h-[64dvh]" onClickCapture={(e) => keepHeight(e.currentTarget)}>
       {fixed && (
         <p role="status" className="mb-3 flex items-start gap-2 text-caption font-semibold text-[var(--color-amber)]">
           <Clock aria-hidden className="w-4 h-4 mt-0.5 shrink-0" />

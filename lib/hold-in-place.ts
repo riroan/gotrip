@@ -37,10 +37,9 @@ function scrollerOf(el: Element): Element | Window {
   return window;
 }
 
-/** 목록이 짧아져도 시트가 줄지 않게 — 아래에 붙은 시트는 줄면 방금 누른 탭이 아래로 달아남. 바꾸기 직전에 부름 */
+/** 목록 길이가 바뀌어도 시트 높이는 그대로 — 아래에 붙은 시트는 줄거나 늘면 방금 누른 탭이 달아남. 바꾸기 직전에 부름 */
 export function keepHeight(el: HTMLElement | null) {
-  if (!el) return;
-  const box = scrollerOf(el);
-  const room = box instanceof Element ? box.clientHeight - 24 : window.innerHeight;
-  el.style.minHeight = `${Math.min(el.offsetHeight, room)}px`;
+  const box = el && scrollerOf(el);
+  // 키보드가 올라오면 줄어들 수 있게 (shrink 1)
+  if (box instanceof HTMLElement) box.style.flex = `0 1 ${box.offsetHeight}px`;
 }

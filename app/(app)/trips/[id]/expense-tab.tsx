@@ -534,7 +534,8 @@ export function ExpenseTab({
             </button>
           )}
         </div>
-        <AmountHelpers amount={amount} currency={currency} onChange={setAmount} inputRef={amountRef} keepRow={writing} />
+        {/* '자주' 칩이 채운 금액엔 아직 안 보임 — 줄이 끼어들며 방금 누른 칩이 손가락 밑에서 밀렸음. 금액 칸을 누르면 나옴 */}
+        {(writing || amount !== autoAmount) && <AmountHelpers amount={amount} currency={currency} onChange={setAmount} inputRef={amountRef} keepRow={writing} />}
         <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
           <div className="flex gap-1.5" role="group" aria-label="통화">
             {currencies.map((c) => (
