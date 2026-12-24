@@ -87,7 +87,7 @@ export function newYearTips(days: string[], city: string | null): YearTip[] {
     has("01-01") && {
       key: "shrine",
       title: "새해 첫 참배(初詣)",
-      body: "이름난 신사는 1/1–3 낮이 제일 붐벼. 아침 일찍 가거나 동네 작은 신사로 가면 한산해.",
+      body: "이름난 신사는 1/1–3 낮이 제일 붐벼. 아침 일찍 가거나 동네 작은 신사로 가면 한산해. 뽑은 오미쿠지는 책 모양 버튼 → 읽기에서 뜻을 찾아봐.",
     },
   ];
   return tips.filter((t) => !!t);

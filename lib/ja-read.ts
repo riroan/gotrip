@@ -187,4 +187,22 @@ export const JA_READ: ReadGroup[] = [
       { local: "余震", reading: "요신", ko: "여진 — 며칠은 더 흔들릴 수 있어" },
     ],
   },
+  {
+    title: "오미쿠지 운세",
+    icon: "luck",
+    items: [
+      { local: "大吉", reading: "다이키치", ko: "대길 — 제일 좋음" },
+      { local: "中吉 · 小吉 · 吉", reading: "추키치 · 쇼키치 · 키치", ko: "좋음 — 셋의 순서는 신사마다 달라" },
+      { local: "末吉", reading: "스에키치", ko: "끝에 가서 좋아짐" },
+      { local: "凶", reading: "쿄", ko: "흉 — 경내 줄에 묶어 두고 오면 돼" },
+      { local: "願望 · 願い事", reading: "간보 · 네가이고토", ko: "소원" },
+      { local: "待人", reading: "마치비토", ko: "기다리는 사람·인연 (来る = 온다, 来ず = 안 온다)" },
+      { local: "失物", reading: "우세모노", ko: "잃어버린 것 (出る = 나온다)" },
+      { local: "旅行", reading: "료코", ko: "여행 (よし = 좋다)" },
+      { local: "商売 · 学問", reading: "쇼바이 · 가쿠몬", ko: "장사·일 · 공부" },
+      { local: "恋愛 · 縁談", reading: "렌아이 · 엔단", ko: "연애 · 혼담" },
+      { local: "病気 · 転居", reading: "뵤키 · 텐쿄", ko: "건강 · 이사" },
+      { local: "御守 · 絵馬", reading: "오마모리 · 에마", ko: "부적 · 소원 적어 거는 나무판" },
+    ],
+  },
 ];

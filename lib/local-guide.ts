@@ -10,7 +10,7 @@ export type Line = { local: string; reading: string; ko: string };
 export type Phrase = Line & { replies?: Line[] };
 export type PhraseGroup = { title: string; icon: GuideIcon; phrases: Phrase[] };
 /** 읽기 표 — 버튼·라벨·안내문 (말하는 회화와 따로) */
-export type ReadIcon = "aircon" | "washer" | "bath" | "toilet" | "kitchen" | "food" | "drug" | "home" | "sign" | "alert";
+export type ReadIcon = "aircon" | "washer" | "bath" | "toilet" | "kitchen" | "food" | "drug" | "home" | "sign" | "alert" | "luck";
 export type ReadGroup = { title: string; icon: ReadIcon; items: Line[] };
 export type InfoItem = { title: string; body: string; tel?: { label: string; number: string }[] };
 export type GuideIcon = "hand" | "food" | "shop" | "train" | "home" | "health" | "alert" | "info" | "ear";
