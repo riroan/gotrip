@@ -2,8 +2,9 @@
 
 // 여행 상세 데이터 — 조회 hook + 도메인별 mutation hook 모음 (구현은 ./trip-data/*).
 // 기존 import 경로(@/lib/hooks/use-trip-data)를 그대로 쓰도록 여기서 다시 내보냄.
-import { useQuery } from "@tanstack/react-query";
-import { fetchTrip, tripKey, type TripDetail } from "./trip-data/core";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { adoptRendered, fetchTrip, tripKey, type TripDetail } from "./trip-data/core";
 
 export {
   type TripDetail,
@@ -26,6 +27,9 @@ export * from "./trip-data/bookings";
 export * from "./trip-data/expenses";
 
 export function useTripData(tripId: number, initial: TripDetail, renderedAt?: number) {
+  const client = useQueryClient();
+  // 이미 기기에 있던 여행은 initialData 를 무시함 — 방금 제목·날짜를 바꾸고 돌아왔는데 옛 화면이 남던 것
+  useEffect(() => adoptRendered(client, tripId, initial, renderedAt), [client, tripId, initial, renderedAt]);
   return useQuery({
     queryKey: tripKey(tripId),
     queryFn: ({ client }) => fetchTrip(client, tripId),

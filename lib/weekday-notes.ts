@@ -87,6 +87,9 @@ const OPEN_DAYS = new RegExp(
 );
 function closedPart(line: string): string {
   return line
+    // "매월 둘째, 넷째 일요일"·"第1、3月曜日" — 순서를 이은 쉼표에서 자르면 앞 순서가 사라짐
+    .replace(NTH_TOKEN, (m) => m.replace(/[,，、]/g, "·"))
+    .replace(/((?:첫|둘|두|셋|세|넷|네)\s*(?:번\s*)?째(?:\s*주)?)\s*[,、]\s*(?=(?:둘|두|셋|세|넷|네|다섯)\s*(?:번\s*)?째)/g, "$1·")
     .replace(OPEN_DAYS, " , ")
     .replace(/[(（][^)）]*[)）]/g, (g) => (CLOSED_KEY.test(g) ? g : " "))
     .split(/[,，、/|]/)
@@ -261,7 +264,7 @@ export function toggleHolidayShift(notes: string): string {
 const HOURS_KEY = /영업|営業|오픈|open|운영|관람|開館|開園|拝観|ランチ|ディナー|런치|디너/i;
 // 앞뒤로 숫자가 이어지면 시각이 아님 ("관람료 500-1000엔")
 // 뒤에 단위가 붙으면 시각이 아님 ("관람 1~2시간", "런치 1~2만원", "오픈 10-20분 전")
-const RANGE_RE = /(?<!\d)(\d{1,2})(?:[:：](\d{2})|[시時])?\s*[~〜～\-–]\s*(\d{1,2})(?!\d)(?:[:：](\d{2})(?!\d)|[시時])?(?![간間:：]|\s?(?:시간|時間)|분(?!위)|分|[만천백]|원|엔|[万千円人名]|명|%)/g;
+const RANGE_RE = /(?<!\d)(\d{1,2})(?:[:：](\d{2})|[시時])?\s*[~〜～\-–]\s*(\d{1,2})(?!\d)(?:[:：](\d{2})(?![\d:：])|[시時](?![간間])|(?![시時:：]|\s?(?:시간|時間)|분(?!위)|分|[만천백]|원|엔|[万千円人名]|명|%))/g;
 const LAST_RE = /(?:最終(?:入[館場園]|受付)|入[館場園]は|입장\s*마감|마지막\s*입장|라스트\s*오더|ラストオーダー|\bL\.?O\.?(?![a-z]))[^\d\n]{0,3}(\d{1,2})(?:[:：](\d{2})|[시時])/i;
 // 구글 지도식 "오전 11:00~오후 9:00" / "11:00 AM – 9:00 PM" / "午後9時" → 24시간 표기
 const pm = (ap: string, h: string) => {
@@ -277,14 +280,17 @@ const halfRange = (all: string, k1: string | undefined, h1: string, m1: string, 
   if (!!a === !!b || +h1 > 12 || +h2 > 12) return all;
   const min = (h: string, mm: string) => +h * 60 + +(mm.match(/\d{2}/)?.[0] ?? 0);
   if (a) {
+    // 앞에만 적음 — "오후 5:30~10:00"
     const from = pm(a, h1);
     const same = pm(a, h2);
     const to = min(same, m2) > min(from, m1) ? same : pm(/오후|午後|p/i.test(a) ? "am" : "pm", h2);
     return ` ${from}${m1}~${to}${m2} `;
   }
   const to = pm(b!, h2);
-  const same = pm(b!, h1);
-  const from = min(same, m1) < min(to, m2) ? same : pm(/오후|午後|p/i.test(b!) ? "am" : "pm", h1);
+  // 뒤에만 적음 — "9:00~오후 10:00"·"9:00 - 10:00 PM" 은 아침 9시부터. 영어식 "5:30–10 PM" 처럼 7시 이하면 저녁
+  const late = `${+h1 + 12}`;
+  const evening = !k2 && +h1 <= 7 && (/p/i.test(b!) ? min(late, m1) < min(to, m2) : min(h1, m1) >= min(to, m2));
+  const from = evening ? late : h1;
   return ` ${from}${m1}~${to}${m2} `;
 };
 export const to24h = (line: string) =>
@@ -306,6 +312,7 @@ const joinHourRows = (lines: string[]) =>
     else out.push(l);
     return out;
   }, []);
+const MEAL = /ランチ|ディナー|런치|디너|점심|저녁/;
 const HOLIDAY_HOURS = /(?:祝|공휴일)[^休휴]*\d/;
 /** date(YYYY-MM-DD)를 주면 요일이 적힌 토막("토·일 10-22", "수요일 11:00~21:00")은 그 요일 것만 */
 export function openHours(notes: string | null, date?: string): { open: number; close: number }[] {
@@ -325,8 +332,10 @@ export function openHours(notes: string | null, date?: string): { open: number; 
   let carryHoliday = false;
   // "월, 화, 수 11-21" — 시간 앞에 쉼표로 늘어놓은 요일
   let listed: number[] = [];
+  let mealFirst = false; // "ランチ 平日 11-14、ディナー 17-22" — 요일이 그 끼니에만 걸림
+  let seen: number[] = []; // "금·토 11-23, 나머지 11-21"
   for (const [seg, first] of rows.flatMap((row) => row.map((x, i) => [x, i === 0] as const))) {
-    if (first) [carry, carryHoliday, listed] = [[], false, []];
+    if (first) [carry, carryHoliday, listed, mealFirst, seen] = [[], false, [], false, []];
     const timed = new RegExp(RANGE_RE.source).test(seg);
     if (holiday) {
       if (HOLIDAY_HOURS.test(seg)) carryHoliday = true;
@@ -350,8 +359,12 @@ export function openHours(notes: string | null, date?: string): { open: number; 
         else listed.push(...own);
         continue;
       }
-      if (own.length > 0) carry = [...own, ...listed];
-      else if (/매일|毎日/.test(seg)) carry = [];
+      if (own.length > 0) {
+        carry = [...own, ...listed];
+        seen.push(...carry);
+        mealFirst = new RegExp(`^(?:\\s|${HOURS_KEY.source}|시간|時間|[:：])*(?:${MEAL.source})`, "i").test(seg);
+      } else if (/매일|毎日/.test(seg) || (mealFirst && MEAL.test(seg))) carry = [];
+      else if (/나머지|그\s?외|その他|それ以外|他の日/.test(seg)) carry = [0, 1, 2, 3, 4, 5, 6].filter((d) => !seen.includes(d));
       listed = [];
       if (carry.length > 0 && !carry.includes(wd)) continue;
     }

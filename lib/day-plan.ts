@@ -36,10 +36,11 @@ export function fillStartTimes(items: Timed[], travel: (i: number) => number | n
         prev = it;
         return;
       }
-      if (skip(it)) return;
+      // 오늘은 이미 지난 일정보다 앞에 있는 빈칸도 안 채움 — 지금 시각을 넣으면 순서가 뒤집힘
+      if (skip(it) || (now && items.slice(i + 1).some((x) => x.startTime && x.startTime < now))) return;
       let at = prev ? suggestStartTime(prev, travel(i)) : first;
       if (at && toMin(at) < soonest) at = toHHmm(soonest);
-      const next = items.slice(i + 1).find((x) => x.startTime && !(now && x.startTime < now))?.startTime;
+      const next = items.slice(i + 1).find((x) => x.startTime)?.startTime;
       // 바로 다음이 정해 둔 시각이면 거기 가는 시간도 (어림값이라 5분은 봐줌 — scheduleClash 와 같게)
       const go = items[i + 1]?.startTime ? (travel(i + 1) ?? 0) : 0;
       // 자정을 넘기거나 다음에 정해 둔 시각까지 못 끝내면 비워 둠

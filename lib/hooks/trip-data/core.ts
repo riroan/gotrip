@@ -416,6 +416,13 @@ export async function fetchTrip(client: QueryClient, tripId: number): Promise<Tr
   return withoutHidden(tripId, fresh);
 }
 
+/** 서버가 방금 그린 여행이 기기에 있던 것보다 새것이면 그걸로 (안 보낸 저장이 있으면 화면 값 그대로) */
+export function adoptRendered(client: QueryClient, tripId: number, rendered: TripDetail, renderedAt?: number): void {
+  const at = client.getQueryState(tripKey(tripId))?.dataUpdatedAt;
+  if (!renderedAt || !at || renderedAt <= at || pendingFor(client, tripId) > 0) return;
+  client.setQueryData<TripDetail>(tripKey(tripId), withoutHidden(tripId, rendered), { updatedAt: renderedAt });
+}
+
 /** 앱을 다시 켠 뒤 이어 보낸 저장이 끝내 거절됐을 때 — 화면에 알릴 곳(OfflineIndicator)이 듣는 이벤트 */
 export const UNSENT_FAILED = "gotrip:unsent-failed";
 

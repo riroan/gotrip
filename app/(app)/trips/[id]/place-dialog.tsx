@@ -64,6 +64,14 @@ export function primeKeyboard() {
 
 const count = (s: string, re: RegExp) => s.match(re)?.length ?? 0;
 
+/** 방금(0.4초 안) 누른 데 이어 또 눌렀는지 */
+function tappedTwice(last: { current: number }): boolean {
+  const now = Date.now();
+  const twice = now - last.current < 400;
+  if (!twice) last.current = now;
+  return twice;
+}
+
 export function PlaceDialog({
   tripId,
   open,
@@ -148,7 +156,7 @@ export function PlaceDialog({
       try {
         const details = await getDetails(p.placeId);
         if (!details) {
-          setAddingId(null);
+          show({ variant: "error", title: "장소 정보를 못 가져왔어", description: "연결을 확인하고 다시 눌러 줘" });
           return;
         }
         // 주소를 붙여 넣어 찾으면 Google 이 우편번호("810-0005")를 이름으로 줌 → 내가 친 글자를 이름으로
@@ -264,8 +272,10 @@ export function PlaceDialog({
       setKwLoading(false);
     }
   }
+  // 저장을 기다리지 않아 버튼이 안 잠김 — 두 번 톡톡 누르면 두 곳(또는 밑의 다음 곳)이 들어갔음
+  const lastAddRef = useRef(0);
   async function addKeywordResult(r: KeywordResult) {
-    if (addingId) return;
+    if (addingId || tappedTwice(lastAddRef)) return;
     setAddingId(r.placeId);
     try {
       // dayId 를 함께 보내 서버가 한 요청에서 그 Day 끝에 넣음. 응답을 기다리지 않음 — 오프라인이면
@@ -309,7 +319,7 @@ export function PlaceDialog({
       .slice(0, 8);
   })();
   function addAgain(placeId: number, label: string) {
-    if (addingId) return;
+    if (addingId || tappedTwice(lastAddRef)) return;
     appendPlaceToTargetDay(placeId);
     show({ variant: "success", title: `${targetDayLabel} 에 추가됨`, description: label });
   }
@@ -343,7 +353,7 @@ export function PlaceDialog({
       .slice(0, 8);
   })();
   async function addFromRecent(r: RecentPlace) {
-    if (addingId) return;
+    if (addingId || tappedTwice(lastAddRef)) return;
     const key = `recent-${r.googlePlaceId ?? r.name}`;
     setAddingId(key);
     try {
@@ -417,7 +427,8 @@ export function PlaceDialog({
   // ---- 구글 지도 링크 붙여넣기로 추가 (Places API 비용 0) ----
   const isMapsLink = looksLikeMapsUrl(query);
   // 여러 링크를 한 번에 (구글 지도 '저장한 장소' 에서 몇 개씩 복사해 오는 한 달 살기 준비) — 서버 제한(10분 30번) 안에서 차례로
-  const mapsUrls = extractMapsUrls(query).slice(0, 20);
+  const allMapsUrls = extractMapsUrls(query);
+  const mapsUrls = allMapsUrls.slice(0, 20);
   async function addManyFromMapsLinks() {
     if (addingId) return;
     setAddingId("maps-link");
@@ -451,14 +462,16 @@ export function PlaceDialog({
         });
         ok++;
       }
-      const skipped = mapsUrls.length - ok - failed;
+      // 한 번에 못 넣은 링크는 입력칸에 남겨 이어서
+      const rest = allMapsUrls.slice(ok + failed);
+      const waiting = ok + failed < mapsUrls.length;
       show({
         variant: ok > 0 ? "success" : "error",
         title: ok > 0 ? `${ok}곳 ${dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`}` : "링크에서 장소를 못 찾았어",
-        description: [failed > 0 && `${failed}개는 못 읽음`, skipped > 0 && `${skipped}개는 몇 분 뒤 다시`].filter(Boolean).join(" · ") || undefined,
+        description: [failed > 0 && `${failed}개는 못 읽음`, rest.length > 0 && `남은 ${rest.length}개는 ${waiting ? "몇 분 뒤 " : ""}다시 눌러 줘`].filter(Boolean).join(" · ") || undefined,
       });
       if (ok > 0) {
-        setQuery("");
+        setQuery(rest.join(" "));
         clear();
       }
     } finally {
@@ -564,7 +577,7 @@ export function PlaceDialog({
               onClick={async () => {
                 try {
                   const t = (await navigator.clipboard.readText()).trim();
-                  if (t) setQuery(t.slice(0, 500));
+                  if (t) setQuery(looksLikeMapsUrl(t) ? t.slice(0, 10_000) : t.slice(0, 500));
                 } catch {
                   show({ variant: "info", title: "붙여넣기가 막혀 있어", description: "입력칸을 길게 눌러 붙여넣어 줘" });
                 }

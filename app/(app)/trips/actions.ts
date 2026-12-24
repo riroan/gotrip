@@ -22,6 +22,13 @@ const requireUserId = requireUserIdOrLogin;
 
 export type TripCreateState = { error: string | null };
 
+const justMade = (userId: number, title: string, startDate: Date, endDate: Date) =>
+  prisma.trip.findFirst({
+    where: { userId, title, startDate, endDate, createdAt: { gte: new Date(Date.now() - 2 * 60_000) } },
+    orderBy: { id: "desc" },
+    select: { id: true },
+  });
+
 export async function createTripAction(
   _prev: TripCreateState,
   formData: FormData,
@@ -40,6 +47,9 @@ export async function createTripAction(
     const first = parsed.error.issues[0];
     return { error: first?.message ?? "입력을 확인해줘" };
   }
+  // 저장은 됐는데 응답만 끊겨 "다시 눌러줘" 대로 또 누른 것 — 방금 만든 똑같은 여행으로
+  const again = await justMade(userId, parsed.data.title, new Date(`${parsed.data.startDate}T00:00:00Z`), new Date(`${parsed.data.endDate}T00:00:00Z`));
+  if (again) redirect(`/trips/${again.id}?created=1`);
   const result = await createTripWithDays(userId, parsed.data);
   if (!result.ok) return { error: result.error };
   const { trip } = result;
@@ -153,7 +163,9 @@ export async function getTodaySummary(tripId: number, timezone: string) {
     if (Number.isNaN(start)) return Infinity;
     return Math.min(24 * 60 - 1, start + (it.durationMin ?? 60));
   };
-  const next = left.find((it) => nowMin < endMin(it));
+  // 시각 없는 일정이 앞에 남아 있어도, 정한 시각이 지금인 일정이 먼저
+  const isNow = (it: (typeof left)[number]) => nowMin >= toMin(it.startTime) && nowMin < endMin(it);
+  const next = left.find(isNow) ?? left.find((it) => nowMin < endMin(it));
   return {
     total: day.items.length,
     left: left.length,
@@ -196,12 +208,15 @@ export async function duplicateTripAction(id: number) {
     },
   });
   if (!src) redirect("/");
+  const title = `${src.title} (복사)`.slice(0, 100);
+  const again = await justMade(userId, title, src.startDate, src.endDate);
+  if (again) redirect(`/trips/${again.id}/edit?duplicated=1`);
 
   const copy = await prisma.$transaction(async (tx) => {
     const t = await tx.trip.create({
       data: {
         userId,
-        title: `${src.title} (복사)`.slice(0, 100),
+        title,
         startDate: src.startDate,
         endDate: src.endDate,
         timezone: src.timezone,

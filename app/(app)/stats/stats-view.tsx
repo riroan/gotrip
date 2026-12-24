@@ -64,9 +64,9 @@ export function StatsView({ stats }: { stats: TripStats }) {
           <div className={label}>쓴 돈 · {stats.count}건</div>
           <div className="text-title font-bold tabular-nums">{stats.totals.map(([c, v]) => formatMoney(v, c)).join(" · ")}</div>
           {krw != null && <div className="text-body-s text-[var(--color-text-2)] tabular-nums">≈ {formatMoney(krw, "KRW")} · 지금 환율로</div>}
-          {main && stats.days > 0 && (
+          {main && stats.spendDays > 0 && (
             <div className="text-body-s text-[var(--color-text-2)] tabular-nums">
-              하루 평균 {formatMoney(Math.round(stats.totals[0][1] / stats.days), main)}
+              하루 평균 {formatMoney(Math.round(stats.totals[0][1] / stats.spendDays), main)}
             </div>
           )}
         </div>

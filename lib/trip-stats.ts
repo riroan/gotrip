@@ -50,6 +50,9 @@ export function tripStats(all: StatsTrip[], today: string) {
     const spent = main ? t.expenses.filter((e) => e.currency === main).reduce((a, e) => a + e.amount, 0) : 0;
     return { id: t.id, title: t.title, startDate: t.startDate, endDate: t.endDate, days: daysOf(t), spent, perDay: spent / daysOf(t) };
   });
+  // 겹치는 여행(한 달 살기 중 다녀온 3박 4일)의 날은 한 번만
+  const distinctDays = (list: typeof perTrip) =>
+    new Set(list.flatMap((t) => Array.from({ length: t.days }, (_, i) => Date.parse(iso(t.startDate)) + i * DAY))).size;
   const spenders = perTrip.filter((t) => t.spent > 0);
   const byYear = new Map<number, { trips: number; days: number }>();
   for (const t of perTrip) {
@@ -60,7 +63,9 @@ export function tripStats(all: StatsTrip[], today: string) {
 
   return {
     trips: trips.length,
-    days: perTrip.reduce((a, t) => a + t.days, 0),
+    days: distinctDays(perTrip),
+    /** 하루 평균을 나눌 날 수 — 그 통화를 쓴 여행만 */
+    spendDays: distinctDays(spenders),
     places: trips.reduce((a, t) => a + t.places, 0),
     visited: trips.reduce((a, t) => a + t.visited, 0),
     totals,

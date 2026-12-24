@@ -85,7 +85,7 @@ export function usePlacesAutocomplete(_options?: {
   const search = useCallback(async (input: string, bias?: google.maps.LatLngBoundsLiteral | null, region?: string) => {
     if (!autocompleteServiceRef.current || !sessionTokenRef.current) return;
     if (!input.trim()) {
-      setState((s) => ({ ...s, predictions: [], loading: false }));
+      setState((s) => ({ ...s, predictions: [], loading: false, error: null }));
       return;
     }
     setState((s) => ({ ...s, loading: true }));
@@ -103,7 +103,7 @@ export function usePlacesAutocomplete(_options?: {
         mainText: p.structured_formatting?.main_text ?? p.description,
         secondaryText: p.structured_formatting?.secondary_text ?? "",
       }));
-      setState((s) => ({ ...s, predictions, loading: false }));
+      setState((s) => ({ ...s, predictions, loading: false, error: null }));
     } catch (err) {
       setState((s) => ({
         ...s,

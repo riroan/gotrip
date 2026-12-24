@@ -16,6 +16,10 @@ const TZ_CURRENCY: Record<string, string> = {
   "America/Toronto": "CAD",
   "Australia/Sydney": "AUD",
   "Pacific/Auckland": "NZD",
+  "Pacific/Guam": "USD",
+  "Pacific/Saipan": "USD",
+  "Pacific/Honolulu": "USD",
+  "Asia/Makassar": "IDR",
 };
 
 export function defaultCurrency(timezone: string): string {
