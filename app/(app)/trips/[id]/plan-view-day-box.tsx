@@ -27,7 +27,7 @@ import {
   type ItemTimeState,
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
-import { cashOnly, irregularClosed, closesBeforeEnd, minutesToClose, museumMaybeClosed, noHoursThatDay, needsReservation, openHours, outsideHours } from "@/lib/weekday-notes";
+import { cashOnly, irregularClosed, closesBeforeEnd, minutesToClose, museumMaybeClosed, fitHours, noHoursThatDay, needsReservation, openHours, outsideHours } from "@/lib/weekday-notes";
 import { shutLabel, shutOn, shutOnDay } from "@/lib/year-end";
 import { haversineKm, formatKm } from "@/lib/geo";
 import { outOfOrderIds, daySpan, suggestStartTime } from "@/lib/time-order";
@@ -72,6 +72,7 @@ function DayBoxImpl({
   onSetRating,
   onOptimize,
   onSortByTime,
+  onFitTime,
   bookings,
   hideBookingChips,
   unassignedPlaces,
@@ -156,6 +157,8 @@ function DayBoxImpl({
   onOptimize?: (dayId: number) => void;
   // 시간 순서가 뒤바뀌었을 때 "시간순 정렬"
   onSortByTime?: (dayId: number) => void;
+  /** 경고 난 시각을 영업시간·예약에 맞추기 */
+  onFitTime?: (itemId: number, time: string) => void;
   // Plan 탭: 그날의 예약 이벤트(항공 출발·도착, 체크인·아웃)를 Day 안에 표시. Today 탭은 별도 카드라 생략.
   bookings?: TripDetail["bookings"];
   /** 예약 줄은 숨기고 경고(예약 필요·시각 어긋남)에만 씀 */
@@ -185,6 +188,15 @@ function DayBoxImpl({
   const totalKm = legs.reduce<number>((sum, km) => sum + (km ?? 0), 0);
   const compactRow = !!compactEmpty && !!unassignedPlaces?.length && !!onAssignPlace;
   const timeWarnIds = outOfOrderIds(day.items);
+  // 닫힌 시각·예약과 다른 시각이면 한 번에 맞출 시각 — 오늘은 이미 지난 시각으로는 안 권함
+  const fitTimeOf = (place: TripDetail["places"][number], it: TripDetail["days"][number]["items"][number]): string | undefined => {
+    if (past || it.visitedAt || !it.startTime) return undefined;
+    const iso = day.date.slice(0, 10);
+    if (shutOn(place, iso)) return undefined;
+    const booked = bookingEvents.find((e) => e.booking.kind === "activity" && reservedFor([e.booking], [place.name, place.alias]))?.time;
+    const fit = booked ? (booked === it.startTime ? null : booked) : fitHours(place.notes, it.startTime, it.durationMin, iso);
+    return fit && !(wallNow && fit <= wallNow) ? fit : undefined;
+  };
   // '이대로 둘게' — 지금 순서·시간 그대로면 경고를 다시 안 띄움 (순서·시간이 바뀌면 다시 알림). 이 기기에 저장.
   const timeOrderSig = day.items.map((it) => `${it.id}@${it.startTime ?? ""}`).join(",");
   const [timeOrderOk, setTimeOrderOk] = useLocalStorageString(`gotrip:timeorder-ok:${day.id}`);
@@ -646,6 +658,8 @@ function DayBoxImpl({
                   )}
                   <DayItemRow
                     item={it}
+                    fitTime={fitTimeOf(place, it)}
+                    onFitTime={onFitTime}
                     index={i}
                     legKm={legs[i]}
                     timeWarning={!past && timeWarnIds.has(it.id) && timeOrderSig !== timeOrderOk}

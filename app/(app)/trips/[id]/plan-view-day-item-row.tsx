@@ -8,7 +8,7 @@
 // React.memo 가 실제로 props 변경을 skip 할 수 있음.
 import { holdInPlace } from "@/lib/hold-in-place";
 import { needsReservation } from "@/lib/weekday-notes";
-import { MapPin } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import { memo } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { SwipeRow } from "@/components/ui";
@@ -56,6 +56,9 @@ type RowProps = {
   closed?: string;
   /** closed 가 추정(미술관 월요일 휴관)이면 주황 */
   closedGuess?: boolean;
+  /** 영업시간·예약에 맞는 시각 — 있으면 한 번에 맞추는 버튼 */
+  fitTime?: string;
+  onFitTime?: (itemId: number, time: string) => void;
   accent: string;
   place: TripDetail["places"][number];
   selected: boolean;
@@ -83,6 +86,8 @@ function DayItemRowImpl({
   timeWarning,
   closed,
   closedGuess,
+  fitTime,
+  onFitTime,
   reserved,
   accent,
   place,
@@ -198,6 +203,21 @@ function DayItemRowImpl({
                   </span>
                 )}
               </button>
+              {fitTime && onFitTime && (
+                <button
+                  type="button"
+                  data-no-swipe
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onFitTime(item.id, fitTime);
+                  }}
+                  aria-label={`${label} ${fitTime} 로 맞추기`}
+                  className="pressable tap-target shrink-0 inline-flex items-center gap-1 h-6 px-2 rounded-full border border-[var(--color-line-2)] font-mono tabular-nums font-semibold text-[var(--color-cyan)]"
+                >
+                  <ArrowRight aria-hidden className="w-3 h-3" />
+                  {fitTime}
+                </button>
+              )}
               {/* 방문 기록 — canCheck 면 인터랙티브, 아니면 read-only 표시.
                   미방문 + 앞날 = 아무것도 안 보임. */}
               {canCheck && (

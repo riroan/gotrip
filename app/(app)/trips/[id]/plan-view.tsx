@@ -473,6 +473,7 @@ export const PlanView = memo(function PlanView({
     removeFromDay,
     optimizeDay,
     sortDayByTime,
+    fitTime,
     suggestedStartFor,
     unassignedPlaces,
     assignToDay,
@@ -790,6 +791,7 @@ export const PlanView = memo(function PlanView({
                   onSetRating={onSetRating}
                   onOptimize={singleDayIdx === undefined ? optimizeDay : undefined}
                   onSortByTime={sortDayByTime}
+                  onFitTime={fitTime}
                   bookings={trip.bookings}
                   // Today 는 예약 카드가 따로 위에 있음
                   hideBookingChips={singleDayIdx !== undefined}

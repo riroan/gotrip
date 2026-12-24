@@ -361,6 +361,24 @@ export function usePlanActions(
     [trip, reorderDay, show],
   );
 
+  // 줄의 '→ 09:30' — 영업시간·예약에 맞추기
+  const { mutate: updateItem } = updateDayItemMut;
+  const fitTime = useCallback(
+    (itemId: number, time: string) => {
+      const it = trip.days.flatMap((d) => d.items).find((x) => x.id === itemId);
+      const place = it && placeById.get(it.placeId);
+      if (!it || !place) return;
+      haptic();
+      updateItem({ id: itemId, startTime: time });
+      show({
+        variant: "success",
+        title: `${placeLabel(place)} — ${time} 로 맞췄어`,
+        action: { label: "되돌리기", onClick: () => updateItem({ id: itemId, startTime: it.startTime }) },
+      });
+    },
+    [trip, placeById, updateItem, show],
+  );
+
   // 편집 시트의 시작 시각 제안: 같은 Day 직전 일정 끝 + 이동(도보) 시간.
   const suggestedStartFor = (itemId: number): string | null => {
     for (const d of trip.days) {
@@ -453,6 +471,7 @@ export function usePlanActions(
     removeFromDay,
     optimizeDay,
     sortDayByTime,
+    fitTime,
     suggestedStartFor,
     unassignedPlaces,
     assignToDay,
