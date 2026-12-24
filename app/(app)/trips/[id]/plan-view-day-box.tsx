@@ -27,7 +27,8 @@ import {
   type ItemTimeState,
 } from "./plan-view-helpers";
 import { DayItemRow } from "./plan-view-day-item-row";
-import { cashOnly, closedOn, irregularClosed, closesBeforeEnd, minutesToClose, museumMaybeClosed, noHoursThatDay, needsReservation, openHours, outsideHours } from "@/lib/weekday-notes";
+import { cashOnly, irregularClosed, closesBeforeEnd, minutesToClose, museumMaybeClosed, noHoursThatDay, needsReservation, openHours, outsideHours } from "@/lib/weekday-notes";
+import { shutLabel, shutOn, shutOnDay } from "@/lib/year-end";
 import { haversineKm, formatKm } from "@/lib/geo";
 import { outOfOrderIds, daySpan, suggestStartTime } from "@/lib/time-order";
 import { freeGap, gapLabel, scheduleClash, travelMinutes } from "@/lib/day-plan";
@@ -264,7 +265,7 @@ function DayBoxImpl({
         <MenuItem key={p.id} onSelect={() => onAssignPlace?.(p.id, day.id)}>
           {placeLabel(p)}
           {km != null && <span className="ml-1.5 text-micro text-[var(--color-text-3)] tabular-nums">{fromHome && "숙소에서 "}{formatKm(km)}</span>}
-          {closedOn(p.notes, day.date.slice(0, 10)) && (
+          {shutOn(p, day.date.slice(0, 10)) && (
             <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">이 날 휴무</span>
           )}
           {isWet(weather) && isOutdoor(p) && (
@@ -275,7 +276,7 @@ function DayBoxImpl({
           ) : (
             isWet(weather) &&
             isIndoor(p) &&
-            !closedOn(p.notes, day.date.slice(0, 10)) && (
+            !shutOn(p, day.date.slice(0, 10)) && (
               <span className="ml-1.5 text-micro text-[var(--color-cyan)]">실내 — 비 와도 OK</span>
             )
           )}
@@ -446,7 +447,7 @@ function DayBoxImpl({
       {isCollapsed &&
         (() => {
           const iso = day.date.slice(0, 10);
-          const shut = day.items.filter((it) => !past && !it.visitedAt && closedOn(placeById.get(it.placeId)?.notes ?? null, iso));
+          const shut = day.items.filter((it) => !past && !it.visitedAt && shutOnDay(placeById.get(it.placeId), iso));
           if (shut.length === 0) return null;
           return (
             <div className="px-1 -mt-1 pb-1.5 text-micro font-semibold text-[var(--color-danger)] truncate">
@@ -652,8 +653,8 @@ function DayBoxImpl({
                     closed={
                       past || it.visitedAt || longGone
                         ? undefined
-                        : closedOn(place.notes, day.date.slice(0, 10))
-                        ? "이 날은 휴무"
+                        : shutOn(place, day.date.slice(0, 10))
+                        ? shutLabel(place, day.date.slice(0, 10))
                         : timeZone === "Asia/Tokyo" && museumMaybeClosed(place, day.date.slice(0, 10))
                           ? "미술관·박물관은 월요일(공휴일이면 다음 날) 휴관 많음 — 확인"
                           : (() => {
@@ -691,7 +692,7 @@ function DayBoxImpl({
                               return !it.visitedAt && irregularClosed(place.notes) ? "부정기 휴무(不定休) — 가기 전에 SNS·구글 지도 확인" : undefined;
                             })()
                     }
-                    closedGuess={!closedOn(place.notes, day.date.slice(0, 10))}
+                    closedGuess={!shutOn(place, day.date.slice(0, 10))}
                     accent={accent}
                     place={place}
                     selected={selectedPlaceId === place.id}
@@ -800,7 +801,7 @@ function GapRow({
 }) {
   if (minutes == null || !from) return null;
   const near = places
-    .filter((p) => !closedOn(p.notes, iso))
+    .filter((p) => !shutOn(p, iso))
     .map((p) => {
       const a = haversineKm(p, from);
       const b = haversineKm(p, to);

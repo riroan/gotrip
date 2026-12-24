@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { keepMemoDraft, readMemoDraft } from "@/lib/memo-draft";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
 import { cashOnly, irregularClosed, toggleIrregularClosed, closedDays, closedOn, closesBeforeEnd, fitHours, hasHolidayShift, markedReservation, needsReservation, museumMaybeClosed, openHours, outsideHours, toggleClosedDay, toggleHolidayShift, toggleCashOnly, toggleReservation } from "@/lib/weekday-notes";
+import { shutOn } from "@/lib/year-end";
 import {
   useUpdateDayItem,
   useUpdatePlace,
@@ -246,8 +247,10 @@ export function DayItemDialog({
         {(() => {
           if (!item || !days || !onMoveToDay) return null;
           const cur = days.findIndex((d) => d.id === currentDayId);
-          if (cur < 0 || !closedOn(notes, days[cur].date.slice(0, 10))) return null;
-          const shut = (iso: string) => closedOn(notes, iso) || (!!japan && !!place && museumMaybeClosed(place, iso));
+          // 적고 있는 메모 기준 + 발표된 연말연시 휴관
+          const closed = (iso: string) => (place ? shutOn({ ...place, notes }, iso) : closedOn(notes, iso));
+          if (cur < 0 || !closed(days[cur].date.slice(0, 10))) return null;
+          const shut = (iso: string) => closed(iso) || (!!japan && !!place && museumMaybeClosed(place, iso));
           const to = days.findIndex((d, i) => i > cur && !shut(d.date.slice(0, 10)));
           return (
             <p role="status" className="flex items-center gap-2 text-caption font-semibold text-[var(--color-danger)]">
@@ -262,7 +265,7 @@ export function DayItemDialog({
                   }}
                   className="pressable tap-target shrink-0 px-2.5 h-8 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-micro"
                 >
-                  Day {to + 1} · {formatDayMarker(days[to].date)} 로 옮기기
+                  Day {to + 1} · {formatDayMarker(days[to].date)}요일로 옮기기
                 </button>
               )}
             </p>
@@ -610,7 +613,7 @@ export function DayItemDialog({
                 const dt = new Date(d.date);
                 // 이 장소가 쉬는 날 (메모의 휴무 요일·일본 미술관 월요일) — 그날로 옮기지 않게
                 const iso = d.date.slice(0, 10);
-                const shut = !!place && (closedOn(place.notes, iso) || (!!japan && museumMaybeClosed(place, iso)));
+                const shut = !!place && (shutOn(place, iso) || (!!japan && museumMaybeClosed(place, iso)));
                 const hol = japan ? holidayOn("Asia/Tokyo", iso)?.kind : undefined;
                 // 그날엔 다른 도시에 묵음 (오사카 장소를 후쿠오카 날로) — 누를 순 있되 점선·흐린 글씨로
                 const far = !!place && !!reach && !reach(place, iso);

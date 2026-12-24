@@ -26,7 +26,7 @@ import { formatMoney, totalsByCurrency } from "@/lib/money";
 import { bookingEventsOn, bookingIsoToInput, formatBookingTime } from "@/lib/booking-time";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { placeLabel } from "@/lib/place-label";
-import { closedOn } from "@/lib/weekday-notes";
+import { shutOn } from "@/lib/year-end";
 import { nearCity, sakuraTrip } from "@/lib/sakura";
 import { moveOn, stayHomeOn } from "@/lib/day-hops";
 import { nozomiReserved } from "@/lib/shinkansen";
@@ -288,7 +288,7 @@ function SpecialDays({ trip }: { trip: TripDetail }) {
     const iso = d.date.slice(0, 10);
     return d.items
       .map((it) => placeById.get(it.placeId))
-      .filter((p) => p && closedOn(p.notes, iso))
+      .filter((p) => p && shutOn(p, iso))
       .map((p) => ({ from: iso, to: iso, kind: "closed" as const, name: `${placeLabel(p!)} 휴무일 — 다른 날로 옮기기` }));
   });
   // 식당·체험 예약 — 날짜가 박힌 일정이라 그 주변 계획의 기준

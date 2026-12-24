@@ -12,7 +12,8 @@ import { formatKm, nearestDay } from "@/lib/geo";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { isIndoor, isOutdoor, isSunny, isWet, type DayWeather } from "@/lib/weather";
 import { bookingIsoToInput, reservedFor } from "@/lib/booking-time";
-import { closedOn, museumMaybeClosed } from "@/lib/weekday-notes";
+import { museumMaybeClosed } from "@/lib/weekday-notes";
+import { shutOn } from "@/lib/year-end";
 import { nearCity } from "@/lib/sakura";
 import { holidayOn } from "@/lib/holidays";
 import { cn } from "@/lib/utils";
@@ -113,9 +114,9 @@ function UnassignedPlacesImpl({
                   {(() => {
                     const near = placeById ? nearestDay(p, days, placeById, fromIdx) : null;
                     // 공원·정원 같은 야외는 예보상 맑은 첫날도 (꽃구경 명소 담아 둔 것)
-                    const sunnyIdx = isOutdoor(p) ? days.findIndex((d, i) => i >= fromIdx && isSunny(weather?.[d.date.slice(0, 10)]) && reach(p, d.date.slice(0, 10)) && !closedOn(p.notes, d.date.slice(0, 10))) : -1;
+                    const sunnyIdx = isOutdoor(p) ? days.findIndex((d, i) => i >= fromIdx && isSunny(weather?.[d.date.slice(0, 10)]) && reach(p, d.date.slice(0, 10)) && !shutOn(p, d.date.slice(0, 10))) : -1;
                     // 미술관·수족관 같은 실내는 비 예보 첫날 (비 오는 날 할 거리)
-                    const wetIdx = isIndoor(p) ? days.findIndex((d, i) => i >= fromIdx && isWet(weather?.[d.date.slice(0, 10)]) && reach(p, d.date.slice(0, 10)) && !closedOn(p.notes, d.date.slice(0, 10))) : -1;
+                    const wetIdx = isIndoor(p) ? days.findIndex((d, i) => i >= fromIdx && isWet(weather?.[d.date.slice(0, 10)]) && reach(p, d.date.slice(0, 10)) && !shutOn(p, d.date.slice(0, 10))) : -1;
                     // 예약 탭에 이 장소의 식당·체험 예약이 있으면 그 날 (예약이 방문 날을 정함)
                     const booked = bookings?.find((b) => b.kind === "activity" && reservedFor([b], [p.name, p.alias]));
                     const bookedAt = booked ? bookingIsoToInput(booked.startAt, booked.localTime) : null;
@@ -131,7 +132,7 @@ function UnassignedPlacesImpl({
                         {near && (
                           <MenuItem onSelect={() => onAssign(p.id, days[near.idx].id)}>
                             가까운 날 · Day {near.idx + 1} ({formatKm(near.km)})
-                            {closedOn(p.notes, days[near.idx].date.slice(0, 10)) && " · 휴무"}
+                            {shutOn(p, days[near.idx].date.slice(0, 10)) && " · 휴무"}
                           </MenuItem>
                         )}
                         {sunnyIdx >= 0 && (
@@ -163,7 +164,7 @@ function UnassignedPlacesImpl({
                         {!reach(p, d.date.slice(0, 10)) && (
                           <span className="ml-1.5 text-micro text-[var(--color-text-4)]">다른 도시</span>
                         )}
-                        {closedOn(p.notes, d.date.slice(0, 10)) ? (
+                        {shutOn(p, d.date.slice(0, 10)) ? (
                           <span className="ml-1.5 text-micro font-semibold text-[var(--color-danger)]">휴무</span>
                         ) : (
                           timezone === "Asia/Tokyo" &&

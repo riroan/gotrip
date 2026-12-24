@@ -18,7 +18,8 @@ import { spreadPlaces } from "@/lib/spread";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 import { isIndoor, isOutdoor, isSunny, isWet, type DayWeather } from "@/lib/weather";
-import { closedOn, museumMaybeClosed, noHoursThatDay } from "@/lib/weekday-notes";
+import { museumMaybeClosed, noHoursThatDay } from "@/lib/weekday-notes";
+import { shutOn } from "@/lib/year-end";
 
 export type Assignment = { placeId: number; dayId: number; startTime: string | null };
 
@@ -81,7 +82,7 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
         max,
         even: long,
         // 이름에 적은 당일치기 곳(닛코 등)은 숙소에서 멀어도 됨
-        fits: (p, iso) => (inAreas(p, areasIn(titles.get(iso))) != null || withinReach(trip, p, iso)) && !closedOn(p.notes, iso) && !noHoursThatDay(p.notes, iso) && !(japan && museumMaybeClosed(p, iso)),
+        fits: (p, iso) => (inAreas(p, areasIn(titles.get(iso))) != null || withinReach(trip, p, iso)) && !shutOn(p, iso) && !noHoursThatDay(p.notes, iso) && !(japan && museumMaybeClosed(p, iso)),
         score: (p, iso) => {
           const w = weather[iso];
           // '미술관·박물관' 이라 적은 날엔 전시만, 그 밖의 이름이 있는 날은 이름 없는 날보다 나중에

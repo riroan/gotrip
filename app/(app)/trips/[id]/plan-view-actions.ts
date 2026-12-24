@@ -26,7 +26,7 @@ import { restoreItems, toLayout } from "@/lib/trip-layout";
 import { useAssignMany } from "./use-assign-many";
 import { useDelayDay } from "./use-delay-day";
 import { fillStartTimes, pushDays, pushTitles, travelMinutes } from "@/lib/day-plan";
-import { closedOn } from "@/lib/weekday-notes";
+import { shutOn } from "@/lib/year-end";
 import { bookingEventsOn, wallClockNow } from "@/lib/booking-time";
 
 export function usePlanActions(
@@ -181,7 +181,7 @@ export function usePlanActions(
       const shut = [...moved].flatMap(([i, items]) =>
         items.flatMap((it) => {
           const p = placeById.get(it.placeId);
-          return p && closedOn(p.notes, trip.days[i].date.slice(0, 10)) && !closedOn(p.notes, trip.days[i - 1].date.slice(0, 10)) ? [placeLabel(p)] : [];
+          return p && shutOn(p, trip.days[i].date.slice(0, 10)) && !shutOn(p, trip.days[i - 1].date.slice(0, 10)) ? [placeLabel(p)] : [];
         }),
       );
       show({

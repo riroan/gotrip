@@ -9,7 +9,7 @@ import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { bookingEventsOn } from "@/lib/booking-time";
 import { placeLabel } from "@/lib/place-label";
 import { formatDayMarker } from "@/lib/trip-helpers";
-import { closedOn } from "@/lib/weekday-notes";
+import { shutOn } from "@/lib/year-end";
 import type { DayWeather } from "@/lib/weather";
 
 export function DaySwapSheet({
@@ -58,7 +58,7 @@ export function DaySwapSheet({
             if (i < from || d.id === src.id || d.items.some((it) => it.visitedAt)) return null;
             const iso = d.date.slice(0, 10);
             const w = weather[iso];
-            const shut = src.items.map((it) => placeById.get(it.placeId)).filter((p) => p && closedOn(p.notes, iso));
+            const shut = src.items.map((it) => placeById.get(it.placeId)).filter((p) => p && shutOn(p, iso));
             const booked = bookingEventsOn(bookings, iso).filter((e) => e.booking.kind !== "stay");
             const away = src.items.some((it) => fits(it.placeId, src.date.slice(0, 10)) && !fits(it.placeId, iso));
             const empty = d.items.length === 0 && !d.title;

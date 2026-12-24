@@ -4,7 +4,8 @@ import { haversineKm } from "@/lib/geo";
 import { airportBy, isDomesticRoute } from "@/lib/airports";
 import { bookingEventsOn } from "@/lib/booking-time";
 import { travelMinutes } from "@/lib/day-plan";
-import { closedOn, minutesToClose, museumMaybeClosed, noHoursThatDay, openHours, outsideHours } from "@/lib/weekday-notes";
+import { minutesToClose, museumMaybeClosed, noHoursThatDay, openHours, outsideHours } from "@/lib/weekday-notes";
+import { shutOn } from "@/lib/year-end";
 
 type Place = TripDetail["places"][number];
 export type PickKind = "food" | "cafe" | "see";
@@ -80,7 +81,7 @@ function openState(p: Place, date: string, wall: string, timezone: string, trave
   const clock = Number(wall.slice(0, 2)) * 60 + Number(wall.slice(3, 5));
   if (clock < 6 * 60) {
     const eve = new Date(Date.parse(`${date}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-    const late = closedOn(p.notes, eve) ? undefined : openHours(p.notes, eve).find((r) => clock + 1440 >= r.open && clock + 1440 < r.close);
+    const late = shutOn(p, eve) ? undefined : openHours(p.notes, eve).find((r) => clock + 1440 >= r.open && clock + 1440 < r.close);
     if (late) {
       const left = late.close - clock - 1440;
       if (travel != null && left <= travel) return { state: "closed", label: "가는 동안 닫아" };
@@ -89,7 +90,7 @@ function openState(p: Place, date: string, wall: string, timezone: string, trave
     const hours = openHours(p.notes, date);
     if (hours.length > 0 && !hours.some((r) => clock >= r.open && clock < r.close)) return { state: "closed", label: "지금 닫힘" };
   }
-  if (closedOn(p.notes, date) || noHoursThatDay(p.notes, date)) return { state: "closed", label: "오늘 쉬는 날" };
+  if (shutOn(p, date) || noHoursThatDay(p.notes, date)) return { state: "closed", label: "오늘 쉬는 날" };
   const out = outsideHours(p.notes, wall, date);
   if (out) {
     // 저녁에 다시 여는 곳(중간 휴식)이면 언제 여는지

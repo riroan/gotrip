@@ -18,7 +18,8 @@ import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { CarTaxiFront, Check, ChevronRight, Flower2, Footprints, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X, MapPin } from "lucide-react";
 import { lastTrain } from "@/lib/last-train";
-import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, fitHours, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noHoursThatDay, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
+import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closesBeforeEnd, fitHours, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noHoursThatDay, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
+import { shutLabel, shutOn } from "@/lib/year-end";
 import { weekRecap } from "@/lib/week-recap";
 import { SAKURA_FORECAST_URL, sakuraOn } from "@/lib/sakura";
 import { moveInfo, stayHomeOn, withinReach } from "@/lib/day-hops";
@@ -262,14 +263,15 @@ export function NextUp({
   const km = userLocation ? haversineKm(userLocation, place) : null;
   const walk = km != null ? walkMinutes(km) : null;
   // 지금 나가도 늦으면 — 도착할 시각에 맞춰 남은 일정을 한꺼번에 (예약한 곳이면 말만)
-  const lateMin = nowHHmm ? lateBy(dueTime(foundItem.startTime, ev?.time, nowHHmm), stayMinutes(day.items, day.items.indexOf(foundItem)) ?? 60, nowHHmm, km) : null;
+  const shut = shutOn(place, day.date.slice(0, 10));
+  const lateMin = nowHHmm && !shut ? lateBy(dueTime(foundItem.startTime, ev?.time, nowHHmm), stayMinutes(day.items, day.items.indexOf(foundItem)) ?? 60, nowHHmm, km) : null;
   const lateTo = lateMin == null || ev ? null : (delayedTimes(trip, day, lateMin, nowHHmm).list.find(([id]) => id === foundItem.id)?.[1] ?? null);
   const linkClass =
     "pressable shrink-0 px-3 h-11 inline-flex items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] text-caption font-semibold";
   // 휴무(메모)·휴관일 듯(미술관 월요일)일 때 — 문 여는 가장 가까운 뒷날로 미루기 (헛걸음하기 전에)
   const openIdx = trip.days.findIndex((d, i) => {
     const iso = d.date.slice(0, 10);
-    return i > todayIdx && withinReach(trip, place, iso) && !closedOn(place.notes, iso) && !(trip.timezone === "Asia/Tokyo" && museumMaybeClosed(place, iso));
+    return i > todayIdx && withinReach(trip, place, iso) && !shutOn(place, iso) && !(trip.timezone === "Asia/Tokyo" && museumMaybeClosed(place, iso));
   });
   const postpone =
     openIdx > 0 ? (
@@ -326,9 +328,9 @@ export function NextUp({
           </div>
         );
       })()}
-      {closedOn(place.notes, day.date.slice(0, 10)) ? (
+      {shutOn(place, day.date.slice(0, 10)) ? (
         <div role="status" className="mt-0.5 flex items-center gap-2 text-caption font-semibold text-[var(--color-danger)]">
-          <span className="flex-1 min-w-0">오늘은 휴무일 수 있어</span>
+          <span className="flex-1 min-w-0">{shutLabel(place, day.date.slice(0, 10)).replace("이 날은 휴무", "오늘은 휴무일 수 있어")}</span>
           {postpone}
         </div>
       ) : (
@@ -341,7 +343,7 @@ export function NextUp({
         )
       )}
       {/* 영업시간에 오늘 요일이 없음 ("화~일 11-21" 의 월요일) */}
-      {noHoursThatDay(place.notes, day.date.slice(0, 10)) && !closedOn(place.notes, day.date.slice(0, 10)) && (
+      {noHoursThatDay(place.notes, day.date.slice(0, 10)) && !shutOn(place, day.date.slice(0, 10)) && (
         <div role="status" className="mt-0.5 flex items-center gap-2 text-caption font-semibold text-[var(--color-amber)]">
           <span className="flex-1 min-w-0">오늘 요일엔 영업시간이 없어 — 쉬는 날일 수 있어</span>
         </div>
@@ -433,7 +435,7 @@ export function NextUp({
           )}
         </div>
       )}
-      {lateMin == null && found.state === "upcoming" && (() => {
+      {lateMin == null && !shut && found.state === "upcoming" && (() => {
         const h = nowHHmm ? leaveHint(dueTime(foundItem.startTime, ev?.time, nowHHmm), nowHHmm, km) : null;
         if (!h) return null;
         return (
@@ -680,7 +682,7 @@ export function EmptyDaySuggest({ trip, dayIdx, word, now, className = "mt-1.5 m
       (areas.length === 0 || inAreas(p, areas) != null) &&
       !(wall && outsideHours(p.notes, wall, date)) &&
       withinReach(trip, p, date) &&
-      !closedOn(p.notes, date) &&
+      !shutOn(p, date) &&
       !(trip.timezone === "Asia/Tokyo" && museumMaybeClosed(p, date)),
   );
   const byWeather = isSunny(weather) ? pool.filter(isOutdoor) : isWet(weather) ? pool.filter(isIndoor) : [];
@@ -924,7 +926,7 @@ export function TomorrowPreview({
                 // 휴무면 문 여는 첫날로, 비 오는데 공원·정원 같은 야외면 예보상 맑은 첫날로 미루기 (한 달 살기는 날이 넉넉함)
                 // 메모에 휴무 요일이 없는 일본 미술관·박물관은 월요일(공휴일이면 다음 날) 휴관으로 봄
                 const shut = (iso: string) =>
-                  closedOn(p.notes, iso) || (trip.timezone === "Asia/Tokyo" && museumMaybeClosed(p, iso));
+                  shutOn(p, iso) || (trip.timezone === "Asia/Tokyo" && museumMaybeClosed(p, iso));
                 const closed = shut(date);
                 const rainOut = !closed && wet && isOutdoor(p);
                 if (!closed && !rainOut) {
@@ -953,10 +955,10 @@ export function TomorrowPreview({
                     <span
                       className={cn(
                         "shrink-0 text-micro font-semibold",
-                        !closed ? "text-[var(--color-cyan)]" : closedOn(p.notes, date) ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]",
+                        !closed ? "text-[var(--color-cyan)]" : shutOn(p, date) ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]",
                       )}
                     >
-                      {closed ? (closedOn(p.notes, date) ? "휴무" : "휴관일 듯") : "야외"}
+                      {closed ? (shutOn(p, date) ? "휴무" : "휴관일 듯") : "야외"}
                     </span>
                     {to > 0 && (
                       <button
@@ -1573,7 +1575,7 @@ export function NearbySaved({
                   {formatKm(km)}
                   {walk != null && <> · 도보 {walk}분</>}
                   {at && <span className="ml-1.5 font-sans">Day {at.dayIdx + 1} 에 넣어 둠</span>}
-                  {closedOn(p.notes, date) ? (
+                  {shutOn(p, date) ? (
                     <span className="ml-1.5 font-sans font-semibold text-[var(--color-danger)]">오늘 휴무</span>
                   ) : (
                     trip.timezone === "Asia/Tokyo" &&

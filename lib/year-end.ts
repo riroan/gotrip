@@ -1,6 +1,7 @@
 // 연말연시에 쉬는 명소 — 각 시설 발표나 정해진 휴관일로 확인한 것만. 해마다 달라서 확인한 해(2026–27)에만 씀.
 // 카드와 함께 늘 실리는 파일이라 city-spots(명소 전체)를 끌어오지 않고 좌표를 따로 적음 — 같은지는 테스트가 봄.
 import { haversineKm } from "@/lib/geo";
+import { closedOn } from "@/lib/weekday-notes";
 
 export type YearEndClosure = {
   /** city-spots 의 일본어 이름 */
@@ -52,6 +53,21 @@ export const yearEndIn = (city: string | null, isos: string[]): YearEndClosure[]
 /** 담아 둔 장소가 그날 쉬는 명소인지 — 이름이 같거나 바로 그 자리(120m) */
 export const yearEndOf = (p: { name: string; lat: number | null; lng: number | null }, iso: string): YearEndClosure | null =>
   YEAR_END.find((x) => inside(x, iso) && (p.name === x.name || p.name === x.ja || (haversineKm(x, p) ?? 9) < 0.12)) ?? null;
+
+/** 그날 문을 닫는 곳 — 메모에 적은 휴무, 또는 발표된 연말연시 휴관. 일부만 쉬는 곳(오사카성 천수각)은 그 이름일 때만 */
+export function shutOn(p: { name: string; alias?: string | null; lat: number | null; lng: number | null; notes: string | null }, iso: string): boolean {
+  if (closedOn(p.notes, iso)) return true;
+  const x = yearEndOf(p, iso);
+  return !!x && (!x.part || `${p.name} ${p.alias ?? ""}`.includes(x.part));
+}
+
+export const shutOnDay = (p: Parameters<typeof shutOn>[0] | undefined, iso: string) => !!p && shutOn(p, iso);
+
+/** 휴무 경고 한 줄 — 메모에 안 적은 연말연시 휴관이면 언제까지 쉬는지도 */
+export function shutLabel(p: Parameters<typeof shutOn>[0], iso: string): string {
+  const x = closedOn(p.notes, iso) ? null : yearEndOf(p, iso);
+  return x ? `연말연시 휴관 ${closureRange(x)}` : "이 날은 휴무";
+}
 
 /** 점검·공사로 길게 쉬는 명소 — 발표된 날짜만 */
 export const LONG_SHUT: { ja: string; from: string; to: string }[] = [

@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import { airportRush, closedMark, eveNight, newYearDays, newYearTips, shrinesFor, toggleClosedDate } from "@/lib/new-year";
+import { shutLabel, shutOn } from "@/lib/year-end";
 import { expect } from "./expect";
 
 const DAYS = ["2026-12-28", "2026-12-29", "2026-12-31", "2027-01-01", "2027-01-03", "2027-01-04"];
@@ -49,5 +50,17 @@ describe("airportRush", () => {
     expect(airportRush("2027-01-03")!.includes("휴일 시간표")).toBe(true);
     expect(airportRush("2026-12-26")!.includes("휴일 시간표")).toBe(false);
     expect(airportRush("2027-01-06")).toBe(null);
+  });
+});
+
+describe("shutOn", () => {
+  const at = (name: string, notes: string | null = null, lat = 0, lng = 0) => ({ name, alias: null, lat, lng, notes });
+  it("메모에 없어도 발표된 연말연시 휴관이면 닫힌 날", () => {
+    expect(shutOn(at("히메지성", null, 34.8394, 134.6939), "2026-12-29")).toBe(true);
+    expect(shutLabel(at("히메지성"), "2026-12-29")).toBe("연말연시 휴관 12/29–12/30");
+    expect(shutOn(at("히메지성"), "2026-12-31")).toBe(false);
+    // 공원은 열려 있음 — 천수각만
+    expect([shutOn(at("오사카성 공원", null, 34.6873, 135.5262), "2026-12-30"), shutOn(at("오사카성 천수각", null, 34.6873, 135.5262), "2026-12-30")]).toEqual([false, true]);
+    expect(shutLabel(at("가게", "수요일 휴무"), "2026-12-30")).toBe("이 날은 휴무");
   });
 });

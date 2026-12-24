@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { ChevronDown, Landmark, ListPlus, Plus } from "lucide-react";
 import { busyAreas } from "@/lib/areas";
 import { holidayOn } from "@/lib/holidays";
-import { closedOn } from "@/lib/weekday-notes";
+import { shutOnDay } from "@/lib/year-end";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { totalsByCurrency, formatMoney } from "@/lib/money";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -636,7 +636,7 @@ export const PlanView = memo(function PlanView({
             timezone={trip.timezone}
             weather={weather}
             closedDay={(d) =>
-              !over && trip.days.indexOf(d) >= todayIdx && d.items.some((it) => !it.visitedAt && closedOn(placeById.get(it.placeId)?.notes ?? null, d.date.slice(0, 10)))
+              !over && trip.days.indexOf(d) >= todayIdx && d.items.some((it) => !it.visitedAt && shutOnDay(placeById.get(it.placeId), d.date.slice(0, 10)))
             }
             sakuraNear={(iso) => weatherRegionList.find((r) => r.dates.includes(iso)) ?? null}
             todayIdx={todayIdx}
