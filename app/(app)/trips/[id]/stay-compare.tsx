@@ -138,6 +138,8 @@ function OptionList({ trip, nights, onEdit, onAsk, onPick }: { trip: TripDetail;
   // 차이는 현지 통화로 (모두 원화로 적었으면 원화)
   const base = options.length > 0 && options.every((o) => o.currency === "KRW") ? "KRW" : local;
   const rows = rankStays(options, nights, convertTo(base));
+  // 환율을 모르는 후보가 섞이면 순서를 말하지 않음 — 못 견준 채로 '제일 쌈'이 붙던 것
+  const ranked = rows.length > 1 && rows.every((r) => r.more != null);
   // 숙소를 일부만 정했으면 남은 밤만 계산하는 중 — 전체 숙소 예산과 견주면 늘 '예산 안'
   const partial = nights < trip.days.length - 1;
   const stayBudget = partial ? undefined : trip.budgetPlan?.stay;
@@ -151,6 +153,7 @@ function OptionList({ trip, nights, onEdit, onAsk, onPick }: { trip: TripDetail;
         </p>
       )}
       {partial && rows.length > 0 && <p className="text-caption text-[var(--color-text-2)]">아직 숙소가 없는 {nights}박만 계산했어</p>}
+      {rows.length > 1 && !ranked && rates && <p className="text-caption text-[var(--color-text-2)]">환율을 못 불러와서 통화가 다른 후보끼리는 아직 못 견줘</p>}
       <ol className="flex flex-col gap-2.5">
         {rows.map(({ option: o, total, perNight, more }, i) => {
           const krw = o.currency !== "KRW" && krwOf(o.currency) ? total * krwOf(o.currency)! : null;
@@ -178,7 +181,7 @@ function OptionList({ trip, nights, onEdit, onAsk, onPick }: { trip: TripDetail;
                     </span>
                   )}
                 </button>
-                {rows.length > 1 && more != null && (
+                {ranked && more != null && (
                   <span className={cn("shrink-0 pt-0.5 text-caption tabular-nums whitespace-nowrap", i === 0 ? "font-semibold text-[var(--color-cyan)]" : "text-[var(--color-text-3)]")}>
                     {i === 0 ? "제일 쌈" : `+${formatMoney(Math.round(more), base)}`}
                   </span>
@@ -210,7 +213,7 @@ function OptionList({ trip, nights, onEdit, onAsk, onPick }: { trip: TripDetail;
               {!!o.has?.length && <p className="mt-1 text-caption text-[var(--color-text-2)]">{o.has.join(" · ")}</p>}
               {o.notes && <p className="mt-1 text-caption text-[var(--color-text-2)] whitespace-pre-line">{o.notes}</p>}
               <div className="mt-2.5 flex flex-wrap items-center gap-x-1 gap-y-2">
-                <Button size="sm" variant={i === 0 ? "primary" : "tonal"} onClick={() => onPick(o)} className="mr-1">
+                <Button size="sm" variant={ranked && i === 0 ? "primary" : "tonal"} onClick={() => onPick(o)} className="mr-1">
                   여기로 정하기
                 </Button>
                 <button type="button" onClick={() => onAsk(o)} aria-label={`${o.name}에 물어보기`} className="pressable tap-target inline-flex items-center gap-1 h-8 px-2 text-caption text-[var(--color-cyan)]">
