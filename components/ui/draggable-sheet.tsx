@@ -8,7 +8,8 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { motion, AnimatePresence, useDragControls } from "motion/react";
 import { X } from "lucide-react";
 import { keepOpenOnToast } from "@/lib/toast";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useConfirm } from "./confirm";
 import { useKeyboardInset, useVisualViewportHeight } from "@/lib/hooks/use-keyboard-inset";
 
 type Props = {
@@ -20,6 +21,9 @@ type Props = {
   srDescription?: string;
   // dvh 단위. 짧은 폼은 80, 기본 92.
   maxHeightDvh?: number;
+  /** 지금 칸에 적힌 것 (JSON.stringify([...])). 열 때와 달라진 채 ✕·끌어내리기로 닫으면 저장할지 물어봄.
+   *  시트 안 폼을 그대로 제출하므로 폼의 저장이 곧 저장. 부모가 직접 닫는 건(저장 뒤) 묻지 않음. */
+  draft?: string;
   children: React.ReactNode;
 };
 
@@ -30,8 +34,38 @@ export function DraggableSheet({
   description,
   srDescription,
   maxHeightDvh = 92,
+  draft,
   children,
 }: Props) {
+  const confirm = useConfirm();
+  const [base, setBase] = useState<string | undefined>(draft);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) setBase(draft);
+  }
+  const bodyRef = useRef<HTMLDivElement>(null);
+  // draft 를 못 주는 폼(시트 안에서 바뀌는 화면) — form 에 data-keep 을 달면 글자를 친 뒤로는 물어봄
+  const typedForm = useRef<HTMLFormElement | null>(null);
+  const asking = useRef(false);
+  const requestClose = async () => {
+    if (asking.current) return;
+    const dirty = (draft !== undefined && draft !== base) || !!typedForm.current?.isConnected;
+    if (!dirty) return onOpenChange(false);
+    asking.current = true;
+    const ok = await confirm({ title: "적은 걸 저장할까?", description: "아직 저장 안 한 게 있어.", confirmLabel: "저장", cancelLabel: "저장 안 함" });
+    asking.current = false;
+    if (!ok) {
+      typedForm.current = null;
+      return onOpenChange(false);
+    }
+    (typedForm.current?.isConnected ? typedForm.current : bodyRef.current?.querySelector("form"))?.requestSubmit();
+  };
+  const closeRef = useRef(requestClose);
+  useEffect(() => {
+    closeRef.current = requestClose;
+  });
+
   const dragControls = useDragControls();
   // 키보드가 떠 있으면 시트를 키보드 위로 올리고 높이도 보이는 영역에 맞춤 (iOS).
   const keyboardInset = useKeyboardInset();
@@ -44,14 +78,14 @@ export function DraggableSheet({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.isComposing) return;
       if (document.querySelector("[role=alertdialog], [role=menu], [role=listbox]")) return;
-      onOpenChange(false);
+      void closeRef.current();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onOpenChange]);
+  }, [open]);
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={(v) => (v ? onOpenChange(true) : void requestClose())}>
       <AnimatePresence>
         {open && (
           <Dialog.Portal forceMount>
@@ -89,7 +123,7 @@ export function DraggableSheet({
                 dragElastic={{ top: 0, bottom: 0.2 }}
                 onDragEnd={(_, info) => {
                   if (info.offset.y > 120 || info.velocity.y > 600)
-                    onOpenChange(false);
+                    void requestClose();
                 }}
               >
                 {/* 손잡이 + 제목 — 스크롤해도 남아서 ✕ 가 내용과 겹치지 않고, 제목을 끌어내려도 닫힘 */}
@@ -109,6 +143,11 @@ export function DraggableSheet({
                 </Dialog.Close>
 
                 <div
+                  ref={bodyRef}
+                  onInput={(e) => {
+                    const form = (e.target as HTMLElement).closest<HTMLFormElement>("form[data-keep]");
+                    if (form) typedForm.current = form;
+                  }}
                   style={{
                     // 키보드가 떠 있으면 홈 인디케이터 여백 불필요
                     paddingBottom:

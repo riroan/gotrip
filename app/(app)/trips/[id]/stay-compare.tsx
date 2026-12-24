@@ -432,7 +432,7 @@ function OptionForm({ trip, nights, initial, area, onDone }: { trip: TripDetail;
   );
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 pt-3 pb-6">
+    <form data-keep onSubmit={submit} className="flex flex-col gap-3 pt-3 pb-6">
       <input value={f.name} onChange={set("name")} maxLength={100} placeholder="이름 — 예: 긴시초 먼슬리맨션" aria-label="숙소 이름" className={inputClass} />
       <input value={f.link} onChange={set("link")} maxLength={1000} placeholder="링크 (선택)" aria-label="링크" inputMode="url" autoCapitalize="none" className={inputClass} />
       <div className="flex gap-2">

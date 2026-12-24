@@ -48,7 +48,8 @@ type Props = {
   suggestedStart?: string | null;
   /** 이 날 같은 이름의 식당·체험 예약 시각 (예약 탭) — 일정 시각과 다르면 맞추는 칩 */
   reservedAt?: string | null;
-  onMoveToDay?: (itemId: number, dayId: number) => void;
+  /** startTime: 시트에서 고친 시각 — 옮긴 날의 시간순 자리를 그 시각으로 */
+  onMoveToDay?: (itemId: number, dayId: number, startTime?: string | null) => void;
   onRemoveFromDay?: (itemId: number) => void;
   /** 같은 장소를 다른 날에도 — 단골 가게·헬스장·코인세탁 (시각·소요는 지금 일정과 같게) */
   onAddToDay?: (placeId: number, dayId: number, startTime: string | null, durationMin: number | null) => (() => void) | undefined;
@@ -105,8 +106,12 @@ export function DayItemDialog({
     }
   }
 
-  async function submit(e: { preventDefault(): void }) {
+  function submit(e: { preventDefault(): void }) {
     e.preventDefault();
+    return save();
+  }
+  /** placeOnly: 일정에서 뺀 뒤 — 시간은 버리고 장소에 적은 것(메모·별명)만 */
+  async function save(placeOnly = false) {
     if (!place) return;
     const dur = durationMin.trim() ? Number.parseInt(durationMin, 10) : null;
     const nextNotes = notes.trim() || null;
@@ -144,8 +149,8 @@ export function DayItemDialog({
       // 바뀐 것만 전송 — 같은 여행의 저장은 순서대로 하나씩 나가므로 불필요한 요청이 뒤 저장을 늦춤
       // 날짜 미정 장소는 item 없이 열림 — 메모·별명·종류·링크만
       const itemChanged =
-        !!item && (nextStart !== (item.startTime ?? null) || nextDur !== (item.durationMin ?? null));
-      const save = Promise.all([
+        !!item && !placeOnly && (nextStart !== (item.startTime ?? null) || nextDur !== (item.durationMin ?? null));
+      const sending = Promise.all([
         itemChanged
           ? updateItem.mutateAsync({ id: item!.id, startTime: nextStart, durationMin: nextDur })
           : Promise.resolve(),
@@ -164,7 +169,7 @@ export function DayItemDialog({
         onOpenChange(false);
         return;
       }
-      await settleUnlessOffline(save);
+      await settleUnlessOffline(sending);
       onOpenChange(false);
     } catch {
       /* toast from hook */
@@ -191,8 +196,9 @@ export function DayItemDialog({
       });
       return;
     }
-    onMoveToDay?.(item.id, dayId);
-    onOpenChange(false);
+    // 적던 시간·메모도 같이 저장 (저장이 끝나면 시트를 닫음) — 옮기면 다 사라졌음
+    onMoveToDay?.(item.id, dayId, startTime.trim() || null);
+    void save();
   };
   const pending = isBusy(updateItem) || isBusy(updatePlace);
 
@@ -201,6 +207,7 @@ export function DayItemDialog({
       open={open}
       onOpenChange={onOpenChange}
       maxHeightDvh={88}
+      draft={JSON.stringify([startTime, durationMin, notes.trim(), alias.trim(), link.trim(), category])}
       title={
         <span className="block truncate">
           {place ? placeLabel(place) : "항목 편집"}
@@ -230,7 +237,7 @@ export function DayItemDialog({
                   type="button"
                   onClick={(e) => {
                     // 방금 적은 휴무 메모를 보고 뜨는 버튼 — 옮기고 나서 적은 것도 저장 (저장이 끝나면 시트를 닫음)
-                    onMoveToDay(item.id, days[to].id);
+                    onMoveToDay(item.id, days[to].id, startTime.trim() || null);
                     void submit(e);
                   }}
                   className="pressable tap-target shrink-0 px-2.5 h-8 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-micro"
@@ -511,17 +518,22 @@ export function DayItemDialog({
         </div>
 
         {/* 저장은 시트 아래에 붙여 둠 — 메모·종류·링크 아래까지 스크롤하지 않아도 */}
-        <div className="sticky bottom-[calc(-2rem-env(safe-area-inset-bottom))] -mb-[calc(2rem+env(safe-area-inset-bottom))] z-10 -mx-5 px-5 pt-2 pb-[calc(2.75rem+env(safe-area-inset-bottom))] bg-[var(--color-overlay)]">
-          <Button type="submit" size="md" full disabled={pending}>
+        <div className="sticky bottom-[calc(-2rem-env(safe-area-inset-bottom))] -mb-[calc(2rem+env(safe-area-inset-bottom))] z-10 -mx-5 px-5 pt-2 pb-[calc(2.75rem+env(safe-area-inset-bottom))] bg-[var(--color-overlay)] flex gap-2">
+          {/* 옮기는 달력은 한참 아래라 있는 줄 몰랐음 */}
+          {item && days && days.length > 1 && onMoveToDay && (
+            <Button type="button" variant="tonal" size="md" onClick={() => document.getElementById("di-move")?.scrollIntoView({ block: "start", behavior: "smooth" })}>
+              다른 날로
+            </Button>
+          )}
+          <Button type="submit" size="md" className="flex-1" disabled={pending}>
             {pending ? "저장 중…" : "저장"}
           </Button>
         </div>
       </form>
 
-      {/* 다른 날로 옮기기 — 긴 일정에서 드래그 대신 (Wanderlog "Move to day").
-          옮기면 입력 중인 시간·메모는 저장되지 않으므로 시트를 닫음. */}
+      {/* 다른 날로 옮기기 — 긴 일정에서 드래그 대신 (Wanderlog "Move to day"). 적던 시간·메모도 같이 저장. */}
       {item && days && (onMoveToDay || onRemoveFromDay) && (
-        <section className="mt-6 pt-5 border-t border-[var(--color-line)]">
+        <section id="di-move" className="mt-6 pt-5 border-t border-[var(--color-line)] scroll-mt-2">
           {onMoveToDay && days.length > 1 && (
           <>
           {onAddToDay && place ? (
@@ -627,7 +639,7 @@ export function DayItemDialog({
               type="button"
               onClick={() => {
                 onRemoveFromDay(item.id);
-                onOpenChange(false);
+                void save(true);
               }}
               className="pressable tap-target mt-3 text-caption text-[var(--color-text-3)] hover:text-[var(--color-text)] underline-offset-4 hover:underline"
             >

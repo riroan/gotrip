@@ -73,13 +73,14 @@ export function usePlanActions(
 
   // 편집 시트의 "다른 날로 옮기기" — 시각이 있으면 그 시각 자리로, 없으면 해당 Day 끝으로 + 되돌리기.
   const moveItemToDay = useCallback(
-    (itemId: number, dayId: number) => {
+    (itemId: number, dayId: number, startTime?: string | null) => {
       const next = structuredClone(trip) as TripDetail;
       const from = next.days.find((d) => d.items.some((it) => it.id === itemId));
       const to = next.days.find((d) => d.id === dayId);
       if (!from || !to || from.id === to.id) return;
       const snapshot = trip.days.filter((d) => d.id === from.id || d.id === to.id);
       const item = from.items.find((it) => it.id === itemId)!;
+      if (startTime !== undefined) item.startTime = startTime;
       from.items = from.items.filter((it) => it.id !== itemId);
       from.items.forEach((it, i) => (it.order = i));
       to.items = item.startTime ? mergeByTime([item], to.items) : [...to.items, item];
@@ -158,9 +159,9 @@ export function usePlanActions(
       );
       show({
         variant: "success",
-        title: `Day ${from + 1}–${range[range.length - 1]} 일정을 하루씩 미뤘어`,
+        title: range[range.length - 1] === from + 1 ? `Day ${from + 1} 일정을 Day ${from + 2} 로 미뤘어` : `Day ${from + 1}–${range[range.length - 1]} 일정을 하루씩 미뤘어`,
         description:
-          [shut.length > 0 && `${shut.slice(0, 2).join("·")}${shut.length > 2 ? ` 외 ${shut.length - 2}곳` : ""} 휴무일에 걸렸어`, booked && "예약 날짜는 그대로야 — 시간 정해진 예약이 있는지 봐 줘"]
+          [trip.days[range[range.length - 1]].items.length > 0 && `Day ${range[range.length - 1] + 1} 은 원래 있던 일정과 합쳐졌어`, shut.length > 0 && `${shut.slice(0, 2).join("·")}${shut.length > 2 ? ` 외 ${shut.length - 2}곳` : ""} 휴무일에 걸렸어`, booked && "예약 날짜는 그대로야 — 시간 정해진 예약이 있는지 봐 줘"]
             .filter(Boolean)
             .join(". ") || undefined,
         duration: 7000,

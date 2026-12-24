@@ -37,7 +37,7 @@ export function SpreadSheet({ open, onOpenChange, ...props }: Props & { open: bo
       open={open}
       onOpenChange={onOpenChange}
       title="빈 날에 나눠 넣기"
-      description="가까운 곳끼리 묶었어. 빼고 싶은 곳은 눌러서 빼"
+      description="가까운 곳끼리 묶어 줘. 빼고 싶은 곳은 눌러서 빼"
     >
       {/* 열 때마다 새로 계산 */}
       <SpreadBody {...props} onDone={() => onOpenChange(false)} />
@@ -106,7 +106,9 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
   if (plan.size === 0) {
     return (
       <p className="py-8 text-center text-body-s text-[var(--color-text-3)]">
-        넣을 만한 날을 못 찾았어. 빈 날이 없거나, 묵는 곳에서 멀어
+        {places.every((p) => p.lat == null)
+          ? "위치가 없는 장소라 어느 날이 가까운지 몰라. 장소를 눌러 구글 지도 링크를 붙여넣거나, 날짜를 골라 하나씩 넣어 줘"
+          : "넣을 만한 날을 못 찾았어. 빈 날이 없거나, 묵는 곳에서 멀어"}
       </p>
     );
   }

@@ -275,6 +275,7 @@ export function BookingDialog({
     <DraggableSheet
       open={open}
       onOpenChange={onOpenChange}
+      draft={JSON.stringify([title, location, code, notes, ...(mode.kind === "edit" ? [kind, startLocal, endLocal] : [])])}
       title={isEdit ? "예약 편집" : asCopy ? "복제해서 새 예약" : "새 예약"}
       srDescription={isEdit ? "예약 정보 수정" : "새 예약 추가"}
     >

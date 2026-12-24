@@ -390,6 +390,15 @@ button,
   animation: gtToastOut var(--duration-micro) var(--ease-out);
 }
 
+/* 시트가 열려 있으면 토스트를 위로, 마지막 것만 — 방금 연 시트의 제목·저장 버튼을 덮었음 */
+body:has([role="dialog"][data-state="open"]) [data-gt-toast-viewport] {
+  bottom: auto;
+  top: calc(env(safe-area-inset-top) + 8px);
+}
+body:has([role="dialog"][data-state="open"]) [data-gt-toast-viewport] > :not(:last-child) {
+  display: none;
+}
+
 /* ─── safe-area 유틸 ─────────────────────────────────
    viewport-fit=cover 인 환경에서 노치/Dynamic Island/홈 인디케이터를
    피해 콘텐츠를 배치하기 위한 표준 유틸. 헤더, 바텀 시트, FAB 에 사용.

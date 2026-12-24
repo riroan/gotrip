@@ -119,7 +119,11 @@ export function EditTripForm({ trip }: Props) {
   }
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form
+      action={formAction}
+      className="space-y-6"
+      data-dirty={title !== trip.title || startDate !== trip.startDate || endDate !== trip.endDate || timezone !== trip.timezone || coverColor !== (trip.coverColor ?? TRIP_COLOR_PRESETS[0]) || undefined}
+    >
       <input type="hidden" name="id" value={trip.id} />
 
       <section>
@@ -245,7 +249,7 @@ export function EditTripForm({ trip }: Props) {
                 <div role="radiogroup" aria-label="잘리는 일정 처리" className="mt-2 flex flex-col gap-1.5">
                   {(
                     [
-                      ["unassigned", "날짜 미정으로 빼기", "장소는 안 지워져 — 다른 날에 없는 곳은 Plan 아래 '날짜 미정'에 모여"],
+                      ["unassigned", "날짜 미정으로 빼기", "장소는 안 지워져 — 다른 날에 없는 곳은 Plan 맨 위 '날짜 미정'에 모여"],
                       ["last", by > 0 ? "가장 가까운 날 끝으로 옮기기" : `마지막 날(Day ${nextDayCount}) 끝으로 옮기기`, "시간·메모 그대로, 저장 후 원하는 날로 드래그"],
                     ] as const
                   ).map(([v, label, hint]) => (

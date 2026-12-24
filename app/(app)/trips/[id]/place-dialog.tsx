@@ -555,7 +555,8 @@ export function PlaceDialog({
           : "검색 결과를 탭하면 즉시 추가됨"
       }
     >
-      <div className="mt-4">
+      {/* 결과 수에 따라 시트가 오르내리며 입력칸이 도망가지 않게 */}
+      <div className="mt-4 min-h-[72dvh]">
         <div className="relative">
           <Input
             ref={searchInputRef}

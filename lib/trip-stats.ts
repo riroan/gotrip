@@ -54,11 +54,11 @@ export function tripStats(all: StatsTrip[], today: string) {
   const distinctDays = (list: typeof perTrip) =>
     new Set(list.flatMap((t) => Array.from({ length: t.days }, (_, i) => Date.parse(iso(t.startDate)) + i * DAY))).size;
   const spenders = perTrip.filter((t) => t.spent > 0);
+  // 겹치는 여행의 날은 한 번만 — 맨 위 '모두 n일' 과 맞게
   const byYear = new Map<number, { trips: number; days: number }>();
-  for (const t of perTrip) {
-    const y = Number(t.startDate.slice(0, 4));
-    const r = byYear.get(y) ?? { trips: 0, days: 0 };
-    byYear.set(y, { trips: r.trips + 1, days: r.days + t.days });
+  for (const y of new Set(perTrip.map((t) => Number(t.startDate.slice(0, 4))))) {
+    const list = perTrip.filter((t) => Number(t.startDate.slice(0, 4)) === y);
+    byYear.set(y, { trips: list.length, days: distinctDays(list) });
   }
 
   return {

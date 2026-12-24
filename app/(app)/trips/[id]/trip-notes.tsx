@@ -25,6 +25,26 @@ export function copyValueOf(line: string): string {
   return m[2].trim();
 }
 
+/** 그 줄의 전화번호 — "집주인: 090-…" 처럼 값 전체이거나, 글 사이에 끊어 적은 번호 */
+export function phoneIn(line: string): string | null {
+  const v = copyValueOf(line);
+  if (isPhone(v)) return v;
+  return /(?:\+\d{1,3}[ -]?\d{1,4}|(?<![\d-])0\d{1,3})[ -]\d{2,4}[ -]\d{3,4}(?![\d-])/.exec(line)?.[0] ?? null;
+}
+
+/** 글 속 주소(https://…)는 눌러서 열리게 */
+function Linked({ text }: { text: string }) {
+  return text.split(/(https?:\/\/[^\s<>"]+)/).map((t, i) =>
+    i % 2 === 1 ? (
+      <a key={i} href={t} target="_blank" rel="noopener noreferrer" className="text-[var(--color-cyan)] underline underline-offset-2 break-all">
+        {t}
+      </a>
+    ) : (
+      t
+    ),
+  );
+}
+
 const isBlankSlot = (l: string) => /^[^:：]{1,24}[:：]\s*$/.test(l.trim());
 
 /** 빈 칸 줄 하나만 채운 메모. 그사이 다른 기기에서 그 줄이 바뀌었으면 null (남이 쓴 걸 덮지 않게) */
@@ -253,10 +273,10 @@ export function TripNotes({
                 </li>
               ) : line.trim() ? (
                 <li key={i} className="flex items-start gap-2 py-0.5">
-                  <span className="flex-1 min-w-0 whitespace-pre-wrap break-words text-body-s select-text">{line}</span>
-                  {isPhone(copyValueOf(line)) && (
+                  <span className="flex-1 min-w-0 whitespace-pre-wrap break-words text-body-s select-text"><Linked text={line} /></span>
+                  {phoneIn(line) && (
                     <a
-                      href={`tel:${copyValueOf(line).replace(/[^\d+]/g, "")}`}
+                      href={`tel:${phoneIn(line)!.replace(/[^\d+]/g, "")}`}
                       className="pressable tap-target shrink-0 px-1.5 text-micro text-[var(--color-cyan)]"
                     >
                       전화
