@@ -61,6 +61,7 @@ describe("geo", () => {
   });
   it("formats and estimates walking", () => {
     expect(formatKm(0.351)).toBe("350m");
+    expect(formatKm(0.998)).toBe("1.0km"); // "1000m" 아님
     expect(formatKm(1.84)).toBe("1.8km");
     expect(formatKm(12.4)).toBe("12km");
     expect(walkMinutes(0.35)).toBe(5);

@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { DraggableSheet, chipClass } from "@/components/ui";
 import { useCreatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { busyAreas } from "@/lib/areas";
 import { hasSpot } from "@/lib/city-spots";
 import { haptic } from "@/lib/haptic";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
@@ -90,6 +91,7 @@ export default function TripSearchSheet({
       trip.timezone === "Asia/Tokyo" ? buyHits(dq).filter((w) => !res.phrases.some((p) => p.local === askFor(w).local)) : [], [trip.timezone, dq, res.phrases]);
   const kinds = useMemo(() => (trip.timezone === "Asia/Tokyo" ? shopKinds(dq) : []), [trip.timezone, dq]);
   const found = res.total + garbage.length + buy.length + kinds.length;
+  const areas = useMemo(() => busyAreas(trip.places.flatMap((p) => (p.category !== "stay" && p.lat != null && p.lng != null ? [{ lat: p.lat, lng: p.lng }] : [])), 8), [trip.places]);
   const canSpeak = useCanSpeak();
   const [shown, setShown] = useState<{ local: string; reading: string } | null>(null);
   const [recentRaw, setRecentRaw] = useLocalStorageString(`gotrip:search-recent:${trip.id}`);
@@ -140,7 +142,7 @@ export default function TripSearchSheet({
   return (
     <DraggableSheet open={open} onOpenChange={onOpenChange} title="찾기" srDescription="이 여행의 장소·예약·경비·메모와 현지 가이드에서 찾기">
       {/* 결과 수에 따라 시트가 오르내리며 입력칸이 움직이지 않게 높이를 넉넉히 */}
-      <div className="min-h-[calc(92dvh-6.2rem)] pb-4">
+      <div className="min-h-[calc(92dvh-6rem)] pb-4">
         <div className="sticky top-0 z-10 -mx-5 px-5 pt-3 pb-3 bg-[var(--color-overlay)]">
           <div className="relative">
             <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-3)]" />
@@ -196,6 +198,21 @@ export default function TripSearchSheet({
                   {recent.map((r) => (
                     <button key={r} type="button" onClick={() => setQ(r)} className={cn(chipClass(false), "max-w-full")}>
                       <span className="truncate">{r}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            {areas.length > 1 && (
+              <section aria-label="동네로 찾기">
+                <h3 className="mb-2 flex items-center gap-1.5 text-caption font-semibold text-[var(--color-text-2)]">
+                  <MapPin aria-hidden className="w-4 h-4" />
+                  그 동네에 저장해 둔 곳
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {areas.map((a) => (
+                    <button key={a.name} type="button" onClick={() => setQ(a.name)} className={chipClass(false)}>
+                      {a.name}
                     </button>
                   ))}
                 </div>

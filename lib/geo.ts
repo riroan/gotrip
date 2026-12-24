@@ -23,7 +23,7 @@ const WALK_KMH = 4.8;
 const WALK_MAX_KM = 2.5;
 
 export function formatKm(km: number): string {
-  if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)}m`;
+  if (km < 0.995) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)}m`;
   return `${km < 10 ? km.toFixed(1) : Math.round(km)}km`;
 }
 
