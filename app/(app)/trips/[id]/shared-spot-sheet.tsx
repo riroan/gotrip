@@ -66,7 +66,8 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
   const savedDays = saved ? trip.days.flatMap((d, i) => (d.items.some((it) => it.placeId === saved.id) ? [`Day ${i + 1}`] : [])) : [];
   const day = trip.days.find((d) => d.id === dayId);
   const there = !!saved && (day ? day.items.some((it) => it.placeId === saved.id) : true);
-  const shut = day && saved && shutOn(saved, day.date.slice(0, 10)) ? shutLabel(saved, day.date.slice(0, 10)) : null;
+  const target = saved ?? { name, lat: place?.lat ?? null, lng: place?.lng ?? null, notes: null };
+  const shut = day && shutOn(target, day.date.slice(0, 10)) ? shutLabel(target, day.date.slice(0, 10)) : null;
 
   function add() {
     if (!name.trim() || there) return;

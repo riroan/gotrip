@@ -2054,3 +2054,16 @@ describe("parseSpot", () => {
     expect(parseSpot({ text: maps })).toBeNull();
   });
 });
+
+describe("Apple 지도 링크", () => {
+  it("이름·좌표·주소를 읽음", () => {
+    const now = `https://maps.apple.com/place?address=${encodeURIComponent("大阪市中央区難波3-6-3")}&coordinate=34.6652,135.5013&name=${encodeURIComponent("551 蓬莱")}&place-id=I123`;
+    expect(looksLikeMapsUrl(now) && isAllowedMapsUrl(now)).toBe(true);
+    expect(parseMapsUrl(now)).toEqual({ name: "551 蓬莱", lat: 34.6652, lng: 135.5013, address: "大阪市中央区難波3-6-3" });
+    expect(parseMapsUrl("https://maps.apple.com/?ll=34.6652,135.5013&q=Horai&t=m")).toEqual({ name: "Horai", lat: 34.6652, lng: 135.5013 });
+    expect(parseMapsUrl("https://maps.apple.com/?q=34.6652,135.5013")).toEqual({ name: null, lat: 34.6652, lng: 135.5013 });
+    expect(parseMapsUrl("https://maps.apple.com/place?place-id=I123")).toBeNull();
+    expect(looksLikeMapsUrl("https://maps.apple/p/abc") && isAllowedMapsUrl("https://maps.apple/p/abc")).toBe(true);
+    expect(isAllowedMapsUrl("https://maps.apple.com.evil.com/p") || looksLikeMapsUrl("https://maps.apple.evil.com/p")).toBe(false);
+  });
+});

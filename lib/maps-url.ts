@@ -16,6 +16,9 @@ const ALLOWED_HOSTS = [
   "google.co.jp",
   "maps.google.co.jp",
   "consent.google.com",
+  // 아이폰 기본 지도
+  "maps.apple.com",
+  "maps.apple",
 ];
 
 export function isAllowedMapsUrl(raw: string): boolean {
@@ -28,7 +31,7 @@ export function isAllowedMapsUrl(raw: string): boolean {
 }
 
 export function looksLikeMapsUrl(text: string): boolean {
-  return /https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.)/i.test(text.trim());
+  return /https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.|maps\.apple(?:\.com)?[/?])/i.test(text.trim());
 }
 
 export type ParsedMapsPlace = { name: string | null; lat: number | null; lng: number | null; /** 앱 공유 링크의 "이름, 주소" 에서 주소 쪽 */ address?: string };
@@ -61,6 +64,7 @@ export function parseMapsUrl(raw: string): ParsedMapsPlace | null {
     const cont = u.searchParams.get("continue");
     return cont ? parseMapsUrl(cont) : null;
   }
+  if (u.hostname === "maps.apple.com") return parseApple(u);
   // 폰 앱의 공유 링크는 /maps 없이 maps.google.com?q=이름, 주소&ftid=… 로도 풀림
   const onMaps = u.hostname.startsWith("maps.google.") && /^\/?$/.test(u.pathname);
   if (!/google\./.test(u.hostname) || !(u.pathname.startsWith("/maps") || onMaps)) return null;
@@ -106,7 +110,19 @@ export function parseMapsUrl(raw: string): ParsedMapsPlace | null {
   return { name, lat, lng, ...(address ? { address } : {}) };
 }
 
-// 붙여넣은 글에서 구글 지도 링크들 — 한 줄 입력칸은 줄바꿈을 지워 링크가 붙어 오기도 함("…/abchttps://…")
+/** Apple 지도 — /place?name=…&coordinate=34.6,135.5&address=… 또는 예전 /?q=…&ll=34.6,135.5&address=… */
+function parseApple(u: URL): ParsedMapsPlace | null {
+  const at = (k: string) => /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(u.searchParams.get(k) ?? "");
+  const c = at("coordinate") ?? at("ll") ?? at("q");
+  const lat = validLat(num(c?.[1]));
+  const lng = validLng(num(c?.[2]));
+  const name = (u.searchParams.get("name") ?? (at("q") ? "" : (u.searchParams.get("q") ?? ""))).trim() || null;
+  const address = u.searchParams.get("address")?.trim().slice(0, 300);
+  if (!name && (lat == null || lng == null)) return null;
+  return { name, lat, lng, ...(address ? { address } : {}) };
+}
+
+// 붙여넣은 글에서 지도 링크들 — 한 줄 입력칸은 줄바꿈을 지워 링크가 붙어 오기도 함("…/abchttps://…")
 export function extractMapsUrls(text: string): string[] {
   const urls = [...text.matchAll(/https?:\/\/\S+?(?=https?:\/\/|\s|$)/g)].map((m) => m[0]);
   return [...new Set(urls.filter((u) => looksLikeMapsUrl(u)))];
