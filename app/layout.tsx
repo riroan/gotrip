@@ -53,7 +53,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-const THEME_SCRIPT = `try{var t=localStorage.getItem("gotrip:theme")||"dark";var d=document.documentElement;d.dataset.theme=t;var l=t==="light"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=l?"#f5f7fb":"#0a111e"}catch(e){}`;
+const THEME_SCRIPT = `try{var t=localStorage.getItem("gotrip:theme")||"dark";var d=document.documentElement;d.dataset.theme=t;var l=t==="light"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=l?"#f5f7fb":"#0a111e";if(!navigator.onLine){d.dataset.offline="";addEventListener("online",function(){delete d.dataset.offline},{once:true})}}catch(e){}`;
 
 const renderedAt = () => Date.now();
 
@@ -72,7 +72,8 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        {/* 화면 테마(다크/라이트/자동) — 첫 페인트 전에 적용해 깜빡임 없게. 상태바 색(theme-color)도 맞춤. */}
+        {/* 화면 테마(다크/라이트/자동) — 첫 페인트 전에 적용해 깜빡임 없게. 상태바 색(theme-color)도 맞춤.
+            신호 없이 켰으면 지도 칸을 처음부터 한 줄로 (data-offline, globals.css) — 큰 빈 칸이 보였다가 접히며 일정이 밀렸음. */}
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       {/* 이 화면을 그린 시각 — 어제 저장해 둔 화면으로 열려도 처음엔 같은 날짜로 이어 붙음 (use-trip-local-date.ts) */}

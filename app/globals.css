@@ -276,6 +276,13 @@ button,
   --plan-map-h: var(--map-strip-h);
   --day-scroll-margin: calc(var(--header-h) + var(--tabbar-h) + var(--map-strip-h) + 40px);
 }
+/* 신호 없이 켠 화면(layout.tsx 의 스크립트) — 지도가 못 뜨니 처음부터 안내 한 줄 높이 */
+@media (max-width: 1023px) {
+  :root[data-offline] {
+    --map-strip-h: 2.25rem;
+    --day-scroll-margin: calc(var(--header-h) + var(--tabbar-h) + 2.25rem + 12px);
+  }
+}
 @media (min-width: 1024px) {
   :root {
     --plan-map-h: calc(100dvh - var(--header-h) - var(--tabbar-h));

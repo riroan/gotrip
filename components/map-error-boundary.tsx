@@ -2,7 +2,7 @@
 
 // 오류 격리: Google 지도가 반쯤만 로드되거나(키 오류·쿼터·현지 데이터 불안정) 마커 생성 중
 // 예외를 던지면 예전엔 여행 화면 전체가 '문제가 생겼어'로 깨졌음 → 지도 칸 안에서만 대체 표시.
-import { Component, type ReactNode } from "react";
+import { Component, useSyncExternalStore, type ReactNode } from "react";
 import { APILoadingStatus, useApiLoadingStatus } from "@vis.gl/react-google-maps";
 import { MapPinOff } from "lucide-react";
 
@@ -39,11 +39,22 @@ class MapErrorBoundary extends Component<{ children: ReactNode; /** 지도 없�
   }
 }
 
+// 신호 없이 켠 뒤 아직 연결된 적 없음 (layout.tsx 의 스크립트가 표시하고 연결되면 지움)
+const startedOffline = () => "offline" in document.documentElement.dataset;
+const onOnline = (f: () => void) => {
+  window.addEventListener("online", f);
+  return () => window.removeEventListener("online", f);
+};
+
 /** 지도 칸 감싸기 (APIProvider 안에서) */
 export function MapGuard({ children, hint }: { children: ReactNode; hint?: string }) {
+  const status = useApiLoadingStatus();
+  const offline = useSyncExternalStore(onOnline, startedOffline, () => false);
   // 오프라인(지하철·비행기)에서 열면 구글 스크립트를 못 받아 말없이 빈 칸이었음 — 다시 받으려면 새로고침
-  if (useApiLoadingStatus() === APILoadingStatus.FAILED)
+  if (status === APILoadingStatus.FAILED)
     return <MapDown text="인터넷이 없어서 지도를 못 불러왔어" onRetry={() => location.reload()} />;
+  // 구글 스크립트가 저장돼 있어도 지도 그림은 없어 회색 칸뿐 — 연결되면 그때 그림
+  if (offline) return <MapDown text="인터넷이 없어서 지도는 연결되면 보여 줄게" />;
   return <MapErrorBoundary hint={hint}>{children}</MapErrorBoundary>;
 }
 

@@ -139,7 +139,7 @@ export function TodayView({
           aria-expanded={!mapCollapsed}
           className={cn(
             "lg:hidden pressable tap-target w-full h-7 flex items-center justify-center border-b border-[var(--color-line)] bg-[var(--color-app)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)] transition-colors",
-            !mapCollapsed && "peer-has-[[data-map-down]]:hidden",
+            !mapCollapsed && "peer-has-[[data-map-down]]:hidden [[data-offline]_&]:hidden",
           )}
         >
           <ChevronUp aria-hidden className={cn("w-4 h-4 transition-transform", mapCollapsed && "rotate-180")} />

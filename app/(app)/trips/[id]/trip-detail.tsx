@@ -487,7 +487,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
                 className={cn(
                   "lg:hidden pressable tap-target w-full h-7 flex items-center justify-center border-b border-[var(--color-line)] bg-[var(--color-app)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)] transition-colors",
                   // 지도가 안 뜨는 동안은 접을 것도 없음
-                  !planMapCollapsed && "peer-has-[[data-map-down]]:hidden",
+                  !planMapCollapsed && "peer-has-[[data-map-down]]:hidden [[data-offline]_&]:hidden",
                 )}
               >
                 <svg
