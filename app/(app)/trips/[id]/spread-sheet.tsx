@@ -68,8 +68,10 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
           .sort()[0] ?? null
       );
     };
+    // 오늘 밤 예약해 둔 곳은 다른 날에 안 넣음
+    const tonight = from > 0 && trip.days[from - 1] ? bookingEventsOn(trip.bookings, trip.days[from - 1].date.slice(0, 10)).map((e) => e.booking) : [];
     const r = spreadPlaces(
-      places,
+      places.filter((p) => !reservedFor(tonight, [p.name, p.alias])),
       trip.days.map((d, i) => {
         const iso = d.date.slice(0, 10);
         const events = bookingEventsOn(trip.bookings, iso);

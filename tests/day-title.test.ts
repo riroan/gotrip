@@ -81,3 +81,10 @@ it("출발 전에 적은 경비는 끝낸 준비로", () => {
 it("놀이공원 이름이 든 호텔·매장은 놀이공원이 아님", () => {
   expect(["유니버설 스튜디오 재팬", "도쿄 디즈니랜드", "더 파크 프런트 호텔 앳 유니버설 스튜디오 재팬", "디즈니 플래그십 도쿄"].map(themePark)).toEqual([true, true, false, false]);
 });
+
+it("하루 이름에 호텔이 같이 적혀도 놀이공원 날 / 사카이스지는 사카이가 아님", () => {
+  expect(["USJ 갔다가 호텔", "유니버설 스튜디오 · 호텔 체크인"].map(keepFree)).toEqual([true, true]);
+  const osaka = dayTripsFrom("오사카", "오사카 한 달", "Asia/Tokyo");
+  expect(tripHint("사카이스지 산책", osaka)).toBe(null);
+  expect(["사카이 산책", "아리마 당일치기"].map((t) => tripHint(t, osaka) != null)).toEqual([true, true]);
+});

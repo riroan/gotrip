@@ -189,12 +189,19 @@ function DayBoxImpl({
   const compactRow = !!compactEmpty && !!unassignedPlaces?.length && !!onAssignPlace;
   const timeWarnIds = outOfOrderIds(day.items);
   // 닫힌 시각·예약과 다른 시각이면 한 번에 맞출 시각 — 오늘은 이미 지난 시각으로는 안 권함
-  const fitTimeOf = (place: TripDetail["places"][number], it: TripDetail["days"][number]["items"][number]): string | undefined => {
+  const fitTimeOf = (place: TripDetail["places"][number], it: TripDetail["days"][number]["items"][number], i: number): string | undefined => {
     if (past || it.visitedAt || !it.startTime) return undefined;
     const iso = day.date.slice(0, 10);
     if (shutOn(place, iso)) return undefined;
     const booked = bookingEvents.find((e) => e.booking.kind === "activity" && reservedFor([e.booking], [place.name, place.alias]))?.time;
-    const fit = booked ? (booked === it.startTime ? null : booked) : fitHours(place.notes, it.startTime, it.durationMin, iso);
+    // 앞 일정과 겹치거나 이동이 모자라면 그 뒤로 — 닫힌 시각이거나 다음 일정을 넘기면 권하지 않음
+    const after = () => {
+      if (!scheduleClash(day.items, i, travelMinutes(legs[i]))) return null;
+      const at = suggestStartTime(day.items[i - 1], travelMinutes(legs[i]));
+      const next = day.items.slice(i + 1).find((x) => x.startTime)?.startTime;
+      return at && at > it.startTime! && (!next || at < next) && !outsideHours(place.notes, at, iso) && closesBeforeEnd(place.notes, at, it.durationMin, iso) == null ? at : null;
+    };
+    const fit = booked ? (booked === it.startTime ? null : booked) : fitHours(place.notes, it.startTime, it.durationMin, iso) ?? after();
     return fit && !(wallNow && fit <= wallNow) ? fit : undefined;
   };
   // '이대로 둘게' — 지금 순서·시간 그대로면 경고를 다시 안 띄움 (순서·시간이 바뀌면 다시 알림). 이 기기에 저장.
@@ -658,7 +665,7 @@ function DayBoxImpl({
                   )}
                   <DayItemRow
                     item={it}
-                    fitTime={fitTimeOf(place, it)}
+                    fitTime={fitTimeOf(place, it, i)}
                     onFitTime={onFitTime}
                     index={i}
                     legKm={legs[i]}

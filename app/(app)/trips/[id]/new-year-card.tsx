@@ -11,11 +11,13 @@ import { stayHomeOn } from "@/lib/day-hops";
 import { haptic } from "@/lib/haptic";
 import { closedMark, eveNight, newYearDays, newYearTips, openSpots, shrinesFor, stockUp, toggleClosedDate, YEAR_PHRASES, YEAR_SIGNS, type OpenSpot, type Shrine, type YearTip } from "@/lib/new-year";
 import { placeLabel } from "@/lib/place-label";
+import { haversineKm } from "@/lib/geo";
 import { speak, useCanSpeak } from "@/lib/speak";
 import { useToast } from "@/lib/toast";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 import { closureRange, yearEndIn, yearEndOf } from "@/lib/year-end";
+import { useAssignMany } from "./use-assign-many";
 
 const ICONS: Record<YearTip["key"], LucideIcon> = {
   train: TrainFront,
@@ -83,13 +85,16 @@ function visitsOn(trip: TripDetail, days: string[]) {
 /** 새해에 갈 곳 — 누르면 1/1(여행에 있는 첫 새해 날)에 넣음 */
 function NewYearSpots({ trip, list }: { trip: TripDetail; list: (Shrine & { category?: OpenSpot["category"] })[] }) {
   const create = useCreatePlace(trip.id);
+  const assign = useAssignMany(trip);
   const { show } = useToast();
   const day = trip.days.find((d) => /-01-0[1-3]$/.test(d.date.slice(0, 10)));
   if (list.length === 0 || !day) return null;
   return (
     <ul className="mt-1.5">
       {list.map((x) => {
-        const has = trip.places.some((p) => p.name === x.name || p.name === x.ja);
+        // 구글 검색으로 담아 이름이 달라도 바로 그 자리면 같은 곳
+        const saved = trip.places.filter((p) => p.name === x.name || p.name === x.ja || (haversineKm(p, x) ?? 9) < 0.12);
+        const has = saved.some((p) => day.items.some((it) => it.placeId === p.id));
         return (
           <li key={x.name} className="py-1 flex items-center gap-3">
             <span className="flex-1 min-w-0">
@@ -99,13 +104,19 @@ function NewYearSpots({ trip, list }: { trip: TripDetail; list: (Shrine & { cate
             <button
               type="button"
               disabled={has}
-              aria-label={has ? `${x.name} 담았어` : `${x.name} ${formatDayMarker(day.date)}에 넣기`}
+              aria-label={has ? `${x.name} ${formatDayMarker(day.date)}에 넣었어` : `${x.name} ${formatDayMarker(day.date)}에 넣기`}
               onClick={() => {
                 haptic();
+                // 이미 담아 둔 곳이면 새로 만들지 않고 그날에
+                if (saved[0]) {
+                  const undo = assign([{ placeId: saved[0].id, dayId: day.id, startTime: null }], true);
+                  show({ variant: "success", title: `${formatDayMarker(day.date)}에 넣었어`, description: x.name, action: undo && { label: "되돌리기", onClick: undo } });
+                  return;
+                }
                 create.mutate({ name: x.name, address: x.ja, lat: x.lat, lng: x.lng, category: x.category ?? "sight", notes: x.note, dayId: day.id });
                 show({ variant: "success", title: `${formatDayMarker(day.date)}에 넣었어`, description: x.name });
               }}
-              className={cn("pressable tap-target shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-full", has ? "text-[var(--color-success)]" : "border border-[var(--color-line-2)] text-[var(--color-cyan)]")}
+              className={cn("pressable tap-target shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-full", has ? "text-[var(--color-ok)]" : "border border-[var(--color-line-2)] text-[var(--color-cyan)]")}
             >
               {has ? <Check aria-hidden className="w-4 h-4" /> : <Plus aria-hidden className="w-4 h-4" />}
             </button>
@@ -167,7 +178,10 @@ function Body({ trip, days }: { trip: TripDetail; days: string[] }) {
   const visits = visitsOn(trip, days);
   const city = cityIn(trip, days[0]);
   const shut = yearEndIn(city, days);
-  const openOn = openSpots(days, city);
+  // 도시를 옮겨 다니면 1/1 에 묵는 곳 기준
+  const first = days.find((d) => /-01-0[1-3]$/.test(d));
+  const newCity = first ? cityIn(trip, first) : city;
+  const openOn = openSpots(days, newCity);
   return (
     <>
       <ul className="mt-2 divide-y divide-[var(--color-line)]">
@@ -179,7 +193,7 @@ function Body({ trip, days }: { trip: TripDetail; days: string[] }) {
               <div className="flex-1 min-w-0">
                 <h3 className="text-body-s font-semibold">{t.title}</h3>
                 <p className="mt-0.5 text-caption leading-relaxed text-[var(--color-text-2)]">{t.body}</p>
-                {t.key === "shrine" && <NewYearSpots trip={trip} list={shrinesFor(days, city)} />}
+                {t.key === "shrine" && <NewYearSpots trip={trip} list={shrinesFor(days, newCity)} />}
               </div>
             </li>
           );

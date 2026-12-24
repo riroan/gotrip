@@ -3,12 +3,14 @@ import { nearCity } from "@/lib/sakura";
 
 export const DAY_TITLE_MAX = 60;
 
-/** 하루 종일 있는 놀이공원 — 하루 이름이든 장소 이름이든 */
-export const themePark = (name: string | null | undefined) => !!name && !/호텔|hotel|ホテル|플래그십|flagship/i.test(name) && /유니버[설셜] ?스튜디오|유니버[설셜]$|\bUSJ\b|디즈니(?!\s?스토어)|후지큐|레고랜드|에버랜드|롯데월드(?!\s?몰)|Universal Studios|Disney ?(?:land|sea)|ユニバーサル・?スタジオ|ディズニー(?:ランド|シー)/i.test(name);
+const PARK = /유니버[설셜] ?스튜디오|유니버[설셜]$|\bUSJ\b|디즈니(?!\s?스토어)|후지큐|레고랜드|에버랜드|롯데월드(?!\s?몰)|Universal Studios|Disney ?(?:land|sea)|ユニバーサル・?スタジオ|ディズニー(?:ランド|シー)/i;
+
+/** 하루 종일 있는 놀이공원인 장소 — '…호텔 앳 유니버설 스튜디오' 같은 숙소·매장은 아님 */
+export const themePark = (name: string | null | undefined) => !!name && !/호텔|hotel|ホテル|플래그십|flagship/i.test(name) && PARK.test(name);
 
 /** 장소 추천·나눠 넣기에서 비워 둘 날 — 쉬기로 했거나 멀리 가거나 놀이공원 가는 날 */
 export function keepFree(title: string | null | undefined): boolean {
-  return !!title && (/쉬는|쉬기|휴식|당일치기|이동하는/.test(title) || themePark(title));
+  return !!title && (/쉬는|쉬기|휴식|당일치기|이동하는/.test(title) || PARK.test(title));
 }
 
 const BASIC = ["쉬는 날", "동네 산책·카페", "쇼핑", "미술관·박물관", "장보기·빨래", "이동하는 날"];
@@ -97,7 +99,8 @@ export function titleIdeas(trips: DayTrip[], areas: string[] = [], walks: string
 
 /** 적은 이름에 든 당일치기 곳의 안내 ("하코네 당일치기" → 가는 법) */
 export function tripHint(title: string, trips: DayTrip[]): string | null {
-  const t = title.replace(/\s/g, "");
+  // 사카이스지(오사카 시내)·사카이마치(오타루)는 사카이가 아님
+  const t = title.replace(/\s/g, "").replace(/사카이(?:스지|마치)/g, "");
   if (!t) return null;
-  return trips.find((x) => x.name.split(/[·(]/).some((n) => t.includes(n.replace(/[)\s]/g, ""))))?.hint ?? null;
+  return trips.find((x) => x.name.split(/[·(]/).some((n) => t.includes(n.replace(/[)\s]/g, "").replace(/(?<=..)온천$/, ""))))?.hint ?? null;
 }

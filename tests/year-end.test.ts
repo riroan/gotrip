@@ -48,7 +48,10 @@ describe("연말연시에 쉬는 명소", () => {
     const life = { ...at("라이프 난바점 (LIFE なんば店)", 34.6636, 135.4946), notes: null };
     expect(["2026-12-31", "2027-01-01", "2027-01-03", "2027-01-04"].map((d) => shutPlace(life, d))).toEqual([false, true, true, false]);
     expect(shutLabel(life, "2027-01-02")).toBe("연말연시 휴무 1/1–1/3");
-    expect(["ライフ西九条店", "Good Life Coffee", "ライフスタイル雑貨店"].map((n) => yearEndOf(at(n, 34.68, 135.47), "2027-01-01")?.name)).toEqual(["라이프", undefined, undefined]);
+    const on = (n: string) => !!yearEndOf(at(n, 34.68, 135.47), "2027-01-01");
+    expect(["ライフ西九条店", "라이프", "라이프 니시쿠조점", "LIFE なんば店", "Life Supermarket Namba", "セントラルスクエアなんば店"].filter((n) => !on(n))).toEqual([]);
+    expect(["굿라이프 카페 난바점", "무지 라이프 카페 신사이바시점", "라이프 카페 난바점", "Good Life Coffee Store", "THE LIFE STYLE STORE Osaka", "Life Drugstore", "Life Coffee Store", "BOOK LIFE 本店", "센트럴 스퀘어 호텔", "ライフスタイル雑貨店"].filter(on)).toEqual([]);
+    expect(yearEndOf(at("라이프", 35.69, 139.7), "2027-01-01")).toBeNull();
     // 요코하마점은 다른 곳
     expect(yearEndOf(at("컵누들 박물관", 35.4554, 139.6389), "2026-12-30")).toBeNull();
     expect(yearEndOf(at("만박기념공원", 34.806, 135.53), "2026-12-30")).toBeNull();

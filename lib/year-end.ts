@@ -57,9 +57,12 @@ export const YEAR_END: YearEndClosure[] = [
   c(["나고야"], "리니어·철도관", "リニア・鉄道館", 35.0487, 136.8506, "12-28", "01-01"),
 ];
 
+// '굿라이프 카페'·'Life Coffee' 는 아님 — 이름 맨 앞이 라이프이고 지점·슈퍼라고 적힌 것만
+const LIFE = /^라이프(?:$| (?!스타일|카페|커피|스토리)(?:.*\S점(?=$|[\s(])|.*(?:슈퍼|마트)|센트럴))|^life (?!style|coffee|cafe|drug|book|goods)(?:\S+ ?店|\S+ store$|supermarket|central square)|^(?:ライフ)?セントラルスクエア.*店|^ライフ(?!スタイル|デザイン|サポート|ブック|カフェ)\S*店/i;
+
 // 장보기 체인 — 지점들이 같은 날 쉼. 오사카 시내 지점 안내로 확인 (2026.12)
 const CHAINS: YearEndClosure[] = [
-  c([], "라이프", "ライフ", 34.67, 135.51, "01-01", "01-03", { within: 15, more: "12/31은 20시까지, 1/4는 10시부터", match: /라이프 .*점|\blife\b.*(?:店|점|store|central square)|(?:^|\s)ライフ(?!スタイル|デザイン|サポート).*店|セントラル ?スクエア|센트럴 ?스퀘어/i }),
+  c([], "라이프", "ライフ", 34.67, 135.51, "01-01", "01-03", { within: 15, more: "12/31은 20시까지, 1/4는 10시부터", match: LIFE }),
   c([], "간사이 슈퍼", "関西スーパー", 34.67, 135.51, "01-01", "01-01", { within: 25, match: /[간칸]사이 ?슈퍼|関西スーパー|kansai super/i }),
 ];
 
@@ -77,7 +80,7 @@ export const yearEndIn = (city: string | null, isos: string[]): YearEndClosure[]
 export const yearEndOf = (p: { name: string; alias?: string | null; lat: number | null; lng: number | null }, iso: string, near = 0.12): YearEndClosure | null =>
   [...YEAR_END, ...CHAINS].find((x) => {
     if (!inside(x, iso)) return false;
-    if (p.name === x.name || p.name === x.ja) return true;
+    if (!x.within && (p.name === x.name || p.name === x.ja)) return true;
     const km = haversineKm(x, p);
     // 이름이 같아도 다른 도시(컵누들 뮤지엄 요코하마)면 아님. 위치를 모르면 이름만으로는 말하지 않음
     return x.match ? km != null && km < (x.within ?? 2) && [p.name, p.alias].some((n) => !!n && x.match!.test(n)) : (km ?? 9) < near;

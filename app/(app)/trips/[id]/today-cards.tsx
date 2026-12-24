@@ -1106,8 +1106,8 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
   const today = trip.days[fromIdx];
   const tomorrow = trip.days[fromIdx + 1];
   // 숙소는 "못 간 곳" 이 아니라 돌아가 자는 곳 → 제외. 아직 시각이 안 됐거나 지금 가 있을 일정(18:30 저녁)도 못 간 게 아님
-  // 아침: 벌써 오늘이나 뒷날에 다시 넣은 곳은 뺌 — 두 번 들어가지 않게
-  const again = new Set(morning ? trip.days.slice(todayIdx).flatMap((d) => d.items.map((it) => it.placeId)) : []);
+  // 벌써 뒷날에 다시 넣은 곳은 뺌 — 두 번 들어가지 않게
+  const again = new Set(trip.days.slice(fromIdx + 1).flatMap((d) => d.items.map((it) => it.placeId)));
   const left =
     today?.items.filter(
       (it, i) =>
