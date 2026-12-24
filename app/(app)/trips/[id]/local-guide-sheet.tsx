@@ -2,7 +2,7 @@
 
 // 현지 가이드 시트 — 회화·환율·생활 정보. 콘텐츠(lib/local-guide)와 함께 열 때만 불러옴
 // (local-guide.tsx 의 next/dynamic) — 여행 화면 첫 로딩 번들에서 ~10KB(gzip) 덜어냄.
-import { useRef, useState } from "react";
+import { useDeferredValue, useRef, useState } from "react";
 import {
   AirVent,
   Bath,
@@ -154,6 +154,72 @@ function LocalGuideSheet({
 
   const speak = (p: Pick<Phrase, "local">) => speakText(p.local, guide.lang);
 
+  const section = (g: (typeof sections)[number]) => {
+    const Icon = g.icon ? ICONS[g.icon] : Star;
+    return (
+      <section key={g.id} id={g.id} aria-label={g.title} className="scroll-mt-32">
+        <h3 className="flex items-center gap-1.5 mb-2 text-caption font-semibold text-[var(--color-text-2)]">
+          <Icon aria-hidden className="w-4 h-4" />
+          {g.title}
+        </h3>
+        <ul className="flex flex-col gap-1.5">
+          {g.phrases.map((p) => (
+            <li key={p.local}>
+              <div className="flex items-stretch gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShown(p)}
+                className="pressable flex-1 min-w-0 text-left px-3 py-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]"
+              >
+                <span className="block text-body-s text-[var(--color-text)]">{p.ko}</span>
+                <span lang={guide.lang} className="block text-body font-semibold">
+                  {p.local}
+                </span>
+                <span className="block text-micro text-[var(--color-text-3)]">{p.reading}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleFav(p)}
+                aria-pressed={favs.includes(p.local)}
+                aria-label={`'${p.ko}' 자주 쓰는 문장에 ${favs.includes(p.local) ? "빼기" : "넣기"}`}
+                className="pressable shrink-0 w-10 flex items-center justify-center rounded-[var(--radius-md)] text-[var(--color-amber)]"
+              >
+                <Star aria-hidden className={cn("w-4.5 h-4.5", favs.includes(p.local) ? "fill-current" : "opacity-40")} />
+              </button>
+              {canSpeak && (
+                <button
+                  type="button"
+                  onClick={() => speak(p)}
+                  aria-label={`'${p.ko}' ${guide.country} 말로 듣기`}
+                  className="pressable shrink-0 w-11 flex items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-line)] text-[var(--color-cyan)]"
+                >
+                  <Volume2 aria-hidden className="w-5 h-5" />
+                </button>
+              )}
+              </div>
+              {/* 묻는 말이면 바로 할 대답 — 누르면 크게 보여주고 소리로도 */}
+              {p.replies && (
+                <div className="mt-1.5 mb-1 pl-3 flex flex-wrap gap-1.5" role="group" aria-label="대답">
+                  {p.replies.map((a) => (
+                    <button
+                      key={a.local}
+                      type="button"
+                      onClick={() => setShown(a)}
+                      className="pressable px-3 py-1.5 min-h-11 text-left rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-cyan)_40%,var(--color-line))]"
+                    >
+                      <span className="block text-caption font-semibold">{a.ko}</span>
+                      <span className="block text-micro text-[var(--color-text-3)]">{a.reading}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  };
+
   return (
     <DraggableSheet
       open={open}
@@ -236,71 +302,8 @@ function LocalGuideSheet({
             {canSpeak && " 스피커 버튼은 소리로 들려줘."} 별을 누르면 맨 위에 모아 둬.
           </p>
           {guide.lang === "ja-JP" && <PhraseBuilder today={today} onShow={setShown} onSpeak={canSpeak ? speak : undefined} />}
-          {sections.map((g) => {
-            const Icon = g.icon ? ICONS[g.icon] : Star;
-            return (
-              <section key={g.id} id={g.id} aria-label={g.title} className="scroll-mt-32">
-                <h3 className="flex items-center gap-1.5 mb-2 text-caption font-semibold text-[var(--color-text-2)]">
-                  <Icon aria-hidden className="w-4 h-4" />
-                  {g.title}
-                </h3>
-                <ul className="flex flex-col gap-1.5">
-                  {g.phrases.map((p) => (
-                    <li key={p.local}>
-                      <div className="flex items-stretch gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setShown(p)}
-                        className="pressable flex-1 min-w-0 text-left px-3 py-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]"
-                      >
-                        <span className="block text-body-s text-[var(--color-text)]">{p.ko}</span>
-                        <span lang={guide.lang} className="block text-body font-semibold">
-                          {p.local}
-                        </span>
-                        <span className="block text-micro text-[var(--color-text-3)]">{p.reading}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleFav(p)}
-                        aria-pressed={favs.includes(p.local)}
-                        aria-label={`'${p.ko}' 자주 쓰는 문장에 ${favs.includes(p.local) ? "빼기" : "넣기"}`}
-                        className="pressable shrink-0 w-10 flex items-center justify-center rounded-[var(--radius-md)] text-[var(--color-amber)]"
-                      >
-                        <Star aria-hidden className={cn("w-4.5 h-4.5", favs.includes(p.local) ? "fill-current" : "opacity-40")} />
-                      </button>
-                      {canSpeak && (
-                        <button
-                          type="button"
-                          onClick={() => speak(p)}
-                          aria-label={`'${p.ko}' ${guide.country} 말로 듣기`}
-                          className="pressable shrink-0 w-11 flex items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-line)] text-[var(--color-cyan)]"
-                        >
-                          <Volume2 aria-hidden className="w-5 h-5" />
-                        </button>
-                      )}
-                      </div>
-                      {/* 묻는 말이면 바로 할 대답 — 누르면 크게 보여주고 소리로도 */}
-                      {p.replies && (
-                        <div className="mt-1.5 mb-1 pl-3 flex flex-wrap gap-1.5" role="group" aria-label="대답">
-                          {p.replies.map((a) => (
-                            <button
-                              key={a.local}
-                              type="button"
-                              onClick={() => setShown(a)}
-                              className="pressable px-3 py-1.5 min-h-11 text-left rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-cyan)_40%,var(--color-line))]"
-                            >
-                              <span className="block text-caption font-semibold">{a.ko}</span>
-                              <span className="block text-micro text-[var(--color-text-3)]">{a.reading}</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
+          {sections.slice(0, 2).map(section)}
+          <Later>{() => sections.slice(2).map(section)}</Later>
         </div>
       ) : (
         <ul className="flex flex-col gap-2.5 pb-4">
@@ -443,6 +446,11 @@ function LocalGuideSheet({
 }
 
 // 읽기 표 — 기계 앞에서 글자를 찾는 용. 먼저 무엇 앞에 있는지 고르고, 그 표만.
+// 이백 문장을 한꺼번에 그리느라 시트가 늦게 떴음 — 처음 보이는 묶음만 먼저, 나머지는 시트가 뜬 다음에
+function Later({ children }: { children: () => React.ReactNode }) {
+  return useDeferredValue(true, false) ? children() : null;
+}
+
 function ReadTable({ groups, lang, onShow }: { groups: ReadGroup[]; lang: string; onShow: (p: Pick<Phrase, "local" | "reading">) => void }) {
   const [at, setAt] = useState(0);
   const g = groups[at];
