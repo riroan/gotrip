@@ -318,6 +318,8 @@ describe("suggestStartTime", () => {
     expect(suggestStartTime({ startTime: "09:00", durationMin: null }, null)).toBe("10:20");
     expect(suggestStartTime({ startTime: null, durationMin: 30 }, 5)).toBeNull();
     expect(suggestStartTime(undefined, 5)).toBeNull();
+    // 밤 11시 일정 다음은 자정을 넘김 — "00:20" 을 권하면 그날 맨 앞으로 감
+    expect(suggestStartTime({ startTime: "23:00", durationMin: 60 }, 20)).toBeNull();
   });
 });
 

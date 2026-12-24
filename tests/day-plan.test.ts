@@ -89,6 +89,12 @@ describe("delayRest", () => {
     expect([...delayRest(day, 30, "12:00", (id) => id === 4)]).toEqual([[3, "13:30"]]);
     expect([...delayRest(day, 30, "10:20", () => false)]).toEqual([[2, "10:30"], [3, "13:30"], [4, "18:30"]]);
   });
+  it("못 옮기는 일정을 앞 일정이 앞지르지 않음", () => {
+    const late = [{ id: 1, startTime: "23:20", durationMin: null }, { id: 2, startTime: "23:40", durationMin: null }];
+    expect([...delayRest(late, 30, "22:00", () => false)]).toEqual([]);
+    const ended = [{ id: 1, startTime: "15:00", durationMin: 180 }, { id: 2, startTime: "15:20", durationMin: 30 }, { id: 3, startTime: "19:00", durationMin: null }];
+    expect([...delayRest(ended, 30, "16:30", () => false)]).toEqual([[3, "19:30"]]);
+  });
 });
 
 describe("leaveHint", () => {

@@ -40,7 +40,15 @@ export function optimizeRoute<T>(items: T[], pos: (t: T) => Pt): T[] {
     route.push(left.splice(best, 1)[0]);
   }
 
-  // 2-opt (열린 경로, 첫 점 고정): 구간 [i..j] 를 뒤집어 짧아지면 채택
+  // 원래 순서에서 다듬은 것도 견줘 봄 — 가까운 곳부터 잡으면 가끔 원래보다 길어짐. 줄지 않으면 그대로 둠
+  const was = routeLengthKm([first, ...withCoord], pos);
+  const [best] = [untangle(route, pos), untangle([first, ...withCoord], pos)].sort((a, b) => routeLengthKm(a, pos) - routeLengthKm(b, pos));
+  return routeLengthKm(best, pos) < was - 1e-6 ? [...best, ...without] : items;
+}
+
+// 2-opt (열린 경로, 첫 점 고정): 구간 [i..j] 를 뒤집어 짧아지면 채택
+function untangle<T>(start: T[], pos: (t: T) => Pt): T[] {
+  const route = [...start];
   let improved = true;
   while (improved) {
     improved = false;
@@ -59,5 +67,5 @@ export function optimizeRoute<T>(items: T[], pos: (t: T) => Pt): T[] {
       }
     }
   }
-  return [...route, ...without];
+  return route;
 }

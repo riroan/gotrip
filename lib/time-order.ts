@@ -39,10 +39,10 @@ export function suggestStartTime(
   if (!prev?.startTime) return null;
   const raw = (prev.durationMin ?? 60) + (travelMin ?? 20);
   const end = addMinutes(prev.startTime, raw);
-  if (!end) return null;
+  if (!end || end <= prev.startTime) return null; // 자정을 넘김 — 다음 날 새벽을 이 날 시각으로 적으면 맨 앞으로 감
   const [h, m] = end.split(":").map(Number);
   const rounded = Math.ceil((h * 60 + m) / 5) * 5;
-  return addMinutes("00:00", rounded);
+  return rounded < 24 * 60 ? addMinutes("00:00", rounded) : null;
 }
 
 // 하루 일정의 시간 범위 "09:00–18:30" — 첫 시각 ~ 마지막 시각(+소요). 시간 있는 항목이 없으면 null.

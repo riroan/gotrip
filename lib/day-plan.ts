@@ -130,7 +130,7 @@ export function gapLabel(min: number): string {
 
 /**
  * 늦었을 때 — 아직 안 간 일정의 시작 시각을 minutes 만큼 뒤로. 다녀온 곳·이미 끝났을 일정·예약(fixed)은 그대로.
- * 자정을 넘기는 건 옮기지 않음.
+ * 자정을 넘기는 건 옮기지 않고, 옮기지 않은 일정을 그 앞 일정이 앞지르지 않게.
  * @returns 항목 id → 새 시작 시각
  */
 export function delayRest(
@@ -140,13 +140,17 @@ export function delayRest(
   fixed: (id: number) => boolean,
 ): Map<number, string> {
   const out = new Map<number, string>();
-  for (const it of items) {
+  let limit = 24 * 60;
+  for (const it of [...items].reverse()) {
     if (!it.startTime || it.visitedAt || fixed(it.id)) continue;
     const start = toMin(it.startTime);
-    if (start + (it.durationMin ?? 60) <= toMin(now) || start + minutes >= 24 * 60) continue;
+    if (start + (it.durationMin ?? 60) <= toMin(now) || start + minutes >= limit) {
+      limit = Math.min(limit, start + 1);
+      continue;
+    }
     out.set(it.id, toHHmm(start + minutes));
   }
-  return out;
+  return new Map([...out].reverse());
 }
 
 export type LeaveHint = { kind: "at"; time: string; inMin: number } | { kind: "now" } | { kind: "late"; min: number };
