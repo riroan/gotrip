@@ -16,7 +16,7 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
-import { CarTaxiFront, Check, ChevronRight, Flower2, Footprints, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X } from "lucide-react";
+import { CarTaxiFront, Check, ChevronRight, Flower2, Footprints, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X, MapPin } from "lucide-react";
 import { lastTrain } from "@/lib/last-train";
 import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closedOn, closesBeforeEnd, fitHours, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noHoursThatDay, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { weekRecap } from "@/lib/week-recap";
@@ -173,10 +173,7 @@ export function LocationNotice({
       role="status"
       className="mb-4 flex items-start gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[color-mix(in_oklab,var(--color-amber)_40%,var(--color-line))] bg-[color-mix(in_oklab,var(--color-amber)_8%,var(--color-surface))]"
     >
-      <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 mt-0.5 shrink-0 text-[var(--color-amber)]" aria-hidden>
-        <path d="M12 21c-4 0-7-4-7-8a7 7 0 0 1 14 0c0 4-3 8-7 8Z" stroke="currentColor" strokeWidth="1.75" />
-        <circle cx="12" cy="11" r="2.5" stroke="currentColor" strokeWidth="1.75" />
-      </svg>
+      <MapPin aria-hidden className="w-4 h-4 mt-0.5 shrink-0 text-[var(--color-amber)]" />
       <div className="flex-1 min-w-0 text-caption leading-relaxed">
         {denied ? (
           <>

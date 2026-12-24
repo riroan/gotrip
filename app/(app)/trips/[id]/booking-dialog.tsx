@@ -539,38 +539,65 @@ export function BookingDialog({
   );
 }
 
-// 예약 확인 메일·문자를 붙여넣으면 편명·날짜·시각·예약번호를 추정해 채움 (채운 뒤 확인·수정).
+// 예약 확인 메일·문자에서 편명·날짜·시각·예약번호를 추정해 채움 (채운 뒤 확인·수정).
+// 누르면 복사해 둔 글을 바로 읽어 채우고(iOS 는 '붙여넣기' 말풍선을 한 번 더 누름), 못 읽거나 못 알아보면 칸을 펼침.
 function PasteFill({ onFill, year, anchor }: { onFill: (p: ParsedBooking[]) => number; year: number; anchor?: string }) {
+  const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [result, setResult] = useState<string | null>(null);
+  const fill = (from: string) => {
+    const n = onFill(parseBookings(from.slice(0, 5000), year, anchor));
+    if (n > 0) setResult(`${n}칸 채웠어 — 확인하고 저장해`);
+    return n;
+  };
+  const start = async () => {
+    if (open) return setOpen(false);
+    setResult(null);
+    const copied = (await navigator.clipboard?.readText?.().catch(() => "")) ?? "";
+    if (copied.trim() && fill(copied) > 0) return;
+    setOpen(true);
+    if (copied.trim()) setResult("복사한 글에서 예약을 못 찾았어 — 여기에 붙여넣어 봐");
+  };
   return (
-    <details className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-line-2)] px-3 py-2">
-      <summary className="cursor-pointer text-caption text-[var(--color-text-2)] list-none [&::-webkit-details-marker]:hidden">
-        <ClipboardPaste aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />예약 메일 붙여넣어 채우기
-      </summary>
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        rows={4}
-        maxLength={5000}
-        placeholder="항공·숙소·열차·식당·입장권 예약 확인 메일이나 문자 내용을 그대로 붙여넣어"
-        aria-label="예약 메일 내용"
-        className="mt-2 w-full rounded-[var(--radius-sm)] bg-[var(--color-surface)] border border-[var(--color-line)] p-2 text-body-s outline-none focus:border-[var(--color-cyan)]"
-      />
-      <div className="mt-1.5 flex items-center gap-2">
-        <button
-          type="button"
-          disabled={!text.trim()}
-          onClick={() => {
-            const n = onFill(parseBookings(text, year, anchor));
-            setResult(n > 0 ? `${n}칸 채웠어 — 확인하고 저장해` : "알아볼 수 있는 내용이 없어");
-          }}
-          className="pressable tap-target px-3 h-8 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption disabled:opacity-40"
-        >
-          채우기
-        </button>
-        {result && <span className="text-micro text-[var(--color-text-3)]">{result}</span>}
-      </div>
-    </details>
+    <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-line-2)] px-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => void start()}
+        className="pressable w-full min-h-11 flex items-center gap-1.5 text-left text-caption text-[var(--color-text-2)]"
+      >
+        <ClipboardPaste aria-hidden className="w-4 h-4 shrink-0" />
+        복사한 예약 메일로 채우기
+      </button>
+      {open && (
+        <>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={4}
+            maxLength={5000}
+            placeholder="항공·숙소·열차·식당·입장권 예약 확인 메일이나 문자 내용을 그대로 붙여넣어"
+            aria-label="예약 메일 내용"
+            className="w-full rounded-[var(--radius-sm)] bg-[var(--color-surface)] border border-[var(--color-line)] p-2 text-body-s outline-none focus:border-[var(--color-cyan)]"
+          />
+          <button
+            type="button"
+            disabled={!text.trim()}
+            onClick={() => {
+              if (fill(text) > 0) setOpen(false);
+              else setResult("알아볼 수 있는 내용이 없어");
+            }}
+            className="pressable tap-target mt-1.5 mb-2.5 px-4 h-9 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption disabled:opacity-40"
+          >
+            채우기
+          </button>
+        </>
+      )}
+      {result && (
+        <p role="status" className="pb-2.5 text-micro text-[var(--color-text-3)]">
+          {result}
+        </p>
+      )}
+    </div>
   );
 }

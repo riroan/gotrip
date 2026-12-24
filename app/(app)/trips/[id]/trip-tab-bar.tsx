@@ -5,6 +5,7 @@
 // - 데스크탑 (`>= md`): top underline tabs (현재 디자인 그대로)
 // 같은 데이터를 두 분기에서 렌더 (CSS-only 분기, SSR-safe).
 import { startTransition, useOptimistic } from "react";
+import { Clock, List, ListChecks, Ticket, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 import type { TripTabValue } from "@/lib/trip-helpers";
@@ -16,12 +17,14 @@ export type TripTabOption = {
   icon: React.ReactNode;
 };
 
+const tabIcon = "w-full h-full";
+
 export const TRIP_TAB_OPTIONS: ReadonlyArray<TripTabOption> = [
-  { value: "plan", label: "Plan", icon: <PlanIcon /> },
-  { value: "today", label: "Today", icon: <TodayIcon /> },
-  { value: "booking", label: "Booking", icon: <BookingIcon /> },
-  { value: "checklist", label: "Checklist", icon: <ChecklistIcon /> },
-  { value: "expense", label: "Expense", icon: <ExpenseIcon /> },
+  { value: "plan", label: "Plan", icon: <List className={tabIcon} strokeWidth={1.75} /> },
+  { value: "today", label: "Today", icon: <Clock className={tabIcon} strokeWidth={1.75} /> },
+  { value: "booking", label: "Booking", icon: <Ticket className={tabIcon} strokeWidth={1.75} /> },
+  { value: "checklist", label: "Checklist", icon: <ListChecks className={tabIcon} strokeWidth={1.75} /> },
+  { value: "expense", label: "Expense", icon: <Wallet className={tabIcon} strokeWidth={1.75} /> },
 ];
 
 type Props = {
@@ -104,71 +107,5 @@ export function TripTabBar({ value: shown, onChange, options = TRIP_TAB_OPTIONS 
         })}
       </nav>
     </>
-  );
-}
-
-// 아이콘 — lucide.dev 디자인 참고, inline SVG. 24x24 viewBox, stroke-currentColor.
-function PlanIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="w-full h-full" aria-hidden>
-      <path
-        d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function TodayIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="w-full h-full" aria-hidden>
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.75" />
-      <path
-        d="M12 7v5l3 2"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function BookingIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="w-full h-full" aria-hidden>
-      <path
-        d="M2 12c0-1 1-2 2-2s2 1 2 2-1 2-2 2-2-1-2-2zm5 0h15M22 12c0-1-1-2-2-2s-2 1-2 2 1 2 2 2 2-1 2-2zM4 7h16v10H4z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function ExpenseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="w-full h-full" aria-hidden>
-      <rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" strokeWidth="1.75" />
-      <path d="M3 10h18M16 15h2" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function ChecklistIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="w-full h-full" aria-hidden>
-      <path
-        d="M3 6l2 2 4-4M3 12l2 2 4-4M3 18l2 2 4-4M13 7h8M13 13h8M13 19h8"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }

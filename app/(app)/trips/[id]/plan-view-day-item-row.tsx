@@ -6,6 +6,7 @@
 // callback prop 들은 "인자 받는" 형태 — 자식이 자기 정보(item.id / place.id 등)로 호출.
 // 이렇게 하면 부모가 useCallback 으로 한 번만 만들어 안정적으로 prop 전달 가능 →
 // React.memo 가 실제로 props 변경을 skip 할 수 있음.
+import { MapPin } from "lucide-react";
 import { memo } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { SwipeRow } from "@/components/ui";
@@ -336,25 +337,7 @@ function DayItemRowImpl({
               aria-label={`${label} 지도에서 보기`}
               className="pressable tap-target shrink-0 w-8 h-8 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] transition"
             >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                className="w-4 h-4"
-                aria-hidden
-              >
-                <path
-                  d="M12 21c-4 0-7-4-7-8a7 7 0 0 1 14 0c0 4-3 8-7 8Z"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-                <circle
-                  cx="12"
-                  cy="11"
-                  r="2.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-              </svg>
+              <MapPin aria-hidden className="w-4 h-4" />
             </button>
           )}
           </div>
@@ -458,9 +441,14 @@ function RatingStars({
   readOnly?: boolean;
   onChange?: (r: number | null) => void;
 }) {
+  // 누르는 별은 한 줄을 다 써서 크게 — 26px 이라 걸으면서 누르면 옆 별이 눌렸음
   const stars = [1, 2, 3, 4, 5];
   return (
-    <span className="shrink-0 inline-flex items-center gap-0.5" aria-label={value != null ? `별점 ${value} / 5` : "별점 없음"}>
+    <span
+      role="group"
+      className={cn("inline-flex items-center", readOnly ? "shrink-0 gap-0.5" : "basis-full max-w-[160px] -my-1 -ml-1.5")}
+      aria-label={value != null ? `별점 ${value} / 5` : "별점 없음"}
+    >
       {stars.map((n) => {
         const filled = value != null && n <= value;
         if (readOnly) {
@@ -478,10 +466,10 @@ function RatingStars({
               // 같은 별을 다시 누르면 별점 지우기
               onChange?.(value === n ? null : n);
             }}
-            className="tap-target inline-flex items-center justify-center w-3.5 h-3.5"
+            className="pressable flex-1 min-w-0 h-10 inline-flex items-center justify-center"
             aria-label={value === n ? `${n} 점 (다시 누르면 지우기)` : `${n} 점`}
           >
-            <Star filled={filled} />
+            <Star filled={filled} big />
           </button>
         );
       })}
@@ -489,12 +477,12 @@ function RatingStars({
   );
 }
 
-function Star({ filled }: { filled: boolean }) {
+function Star({ filled, big }: { filled: boolean; big?: boolean }) {
   return (
     <svg
       viewBox="0 0 24 24"
       className={cn(
-        "w-3.5 h-3.5",
+        big ? "w-5 h-5" : "w-3.5 h-3.5",
         filled
           ? "text-[var(--color-amber)] fill-current"
           : "text-[color-mix(in_oklab,var(--color-amber)_42%,var(--color-text-4))]",
