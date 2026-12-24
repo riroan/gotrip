@@ -150,7 +150,12 @@ export function sunnySwapTargets(
   weather: Record<string, DayWeather>,
   placeById: Map<number, { name: string; alias?: string | null }>,
   from: number,
+  /** 바꾸면 안 되는 날 — 비행기·이동·예약이 있는 날, 당일치기·쉬는 날 */
+  skip: (i: number) => boolean = () => false,
+  /** 그 장소를 그날 가도 되는지 (다른 도시로 옮긴 날 X) */
+  fits: (placeId: number, iso: string) => boolean = () => true,
 ): Map<number, { id: number; n: number }> {
+  const allFit = (a: (typeof days)[number], b: (typeof days)[number]) => a.items.every((it) => fits(it.placeId, b.date.slice(0, 10)));
   const outdoor = (d: (typeof days)[number]) =>
     d.items.some((it) => {
       const p = placeById.get(it.placeId);
@@ -159,9 +164,9 @@ export function sunnySwapTargets(
   const visited = (d: (typeof days)[number]) => d.items.some((it) => it.visitedAt);
   const m = new Map<number, { id: number; n: number }>();
   days.forEach((d, i) => {
-    if (i < from || visited(d) || !isWet(weather[d.date.slice(0, 10)]) || !outdoor(d)) return;
+    if (i < from || skip(i) || visited(d) || !isWet(weather[d.date.slice(0, 10)]) || !outdoor(d)) return;
     const j = days.findIndex(
-      (o, k) => k >= from && k !== i && !visited(o) && isSunny(weather[o.date.slice(0, 10)]) && !outdoor(o),
+      (o, k) => k >= from && k !== i && !skip(k) && !visited(o) && isSunny(weather[o.date.slice(0, 10)]) && !outdoor(o) && allFit(d, o) && allFit(o, d),
     );
     if (j >= 0) m.set(d.id, { id: days[j].id, n: j + 1 });
   });

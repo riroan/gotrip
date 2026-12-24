@@ -2,7 +2,7 @@
 import { addMinutes, suggestStartTime } from "@/lib/time-order";
 import { walkMinutes } from "@/lib/geo";
 
-type Timed = { id: number; startTime: string | null; durationMin: number | null };
+type Timed = { id: number; startTime: string | null; durationMin: number | null; visitedAt?: string | null };
 
 const toMin = (t: string) => {
   const [h, m] = t.split(":").map(Number);
@@ -21,9 +21,13 @@ export function travelMinutes(km: number | null): number | null {
 /**
  * 시각이 빈 일정에 시작 시각 채우기 — 앞 일정 끝 + 이동 시간. 이미 정한 시각은 그대로 두고,
  * 다음에 정해 둔 시각까지 안 들어가면 그 항목은 비워 둠. 첫 일정은 firstStart(그 뒤 정한 시각에 못 맞추면 더 일찍).
+ * now(오늘만, HH:mm): 다녀온 곳은 건너뛰고, 이미 지난 시각 대신 지금부터.
  * @returns 항목 id → 새 시작 시각
  */
-export function fillStartTimes(items: Timed[], travel: (i: number) => number | null, firstStart = "10:00"): Map<number, string> {
+export function fillStartTimes(items: Timed[], travel: (i: number) => number | null, firstStart = "10:00", now?: string | null): Map<number, string> {
+  const soonest = now ? Math.ceil((toMin(now) + 5) / 10) * 10 : 0;
+  if (soonest >= 24 * 60) return new Map();
+  const skip = (it: Timed) => !!now && !!it.visitedAt && !it.startTime;
   const run = (first: string) => {
     const out = new Map<number, string>();
     let prev: Timed | undefined;
@@ -32,8 +36,10 @@ export function fillStartTimes(items: Timed[], travel: (i: number) => number | n
         prev = it;
         return;
       }
-      const at = prev ? suggestStartTime(prev, travel(i)) : first;
-      const next = items.slice(i + 1).find((x) => x.startTime)?.startTime;
+      if (skip(it)) return;
+      let at = prev ? suggestStartTime(prev, travel(i)) : first;
+      if (at && toMin(at) < soonest) at = toHHmm(soonest);
+      const next = items.slice(i + 1).find((x) => x.startTime && !(now && x.startTime < now))?.startTime;
       // 바로 다음이 정해 둔 시각이면 거기 가는 시간도 (어림값이라 5분은 봐줌 — scheduleClash 와 같게)
       const go = items[i + 1]?.startTime ? (travel(i + 1) ?? 0) : 0;
       // 자정을 넘기거나 다음에 정해 둔 시각까지 못 끝내면 비워 둠
@@ -43,11 +49,11 @@ export function fillStartTimes(items: Timed[], travel: (i: number) => number | n
     });
     return out;
   };
-  const blanks = items.filter((it) => !it.startTime).length;
+  const blanks = items.filter((it) => !it.startTime && !skip(it)).length;
   const out = run(firstStart);
   if (out.size === blanks || items[0]?.startTime) return out;
   // 점심 예약이 11:00 인데 앞에 두 곳 — 30분씩 당겨 다 들어가는 가장 늦은 출발 시각 (아침 7시까지)
-  for (let m = toMin(firstStart) - 30; m >= 7 * 60; m -= 30) {
+  for (let m = toMin(firstStart) - 30; m >= Math.max(7 * 60, soonest); m -= 30) {
     const earlier = run(toHHmm(m));
     if (earlier.size === blanks) return earlier;
   }
@@ -134,7 +140,7 @@ export function gapLabel(min: number): string {
  * @returns 항목 id → 새 시작 시각
  */
 export function delayRest(
-  items: (Timed & { visitedAt?: string | null })[],
+  items: Timed[],
   minutes: number,
   now: string,
   fixed: (id: number) => boolean,
@@ -142,8 +148,13 @@ export function delayRest(
   const out = new Map<number, string>();
   let limit = 24 * 60;
   for (const it of [...items].reverse()) {
-    if (!it.startTime || it.visitedAt || fixed(it.id)) continue;
+    if (!it.startTime || it.visitedAt) continue;
     const start = toMin(it.startTime);
+    // 예약은 그 시각 그대로 — 앞 일정이 예약 뒤로 넘어가지 않게
+    if (fixed(it.id)) {
+      limit = Math.min(limit, start);
+      continue;
+    }
     if (start + (it.durationMin ?? 60) <= toMin(now) || start + minutes >= limit) {
       limit = Math.min(limit, start + 1);
       continue;

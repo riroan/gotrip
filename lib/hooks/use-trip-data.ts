@@ -14,6 +14,7 @@ export {
   tripMutationFns,
   makeOptimisticId,
   savedItemId,
+  hideUntilSent,
   registerTripMutationDefaults,
   settleUnlessOffline,
   isBusy,

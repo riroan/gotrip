@@ -6,6 +6,7 @@ import { formatDayMarker } from "@/lib/trip-helpers";
 import { useCallback, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  hideUntilSent,
   makeOptimisticId,
   savedItemId,
   tripKey,
@@ -18,7 +19,7 @@ import {
 import { useToast } from "@/lib/toast";
 import { optimizeRoute, routeLengthKm } from "@/lib/route-order";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
-import { sortByTime, suggestStartTime } from "@/lib/time-order";
+import { mergeByTime, sortByTime, suggestStartTime } from "@/lib/time-order";
 import { haptic } from "@/lib/haptic";
 import { placeLabel } from "@/lib/place-label";
 import { restoreItems, toLayout } from "@/lib/trip-layout";
@@ -70,7 +71,7 @@ export function usePlanActions(
     [trip, qc, layoutMut, setTitle],
   );
 
-  // 편집 시트의 "다른 날로 옮기기" — 해당 Day 끝으로 이동 (드래그가 힘든 긴 목록용) + 되돌리기.
+  // 편집 시트의 "다른 날로 옮기기" — 시각이 있으면 그 시각 자리로, 없으면 해당 Day 끝으로 + 되돌리기.
   const moveItemToDay = useCallback(
     (itemId: number, dayId: number) => {
       const next = structuredClone(trip) as TripDetail;
@@ -81,7 +82,8 @@ export function usePlanActions(
       const item = from.items.find((it) => it.id === itemId)!;
       from.items = from.items.filter((it) => it.id !== itemId);
       from.items.forEach((it, i) => (it.order = i));
-      to.items.push({ ...item, order: to.items.length });
+      to.items = item.startTime ? mergeByTime([item], to.items) : [...to.items, item];
+      to.items.forEach((it, i) => (it.order = i));
       qc.setQueryData(tripKey(trip.id), next);
       layoutMut.mutate(toLayout(next));
       const toIdx = next.days.findIndex((d) => d.id === dayId);
@@ -171,11 +173,18 @@ export function usePlanActions(
       const day = trip.days.find((d) => d.id === dayId);
       if (!day) return;
       const at = (i: number) => placeById.get(day.items[i].placeId);
-      const times = fillStartTimes(day.items, (i) => {
-        const a = at(i - 1);
-        const b = at(i);
-        return a && b ? travelMinutes(haversineKm(a, b)) : null;
-      });
+      const now = wallClockNow(trip.timezone, new Date());
+      const today = now?.slice(0, 10) === day.date.slice(0, 10);
+      const times = fillStartTimes(
+        day.items,
+        (i) => {
+          const a = at(i - 1);
+          const b = at(i);
+          return a && b ? travelMinutes(haversineKm(a, b)) : null;
+        },
+        undefined,
+        today ? now?.slice(11, 16) : null,
+      );
       const list = [...times];
       if (list.length === 0) {
         show({ variant: "info", title: "채울 자리가 없어", description: "정해 둔 시각 사이가 빠듯해" });
@@ -183,7 +192,7 @@ export function usePlanActions(
       }
       for (const [id, startTime] of list) itemMutate({ id, startTime });
       haptic();
-      const left = day.items.filter((it) => !it.startTime).length - list.length;
+      const left = day.items.filter((it) => !it.startTime && !(today && it.visitedAt)).length - list.length;
       show({
         variant: "success",
         title: `시작 시각 ${list.length}개 채웠어`,
@@ -208,7 +217,7 @@ export function usePlanActions(
       };
       const list = [...delayRest(day.items, minutes, now, isFixed)];
       if (list.length === 0) {
-        show({ variant: "info", title: "늦출 일정이 없어", description: "시각을 정해 둔 남은 일정이 없거나 모두 예약이야" });
+        show({ variant: "info", title: "늦출 일정이 없어", description: "남은 일정에 시각이 없거나, 더 늦추면 예약 시각에 걸려" });
         return;
       }
       const before = new Map(day.items.map((it) => [it.id, it.startTime]));
@@ -238,12 +247,14 @@ export function usePlanActions(
         ...cur,
         days: cur.days.map((d) => ({ ...d, items: d.items.filter((it) => it.id !== itemId) })),
       });
+      const unhide = hideUntilSent(trip.id, (t) => ({ ...t, days: t.days.map((d) => ({ ...d, items: d.items.filter((it) => it.id !== itemId && it.id !== savedItemId(itemId)) })) }));
       let settled = false; // 되돌렸거나 서버로 보냄
       const commit = () => {
         if (settled) return;
         settled = true;
         document.removeEventListener("visibilitychange", onHide);
         removeMutate(itemId);
+        unhide();
       };
       // 토스트(5초)가 닫히기 전에 앱을 내리면 삭제가 안 가서 다시 열 때 되살아났음 (useUndoDelete 와 같은 처리)
       function onHide() {
@@ -262,6 +273,7 @@ export function usePlanActions(
             const sent = settled;
             const back = { ...day.items.find((it) => it.id === itemId)!, ...(sent ? { id: makeOptimisticId() } : {}) };
             settled = true;
+            unhide();
             document.removeEventListener("visibilitychange", onHide);
             // 뺀 것 하나만 원래 자리로 — 그 5초 사이 그 날에 넣은 것은 그대로
             const snap = { ...day, items: day.items.map((it) => (it.id === itemId ? back : it)) };
@@ -372,8 +384,8 @@ export function usePlanActions(
       const next = structuredClone(trip) as TripDetail;
       const day = next.days.find((d) => d.id === dayId);
       if (!day) return;
-      // index: 일정 사이 빈 시간에 끼워 넣기 (없으면 맨 끝)
-      day.items.splice(index ?? day.items.length, 0, {
+      // index: 일정 사이 빈 시간에 끼워 넣기 (없으면 시각 자리, 시각도 없으면 맨 끝)
+      const added = {
         id: tempId, // 서버 응답 후 invalidate 로 실제 id 로 교체
         placeId,
         order: day.items.length,
@@ -382,7 +394,9 @@ export function usePlanActions(
         memo: null,
         visitedAt: null,
         rating: null,
-      });
+      };
+      if (index == null && startTime) day.items = mergeByTime([added], day.items);
+      else day.items.splice(index ?? day.items.length, 0, added);
       day.items.forEach((it, i) => (it.order = i));
       qc.setQueryData(tripKey(trip.id), next);
       const saved = layoutMut.mutateAsync(toLayout(next)).catch(() => null); // 실패 토스트는 훅이 띄움
@@ -424,8 +438,8 @@ export function usePlanActions(
         if (!day) continue;
         const id = makeOptimisticId();
         tempIds.push(id);
-        day.items.push({ id, placeId, order: day.items.length, startTime, durationMin: null, memo: null, visitedAt: null, rating: null });
-        if (startTime) day.items = sortByTime(day.items);
+        const it = { id, placeId, order: day.items.length, startTime, durationMin: null, memo: null, visitedAt: null, rating: null };
+        day.items = startTime ? mergeByTime([it], day.items) : [...day.items, it];
         day.items.forEach((it, i) => (it.order = i));
       }
       qc.setQueryData(tripKey(trip.id), next);

@@ -571,7 +571,7 @@ export function useMoveItem(trip: TripDetail) {
         i === fromIdx
           ? { ...d, items: d.items.filter((it) => it.id !== itemId).map((it, j) => ({ ...it, order: j })) }
           : i === toIdx
-            ? { ...d, items: [...d.items, { ...item, order: d.items.length }] }
+            ? { ...d, items: (item.startTime ? mergeByTime([item], d.items) : [...d.items, item]).map((it, j) => ({ ...it, order: j })) }
             : d,
       ),
     });

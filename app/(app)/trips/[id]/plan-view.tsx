@@ -31,6 +31,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  savedItemId,
   tripKey,
   useLayoutMutation,
   useDeletePlaceWithUndo,
@@ -61,7 +62,8 @@ import { SpreadSheet } from "./spread-sheet";
 import { MonthCalendar } from "./plan-view-calendar";
 import { haptic } from "@/lib/haptic";
 import { useTripWeather } from "@/lib/hooks/use-weather";
-import { bookingEventsOn, reservedFor } from "@/lib/booking-time";
+import { bookingEventsOn, isMovingDay, reservedFor } from "@/lib/booking-time";
+import { keepFree } from "@/lib/day-title";
 import { isSunny } from "@/lib/weather";
 import { weatherRegions } from "@/lib/weather-regions";
 import { nearCity, sakuraOn } from "@/lib/sakura";
@@ -320,14 +322,33 @@ export const PlanView = memo(function PlanView({
     for (const p of trip.places) m.set(p.id, p);
     return m;
   }, [trip.places]);
+  // 막 넣은 곳은 저장이 끝나면 임시 id 가 진짜 id 로 바뀜 — 시트를 열어 둔 채여도 같은 항목을 가리키게
+  const isSame = (id: number, opened: number) => id === opened || id === savedItemId(opened);
+  const dialogPlace = itemDialog.open ? (trip.places.find((p) => isSame(p.id, itemDialog.placeId)) ?? null) : null;
   // Day 헤더 날씨 (예보 범위 안의 날짜만 채워짐)
   const weather = useTripWeather(trip);
   // 달력·Day 벚꽃: 그날 있는 지역 (도쿄→교토 이동하는 여행)
   const weatherRegionList = weatherRegions(trip);
   // 비 예보 + 야외 일정인 날 → 바꿀 맑은 날 (오늘 이후, 야외 일정 없는 첫 날)
   const sunnySwap = useMemo(
-    () => sunnySwapTargets(trip.days, weather, placeById, Math.max(todayIdx, 0)),
-    [trip.days, weather, placeById, todayIdx],
+    () =>
+      sunnySwapTargets(
+        trip.days,
+        weather,
+        placeById,
+        Math.max(todayIdx, 0),
+        (i) => {
+          const d = trip.days[i];
+          const events = bookingEventsOn(trip.bookings, d.date.slice(0, 10));
+          // 도착·출발하는 날과 시각이 정해진 예약이 있는 날은 통째로 못 바꿈
+          return (i === trip.days.length - 1 && i > 0) || keepFree(d.title) || isMovingDay(events) || events.some((e) => e.booking.kind !== "stay");
+        },
+        (placeId, iso) => {
+          const p = placeById.get(placeId);
+          return !p || withinReach(trip, p, iso);
+        },
+      ),
+    [trip, weather, placeById, todayIdx],
   );
 
   const parseOver = useMemo(() => makeParseOver(itemIndex), [itemIndex]);
@@ -816,20 +837,20 @@ export const PlanView = memo(function PlanView({
           itemDialog.open
             ? (trip.days
                 .flatMap((d) => d.items)
-                .find((it) => it.id === itemDialog.itemId) ?? null)
+                .find((it) => isSame(it.id, itemDialog.itemId)) ?? null)
             : null
         }
         place={
           itemDialog.open
-            ? (placeById.get(itemDialog.placeId) ?? null)
+            ? dialogPlace
             : null
         }
         days={trip.days}
-        suggestedStart={itemDialog.open ? suggestedStartFor(itemDialog.itemId) : null}
+        suggestedStart={itemDialog.open ? suggestedStartFor(savedItemId(itemDialog.itemId) ?? itemDialog.itemId) : null}
         reservedAt={(() => {
           if (!itemDialog.open) return null;
-          const day = trip.days.find((d) => d.items.some((it) => it.id === itemDialog.itemId));
-          const p = placeById.get(itemDialog.placeId);
+          const day = trip.days.find((d) => d.items.some((it) => isSame(it.id, itemDialog.itemId)));
+          const p = dialogPlace;
           if (!day || !p) return null;
           return (
             bookingEventsOn(trip.bookings, day.date.slice(0, 10)).find(

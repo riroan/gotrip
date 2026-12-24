@@ -8,6 +8,7 @@ import { useUpdateTripNotes } from "@/lib/hooks/use-trip-data";
 import { cn } from "@/lib/utils";
 import { chipClass } from "@/components/ui";
 import { weekdaysIn } from "@/lib/weekday-notes";
+import { mergeNotes } from "@/lib/merge-notes";
 import { useToast } from "@/lib/toast";
 
 // "와이파이: abc / 1234" → "abc / 1234" (값만). 콜론이 URL(https://) 의 일부면 줄 전체.
@@ -125,11 +126,15 @@ export function TripNotes({
   }
 
   // 편집 중 초안을 이 기기에 보관 — 와이파이 비번·주소를 길게 쓰다 iOS 가 앱을 정리해도 안 날아가게
+  // 초안과 함께 고치기 시작할 때의 메모도 — 그 뒤 와이파이 칸을 채웠거나 다른 기기에서 고쳤으면 합치게
   const draftKey = `gotrip:notes-draft:${tripId}`;
+  const baseKey = `gotrip:notes-base:${tripId}`;
+  const [base, setBase] = useState("");
   function editDraft(v: string) {
     setDraft(v);
     try {
       localStorage.setItem(draftKey, v);
+      localStorage.setItem(baseKey, base);
     } catch {
       /* 저장 공간 없음·사생활 보호 모드 */
     }
@@ -137,18 +142,23 @@ export function TripNotes({
   function dropDraft() {
     try {
       localStorage.removeItem(draftKey);
+      localStorage.removeItem(baseKey);
     } catch {
       /* noop */
     }
   }
   function startEdit() {
+    const cur = notes ?? "";
     let saved: string | null = null;
     try {
       saved = localStorage.getItem(draftKey);
+      const from = localStorage.getItem(baseKey);
+      if (saved != null && from != null) saved = mergeNotes(from, saved, cur);
     } catch {
       /* noop */
     }
-    if (saved != null && saved !== (notes ?? "")) {
+    setBase(cur);
+    if (saved != null && saved !== cur) {
       setDraft(saved);
       show({ variant: "info", title: "저장 안 한 메모를 되살렸어", description: "필요 없으면 취소를 눌러" });
     } else if (!notes && longStay) {
@@ -161,8 +171,11 @@ export function TripNotes({
     setOpen(true);
   }
   function save() {
-    const next = draft.trim() || null;
+    const cur = notes ?? "";
+    const merged = mergeNotes(base, draft, cur);
+    const next = merged.trim() || null;
     if (next !== (notes ?? null)) mut.mutate(next);
+    if (merged !== draft) show({ variant: "info", title: "그사이 바뀐 줄도 합쳤어", description: "메모를 한 번 확인해 줘" });
     dropDraft();
     setEditing(false);
   }

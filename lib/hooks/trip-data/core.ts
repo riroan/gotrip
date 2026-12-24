@@ -391,6 +391,16 @@ export function refetchTripAfter(client: QueryClient, tripId: number, refetch = 
   setTimeout(() => void client.invalidateQueries({ queryKey: tripKey(tripId) }), 0);
 }
 
+// 지우고 '되돌리기'를 기다리는 5초 — 아직 서버엔 있어서, 그 사이 다시 받으면 지운 게 되살아났음
+const hidden = new Map<number, Set<(trip: TripDetail) => TripDetail>>();
+/** 서버에서 받은 값에서도 빼 둠. 삭제를 보냈거나 되돌렸으면 돌려받은 함수를 부름 */
+export function hideUntilSent(tripId: number, remove: (trip: TripDetail) => TripDetail): () => void {
+  const set = hidden.get(tripId) ?? new Set();
+  hidden.set(tripId, set.add(remove));
+  return () => void set.delete(remove);
+}
+const withoutHidden = (tripId: number, trip: TripDetail) => [...(hidden.get(tripId) ?? [])].reduce((t, remove) => remove(t), trip);
+
 /** 여행 조회 — 아직 안 보낸 저장이 있으면 서버 값으로 덮지 않고 화면의 값을 그대로 (다 보낸 뒤 다시 가져옴) */
 export async function fetchTrip(client: QueryClient, tripId: number): Promise<TripDetail> {
   const cached = client.getQueryData<TripDetail>(tripKey(tripId));
@@ -403,7 +413,7 @@ export async function fetchTrip(client: QueryClient, tripId: number): Promise<Tr
   // 받는 사이 화면에서 바꾼 게 있으면(드래그 등) 그 전 모습인 응답으로 되돌리지 않음
   if (pendingFor(client, tripId) > 0) return client.getQueryData<TripDetail>(tripKey(tripId)) ?? fresh;
   needsRefetch.delete(tripId);
-  return fresh;
+  return withoutHidden(tripId, fresh);
 }
 
 /** 앱을 다시 켠 뒤 이어 보낸 저장이 끝내 거절됐을 때 — 화면에 알릴 곳(OfflineIndicator)이 듣는 이벤트 */

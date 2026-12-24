@@ -7,7 +7,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useToast } from "@/lib/toast";
-import { mutOpts, pendingFor, refetchTripAfter, tripKey, withOnceKey, withSavedId, type MutData, type MutName, type MutVars, type TripDetail } from "./core";
+import { hideUntilSent, mutOpts, pendingFor, refetchTripAfter, savedItemId, tripKey, withOnceKey, withSavedId, type MutData, type MutName, type MutVars, type TripDetail } from "./core";
 
 export function useTripMutation<K extends MutName>(
   name: K,
@@ -73,6 +73,7 @@ export function useUndoDelete<T extends { id: number }>(
       const removed = prev ? find(prev, id) : undefined;
       if (!prev || !removed) return;
       qc.setQueryData<TripDetail>(key, remove(prev, id));
+      const unhide = hideUntilSent(tripId, (t) => remove(t, savedItemId(id) ?? id));
       let undone = false;
       let committed = false;
       const commitOnce = () => {
@@ -80,6 +81,7 @@ export function useUndoDelete<T extends { id: number }>(
         committed = true;
         document.removeEventListener("visibilitychange", onHide);
         commit(id);
+        unhide(); // 이제 보내는 중이라 다시 받아도 화면 값을 씀 (fetchTrip)
       };
       // 되돌리기 토스트(5초)가 닫히기 전에 앱을 내리거나 닫으면 삭제가 서버로 안 가서
       // 다음에 열면 지운 게 되살아났음 → 화면이 숨겨지는 순간 바로 보냄
@@ -100,9 +102,10 @@ export function useUndoDelete<T extends { id: number }>(
               return;
             }
             undone = true;
+            unhide();
             document.removeEventListener("visibilitychange", onHide);
             const cur = qc.getQueryData<TripDetail>(key);
-            if (cur) qc.setQueryData<TripDetail>(key, restore(cur, removed, prev));
+            if (cur) qc.setQueryData<TripDetail>(key, restore(remove(cur, id), removed, prev));
             if (refetchOnUndo) void qc.invalidateQueries({ queryKey: key });
           },
         },
