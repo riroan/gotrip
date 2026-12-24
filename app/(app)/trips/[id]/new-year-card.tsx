@@ -1,16 +1,17 @@
 "use client";
 
 // 연말연시(12/29–1/3) 챙기기 — 밤 전철·장보기·휴무처럼 평소와 다른 것과, 그 기간 일정이 문을 여는지 하나씩 확인.
-import { useState } from "react";
-import { Banknote, Bell, CalendarX2, Check, ChevronRight, ExternalLink, HeartPulse, Plus, ShoppingBasket, Sparkles, TrainFront, Trash2, Utensils, type LucideIcon } from "lucide-react";
+import { Fragment, useState } from "react";
+import { Banknote, Bell, CalendarX2, Check, ChevronRight, ExternalLink, HeartPulse, Plus, ShoppingBasket, Sparkles, TrainFront, Trash2, Utensils, Volume2, type LucideIcon } from "lucide-react";
 import { DraggableSheet } from "@/components/ui";
 import { useCreatePlace, useUpdatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { climateCityOf } from "@/lib/climate";
 import { cityOf } from "@/lib/day-title";
 import { stayHomeOn } from "@/lib/day-hops";
 import { haptic } from "@/lib/haptic";
-import { closedMark, newYearDays, newYearTips, shrinesFor, toggleClosedDate, type Shrine, type YearTip } from "@/lib/new-year";
+import { closedMark, newYearDays, newYearTips, shrinesFor, toggleClosedDate, YEAR_PHRASES, YEAR_SIGNS, type Shrine, type YearTip } from "@/lib/new-year";
 import { placeLabel } from "@/lib/place-label";
+import { speak, useCanSpeak } from "@/lib/speak";
 import { useToast } from "@/lib/toast";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
@@ -108,6 +109,46 @@ function Shrines({ trip, list }: { trip: TripDetail; list: Shrine[] }) {
   );
 }
 
+/** 이때만 쓰는 말과 가게 문에 붙는 말 */
+function Words() {
+  const canSpeak = useCanSpeak();
+  return (
+    <section aria-label="이때 쓰는 일본어" className="mt-4">
+      <h3 className="text-body font-semibold">이때 쓰는 일본어</h3>
+      <ul className="mt-1 divide-y divide-[var(--color-line)]">
+        {YEAR_PHRASES.map((x) => (
+          <li key={x.local} className="py-2 flex items-center gap-3">
+            <span className="flex-1 min-w-0">
+              <span className="block text-caption text-[var(--color-text-2)]">{x.ko}</span>
+              <span lang="ja" className="block text-body-s font-semibold">{x.local}</span>
+              <span className="block text-micro text-[var(--color-text-3)]">{x.reading}</span>
+            </span>
+            {canSpeak && (
+              <button
+                type="button"
+                aria-label={`${x.ko} 소리로 듣기`}
+                onClick={() => speak(x.local, "ja-JP")}
+                className="pressable tap-target shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-full border border-[var(--color-line-2)] text-[var(--color-text-2)]"
+              >
+                <Volume2 aria-hidden className="w-4 h-4" />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <h4 className="mt-2 text-caption font-semibold text-[var(--color-text-3)]">가게 문에 붙은 말</h4>
+      <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-caption">
+        {YEAR_SIGNS.map(([ja, ko]) => (
+          <Fragment key={ja}>
+            <dt lang="ja" className="font-semibold">{ja}</dt>
+            <dd className="text-[var(--color-text-2)]">{ko}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 function Body({ trip, days }: { trip: TripDetail; days: string[] }) {
   const update = useUpdatePlace(trip.id);
   const visits = visitsOn(trip, days);
@@ -150,6 +191,7 @@ function Body({ trip, days }: { trip: TripDetail; days: string[] }) {
           </li>
         )}
       </ul>
+      <Words />
       {visits.length > 0 && (
         <section aria-label="문 여는지 볼 곳" className="mt-4">
           <h3 className="text-body font-semibold">문 여는지 볼 곳</h3>

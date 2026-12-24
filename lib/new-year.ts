@@ -79,6 +79,24 @@ export function newYearTips(days: string[], city: string | null): YearTip[] {
   return tips.filter((t) => !!t);
 }
 
+/** 이때만 쓰는 말 — 물어보기 */
+export const YEAR_PHRASES: { local: string; reading: string; ko: string }[] = [
+  { local: "年末は何日まで開いていますか？", reading: "넨마츠와 난니치마데 아이테이마스카", ko: "연말엔 며칠까지 열어요?" },
+  { local: "年始は何日から開いていますか？", reading: "넨시와 난니치카라 아이테이마스카", ko: "새해엔 며칠부터 열어요?" },
+  { local: "福袋はまだありますか？", reading: "후쿠부쿠로와 마다 아리마스카", ko: "후쿠부쿠로(럭키백) 아직 있어요?" },
+  { local: "御朱印をお願いします", reading: "고슈인오 오네가이시마스", ko: "고슈인(참배 도장) 부탁해요" },
+  { local: "よいお年を", reading: "요이 오토시오", ko: "새해 복 많이 받으세요 — 12/31까지" },
+  { local: "あけましておめでとうございます", reading: "아케마시테 오메데토 고자이마스", ko: "새해 복 많이 받으세요 — 1/1부터" },
+];
+/** 가게 문에 붙는 말 */
+export const YEAR_SIGNS: [ja: string, ko: string][] = [
+  ["年末年始休業", "연말연시 쉼 — 옆에 적힌 날짜까지"],
+  ["元日休業", "1/1만 쉼"],
+  ["時短営業", "평소보다 일찍 닫음"],
+  ["初売り", "새해 첫 장사 — 세일·럭키백"],
+  ["年越しそば", "12/31 밤에 먹는 메밀국수"],
+];
+
 export type Shrine = { name: string; ja: string; lat: number; lng: number; note: string };
 const s = (name: string, ja: string, lat: number, lng: number, note: string): Shrine => ({ name, ja, lat, lng, note });
 // 첫 참배 갈 만한 곳 — 붐비는 큰 곳 하나와 동네에서 걸어갈 만한 곳. 이름은 '명소 모아보기'(city-spots)와 같게 (겹쳐 담지 않게).
