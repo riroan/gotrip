@@ -17,7 +17,7 @@ import {
 import { SwipeRow, chipClass, useConfirm } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { compactAmount, defaultCurrency, expenseSummaryText, expensesToCsv, formatMoney, isTaxFreeCandidate, totalsByCurrency, spendTrend } from "@/lib/money";
-import { totalInKrw } from "@/lib/fx";
+import { commonCurrency, totalInKrw } from "@/lib/fx";
 import { BudgetCard } from "./budget-card";
 import { WalletCard } from "./wallet-card";
 import { ExpenseCalendar } from "./expense-calendar";
@@ -267,18 +267,18 @@ export function ExpenseTab({
       copied: "정산 내용을 복사했어",
     });
   }
-  // 가장 많이 쓴 통화 기준 분류별 비율 (통화를 섞지 않으려고 주 통화만)
+  // 분류별 비율 — 환율을 알면 원화로 합쳐서(카드로 낸 숙소·항공권도), 모르면 주 통화만
   const breakdown = useMemo(() => {
-    const main = totals[0]?.[0];
-    if (!main) return [];
-    const list = trip.expenses.filter((e) => e.currency === main);
-    const sum = list.reduce((a, e) => a + e.amount, 0);
+    const { value } = commonCurrency(totals, rates);
+    const sum = trip.expenses.reduce((a, e) => a + value(e.amount, e.currency), 0);
     if (sum <= 0) return [];
     return CATEGORIES.map((c, i) => {
-      const v = list.filter((e) => (e.category ?? "etc") === c.value).reduce((a, e) => a + e.amount, 0);
-      return { ...c, pct: (v / sum) * 100, color: CAT_COLORS[i] };
-    }).filter((b) => b.pct > 0).sort((a, b) => b.pct - a.pct);
-  }, [totals, trip.expenses]);
+      const list = trip.expenses.filter((e) => (e.category ?? "etc") === c.value);
+      const v = list.reduce((a, e) => a + value(e.amount, e.currency), 0);
+      return { ...c, n: list.length, pct: (v / sum) * 100, color: CAT_COLORS[i] };
+      // 비율엔 못 넣어도(환율 모름) 걸러 보는 단추는 있어야
+    }).filter((b) => b.n > 0).sort((a, b) => b.pct - a.pct);
+  }, [totals, rates, trip.expenses]);
   // 자주 쓴 메모 — 한 달 살기처럼 매일 비슷한 지출(편의점·슈퍼·코인세탁)을 한 번에 채우기
   const frequent = useMemo(() => {
     const m = new Map<string, { memo: string; category: string | null; n: number; last: number; prev?: Expense; same?: Expense }>();
@@ -675,7 +675,7 @@ export function ExpenseTab({
           onOpenChange={setReceiptOpen}
           trip={trip}
           catLabel={(c) => catOf(c)?.label ?? "기타"}
-          krwTotal={rates ? totalInKrw(totals, rates) : null}
+          rates={rates}
           people={people}
         />
       )}
@@ -820,7 +820,6 @@ export function ExpenseTab({
         )}
         {breakdown.length > 1 && (
           <div className="mt-3">
-            {/* 주 통화 기준 분류별 비율 */}
             <div className="flex h-2 rounded-full overflow-hidden" aria-hidden>
               {breakdown.map((b) => (
                 <span key={b.value} style={{ width: `${b.pct}%`, background: b.color }} />
@@ -842,7 +841,7 @@ export function ExpenseTab({
                     )}
                   >
                     <span aria-hidden className="w-2 h-2 rounded-full" style={{ background: b.color }} />
-                    {b.label} {Math.round(b.pct)}%
+                    {b.label}{b.pct > 0 && ` ${Math.max(1, Math.round(b.pct))}%`}
                   </button>
                 );
               })}

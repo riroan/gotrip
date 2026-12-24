@@ -9,7 +9,7 @@ import { totalInKrw } from "@/lib/fx";
 import { useKrwRates } from "@/lib/hooks/use-fx";
 import { formatMoney } from "@/lib/money";
 import { formatDayMarker } from "@/lib/trip-helpers";
-import type { TripStats } from "@/lib/trip-stats";
+import { inOneCurrency, type TripStats } from "@/lib/trip-stats";
 
 const CAT: Record<string, string> = { food: "식비", transport: "교통", shopping: "쇼핑", sight: "관광", stay: "숙소", living: "생활", etc: "기타" };
 const box = "rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-4";
@@ -35,7 +35,11 @@ export function StatsView({ stats }: { stats: TripStats }) {
     );
   }
   const { main } = stats;
-  const catSum = stats.byCat.reduce((a, [, v]) => a + v, 0);
+  const one = inOneCurrency(stats, rates);
+  const cur = one.currency;
+  // 원화로 합친 숫자는 환율 어림값
+  const money = (v: number) => (cur ? `${cur !== main ? "≈ " : ""}${formatMoney(Math.round(v), cur)}` : "");
+  const catSum = one.byCat.reduce((a, [, v]) => a + v, 0);
 
   return (
     <div className="flex-1 px-5 pt-6 pb-28 max-w-md lg:max-w-2xl mx-auto w-full flex flex-col gap-3">
@@ -89,42 +93,42 @@ export function StatsView({ stats }: { stats: TripStats }) {
         </div>
       )}
 
-      {main && stats.biggest && (
+      {one.biggest && (
         <div className={box}>
           <div className={label}>가장 큰 지출</div>
           <div className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 line-clamp-2 font-semibold">{stats.biggest.name ?? CAT[stats.biggest.category ?? "etc"] ?? "기타"}</span>
-            <span className="shrink-0 font-bold tabular-nums">{formatMoney(stats.biggest.amount, main)}</span>
+            <span className="min-w-0 line-clamp-2 font-semibold">{one.biggest.name ?? CAT[one.biggest.category ?? "etc"] ?? "기타"}</span>
+            <span className="shrink-0 font-bold tabular-nums">{formatMoney(one.biggest.amount, one.biggest.currency)}</span>
           </div>
-          <div className="text-body-s text-[var(--color-text-2)] truncate">{stats.biggest.trip}</div>
+          <div className="text-body-s text-[var(--color-text-2)] truncate">{one.biggest.trip}</div>
         </div>
       )}
 
-      {main && stats.priciest && (
+      {one.priciest && (
         <div className={box}>
           <div className={label}>가장 많이 쓴 여행</div>
           <div className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 line-clamp-2 font-semibold">{stats.priciest.title}</span>
-            <span className="shrink-0 font-bold tabular-nums">{formatMoney(stats.priciest.spent, main)}</span>
+            <span className="min-w-0 line-clamp-2 font-semibold">{one.priciest.title}</span>
+            <span className="shrink-0 font-bold tabular-nums">{money(one.priciest.spent)}</span>
           </div>
-          {stats.priciestPerDay && stats.priciestPerDay.id !== stats.priciest.id && (
+          {one.priciestPerDay && one.priciestPerDay.id !== one.priciest.id && (
             <div className="text-body-s text-[var(--color-text-2)] truncate tabular-nums">
-              하루 기준으론 {stats.priciestPerDay.title} · {formatMoney(Math.round(stats.priciestPerDay.perDay), main)}
+              하루 기준으론 {one.priciestPerDay.title} · {money(one.priciestPerDay.perDay)}
             </div>
           )}
         </div>
       )}
 
-      {main && catSum > 0 && (
+      {catSum > 0 && (
         <div className={box}>
-          <div className={label}>어디에 썼나 · {main}</div>
+          <div className={label}>어디에 썼나 · {cur}</div>
           <ul className="mt-1.5 flex flex-col gap-1.5">
-            {stats.byCat.map(([c, v]) => (
+            {one.byCat.map(([c, v]) => (
               <li key={c} className="text-body-s">
                 <div className="flex justify-between gap-3 tabular-nums">
                   <span>{CAT[c] ?? "기타"}</span>
                   <span className="text-[var(--color-text-2)]">
-                    {formatMoney(v, main)} · {Math.round((v / catSum) * 100)}%
+                    {formatMoney(Math.round(v), cur ?? "JPY")} · {Math.round((v / catSum) * 100)}%
                   </span>
                 </div>
                 <div aria-hidden className="mt-0.5 h-1.5 rounded-full bg-[var(--color-elevated)]">
@@ -139,10 +143,10 @@ export function StatsView({ stats }: { stats: TripStats }) {
       <div className={box}>
         <div className={label}>여행별</div>
         <ul className="mt-1">
-          {stats.perTrip.map((t, i) => {
+          {one.perTrip.map((t, i) => {
             const year = t.startDate.slice(0, 4);
             const y = stats.years.find((x) => String(x.year) === year);
-            const first = i === 0 || stats.perTrip[i - 1].startDate.slice(0, 4) !== year;
+            const first = i === 0 || one.perTrip[i - 1].startDate.slice(0, 4) !== year;
             return (
               <li key={t.id}>
                 {first && y && (
@@ -158,7 +162,7 @@ export function StatsView({ stats }: { stats: TripStats }) {
                       {md(t.startDate)}–{md(t.endDate)} · {t.days}일
                     </span>
                   </span>
-                  {main && t.spent > 0 && <span className="shrink-0 text-body-s tabular-nums">{formatMoney(t.spent, main)}</span>}
+                  {t.spent > 0 && <span className="shrink-0 text-body-s tabular-nums">{money(t.spent)}</span>}
                 </Link>
               </li>
             );

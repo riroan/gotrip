@@ -13,6 +13,13 @@ export function totalInKrw(totals: Array<[string, number]>, rates: KrwRates): nu
   return Math.round(sum);
 }
 
+/** 여러 통화를 비교·합산할 하나의 통화 — 환율을 다 알면 원화, 하나라도 모르거나 원래 한 통화뿐이면 주 통화(나머지는 0) */
+export function commonCurrency(totals: Array<[string, number]>, rates: KrwRates | null | undefined): { currency: string | null; value: (amount: number, currency: string) => number } {
+  const main = totals[0]?.[0] ?? null;
+  if (totals.length > 1 && rates && totalInKrw(totals, rates) != null) return { currency: "KRW", value: (a, c) => (c === "KRW" ? a : a * rates[c]) };
+  return { currency: main, value: (a, c) => (c === main ? a : 0) };
+}
+
 /** 환율 한 줄에 쓸 단위 — "1엔 ≈ ₩9", "1동 ≈ ₩0" 이 되지 않게 100·1000 단위로 */
 export function rateUnit(rate: number): number {
   return [1, 100, 1000].find((u) => rate * u >= 20) ?? 10000;

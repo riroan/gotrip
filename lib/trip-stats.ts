@@ -1,4 +1,5 @@
 // 여행 결산 — 시작한 여행(지난 여행 + 여행 중)을 전부 합친 숫자. 다가오는 여행은 뺌.
+import { commonCurrency, type KrwRates } from "./fx";
 import { totalsByCurrency } from "./money";
 
 export type StatsTrip = {
@@ -24,7 +25,6 @@ export function tripStats(all: StatsTrip[], today: string) {
   const expenses = trips.flatMap((t) => t.expenses.map((e) => ({ ...e, trip: t })));
   const totals = totalsByCurrency(expenses);
   const main = totals[0]?.[0] ?? null;
-  const inMain = expenses.filter((e) => e.currency === main);
 
   // 단골 — 메모(가게 이름)가 같은 지출이 2번 이상. 대소문자·앞뒤 공백 무시.
   const byName = new Map<string, { name: string; count: number; trips: Set<number> }>();
@@ -43,18 +43,23 @@ export function tripStats(all: StatsTrip[], today: string) {
     .slice(0, 5)
     .map((r) => ({ name: r.name, count: r.count, trips: r.trips.size }));
 
-  const biggest = inMain.reduce<(typeof inMain)[number] | null>((m, e) => (!m || e.amount > m.amount ? e : m), null);
-  const byCat = new Map<string, number>();
-  for (const e of inMain) byCat.set(e.category ?? "etc", (byCat.get(e.category ?? "etc") ?? 0) + e.amount);
+  // 통화를 넘나드는 비교(가장 큰 지출·분류 비율)는 환율이 있는 화면에서 — 여기선 통화별로만 추려 둠 (inOneCurrency)
+  const biggestOf = totals.map(([c]) => {
+    const e = expenses.filter((x) => x.currency === c).reduce((m, x) => (x.amount > m.amount ? x : m));
+    return { name: e.memo?.trim() || null, category: e.category, amount: e.amount, currency: c, trip: e.trip.title };
+  });
+  const catSums = [...new Set(expenses.map((e) => e.category ?? "etc"))].map(
+    (c) => [c, totalsByCurrency(expenses.filter((e) => (e.category ?? "etc") === c))] as const,
+  );
 
   const perTrip = trips.map((t) => {
-    const spent = main ? t.expenses.filter((e) => e.currency === main).reduce((a, e) => a + e.amount, 0) : 0;
-    return { id: t.id, title: t.title, startDate: t.startDate, endDate: t.endDate, days: daysOf(t), spent, perDay: spent / daysOf(t) };
+    const inMain = main ? t.expenses.filter((e) => e.currency === main).reduce((a, e) => a + e.amount, 0) : 0;
+    return { id: t.id, title: t.title, startDate: t.startDate, endDate: t.endDate, days: daysOf(t), inMain, spent: totalsByCurrency(t.expenses) };
   });
   // 겹치는 여행(한 달 살기 중 다녀온 3박 4일)의 날은 한 번만
   const distinctDays = (list: typeof perTrip) =>
     new Set(list.flatMap((t) => Array.from({ length: t.days }, (_, i) => Date.parse(iso(t.startDate)) + i * DAY))).size;
-  const spenders = perTrip.filter((t) => t.spent > 0);
+  const spenders = perTrip.filter((t) => t.inMain > 0);
   // 겹치는 여행의 날은 한 번만 — 맨 위 '모두 n일' 과 맞게
   const byYear = new Map<number, { trips: number; days: number }>();
   for (const y of new Set(perTrip.map((t) => Number(t.startDate.slice(0, 4))))) {
@@ -73,13 +78,27 @@ export function tripStats(all: StatsTrip[], today: string) {
     main,
     count: expenses.length,
     regulars,
-    biggest: biggest && { name: biggest.memo?.trim() || null, category: biggest.category, amount: biggest.amount, trip: biggest.trip.title },
-    byCat: [...byCat].sort((a, b) => b[1] - a[1]),
-    priciest: spenders.reduce<(typeof perTrip)[number] | null>((m, t) => (!m || t.spent > m.spent ? t : m), null),
-    priciestPerDay: spenders.reduce<(typeof perTrip)[number] | null>((m, t) => (!m || t.perDay > m.perDay ? t : m), null),
+    biggestOf,
+    catSums,
     years: [...byYear].sort((a, b) => b[0] - a[0]).map(([year, r]) => ({ year, ...r })),
     perTrip: [...perTrip].reverse(),
   };
 }
 
 export type TripStats = ReturnType<typeof tripStats>;
+
+/** 돈 비교를 한 통화로 — 카드로 낸 ₩189만 숙소가 ¥12,870 짜리 쇼핑보다 큰 지출로 나오게 */
+export function inOneCurrency(stats: TripStats, rates: KrwRates | null | undefined) {
+  const { currency, value } = commonCurrency(stats.totals, rates);
+  const sum = (list: Array<[string, number]>) => list.reduce((a, [c, v]) => a + value(v, c), 0);
+  const top = <T,>(list: T[], by: (x: T) => number) => list.reduce<T | null>((m, x) => (by(x) > 0 && (!m || by(x) > by(m)) ? x : m), null);
+  const perTrip = stats.perTrip.map((t) => ({ ...t, spent: sum(t.spent), perDay: sum(t.spent) / t.days }));
+  return {
+    currency,
+    biggest: top(stats.biggestOf, (b) => value(b.amount, b.currency)),
+    byCat: stats.catSums.map(([c, l]) => [c, sum(l)] as [string, number]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]),
+    perTrip,
+    priciest: top(perTrip, (t) => t.spent),
+    priciestPerDay: top(perTrip, (t) => t.perDay),
+  };
+}

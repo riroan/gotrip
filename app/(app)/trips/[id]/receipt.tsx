@@ -6,6 +6,7 @@ import { useBackClose } from "@/lib/hooks/use-back-close";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useRef, useState } from "react";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import { commonCurrency, totalInKrw, type KrwRates } from "@/lib/fx";
 import { cashSpent, formatMoney, totalsByCurrency } from "@/lib/money";
 import { useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
 import { formatDayMarker } from "@/lib/trip-helpers";
@@ -30,7 +31,7 @@ const fontPx = (l: Line) => ((l.k === "row" && l.big) || (l.k === "text" && l.ti
 function receiptLines(
   trip: TripDetail,
   catLabel: (c: string | null) => string,
-  krwTotal: number | null,
+  rates: KrwRates | null,
   people: number,
   detail: boolean,
   today: string,
@@ -66,11 +67,16 @@ function receiptLines(
   const totals = totalsByCurrency(trip.expenses);
   const main = totals[0]?.[0];
   if (main) {
-    const mainList = trip.expenses.filter((e) => e.currency === main);
-    const byCat = new Map<string, number>();
-    for (const e of mainList) byCat.set(catLabel(e.category), (byCat.get(catLabel(e.category)) ?? 0) + e.amount);
+    // 순서·가장 큰 지출은 환율로 견줘 보고, 금액은 낸 통화 그대로
+    const { value } = commonCurrency(totals, rates);
+    const worth = (e: Expense) => value(e.amount, e.currency);
+    const krwTotal = rates ? totalInKrw(totals, rates) : null;
+    const byCat = new Map<string, Expense[]>();
+    for (const e of trip.expenses) byCat.set(catLabel(e.category), [...(byCat.get(catLabel(e.category)) ?? []), e]);
+    const sumOf = (list: Expense[]) => list.reduce((a, e) => a + worth(e), 0);
     out.push({ k: "rule" });
-    for (const [label, v] of [...byCat].sort((a, b) => b[1] - a[1])) out.push({ k: "row", left: label, right: formatMoney(v, main) });
+    for (const [label, list] of [...byCat].sort((a, b) => sumOf(b[1]) - sumOf(a[1])))
+      out.push({ k: "row", left: label, right: totalsByCurrency(list).map(([c, v]) => formatMoney(v, c)).join(" + ") });
     out.push({ k: "rule" });
     totals.forEach(([c, v], i) => out.push({ k: "row", left: i === 0 ? "합계" : "", right: formatMoney(v, c), bold: true, big: true }));
     if (krwTotal != null && (totals.length > 1 || main !== "KRW")) out.push({ k: "row", left: "원화로 약", right: formatMoney(krwTotal, "KRW") });
@@ -80,9 +86,9 @@ function receiptLines(
       out.push({ k: "row", left: "카드", right: formatMoney(totals[0][1] - cash, main) });
     }
     out.push({ k: "row", left: "하루 평균", right: formatMoney(Math.round(totals[0][1] / span), main) });
-    if (people > 1) out.push({ k: "row", left: `1인당 (${people}명)`, right: formatMoney(Math.round(totals[0][1] / people), main) });
-    const biggest = mainList.reduce<Expense | null>((m, e) => (!m || e.amount > m.amount ? e : m), null);
-    if (biggest) out.push({ k: "row", left: `가장 큰 지출 · ${name(biggest)}`, right: formatMoney(biggest.amount, main) });
+    if (people > 1) out.push({ k: "row", left: `1인당 (${people}명)`, right: totals.map(([c, v]) => formatMoney(Math.round(v / people), c)).join(" + ") });
+    const biggest = trip.expenses.reduce<Expense | null>((m, e) => (!m || worth(e) > worth(m) ? e : m), null);
+    if (biggest) out.push({ k: "row", left: `가장 큰 지출 · ${name(biggest)}`, right: formatMoney(biggest.amount, biggest.currency) });
   }
   out.push({ k: "rule" });
   out.push({ k: "text", text: `총 ${trip.expenses.length}건 · ${byDate.size}일 기록`, center: true });
@@ -174,7 +180,7 @@ export function ReceiptDialog({
   onOpenChange,
   trip,
   catLabel,
-  krwTotal,
+  rates,
   people,
 }: {
   open: boolean;
@@ -182,13 +188,13 @@ export function ReceiptDialog({
   trip: TripDetail;
   catLabel: (category: string | null) => string;
   /** 환율이 있으면 원화 환산 합계 */
-  krwTotal: number | null;
+  rates: KrwRates | null;
   people: number;
 }) {
   const [detail, setDetail] = useState(trip.expenses.length <= LONG);
   const today = useTripLocalDate(trip.timezone);
   const paper = useRef<HTMLDivElement>(null);
-  const lines = receiptLines(trip, catLabel, krwTotal, people, detail, today);
+  const lines = receiptLines(trip, catLabel, rates, people, detail, today);
 
   async function saveImage() {
     const family = paper.current ? getComputedStyle(paper.current).fontFamily : "monospace";

@@ -3,7 +3,7 @@ import { expect } from "./expect";
 import { tripStatus, todayDayIndex, parseRecord, parseTripTab, timezoneCity } from "@/lib/trip-helpers";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { footprint } from "@/lib/footprint";
-import { tripStats } from "@/lib/trip-stats";
+import { inOneCurrency, tripStats } from "@/lib/trip-stats";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { bookingIsoToInput, formatBookingEnd, formatBookingTime, wallClockToIso } from "@/lib/booking-time";
 import { guessNights, guessTimeZone } from "@/lib/timezone";
@@ -1749,9 +1749,15 @@ describe("tripStats", () => {
     expect(s.places).toBe(6);
     expect(s.main).toBe("JPY");
     expect(s.regulars).toEqual([{ name: "LAWSON", count: 3, trips: 2 }]);
-    expect(s.biggest).toMatchObject({ name: "WAGYU", amount: 9000, trip: "구마모토" });
-    expect(s.priciest?.title).toBe("구마모토");
-    expect(s.byCat[0]).toEqual(["food", 13000]);
+    // 환율을 모르면 주 통화끼리만
+    const jpy = inOneCurrency(s, null);
+    expect(jpy.biggest).toMatchObject({ name: "WAGYU", amount: 9000, trip: "구마모토" });
+    expect(jpy.priciest?.title).toBe("구마모토");
+    expect(jpy.byCat[0]).toEqual(["food", 13000]);
+    // 알면 원화로 합쳐서 — 원화로 낸 숙소도 분류에 들어감
+    const krw = inOneCurrency(s, { JPY: 1 });
+    expect(krw.biggest).toMatchObject({ category: "stay", amount: 10000, currency: "KRW" });
+    expect([krw.currency, krw.byCat]).toEqual(["KRW", [["food", 13000], ["stay", 10000], ["living", 1000]]]);
     expect(s.years).toEqual([{ year: 2026, trips: 2, days: 9 }]);
     expect(s.perTrip[0].title).toBe("구마모토");
   });
