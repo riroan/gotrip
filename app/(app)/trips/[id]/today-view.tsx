@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { ChevronUp } from "lucide-react";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
-import { bookingEventsOn, tripHour, wallClockNow } from "@/lib/booking-time";
+import { bookingEventsOn, bookingSoon, tripHour, wallClockNow } from "@/lib/booking-time";
 import { climateCityOn } from "@/lib/climate";
 import { AirportAccess } from "./airport-access";
 import { LocalGuideCard } from "./local-guide";
@@ -87,6 +87,9 @@ export function TodayView({
   const lands = todayIdx === 0 ? bookingEventsOn(trip.bookings, date).filter((e) => e.booking.kind === "flight" && e.label === "도착").at(-1)?.time : undefined;
   const flying = !!wall && !!lands && wall < lands;
   const homePlan = flying && trip.days[0].items.some((it) => !it.visitedAt && it.startTime && it.startTime < lands);
+  // 시각이 정해진 예약이 한 시간 반 안이면 '다음 일정' 보다 위 — 그 전에 갈 시각 적은 일정이 남아 있으면 그대로
+  const booked = wall && bookingSoon(bookingEventsOn(trip.bookings, date), wall, trip.days[todayIdx].items);
+  const bookings = <TodayBookings trip={trip} todayIdx={todayIdx} />;
   const homeBase = !flying && <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />;
 
   return (
@@ -144,11 +147,12 @@ export function TodayView({
         <LocationNotice status={geo.status} onRetry={geo.refresh} />
         {/* 자정부터 4시까지는 돌아가는 길이 먼저, 밤 9시부터는 다음 일정 바로 아래 */}
         {night === "late" && homeBase}
+        {booked && bookings}
         {now && (!flying || homePlan) && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} onRecordExpense={onRecordExpense} />}
         {night === "evening" && homeBase}
         {now && <SpotCards trip={trip} now={now} userLocation={userLocation} />}
         <DayDone trip={trip} todayIdx={todayIdx} />
-        <TodayBookings trip={trip} todayIdx={todayIdx} />
+        {!booked && bookings}
         {todayIdx === 0 && <AirportAccess trip={trip} open className="mb-4" />}
         {todayIdx > 0 && todayIdx >= trip.days.length - 2 && <AirportAccess trip={trip} out className="mb-4" />}
         {todayIdx === trip.days.length - 1 && <TaxRefundReminder trip={trip} todayIdx={todayIdx} />}

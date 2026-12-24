@@ -165,3 +165,23 @@ export function freeCancelDaysLeft(b: BookingLike & { notes?: string | null }, t
   if (!date || date < today) return null;
   return { date, left: Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000) };
 }
+
+const mins = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/** 숙소 말고 시각이 정해진 예약이 90분 안에 있고, 그 전에 갈 시각 적은 일정이 없는지. wall: 여행지 지금 "HH:MM" */
+export function bookingSoon(
+  events: { booking: { kind: string }; time: string }[],
+  wall: string,
+  items: { startTime: string | null; visitedAt: unknown }[],
+): boolean {
+  const now = mins(wall);
+  return events.some((e) => {
+    const at = mins(e.time);
+    return (
+      e.booking.kind !== "stay" &&
+      at >= now &&
+      at - now <= 90 &&
+      !items.some((it) => !it.visitedAt && it.startTime && mins(it.startTime) >= now && mins(it.startTime) < at)
+    );
+  });
+}

@@ -62,6 +62,9 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
   if (events.length === 0) return null;
   const moving = isMovingDay(events);
   const wall = now && wallClockNow(trip.timezone, now);
+  // 두 시간 지나면 끝난 것으로. 체크인은 늦게 가도 되니 빼고
+  const over = (time: string, label: string) =>
+    !!wall && label !== "체크인" && Date.parse(`${wall.slice(0, 16)}:00Z`) - Date.parse(`${date}T${time}:00Z`) > 2 * 3_600_000;
   return (
     <ul className="mb-4 grid grid-cols-1 gap-2" aria-label="오늘의 예약">
       {events.map(({ booking, label, time }) => {
@@ -78,7 +81,8 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
         return (
           <li
             key={`${booking.id}-${label}`}
-            className="min-w-0 flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]"
+            // 끝난 예약은 옅게 — 저녁에도 아침 체크아웃이 맨 위에서 할 일처럼 보이지 않게
+            className={cn("min-w-0 flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]", over(time, label) && "opacity-60")}
           >
             <span
               aria-hidden
