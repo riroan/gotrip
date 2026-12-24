@@ -235,7 +235,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
       <div className="px-5 pt-[calc(env(safe-area-inset-top)+1rem)] md:pt-4 pb-4 border-b border-[var(--color-line)]">
         {/* 데스크탑: 아래 탭 내용과 같은 폭으로 가운데 정렬 */}
         <div className="md:max-w-3xl md:mx-auto md:px-5">
-        <div className="flex items-center gap-2 max-[359px]:gap-0.5 mb-3">
+        <div className={cn("flex items-center gap-2 max-[359px]:gap-0.5 mb-3", todayIdx >= 0 && "max-md:mb-1")}>
           {/* 홈도 미리 받아 둠 — 그새 바뀐 건 홈이 열리면서 새로 받음 (RefreshOnNewDay) */}
           <UpLink href="/" prefetch aria-label="뒤로" className={iconButtonClass("md", "-ml-2")}>
             <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
@@ -254,7 +254,18 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             <h1 className="text-title font-bold tracking-tight truncate max-[359px]:line-clamp-2 max-[359px]:whitespace-normal max-[359px]:leading-tight">
               {effective.title}
             </h1>
-            <p className="text-micro text-[var(--color-text-3)] font-mono mt-0.5 whitespace-nowrap">
+            {/* 여행 중 폰에선 기간 대신 며칠째·며칠 남았는지 — 아래 칩 줄이 어느 탭에서나 한 줄을 차지하던 것을 여기로 */}
+            {todayIdx >= 0 && (
+              <p className="md:hidden text-micro font-mono mt-0.5 whitespace-nowrap text-[var(--color-cyan)] font-semibold">
+                D{todayIdx + 1}
+                <span className="font-normal text-[var(--color-text-3)]">
+                  {todayIdx < effective.days.length - 1
+                    ? ` / ${effective.days.length} · 귀국 D-${effective.days.length - 1 - todayIdx}`
+                    : " · 마지막 날"}
+                </span>
+              </p>
+            )}
+            <p className={cn("text-micro text-[var(--color-text-3)] font-mono mt-0.5 whitespace-nowrap", todayIdx >= 0 && "max-md:hidden")}>
               {/* 폰에선 요일을 빼서 도시 이름까지 한 줄에 (아이콘 3개 옆에서 'T…' 로 잘리던 것) */}
               {[effective.startDate, effective.endDate].map((d, i) => {
                 const [md, wd] = formatDayMarker(d).split(" ");
@@ -307,11 +318,17 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
           </button>
           {/* 현지 가이드 · 더보기(여행 정보 수정·공유) */}
           <LocalGuideCard timezone={effective.timezone} city={climateCityOn(effective, effective.days[todayIdx]?.date.slice(0, 10))} notes={effective.notes} trash={garbageCity(effective, effective.days[todayIdx]?.date.slice(0, 10))} variant="icon" className={iconButtonClass("md")} months={[...new Set(effective.days.map((d) => Number(d.date.slice(5, 7))))]} />
-          <TripShareMenu trip={effective} />
+          <TripShareMenu trip={effective} onOpenMap={totalPlaces > 0 ? () => setMapDialogOpen(true) : undefined} />
         </div>
 
         {/* stats — 한 줄 가로 스크롤. 좁은 폭에서 칩이 잘려도 가로 스크롤로 노출. */}
-        <div className="-mx-1 px-1 flex flex-wrap items-center gap-2 text-micro font-mono tracking-wider uppercase text-[var(--color-text-3)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          className={cn(
+            "-mx-1 px-1 flex flex-wrap items-center gap-2 text-micro font-mono tracking-wider uppercase text-[var(--color-text-3)]",
+            // 여행 중 폰에선 현지 시각 칩이 있을 때만 (지도는 ⋮ 메뉴에)
+            todayIdx >= 0 && "max-md:not-has-[[data-clock]]:hidden",
+          )}
+        >
           {/* 여행 중엔 TODAY 칩(D4 · 귀국 D-26)이 기간을 알려 줘서 빼기 — 좁은 폰에서 칩이 두 줄 되던 것 */}
           {todayIdx < 0 && (
             <Stat>
@@ -327,7 +344,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             places
           </Stat>
           {todayIdx >= 0 && (
-            <Stat tone="live">
+            <Stat tone="live" className="max-md:hidden">
               TODAY · D{todayIdx + 1}
               {/* 한 달 살기 — 며칠 남았는지가 더 궁금함 */}
               {effective.days.length >= 14 && todayIdx < effective.days.length - 1 && (
@@ -337,7 +354,11 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
           )}
           <LocalClock
             timeZone={effective.timezone}
-            render={(label) => <Stat className="normal-case">{label}</Stat>}
+            render={(label) => (
+              <Stat className="normal-case">
+                <span data-clock>{label}</span>
+              </Stat>
+            )}
           />
         </div>
         <TzNudge tripId={effective.id} title={effective.title} timezone={effective.timezone} />

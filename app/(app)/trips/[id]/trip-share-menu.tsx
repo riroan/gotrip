@@ -4,7 +4,7 @@
 import { CalendarSheet, RecommendSheet } from "./sheets";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, EllipsisVertical, Link2, Link2Off, Pencil, Share, Star } from "lucide-react";
+import { CalendarPlus, EllipsisVertical, Link2, Link2Off, Map as MapIcon, Pencil, Share, Star } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, iconButtonClass, useConfirm } from "@/components/ui";
 import { tripKey, type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -15,7 +15,7 @@ import { favorites } from "@/lib/recommend";
 
 const icon = "w-4 h-4 shrink-0 text-[var(--color-text-3)]";
 
-export function TripShareMenu({ trip }: { trip: TripDetail }) {
+export function TripShareMenu({ trip, onOpenMap }: { trip: TripDetail; onOpenMap?: () => void }) {
   const qc = useQueryClient();
   const shareText = useShareText();
   const { show } = useToast();
@@ -92,6 +92,12 @@ export function TripShareMenu({ trip }: { trip: TripDetail }) {
         </button>
       </MenuTrigger>
       <MenuContent>
+        {onOpenMap && (
+          <MenuItem onSelect={run(onOpenMap)}>
+            <MapIcon aria-hidden className={icon} />
+            전체 지도
+          </MenuItem>
+        )}
         <MenuItem onSelect={run(() => router.push(`/trips/${trip.id}/edit`))}>
           <Pencil aria-hidden className={icon} />
           여행 정보 수정
