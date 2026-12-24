@@ -55,6 +55,23 @@ export function usePlanActions(
   // 편집 시트의 "다른 날로 옮기기" — 해당 Day 끝으로 이동 (드래그가 힘든 긴 목록용).
   const { show } = useToast();
 
+  // 지난 날 ⋯ 메뉴 — 며칠 치를 한꺼번에 정리할 때
+  const onAllVisited = useCallback(
+    (dayId: number) => {
+      const ids = (trip.days.find((d) => d.id === dayId)?.items ?? []).filter((it) => !it.visitedAt).map((it) => it.id);
+      if (ids.length === 0) return;
+      const at = new Date().toISOString();
+      ids.forEach((id) => updateDayItemMut.mutate({ id, visitedAt: at }));
+      haptic();
+      show({
+        variant: "success",
+        title: `${ids.length}곳 다녀온 걸로 했어`,
+        action: { label: "되돌리기", onClick: () => ids.forEach((id) => updateDayItemMut.mutate({ id, visitedAt: null })) },
+      });
+    },
+    [trip, updateDayItemMut, show],
+  );
+
   // 지정한 Day 들의 항목 배열을 스냅샷 시점으로 되돌림 (되돌리기용) — 현재 캐시의 최신 항목 값 유지.
   const restoreDays = useCallback(
     (snapshot: TripDetail["days"], ids?: Set<number>) => {
@@ -497,6 +514,7 @@ export function usePlanActions(
 
   return {
     onToggleVisited,
+    onAllVisited,
     onSetRating,
     moveItemToDay,
     swapDays,

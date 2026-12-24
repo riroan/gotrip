@@ -1205,7 +1205,7 @@ export function HomeBase({
   return (
     <section
       aria-label="숙소로 돌아가기"
-      className="my-4 flex flex-wrap items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--color-line)]"
+      className="my-4 first:mt-0 flex flex-wrap items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--color-line)]"
     >
       <House aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-violet)]" />
       <span className="flex-1 min-w-[9rem]">
@@ -1850,10 +1850,12 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   const due: { place: TripDetail["places"][number]; dayIdx: number }[] = [];
   const seen = new Set<number>();
+  const wall = wallClockNow(trip.timezone, new Date());
   // 출발 전(todayIdx < 0)이면 여행 전체 — 인기 식당·팀랩은 몇 주 전에 마감
   trip.days.slice(Math.max(todayIdx, 0), todayIdx < 0 ? undefined : todayIdx + 15).forEach((d, k) => {
     for (const it of d.items) {
       const p = placeById.get(it.placeId);
+      if (k === 0 && todayIdx >= 0 && it.startTime && wall && it.startTime < wall.slice(11, 16)) continue; // 오늘 이미 지난 시각
       // 예약 탭에 같은 이름의 식당·체험 예약이 있으면 이미 한 것
       if (p && !it.visitedAt && !seen.has(p.id) && needsReservation(p.notes) && !reservedFor(trip.bookings, [p.name, p.alias])) {
         seen.add(p.id);
@@ -1868,7 +1870,7 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
   }
   if (due.length === 0) return null;
   // 메모의 '예약 오픈: 2/10' — 판매 시작일 (지브리는 전달 10일). 날짜가 있는 곳을 이른 순으로 위에
-  const today = wallClockNow(trip.timezone, new Date())?.slice(0, 10);
+  const today = wall?.slice(0, 10);
   const rows = due
     .map((d) => ({ ...d, opens: reservationOpens(d.place.notes, (d.dayIdx >= 0 ? trip.days[d.dayIdx] : trip.days[0]).date.slice(0, 10)) }))
     .sort((a, b) => (a.opens ?? "9999").localeCompare(b.opens ?? "9999"));

@@ -6,7 +6,7 @@
 // callback prop 들이 모두 "인자 받는" 형태 — 자식이 자기 day.id 로 호출.
 // 부모가 useCallback 으로 안정화하면 React.memo 가 props 같을 때 skip 가능.
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
-import { AlarmClock, ArrowLeftRight, CalendarArrowDown, CalendarDays, ChevronDown, ChevronRight, Clock, Ellipsis, Flower2, Hourglass, Landmark, Map as MapIcon, PencilLine, Plus, Route, Share, TrainFront, Wallet, type LucideIcon } from "lucide-react";
+import { AlarmClock, ArrowLeftRight, CalendarArrowDown, CalendarDays, CheckCheck, ChevronDown, ChevronRight, Clock, Ellipsis, Flower2, Hourglass, Landmark, Map as MapIcon, PencilLine, Plus, Route, Share, TrainFront, Wallet, type LucideIcon } from "lucide-react";
 import { areasIn } from "@/lib/areas";
 import { hasSpot, spotsIn } from "@/lib/city-spots";
 import { courseFor } from "@/lib/day-courses";
@@ -44,6 +44,7 @@ function DayBoxImpl({
   dayNumber,
   accent,
   isToday,
+  past = false,
   holiday,
   sakuraFull,
   moveTo,
@@ -66,6 +67,7 @@ function DayBoxImpl({
   now,
   recordMode,
   onToggleVisited,
+  onAllVisited,
   onSetRating,
   onOptimize,
   onSortByTime,
@@ -91,6 +93,8 @@ function DayBoxImpl({
   dayNumber: number;
   accent: string;
   isToday: boolean;
+  /** 이미 지난 날 — 휴무·겹침·예약 경고는 이제 소용없음 */
+  past?: boolean;
   /** 여행지 공휴일·연휴 (lib/holidays) */
   holiday?: { name: string; kind: "holiday" | "season" } | null;
   /** 일본: 평년 벚꽃 만개 무렵 (lib/sakura) */
@@ -145,6 +149,7 @@ function DayBoxImpl({
   // 여행 기록 v2 — Today 탭에서만 true. Plan 탭은 visited/rating read-only 표시.
   recordMode?: boolean;
   onToggleVisited?: (itemId: number) => void;
+  onAllVisited?: (dayId: number) => void;
   onSetRating?: (itemId: number, rating: number | null) => void;
   // Plan 탭: 하루 동선 정리 (좌표 있는 장소 3곳 이상일 때만 버튼 노출)
   onOptimize?: (dayId: number) => void;
@@ -226,17 +231,18 @@ function DayBoxImpl({
   const spotArea = areas.length > 0 && spotsIn(areas).some((s) => !hasSpot(s, seen)) ? areas[0].name : null;
   const spotLabel = course ? `${course.name} 코스·명소` : `${spotArea} 명소에서 고르기`;
   const dayActions: { label: string; Icon: LucideIcon; run: () => void }[] = [
+    ...(past && onAllVisited && day.items.some((it) => !it.visitedAt) ? [{ label: "다 다녀왔어", Icon: CheckCheck, run: () => onAllVisited(day.id) }] : []),
     ...(onEditTitle ? [{ label: day.title ? "하루 이름 바꾸기" : "하루 이름 붙이기", Icon: PencilLine, run: () => onEditTitle(day.id) }] : []),
     ...(spotArea ? [{ label: spotLabel, Icon: Landmark, run: () => onPickSpots!(day.id) }] : []),
-    ...(canOptimize ? [{ label: "동선 정리 — 가까운 순서로", Icon: Route, run: () => onOptimize!(day.id) }] : []),
-    ...(onFillTimes && day.items.some((it) => !it.startTime && !it.visitedAt)
+    ...(!past && canOptimize ? [{ label: "동선 정리 — 가까운 순서로", Icon: Route, run: () => onOptimize!(day.id) }] : []),
+    ...(!past && onFillTimes && day.items.some((it) => !it.startTime && !it.visitedAt)
       ? [{ label: "시작 시각 채우기", Icon: Clock, run: () => onFillTimes(day.id) }]
       : []),
-    ...(onDelay && day.items.some((it) => it.startTime && !it.visitedAt)
+    ...(!past && onDelay && day.items.some((it) => it.startTime && !it.visitedAt)
       ? [{ label: "늦었어 — 남은 일정 30분 늦추기", Icon: AlarmClock, run: () => onDelay(day.id) }]
       : []),
     ...(onPickSwap && movable ? [{ label: "다른 날과 맞바꾸기", Icon: ArrowLeftRight, run: () => onPickSwap(day.id) }] : []),
-    ...(onShift && movable ? [{ label: "여기부터 하루씩 미루기", Icon: CalendarArrowDown, run: () => onShift(day.id) }] : []),
+    ...(!past && onShift && movable ? [{ label: "여기부터 하루씩 미루기", Icon: CalendarArrowDown, run: () => onShift(day.id) }] : []),
     // 동행·가족에게 "오늘 여기 가"
     ...(tripTitle && (day.items.length > 0 || bookingEvents.length > 0) ? [{ label: "이 날 일정 보내기", Icon: Share, run: share }] : []),
   ];
@@ -458,7 +464,7 @@ function DayBoxImpl({
       {isCollapsed &&
         (() => {
           const iso = day.date.slice(0, 10);
-          const shut = day.items.filter((it) => !it.visitedAt && closedOn(placeById.get(it.placeId)?.notes ?? null, iso));
+          const shut = day.items.filter((it) => !past && !it.visitedAt && closedOn(placeById.get(it.placeId)?.notes ?? null, iso));
           if (shut.length === 0) return null;
           return (
             <div className="px-1 -mt-1 pb-1.5 text-micro font-semibold text-[var(--color-danger)] truncate">
@@ -519,10 +525,14 @@ function DayBoxImpl({
               {weather && " ·\u00A0"}
               {span ? <>{span} · </> : null}
               {day.items.length}곳
+              {past && (() => {
+                const n = day.items.filter((it) => it.visitedAt).length;
+                return n > 0 ? <span className="text-[var(--color-cyan)]"> · {n === day.items.length ? "다 다녀옴" : `${n}곳 다녀옴`}</span> : null;
+              })()}
               {totalKm >= 0.05 && <> · {formatKm(totalKm)}</>}
               {/* 비 예보인데 공원·정원 같은 야외가 있으면 — 맑은 날과 바꿀지 */}
               {(() => {
-                if (!isWet(weather)) return null;
+                if (past || !isWet(weather)) return null;
                 const n = day.items.filter((it) => {
                   const p = placeById.get(it.placeId);
                   return p && !it.visitedAt && isOutdoor(p);
@@ -596,7 +606,7 @@ function DayBoxImpl({
               ))}
             </ul>
           )}
-          {timeWarnIds.size > 0 && timeOrderSig !== timeOrderOk && (
+          {!past && timeWarnIds.size > 0 && timeOrderSig !== timeOrderOk && (
             <div
               role="status"
               className="mb-2 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 px-3 py-2 rounded-[var(--radius-md)] text-caption bg-[color-mix(in_oklab,var(--color-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--color-amber)_35%,var(--color-line))]"
@@ -651,9 +661,11 @@ function DayBoxImpl({
                     item={it}
                     index={i}
                     legKm={legs[i]}
-                    timeWarning={timeWarnIds.has(it.id) && timeOrderSig !== timeOrderOk}
+                    timeWarning={!past && timeWarnIds.has(it.id) && timeOrderSig !== timeOrderOk}
                     closed={
-                      closedOn(place.notes, day.date.slice(0, 10))
+                      past || timeState === "past"
+                        ? undefined
+                        : closedOn(place.notes, day.date.slice(0, 10))
                         ? "이 날은 휴무"
                         : timeZone === "Asia/Tokyo" && museumMaybeClosed(place, day.date.slice(0, 10))
                           ? "미술관·박물관은 월요일(공휴일이면 다음 날) 휴관 많음 — 확인"
@@ -698,6 +710,7 @@ function DayBoxImpl({
                     selected={selectedPlaceId === place.id}
                     timeState={timeState}
                     recordMode={recordMode}
+                    canCheck={recordMode || past || isToday}
                     onRegisterRef={onRegisterRowRef}
                     onEdit={onEditItem}
                     onFocusMap={onFocusMap}

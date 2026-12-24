@@ -55,6 +55,7 @@ function DayItemRowImpl({
   selected,
   timeState,
   recordMode,
+  canCheck = !!recordMode,
   onRegisterRef,
   onEdit,
   onFocusMap,
@@ -80,6 +81,8 @@ function DayItemRowImpl({
   timeState?: ItemTimeState;
   // Today 탭: 방문체크·별점 인터랙션 활성. Plan 탭: read-only 표시만.
   recordMode?: boolean;
+  /** 다녀왔어 체크·별점을 누를 수 있나 — Today 탭, 그리고 Plan 탭의 오늘·지난 날(며칠 뒤에 정리) */
+  canCheck?: boolean;
   onRegisterRef: (placeId: number, el: HTMLLIElement | null) => void;
   onEdit: (itemId: number, placeId: number) => void;
   onFocusMap: (placeId: number) => void;
@@ -269,21 +272,21 @@ function DayItemRowImpl({
                   />
                 </svg>
               )}
-              {/* 방문 기록 — recordMode (Today 탭) 면 인터랙티브, 아니면 read-only 표시.
-                  미방문 + Plan 탭 = 아무것도 안 보임. */}
-              {recordMode && (
+              {/* 방문 기록 — canCheck 면 인터랙티브, 아니면 read-only 표시.
+                  미방문 + 앞날 = 아무것도 안 보임. */}
+              {canCheck && (
                 <VisitedChip
                   visited={item.visitedAt != null}
                   onClick={() => onToggleVisited?.(item.id)}
                 />
               )}
-              {!recordMode && item.visitedAt != null && (
+              {!canCheck && item.visitedAt != null && (
                 <VisitedChip visited readOnly />
               )}
               {item.visitedAt != null && (
                 <RatingStars
                   value={item.rating}
-                  readOnly={!recordMode}
+                  readOnly={!canCheck}
                   onChange={(r) => onSetRating?.(item.id, r)}
                 />
               )}

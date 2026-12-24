@@ -463,6 +463,7 @@ export const PlanView = memo(function PlanView({
 
   const {
     onToggleVisited,
+    onAllVisited,
     onSetRating,
     moveItemToDay,
     swapDays,
@@ -635,7 +636,7 @@ export const PlanView = memo(function PlanView({
             timezone={trip.timezone}
             weather={weather}
             closedDay={(d) =>
-              d.items.some((it) => !it.visitedAt && closedOn(placeById.get(it.placeId)?.notes ?? null, d.date.slice(0, 10)))
+              !over && trip.days.indexOf(d) >= todayIdx && d.items.some((it) => !it.visitedAt && closedOn(placeById.get(it.placeId)?.notes ?? null, d.date.slice(0, 10)))
             }
             sakuraNear={(iso) => weatherRegionList.find((r) => r.dates.includes(iso)) ?? null}
             todayIdx={todayIdx}
@@ -729,6 +730,7 @@ export const PlanView = memo(function PlanView({
                   dayNumber={idx + 1}
                   accent={accent}
                   isToday={idx === todayIdx}
+                  past={over || idx < todayIdx}
                   holiday={(() => {
                     const on = (i: number) => (trip.days[i] ? holidayOn(trip.timezone, trip.days[i].date.slice(0, 10)) : null);
                     const h = on(idx);
@@ -784,6 +786,7 @@ export const PlanView = memo(function PlanView({
                   onAddPlace={onAddPlace}
                   recordMode={recordMode}
                   onToggleVisited={onToggleVisited}
+                  onAllVisited={onAllVisited}
                   onSetRating={onSetRating}
                   onOptimize={singleDayIdx === undefined ? optimizeDay : undefined}
                   onSortByTime={sortDayByTime}
