@@ -550,7 +550,8 @@ function DayBoxImpl({
           )}
           {spent && (
             <>
-              {(day.items.length > 0 || weather) && " ·\u00A0"}
+              {/* 지갑 아이콘이 구분점 노릇 — "·"를 넣으면 좁은 폭에서 줄 끝에 점만 남음 */}
+              {(day.items.length > 0 || weather) && " "}
               {/* 아이콘·금액이 줄바꿈으로 떨어지지 않게 한 덩어리 */}
               <span className="whitespace-nowrap text-[var(--color-text-3)]">
                 <Wallet aria-label="쓴 돈" className="inline w-3 h-3 align-[-0.1em]" /> {spent}

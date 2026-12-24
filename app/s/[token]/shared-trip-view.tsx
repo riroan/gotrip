@@ -2,7 +2,7 @@
 import { ArrowDown } from "lucide-react";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "@/app/(app)/trips/[id]/booking-icons";
 import { formatDayMarker, timezoneCity } from "@/lib/trip-helpers";
-import { formatBookingTime } from "@/lib/booking-time";
+import { formatBookingEnd, formatBookingTime } from "@/lib/booking-time";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { addMinutes } from "@/lib/time-order";
 import { BrandMark } from "@/components/ui";
@@ -66,7 +66,7 @@ export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; toda
                   <span className="block break-words font-medium">{b.title}</span>
                   <span className="block font-mono tabular-nums text-caption text-[var(--color-text-2)]">
                     {formatBookingTime(b.startAt.toISOString(), b.localTime)}
-                    {b.endAt && <> → {formatBookingTime(b.endAt.toISOString(), b.localTime)}</>}
+                    {b.endAt && <> → {formatBookingEnd(b.startAt.toISOString(), b.endAt.toISOString(), b.localTime)}</>}
                   </span>
                 </span>
               </li>
@@ -125,7 +125,7 @@ export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; toda
                         href={mapsUrl(it.place)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block truncate text-body font-medium underline-offset-4 hover:underline"
+                        className="line-clamp-2 leading-snug text-body font-medium underline-offset-4 hover:underline"
                       >
                         {placeLabel(it.place)}
                       </a>

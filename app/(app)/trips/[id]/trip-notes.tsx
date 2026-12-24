@@ -315,7 +315,7 @@ export function TripNotes({
               <li><b className="text-[var(--color-text-2)]">체크아웃 방법: 열쇠는 우편함</b> → 체크아웃 전날·당일</li>
             </ul>
           </details>
-          <div className="mt-1.5 flex items-center justify-end gap-2">
+          <div className="mt-1.5 flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
             {!draft.trim() && (
               <div className="mr-auto flex items-center gap-1.5" role="group" aria-label="메모 틀">
                 <span className="text-micro text-[var(--color-text-3)]">틀:</span>

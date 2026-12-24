@@ -8,7 +8,7 @@ import { Button, EmptyState, SwipeRow } from "@/components/ui";
 import { BookingDialog } from "./booking-dialog";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import {
-  formatBookingTime,
+  formatBookingEnd, formatBookingTime,
   bookingIsoToInput,
   isBookingPast,
   minutesUntilStart,
@@ -290,7 +290,7 @@ function BookingRow({
     booking.kind === "flight" && !past
       ? airportBy(bookingIsoToInput(booking.startAt, booking.localTime).slice(11, 16), domestic)
       : null;
-  const endStr = booking.endAt ? formatBookingTime(booking.endAt, booking.localTime) : null;
+  const endStr = booking.endAt ? formatBookingEnd(booking.startAt, booking.endAt, booking.localTime) : null;
   const cancel = todayISO ? freeCancelDaysLeft(booking, todayISO) : null;
   // 숙박 중 — "6/29박 · 체크아웃까지 24일" (한 달 살기에서 지금 몇 밤째인지)
   let stayProgress: string | null = null;
@@ -342,7 +342,7 @@ function BookingRow({
             {booking.title}
           </button>
           <span
-            className="shrink-0 text-micro uppercase tracking-wider whitespace-nowrap"
+            className="shrink-0 text-micro uppercase tracking-wider whitespace-nowrap max-[359px]:sr-only"
             style={{ color }}
           >
             {label}
@@ -361,7 +361,7 @@ function BookingRow({
               </span>
             </>
           )}
-          {nights > 0 && <span className="font-sans tracking-normal text-micro text-[var(--color-text-3)] whitespace-nowrap">· {nights}박</span>}
+          {nights > 0 && <span className="font-sans tracking-normal text-micro text-[var(--color-text-3)] whitespace-nowrap">{nights}박</span>}
         </div>
         {stayProgress && (
           <div className="text-micro font-semibold text-[var(--color-cyan)]">{stayProgress}</div>
@@ -373,15 +373,13 @@ function BookingRow({
           </div>
         )}
         {(booking.code || booking.location) && (
-          <div className="flex items-center gap-2 min-w-0 text-micro text-[var(--color-text-3)]">
+          // 코드 옆에 주소가 들어갈 자리가 없으면 아랫줄로 (긴 예약 번호 옆에서 한 글자만 남았음)
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 min-w-0 text-micro text-[var(--color-text-3)]">
             {booking.code && (
               <CopyCode code={booking.code} />
             )}
-            {booking.code && booking.location && (
-              <span className="text-[var(--color-text-4)]">·</span>
-            )}
             {booking.location && (
-              <LocationLink location={booking.location} kind={booking.kind} />
+              <LocationLink location={booking.location} kind={booking.kind} className="min-w-0 flex-[1_1_7rem]" />
             )}
           </div>
         )}
@@ -454,7 +452,7 @@ function NextBookingCountdown({ bookings, timezone }: { bookings: Booking[]; tim
         <div className="font-semibold line-clamp-2">{best.b.title}</div>
         <div className="text-[var(--color-text-2)]">{verb}까지</div>
       </div>
-      <span className="shrink-0 font-mono font-bold tabular-nums" style={{ color }}>
+      <span className="shrink-0 font-mono font-bold tabular-nums max-[359px]:text-caption" style={{ color }}>
         {/* 출발지 시간대가 다른 항공편은 몇 시간 어긋날 수 있어 "약" */}
         약 {formatCountdown(best.min)}
       </span>

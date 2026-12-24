@@ -5,7 +5,7 @@ import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { footprint } from "@/lib/footprint";
 import { tripStats } from "@/lib/trip-stats";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
-import { bookingIsoToInput, formatBookingTime, wallClockToIso } from "@/lib/booking-time";
+import { bookingIsoToInput, formatBookingEnd, formatBookingTime, wallClockToIso } from "@/lib/booking-time";
 import { guessNights, guessTimeZone } from "@/lib/timezone";
 import { prepTimeline } from "@/lib/pretrip-timeline";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
@@ -84,6 +84,9 @@ describe("booking wall-clock time", () => {
     expect(iso).toBe("2026-12-24T14:05:00.000Z");
     expect(bookingIsoToInput(iso, true)).toBe("2026-12-24T14:05");
     expect(formatBookingTime(iso, true)).toBe("12.24 14:05");
+    // 같은 날 끝나면 시각만, 넘어가면 날짜까지
+    expect(formatBookingEnd("2027-12-24T14:05:00.000Z", "2027-12-24T16:00:00.000Z", true)).toBe("16:00");
+    expect(formatBookingEnd("2027-12-24T22:00:00.000Z", "2027-12-25T06:00:00.000Z", true)).toBe("12.25 06:00");
   });
 });
 

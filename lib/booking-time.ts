@@ -26,6 +26,12 @@ export function formatBookingTime(iso: string, localTime: boolean): string {
   return `${m}.${day} ${v.slice(11, 16)}`;
 }
 
+/** 끝나는 시각 — 시작과 같은 날이면 날짜를 또 안 적음 ("12.25 17:30 → 19:00") */
+export function formatBookingEnd(startIso: string, endIso: string, localTime: boolean): string {
+  const [d, t] = formatBookingTime(endIso, localTime).split(" ");
+  return d === formatBookingTime(startIso, localTime).split(" ")[0] ? t : `${d} ${t}`;
+}
+
 // Today 탭용 — 특정 날짜(YYYY-MM-DD, 여행 현지)에 일어나는 예약 이벤트.
 // 항공: 출발/도착, 숙소: 체크인/체크아웃, 교통: 출발. 시각순 정렬.
 export type BookingEvent<B> = { booking: B; label: string; time: string };

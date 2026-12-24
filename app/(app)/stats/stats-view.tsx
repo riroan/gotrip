@@ -93,7 +93,7 @@ export function StatsView({ stats }: { stats: TripStats }) {
         <div className={box}>
           <div className={label}>가장 큰 지출</div>
           <div className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 truncate font-semibold">{stats.biggest.name ?? CAT[stats.biggest.category ?? "etc"] ?? "기타"}</span>
+            <span className="min-w-0 line-clamp-2 font-semibold">{stats.biggest.name ?? CAT[stats.biggest.category ?? "etc"] ?? "기타"}</span>
             <span className="shrink-0 font-bold tabular-nums">{formatMoney(stats.biggest.amount, main)}</span>
           </div>
           <div className="text-body-s text-[var(--color-text-2)] truncate">{stats.biggest.trip}</div>
@@ -104,7 +104,7 @@ export function StatsView({ stats }: { stats: TripStats }) {
         <div className={box}>
           <div className={label}>가장 많이 쓴 여행</div>
           <div className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 truncate font-semibold">{stats.priciest.title}</span>
+            <span className="min-w-0 line-clamp-2 font-semibold">{stats.priciest.title}</span>
             <span className="shrink-0 font-bold tabular-nums">{formatMoney(stats.priciest.spent, main)}</span>
           </div>
           {stats.priciestPerDay && stats.priciestPerDay.id !== stats.priciest.id && (
@@ -153,7 +153,7 @@ export function StatsView({ stats }: { stats: TripStats }) {
                 {/* 날짜는 이름 아래 줄에 — 한 줄에 다 넣으면 좁은 폰에서 여행 이름이 "오사카…" 로 잘림 */}
                 <Link href={`/trips/${t.id}`} className="pressable flex items-center gap-2 py-1.5 border-t border-[var(--color-line)]">
                   <span className="flex-1 min-w-0">
-                    <span className="block truncate">{t.title}</span>
+                    <span className="line-clamp-2 leading-snug">{t.title}</span>
                     <span className="block text-micro text-[var(--color-text-3)] tabular-nums">
                       {md(t.startDate)}–{md(t.endDate)} · {t.days}일
                     </span>

@@ -537,20 +537,20 @@ export function ExpenseTab({
             })}
           </div>
         )}
-        <div className="flex gap-2">
+        <div className="flex gap-2 max-[359px]:flex-wrap">
           <input
             value={memo}
             onChange={(e) => setMemo(e.target.value)}
             maxLength={200}
             placeholder="메모 (선택)"
             aria-label="메모"
-            className="flex-1 min-w-0 h-11 md:h-9 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-body-s outline-none focus:border-[var(--color-cyan)]"
+            className="flex-1 min-w-0 max-[359px]:basis-full h-11 md:h-9 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-body-s outline-none focus:border-[var(--color-cyan)]"
           />
           <select
             value={dayIdx}
             onChange={(e) => setDayIdx(Number(e.target.value))}
             aria-label="날짜"
-            className="shrink-0 h-11 md:h-9 px-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-caption"
+            className="shrink-0 max-[359px]:flex-1 h-11 md:h-9 px-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-caption"
           >
             <option value={PRE}>
               {preDate < startIso ? "출발 전" : "여행 뒤"} · {formatDayMarker(`${preDate}T00:00:00Z`)}
@@ -793,7 +793,7 @@ export function ExpenseTab({
           type="search"
           value={memoQ}
           onChange={(e) => setMemoQ(e.target.value)}
-          placeholder="메모·금액으로 찾기 (예: Suica, 1200)"
+          placeholder="메모·금액으로 찾기"
           aria-label="경비 메모 검색"
           enterKeyHint="search"
           className="h-10 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-body-s outline-none focus:border-[var(--color-cyan)]"
@@ -903,11 +903,16 @@ const ExpenseGroups = memo(function ExpenseGroups({
                       <span aria-hidden className="w-6 flex justify-center text-[var(--color-text-3)]">
                         {c ? <c.Icon className="w-4 h-4" /> : <Ellipsis className="w-4 h-4" />}
                       </span>
-                      <span className="flex-1 min-w-0 truncate text-body-s">
-                        {e.memo ?? c?.label ?? "경비"}
+                      {/* 메모 자리가 6rem 도 안 되면 금액이 아랫줄로 */}
+                      <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                        <span className="flex-[1_1_6rem] min-w-0 line-clamp-2 leading-snug text-body-s">
+                          {e.memo ?? c?.label ?? "경비"}
+                        </span>
+                        <span className="ml-auto shrink-0 flex items-center gap-2">
+                          {e.cash && <Banknote aria-label="현금" className="w-3.5 h-3.5 text-[var(--color-text-3)]" />}
+                          <span className="font-semibold tabular-nums">{formatMoney(e.amount, e.currency)}</span>
+                        </span>
                       </span>
-                      {e.cash && <Banknote aria-label="현금" className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-3)]" />}
-                      <span className="shrink-0 font-semibold tabular-nums">{formatMoney(e.amount, e.currency)}</span>
                     </button>
                   </SwipeRow>
                 </li>

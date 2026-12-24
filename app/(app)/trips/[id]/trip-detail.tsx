@@ -201,7 +201,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
       <div className="px-5 pt-[calc(env(safe-area-inset-top)+1rem)] md:pt-4 pb-4 border-b border-[var(--color-line)]">
         {/* 데스크탑: 아래 탭 내용과 같은 폭으로 가운데 정렬 */}
         <div className="md:max-w-3xl md:mx-auto md:px-5">
-        <div className="flex items-center gap-2 mb-3">
+        <div className="flex items-center gap-2 max-[359px]:gap-0.5 mb-3">
           <Link href="/" aria-label="뒤로" className={iconButtonClass("md", "-ml-2")}>
             <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
               <path
@@ -215,7 +215,8 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
           </Link>
 
           <div className="flex-1 min-w-0">
-            <h1 className="text-title font-bold tracking-tight truncate">
+            {/* 320px 에선 한 줄에 6자뿐이라 두 줄까지 */}
+            <h1 className="text-title font-bold tracking-tight truncate max-[359px]:line-clamp-2 max-[359px]:whitespace-normal max-[359px]:leading-tight">
               {effective.title}
             </h1>
             <p className="text-micro text-[var(--color-text-3)] font-mono mt-0.5 whitespace-nowrap">

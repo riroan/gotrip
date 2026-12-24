@@ -31,7 +31,10 @@ export function formatMoney(amount: number, currency: string): string {
       style: "currency",
       currency,
       maximumFractionDigits: ["KRW", "JPY", "VND", "TWD"].includes(currency) ? 0 : 2,
-    }).format(amount);
+    })
+      .format(amount)
+      // 하이픈은 줄바꿈 자리라 "-" 와 "¥1,200" 이 다른 줄로 갈라졌음 — 빼기 기호(U+2212)는 안 갈라짐
+      .replace("-", "\u2212");
   } catch {
     return `${amount.toLocaleString("ko-KR")} ${currency}`;
   }

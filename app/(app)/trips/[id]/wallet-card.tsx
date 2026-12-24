@@ -88,7 +88,7 @@ export const WalletCard = memo(function WalletCard({ trip }: { trip: TripDetail 
         </div>
         {/* 편의점 ATM 은 만 엔 단위로 뽑는 게 보통 — 한 번 탭으로 */}
         {mode === "add" && cur === "JPY" && (
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {[10000, 20000, 30000].map((v) => (
               <button
                 key={v}
@@ -124,12 +124,14 @@ export const WalletCard = memo(function WalletCard({ trip }: { trip: TripDetail 
       className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[var(--radius-lg)] border border-[var(--color-line)] px-3.5 py-3"
     >
       <Banknote aria-hidden className="w-5 h-5 shrink-0 text-[var(--color-ok)]" />
-      <div className="flex-1 min-w-0">
+      {/* 금액은 안 꺾이고, 버튼과 한 줄에 못 들어가면(320px) 버튼 묶음이 아래 줄로 */}
+      <div className="flex-1 min-w-fit">
         <div className="text-micro font-semibold text-[var(--color-text-3)]">지갑 현금</div>
-        <div className={cn("text-title font-bold tabular-nums", left < 0 && "text-[var(--color-danger)]")}>
+        <div className={cn("text-title font-bold tabular-nums whitespace-nowrap", left < 0 && "text-[var(--color-danger)]")}>
           {formatMoney(Math.round(left), cur)}
         </div>
       </div>
+      <div className="ml-auto shrink-0 flex items-center gap-3">
       <button
         type="button"
         onClick={() => setMode("add")}
@@ -144,6 +146,7 @@ export const WalletCard = memo(function WalletCard({ trip }: { trip: TripDetail 
       >
         맞추기
       </button>
+      </div>
       {/* 안내는 버튼 옆 좁은 칸에서 두세 줄로 꺾이지 않게 아래 한 줄로 */}
       {left < 0 ? (
         <p className="basis-full text-micro text-[var(--color-danger)]">넣은 것보다 더 썼어 — 지갑을 세어 보고 맞추기</p>

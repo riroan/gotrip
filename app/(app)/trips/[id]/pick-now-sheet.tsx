@@ -77,7 +77,7 @@ function Body({ trip, todayIdx, now, userLocation, onDone }: Props & { onDone: (
       km != null && formatKm(km),
       walk != null && `도보 ${walk}분`,
       x.times > 0 && `${todayIdx === x.last ? "오늘" : `${todayIdx - x.last!}일 전`} 다녀옴${x.times > 1 ? ` · ${x.times}번` : ""}`,
-      x.later && `Day ${x.later.dayIdx + 1} 에 있음`,
+      x.later && `Day ${x.later.dayIdx + 1} 일정`,
       cashOnly(p.notes) && "현금만",
     ].filter(Boolean);
     return (

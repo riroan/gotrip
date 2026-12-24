@@ -83,14 +83,15 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
               <Icon className="w-4 h-4" />
             </span>
             <div className="flex-1 min-w-0">
-              <div className="flex items-baseline gap-2">
+              {/* 제목 자리가 9rem 도 안 되면 시각 아랫줄로 */}
+              <div className="flex flex-wrap items-baseline gap-x-2">
                 <span className="font-mono font-semibold tabular-nums text-body-s">
                   {time}
                 </span>
                 <span className="shrink-0 whitespace-nowrap text-micro font-semibold" style={{ color }}>
                   {label}
                 </span>
-                <span className="min-w-0 line-clamp-2 text-body-s">{booking.title}</span>
+                <span className="min-w-0 flex-[1_1_9rem] line-clamp-2 text-body-s">{booking.title}</span>
               </div>
               {/* 오늘 비행기 출발 — 공항 도착 권장 시각 (국내선 1시간·국제선 2시간 전) */}
               {booking.kind === "flight" && label === "출발" && (() => {
@@ -109,9 +110,9 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
                 </div>
               )}
               {(booking.code || booking.location) && (
-                <div className="flex items-center gap-2 mt-0.5 min-w-0 text-micro text-[var(--color-text-3)]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5 min-w-0 text-micro text-[var(--color-text-3)]">
                   {booking.code && <CopyCode code={booking.code} />}
-                  {booking.location && <LocationLink location={booking.location} kind={booking.kind} />}
+                  {booking.location && <LocationLink location={booking.location} kind={booking.kind} className="min-w-0 flex-[1_1_7rem]" />}
                 </div>
               )}
               {/* 메모 — 좌석·체크인 방법(열쇠 보관함)처럼 그 순간 필요한 것 */}
@@ -249,7 +250,7 @@ export function NextUp({
         {found.state === "now" ? "지금" : "다음"}
         {found.item.startTime && <span className="tabular-nums">{found.item.startTime}</span>}
       </div>
-      <div className="mt-1 text-title font-bold truncate">{placeLabel(place)}</div>
+      <div className="mt-1 text-title font-bold line-clamp-2 leading-snug">{placeLabel(place)}</div>
       {/* 오늘 이 장소의 식당·체험 예약 — 도착해서 말할 예약 시각·번호를 바로 */}
       {(() => {
         const ev = bookingEventsOn(trip.bookings, day.date.slice(0, 10)).find(
@@ -1812,17 +1813,19 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
       </div>
       <ul className="mt-0.5 -mb-1">
         {rows.slice(0, todayIdx < 0 ? 8 : 4).map(({ place, dayIdx, opens }) => (
-          <li key={place.id} className="flex items-center gap-2 text-body-s min-w-0">
+          <li key={place.id} className="flex flex-wrap items-center gap-x-2 text-body-s min-w-0">
             <span className="shrink-0 font-mono text-micro tabular-nums text-[var(--color-text-3)]">
               {dayIdx === -2 ? "미정" : dayIdx === todayIdx ? "오늘" : `D${dayIdx + 1}`}
             </span>
-            <span className="truncate">{placeLabel(place)}</span>
+            {/* 이름에 최소 폭 — 못 들어가면 버튼이 아랫줄로 */}
+            <span className="truncate flex-1 min-w-32">{placeLabel(place)}</span>
             {/* 판매 시작일 — 당일은 빨강으로 */}
             {opens && today && (
               <span className={cn("shrink-0 text-micro font-semibold tabular-nums", opens === today ? "text-[var(--color-danger)]" : "text-[var(--color-amber)]")}>
                 {opens === today ? "오늘 예약 오픈" : opens < today ? "예약 열림" : `${+opens.slice(5, 7)}.${+opens.slice(8, 10)} 오픈`}
               </span>
             )}
+            <span className="ml-auto shrink-0 flex items-center gap-2">
             <button
               type="button"
               onClick={() =>
@@ -1834,7 +1837,7 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
                   location: place.address ?? undefined,
                 })
               }
-              className="pressable shrink-0 ml-auto h-10 px-1.5 text-micro text-[var(--color-cyan)]"
+              className="pressable shrink-0 h-10 px-1.5 text-micro text-[var(--color-cyan)]"
             >
               예약 넣기
             </button>
@@ -1854,6 +1857,7 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
             >
               예약했어
             </button>
+            </span>
           </li>
         ))}
       </ul>

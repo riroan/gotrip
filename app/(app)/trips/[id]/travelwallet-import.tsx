@@ -74,7 +74,7 @@ export function TravelWalletImport({ trip }: { trip: TripDetail }) {
       />
       {step.k === "idle" && (
         <button type="button" onClick={() => input.current?.click()} className={link}>
-          + 트래블월렛 내역 가져오기 (카드 결제 자동 기록)
+          + 트래블월렛 내역 가져오기 <span className="inline-block">(카드 결제 자동 기록)</span>
         </button>
       )}
       {error && <p className="text-micro text-[var(--color-danger)]">{error}</p>}

@@ -531,7 +531,7 @@ function ChecklistRow({
         </button>
       }
     >
-    <div data-find={`check-${item.id}`} className="group flex items-center gap-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors">
+    <div data-find={`check-${item.id}`} className="group flex items-center gap-3 max-[359px]:gap-1 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-line-2)] transition-colors">
       {/* 행(체크박스+글자) 어디를 눌러도 체크 — 가게에서 장보며 엄지로 (예전엔 글자를 누르면 편집 시트) */}
       <button
         type="button"

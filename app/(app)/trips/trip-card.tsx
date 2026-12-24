@@ -128,14 +128,14 @@ export function TripCard({ trip, status, today, prep }: TripCardProps) {
               </div>
             )}
             <div className="flex items-baseline justify-between gap-3">
-              <h3 className="text-title font-bold truncate tracking-tight">
+              <h3 className="text-title font-bold line-clamp-2 leading-snug tracking-tight">
                 {trip.title}
               </h3>
               <span className="text-micro font-mono tracking-wider text-[var(--color-text-3)] uppercase shrink-0">
                 {nights}박 {days}일
               </span>
             </div>
-            <div className="mt-1.5 flex items-center gap-2 text-caption text-[var(--color-text-3)]">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 max-[359px]:gap-x-1.5 text-caption text-[var(--color-text-3)] whitespace-nowrap">
               <span className="font-mono">
                 {formatDayMarker(trip.startDate)} – {formatDayMarker(trip.endDate)}
               </span>

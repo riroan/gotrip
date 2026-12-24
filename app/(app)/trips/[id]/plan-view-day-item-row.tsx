@@ -144,7 +144,7 @@ function DayItemRowImpl({
           onClick={() => onEdit(item.id, place.id)}
           data-row-label={label}
           className={cn(
-            "group flex items-center gap-2 pl-1 pr-1 py-2 rounded-[var(--radius-md)] cursor-pointer",
+            "group flex items-center gap-2 max-[359px]:gap-1.5 pl-1 pr-1 py-2 rounded-[var(--radius-md)] cursor-pointer",
             "bg-[var(--color-app)] border transition-[border-color,box-shadow]",
             selected || timeState === "now"
               ? "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]"
@@ -215,7 +215,7 @@ function DayItemRowImpl({
                 {memoPreview}
               </div>
             )}
-            <div className="text-micro leading-tight mt-1 flex items-center gap-1.5 min-w-0">
+            <div className="text-micro leading-tight mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">
               {/* 시간 칩 — 본체 click 과 동일하게 통합 편집 dialog 진입. 별도 stopPropagation 불필요.
                   data-no-swipe 만 두면 SwipeRow 의 가로 swipe 와 분리. */}
               <button
@@ -287,6 +287,8 @@ function DayItemRowImpl({
             </div>
           </div>
 
+          {/* 좁은 화면(320px)에선 아이콘을 세로로 — 가로로 셋이면 120px 라 이름 칸이 44px 까지 줄었음 */}
+          <div className="shrink-0 flex items-center gap-2 max-[359px]:flex-col max-[359px]:gap-1">
           {/* 저장한 링크(블로그·메뉴·예약) 열기 */}
           {safeHttpUrl(place.link) && (
             <a
@@ -347,6 +349,7 @@ function DayItemRowImpl({
               </svg>
             </button>
           )}
+          </div>
         </div>
       </SwipeRow>
     </li>
