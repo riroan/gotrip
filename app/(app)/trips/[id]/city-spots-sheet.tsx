@@ -8,7 +8,7 @@ import { Button, DraggableSheet, chipClass } from "@/components/ui";
 import { useCreatePlace, useDeletePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { areasIn } from "@/lib/areas";
 import { citySpots, hasSpot, spotCitiesFor, spotNotes, spotsIn, type CitySpot, type SpotTheme } from "@/lib/city-spots";
-import { courseFor } from "@/lib/day-courses";
+import { courseFor, detourOn } from "@/lib/day-courses";
 import { stayHomeOn } from "@/lib/day-hops";
 import { cityOf, dayTripsFrom, tripHint } from "@/lib/day-title";
 import { useToast } from "@/lib/toast";
@@ -53,6 +53,7 @@ export function CourseCard({ trip, day, onAssign, onDone, onUndo }: { trip: Trip
   const remove = useDeletePlace(trip.id);
   const { show } = useToast();
   const course = courseFor(day.title);
+  const detour = course && detourOn(course.name, day.date.slice(0, 10));
   if (!course) return null;
   const iso = day.date.slice(0, 10);
   const dated = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
@@ -104,6 +105,7 @@ export function CourseCard({ trip, day, onAssign, onDone, onUndo }: { trip: Trip
         </p>
       )}
       <p className="mt-1 text-caption leading-relaxed text-[var(--color-text-2)]">{course.how}</p>
+      {detour && <p className="mt-1 text-caption leading-relaxed text-[var(--color-amber)]">{detour}</p>}
       <ol className="mt-2">
         {rows.map((r) => (
           <li key={r.spot.name} className={cn("flex items-baseline gap-3 py-1 text-body-s", (r.placed || r.shut) && "text-[var(--color-text-3)]")}>

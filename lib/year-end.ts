@@ -53,5 +53,12 @@ export const yearEndIn = (city: string | null, isos: string[]): YearEndClosure[]
 export const yearEndOf = (p: { name: string; lat: number | null; lng: number | null }, iso: string): YearEndClosure | null =>
   YEAR_END.find((x) => inside(x, iso) && (p.name === x.name || p.name === x.ja || (haversineKm(x, p) ?? 9) < 0.12)) ?? null;
 
+/** 점검·공사로 길게 쉬는 명소 — 발표된 날짜만 */
+export const LONG_SHUT: { ja: string; from: string; to: string }[] = [
+  { ja: "神戸布引ハーブ園 ロープウェイ", from: "2027-01-23", to: "2027-02-12" },
+  { ja: "森美術館", from: "2027-09-24", to: "2028-04-20" },
+];
+
 /** 그날 이 명소가 통째로 쉬는지 */
-export const shutYearEnd = (ja: string, iso: string): boolean => YEAR_END.some((x) => x.ja === ja && !x.part && inside(x, iso));
+export const shutYearEnd = (ja: string, iso: string): boolean =>
+  YEAR_END.some((x) => x.ja === ja && !x.part && inside(x, iso)) || LONG_SHUT.some((x) => x.ja === ja && iso >= x.from && iso <= x.to);

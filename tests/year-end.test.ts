@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
 import { citySpots, NEAR_TOWNS, SPOT_CITIES } from "@/lib/city-spots";
-import { closureRange, shutYearEnd, YEAR_END, yearEndIn, yearEndOf } from "@/lib/year-end";
+import { closureRange, LONG_SHUT, shutYearEnd, YEAR_END, yearEndIn, yearEndOf } from "@/lib/year-end";
+
+import { detourOn, shutOn } from "@/lib/day-courses";
 
 describe("연말연시에 쉬는 명소", () => {
   it("이름·좌표가 명소 모아보기와 같음", () => {
@@ -22,5 +24,13 @@ describe("연말연시에 쉬는 명소", () => {
     expect(yearEndOf({ name: "니조성", lat: null, lng: null }, "2027-01-01")).toBe(null);
     expect(shutYearEnd("大阪城", "2026-12-30")).toBe(false);
     expect(shutYearEnd("二条城", "2026-12-30")).toBe(true);
+  });
+  it("점검으로 길게 쉬는 곳·운휴 구간은 그 날짜에만", () => {
+    const names = new Set([...SPOT_CITIES, ...NEAR_TOWNS].flatMap(citySpots).map((s) => s.ja));
+    expect(LONG_SHUT.filter((x) => !names.has(x.ja))).toEqual([]);
+    expect(shutOn("고베 당일치기", "2027-02-01")).toEqual(["누노비키 허브원"]);
+    expect(shutOn("고베 당일치기", "2027-02-13")).toEqual([]);
+    expect(!!detourOn("하코네", "2027-01-12")).toBe(true);
+    expect(detourOn("하코네", "2027-01-11")).toBeNull();
   });
 });

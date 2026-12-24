@@ -37,6 +37,12 @@ export const COURSES: Course[] = [
   { name: "다카야마", towns: ["다카야마"], how: "아침시장이 정오 무렵 끝나니 첫 특급으로", stops: [["미야가와 아침시장", "11:00"], ["산마치 옛 거리", "12:30"]] },
 ];
 
+/** 그날만의 길 안내 — 발표된 운휴 날짜만 */
+const DETOURS: { course: string; from: string; to: string; text: string }[] = [
+  { course: "하코네", from: "2027-01-12", to: "2027-02-26", text: "이날은 로프웨이가 오와쿠다니–도겐다이 사이를 점검으로 쉬고 대신 버스가 다녀" },
+];
+export const detourOn = (course: string, iso: string): string | null => DETOURS.find((x) => x.course === course && iso >= x.from && iso <= x.to)?.text ?? null;
+
 export type CourseStop = { spot: CitySpot; start: string };
 
 /** 하루 이름에 맞는 코스 ("하코네 당일치기" → 하코네 한 바퀴) */
