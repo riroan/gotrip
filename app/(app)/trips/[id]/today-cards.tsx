@@ -743,14 +743,12 @@ export function TomorrowPreview({
       {/* 내일 다른 도시(80km+)로 가는데 교통 예약이 없으면 — 신칸센 지정석은 미리 */}
       {moveLabel && !events.some((e) => e.booking.kind === "transport" || e.booking.kind === "flight") && (
         <div className={cn("mb-2 text-micro text-[var(--color-amber)]", day.items.length === 0 && "mt-1.5")}>
-          내일 {moveLabel} —{" "}
-          <button type="button" onClick={() => setMoveOpen(true)} className="pressable tap-target tap-text underline decoration-dotted underline-offset-2">
-            교통편 예약이 없어
-          </button>
-          {trip.timezone === "Asia/Tokyo" ? ` (${shinkansenTip(date)})` : ""}
-          {move?.from && move.to && (
-            <>
-              {" · "}
+          내일 {moveLabel} — 교통편 예약이 없어{trip.timezone === "Asia/Tokyo" ? ` (${shinkansenTip(date)})` : ""}
+          <div className="mt-1 flex gap-5">
+            <button type="button" onClick={() => setMoveOpen(true)} className="pressable tap-target tap-text underline decoration-dotted underline-offset-2">
+              예약 넣기
+            </button>
+            {move?.from && move.to && (
               <a
                 href={`https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${move.from.lat},${move.from.lng}&destination=${move.to.lat},${move.to.lng}`}
                 target="_blank"
@@ -759,8 +757,8 @@ export function TomorrowPreview({
               >
                 경로 보기
               </a>
-            </>
-          )}
+            )}
+          </div>
           {moveOpen && (
             <BookingDialog
               tripId={trip.id}

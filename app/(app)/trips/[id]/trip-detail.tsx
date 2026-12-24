@@ -103,8 +103,11 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
       setFound(null); // 탭을 직접 바꾸면 찾기 강조는 끝 — 돌아왔을 때 다시 끌려가지 않게
       // 지금 탭을 다시 누르면 맨 위로 (iOS 탭바 관례). 이미 맨 위면 바로 적게 — 경비는 금액, 체크리스트는 빠른 추가 칸
       if (next === tabRef.current) {
-        if (window.scrollY > 40) window.scrollTo({ top: 0, behavior: "smooth" });
-        else document.querySelector<HTMLInputElement>("[data-quick-input]")?.focus();
+        // (처음 연 탭은 여행 이름 줄만큼 내려가 있어서 '맨 위' 가 아니라 그 칸이 보이는지로)
+        const quick = document.querySelector<HTMLInputElement>("[data-quick-input]");
+        const r = quick?.getBoundingClientRect();
+        if (quick && r && r.top >= 0 && r.bottom < window.innerHeight / 2) quick.focus();
+        else window.scrollTo({ top: 0, behavior: "smooth" });
       }
       else openTab(next);
     },

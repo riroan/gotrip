@@ -192,12 +192,12 @@ export const PlanView = memo(function PlanView({
     latestToday.current = todayIdx;
   }, [todayIdx]);
   useEffect(() => {
-    if (!startAtToday || scrolledToToday.current || singleDayIdx !== undefined || todayIdx <= 0) return;
+    if (!startAtToday || scrolledToToday.current || singleDayIdx !== undefined) return;
     scrolledToToday.current = true;
     // 어젯밤 저장본으로 열렸으면 바로 뒤에 날짜가 오늘로 바뀜 (use-trip-local-date) — 그다음에
     requestAnimationFrame(() => {
       const day = trip.days[latestToday.current];
-      if (day) dayRefs.current.get(day.id)?.scrollIntoView({ block: "start" });
+      if (day && latestToday.current > 0) dayRefs.current.get(day.id)?.scrollIntoView({ block: "start" });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

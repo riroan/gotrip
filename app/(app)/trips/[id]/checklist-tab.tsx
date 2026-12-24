@@ -59,12 +59,22 @@ export function ChecklistTab({
   const buySuggestions = over ? [] : [{ label: "", items: suggestedBuyList(timezone, months) }];
   // 목록 두 개: 출발 전 챙길 것(준비물) / 현지에서 살 것 — 한 달 살기면 장보기·드럭스토어·기념품 메모가 많음.
   // 구분은 checklist.category 로 ("buy" = 살 것, 그 외 = 준비물).
-  const [list, setList] = useState<"pack" | "buy">(traveling ? "buy" : "pack");
+  // 고르기 전엔 여행 중인지를 따라감 — 출발 전 저장본으로 열리면 날짜가 바로 뒤에 바뀜 (use-trip-local-date)
+  const [picked, setList] = useState<"pack" | "buy" | null>(null);
+  const list = picked ?? (traveling ? "buy" : "pack");
   const items = useMemo(
     () => allItems.filter((c) => (list === "buy" ? c.category === BUY : c.category !== BUY)),
     [allItems, list],
   );
   const buyCount = allItems.filter((c) => c.category === BUY && !c.done).length;
+  const showBought = (texts: string[]) =>
+    show({
+      slot: "bought",
+      variant: "success",
+      title: texts.length === 1 ? `'${texts[0]}' 샀어` : `${texts.length}개 샀어`,
+      description: texts.length === 1 ? undefined : listNames(texts, 4),
+      action: { label: "경비 기록", onClick: () => onRecordExpense?.(listNames(texts, 4).slice(0, 200)) },
+    });
   const listName = list === "buy" ? "살 것" : "준비물";
   const segment = (
     <div className="px-5 pt-3 md:max-w-3xl md:mx-auto md:w-full">
@@ -264,13 +274,7 @@ export function ChecklistTab({
                     const now = Date.now();
                     const texts = now - bought.current.at < 8000 ? [...bought.current.texts.filter((t) => t !== item.text), item.text] : [item.text];
                     bought.current = { at: now, texts };
-                    show({
-                      slot: "bought",
-                      variant: "success",
-                      title: texts.length === 1 ? `'${item.text}' 샀어` : `${texts.length}개 샀어`,
-                      description: texts.length === 1 ? undefined : listNames(texts, 4),
-                      action: { label: "경비 기록", onClick: () => onRecordExpense(listNames(texts, 4)) },
-                    });
+                    showBought(texts);
                   }
                 }}
                 onEdit={() => setMode({ kind: "edit", item })}
@@ -303,7 +307,16 @@ export function ChecklistTab({
                 <ChecklistRow
                   key={item.id}
                   item={item}
-                  onToggle={() => updateMut.mutate({ id: item.id, done: !item.done })}
+                  onToggle={() => {
+                    updateMut.mutate({ id: item.id, done: !item.done });
+                    // 잘못 체크한 걸 바로 되돌림 — 경비 메모에 남지 않게
+                    if (Date.now() - bought.current.at < 8000 && bought.current.texts.includes(item.text)) {
+                      const texts = bought.current.texts.filter((t) => t !== item.text);
+                      bought.current = { at: bought.current.at, texts };
+                      if (texts.length > 0) showBought(texts);
+                      else show({ slot: "bought", variant: "info", title: `'${item.text}' 다시 살 것으로` });
+                    }
+                  }}
                   onEdit={() => setMode({ kind: "edit", item })}
                   onDelete={() => deleteWithUndo(item.id, item.text)}
                 />

@@ -48,12 +48,19 @@ function schedule(ms: number) {
   timer = window.setTimeout(sync, ms);
 }
 
+// 사파리는 popstate 를 부른 *다음에* 이 값을 보고 옛 자리로 되돌림 — 바로 auto 로 바꾸면 찾기에서 고른 날로 갔다가 도로 튀어 돌아왔음
+function restoreAuto() {
+  window.setTimeout(() => {
+    if (guardPath === null) history.scrollRestoration = "auto";
+  }, 150);
+}
+
 function onPop(e: PopStateEvent) {
   if (guardPath !== null && guardPath === window.location.pathname && !flagged(e.state)) {
     // Next 라우터가 볼 일이 아님 — 같은 화면, 같은 주소
     e.stopImmediatePropagation();
     guardPath = null;
-    history.scrollRestoration = "auto";
+    restoreAuto();
     if (window.location.href !== lastUrl) history.replaceState(null, "", lastUrl);
     if (leaving) leaving = false;
     else stack[stack.length - 1]?.close();
@@ -63,7 +70,7 @@ function onPop(e: PopStateEvent) {
   }
   guardPath = null;
   leaving = false;
-  history.scrollRestoration = "auto";
+  restoreAuto();
   // 다른 화면에 갔다 오거나 앞으로 가기로, 창 없이 얹은 기록에 닿음 — 하나 더 뒤로
   if (flagged(e.state) && stack.length === 0) {
     e.stopImmediatePropagation();

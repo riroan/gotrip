@@ -912,6 +912,9 @@ export function ExpenseTab({
   );
 }
 
+// 탭을 떠날 때 잰 날짜별 높이 — 메모가 두 줄인 기록이 있으면 어림값과 달라서, 돌아왔을 때 보던 곳에서 어긋났음
+const sectionHeights = new Map<string, number>();
+
 const ExpenseGroups = memo(function ExpenseGroups({
   groups,
   start,
@@ -926,6 +929,11 @@ const ExpenseGroups = memo(function ExpenseGroups({
   onEdit: (e: Expense) => void;
   onDelete: (id: number, label: string) => void;
 }) {
+  const sections = useRef(new Map<string, HTMLElement>());
+  useLayoutEffect(() => {
+    const now = sections.current;
+    return () => now.forEach((el, key) => sectionHeights.set(key, el.offsetHeight));
+  }, []);
   return (
     <>
       {groups.map(([date, list]) => (
@@ -934,7 +942,12 @@ const ExpenseGroups = memo(function ExpenseGroups({
           aria-label={`${formatDayMarker(`${date}T00:00:00Z`)} 경비`}
           // 화면 밖 날짜는 그리지 않음 (한 달이면 150줄) — 한 줄 약 52px
           className="[content-visibility:auto]"
-          style={{ containIntrinsicHeight: `auto ${18 + list.length * 52}px` }}
+          ref={(el) => {
+            const key = `${date}:${list.length}`;
+            if (el) sections.current.set(key, el);
+            return () => void sections.current.delete(key);
+          }}
+          style={{ containIntrinsicHeight: `auto ${sectionHeights.get(`${date}:${list.length}`) ?? 18 + list.length * 52}px` }}
         >
           <div className="flex items-baseline justify-between mb-1.5">
             <h3 className="text-caption font-semibold text-[var(--color-text-3)] font-mono">
