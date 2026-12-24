@@ -1,4 +1,5 @@
 // 백업 파일(/api/export, version 1) 되살리기용 검증. 내보낸 모양 그대로 받되 길이·개수 상한을 둠
+// — 상한은 저장할 때(다른 스키마)보다 작으면 안 됨. 한 칸만 넘쳐도 파일 전체가 거부됨.
 // (조작된 파일로 DB 를 부풀리지 못하게). id 들은 파일 안의 연결(일정 ↔ 장소)에만 쓰고 새로 매김.
 import { z } from "zod";
 import { stayOptionsSchema } from "./stay-option";
@@ -54,13 +55,13 @@ const trip = z.object({
               rating: z.number().int().min(1).max(5).nullable().optional(),
             }),
           )
-          .max(100),
+          .max(500),
       }),
     )
-    .max(365),
+    .max(366),
   places: z.array(place).max(2000),
   checklists: z
-    .array(z.object({ text: str(200).min(1), category: optStr(30), done: z.boolean(), order: z.number().int().optional() }))
+    .array(z.object({ text: str(200).min(1), category: optStr(40), done: z.boolean(), order: z.number().int().optional() }))
     .max(1000),
   bookings: z
     .array(

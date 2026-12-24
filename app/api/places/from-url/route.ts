@@ -26,7 +26,12 @@ export const POST = withUser(async (req, userId) => {
 
   // 이름만 있고 좌표가 없으면(앱 공유 링크) 한 번 더 따라가 보고, 그래도 없으면 이름만이라도
   let named: ReturnType<typeof parseMapsUrl> = null;
-  const answer = (p: NonNullable<typeof named>) => NextResponse.json({ ...p, url: first });
+  const answer = (p: NonNullable<typeof named>) => NextResponse.json({ ...p, name: p.name?.slice(0, 200) ?? null, url: linkOf(p) });
+  // 컴퓨터에서 복사한 긴 주소는 링크 칸(500자)을 넘어 저장이 안 됐음 — 이름·좌표로 짧은 링크를 만들어 줌
+  const linkOf = (p: NonNullable<typeof named>) =>
+    first.length <= 500
+      ? first
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : (p.name ?? "").slice(0, 40))}`;
   let current = first;
   for (let hop = 0; hop < 5; hop++) {
     const direct = parseMapsUrl(current);
