@@ -1,6 +1,8 @@
 // 지금 갈 만한 곳 — 저장해 둔 곳과 다녀와서 또 갈 만한 곳을, 지금 열려 있고 가까운 순으로.
 import type { TripDetail } from "@/lib/hooks/trip-data/core";
 import { haversineKm } from "@/lib/geo";
+import { airportBy, isDomesticRoute } from "@/lib/airports";
+import { bookingEventsOn } from "@/lib/booking-time";
 import { travelMinutes } from "@/lib/day-plan";
 import { closedOn, minutesToClose, museumMaybeClosed, noHoursThatDay, openHours, outsideHours } from "@/lib/weekday-notes";
 
@@ -58,6 +60,17 @@ export function pickNow(
   return out.sort((a, b) => ORDER[a.state] - ORDER[b.state] || (a.km ?? Infinity) - (b.km ?? Infinity) || (b.rating ?? 0) - (a.rating ?? 0));
 }
 
+/** 오늘 남은 약속 — 여섯 시간 안의 비행기(공항에 있을 시각)·기차·식당 예약. 그 전에 돌아올 수 있는 곳을 고르게 */
+export function nextFixed(bookings: TripDetail["bookings"], date: string, wall: string): { title: string; what: string; time: string; left: number } | null {
+  const min = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const list = bookingEventsOn(bookings, date).flatMap((e) => {
+    if (e.label !== "출발" && e.label !== "예약") return [];
+    const by = e.booking.kind === "flight" ? airportBy(e.time, isDomesticRoute(`${e.booking.title} ${e.booking.location ?? ""}`)) : null;
+    const time = by && !by.prevDay ? by.time : e.time;
+    return [{ title: e.booking.title, what: by ? "공항까지" : e.label, time, left: min(time) - min(wall) }];
+  });
+  return list.filter((x) => x.left > 0 && x.left <= 6 * 60).sort((a, b) => a.left - b.left)[0] ?? null;
+}
 
 function openState(p: Place, date: string, wall: string, timezone: string, travel: number | null): { state: Candidate["state"]; label: string | null } {
   // 새벽엔 어제 저녁에 연 곳(18–26시)이 아직 하는지부터 — 오늘 휴무·영업시간은 아침부터의 얘기

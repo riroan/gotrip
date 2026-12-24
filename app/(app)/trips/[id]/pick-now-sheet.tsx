@@ -3,14 +3,14 @@
 // "지금 어디 가지?" — 저장해 둔 곳과 다녀와서 좋았던 곳을 지금 열려 있고 가까운 순으로.
 // 못 고르겠으면 하나 골라 줌.
 import { useMemo, useState } from "react";
-import { Dices, Star } from "lucide-react";
+import { Clock, Dices, Star } from "lucide-react";
 import { DraggableSheet } from "@/components/ui";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { stayHomeOn } from "@/lib/day-hops";
-import { wallClockNow } from "@/lib/booking-time";
+import { formatCountdown, wallClockNow } from "@/lib/booking-time";
 import { formatKm, walkMinutes } from "@/lib/geo";
 import { haptic } from "@/lib/haptic";
-import { pickNow, pickOne, type Candidate, type PickKind } from "@/lib/pick-now";
+import { nextFixed, pickNow, pickOne, type Candidate, type PickKind } from "@/lib/pick-now";
 import { placeLabel } from "@/lib/place-label";
 import { cn } from "@/lib/utils";
 import { cashOnly } from "@/lib/weekday-notes";
@@ -60,7 +60,9 @@ function Body({ trip, todayIdx, now, userLocation, onDone }: Props & { onDone: (
   const addToDay = useAddToDay(trip);
   const moveItem = useMoveItem(trip);
   const list = useMemo(() => {
-    const home = stayHomeOn(trip, trip.days[todayIdx].date.slice(0, 10));
+    // 떠나는 날은 오늘 밤 숙소가 없음 — 어젯밤 숙소에서
+    const on = (i: number) => (trip.days[i] ? stayHomeOn(trip, trip.days[i].date.slice(0, 10)) : undefined);
+    const home = on(todayIdx) ?? on(todayIdx - 1);
     const origin = userLocation ?? (home?.lat != null && home.lng != null ? { lat: home.lat, lng: home.lng } : null);
     return pickNow(trip, { kind, todayIdx, wall, origin });
   }, [trip, todayIdx, wall, userLocation, kind]);
@@ -129,8 +131,18 @@ function Body({ trip, todayIdx, now, userLocation, onDone }: Props & { onDone: (
     );
   };
 
+  const fixed = nextFixed(trip.bookings, trip.days[todayIdx].date.slice(0, 10), wall);
+
   return (
     <div className="mt-3">
+      {fixed && (
+        <p role="status" className="mb-3 flex items-start gap-2 text-caption font-semibold text-[var(--color-amber)]">
+          <Clock aria-hidden className="w-4 h-4 mt-0.5 shrink-0" />
+          <span className="min-w-0 tabular-nums">
+            {fixed.time} {fixed.what} {formatCountdown(fixed.left)} 남음 <span className="font-normal text-[var(--color-text-2)]">— {fixed.title}</span>
+          </span>
+        </p>
+      )}
       <div role="group" aria-label="종류" className="grid grid-cols-3 gap-1 p-1 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
         {KINDS.map((k) => (
           <button

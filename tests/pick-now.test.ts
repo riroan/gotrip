@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { pickNow, pickOne } from "@/lib/pick-now";
+import { nextFixed, pickNow, pickOne } from "@/lib/pick-now";
 
 const place = (id: number, km: number, notes: string | null = null, category = "food") =>
   ({ id, name: `P${id}`, alias: null, address: null, lat: 34 + km * 0.009, lng: 135, category, link: null, notes, googlePlaceId: null }) as never;
@@ -48,5 +48,16 @@ describe("pickNow", () => {
     expect(pickOne(r, 1, () => 0)?.place.id).toBe(2);
     expect(pickOne(r, 2, () => 0.99)?.place.id).toBe(1);
     expect(pickOne([], null)).toBe(null);
+  });
+});
+
+describe("nextFixed", () => {
+  const b = (kind: string, title: string, startAt: string) => ({ id: 1, kind, title, startAt: `2027-01-08T${startAt}:00.000Z`, endAt: null, localTime: true, location: null, code: null, notes: null });
+  const at = (wall: string, list = [b("flight", "KIX → ICN", "17:00"), b("activity", "스시집", "12:00"), b("stay", "호텔", "10:00")]) => nextFixed(list, "2027-01-08", wall);
+  it("비행기는 공항에 있을 시각까지, 지난 것·여섯 시간 넘게 남은 것·숙소는 뺌", () => {
+    expect(at("11:00")).toEqual({ title: "스시집", what: "예약", time: "12:00", left: 60 });
+    expect(at("12:30")).toEqual({ title: "KIX → ICN", what: "공항까지", time: "15:00", left: 150 });
+    expect(at("15:10")).toBeNull();
+    expect(at("05:00")).toBeNull();
   });
 });
