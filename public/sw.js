@@ -112,8 +112,8 @@ const SLOW_MS = 4000;
 const STILL_SLOW_MS = 1500;
 let slowAt = 0;
 /** 제때 온 응답, 늦으면 undefined. 네트워크 오류는 그대로 throw */
-async function inTime(live) {
-  const wait = Date.now() - slowAt < 30_000 ? STILL_SLOW_MS : SLOW_MS;
+async function inTime(live, patience = SLOW_MS) {
+  const wait = Date.now() - slowAt < 30_000 ? STILL_SLOW_MS : patience;
   let timer;
   const late = new Promise((done) => (timer = setTimeout(done, wait)));
   live.then(() => (slowAt = 0), () => undefined);
@@ -140,7 +140,8 @@ async function networkFirstPage(event) {
   // 저장해 둔 화면을 먼저 보여 줘도 받던 건 끝까지 받아 다음에 쓰게
   event.waitUntil(live.catch(() => undefined));
   try {
-    const first = await inTime(live);
+    // 여행 화면은 열리자마자 데이터를 따로 새로 받으니 일찍 보여 줘도 됨. 홈은 서버가 그린 그대로라 더 기다림.
+    const first = await inTime(live, /^\/trips\//.test(new URL(req.url).pathname) ? STILL_SLOW_MS : SLOW_MS);
     // 같은 주소로 저장해 둔 화면이 있을 때만 — 없으면 끝까지 기다림
     return first ?? (await cache.match(key)) ?? (await live);
   } catch {
