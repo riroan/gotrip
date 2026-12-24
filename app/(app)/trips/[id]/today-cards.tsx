@@ -67,13 +67,18 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
   const moving = isMovingDay(events);
   const wall = now && wallClockNow(trip.timezone, now);
   const left = (time: string) => (wall ? (Date.parse(`${date}T${time}:00Z`) - Date.parse(`${wall.slice(0, 16)}:00Z`)) / 60_000 : null);
+  const all = events.map((e) => {
+    const min = left(e.time);
+    // 끝 시각이 지나면, 안 적었으면 두 시간 지나면 끝난 것으로. 체크인은 늦게 가도 되니 빼고, 떠난 열차·비행기는 조금만 지나도
+    const till = e.booking.kind === "activity" && e.booking.endAt ? bookingIsoToInput(e.booking.endAt, e.booking.localTime) : null;
+    const late = e.label === "출발" ? 20 : e.label === "체크아웃" ? 60 : 120;
+    return { ...e, min, over: min != null && e.label !== "체크인" && (till ? wall! >= till : min < -late) };
+  });
+  // 끝난 건 아래로 — 공항 가는 길에 아침 체크아웃·지나간 열차보다 비행기가 먼저 보이게
+  const rows = [...all.filter((r) => !r.over), ...all.filter((r) => r.over)];
   return (
     <ul className="mb-4 grid grid-cols-1 gap-2" aria-label="오늘의 예약">
-      {events.map(({ booking, label, time }) => {
-        const min = left(time);
-        // 끝 시각이 지나면, 안 적었으면 두 시간 지나면 끝난 것으로. 체크인은 늦게 가도 되니 빼고
-        const till = booking.kind === "activity" && booking.endAt ? bookingIsoToInput(booking.endAt, booking.localTime) : null;
-        const over = min != null && label !== "체크인" && (till ? wall! >= till : min < -120);
+      {rows.map(({ booking, label, time, min, over }) => {
         // 곧 갈 식당·체험·열차 — 몇 분 남았는지와 가는 길 ("신오사카 → 도쿄" 는 타는 곳까지)
         const soon = min != null && min > 0 && min <= 90 && label !== "도착" && (booking.kind === "activity" || booking.kind === "transport");
         const goal = soon ? booking.location?.split(/\s*(?:→|->|➔|⇒)\s*/)[0].trim() : null;
@@ -115,10 +120,12 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
               {/* 오늘 비행기 출발 — 공항 도착 권장 시각 (국내선 1시간·국제선 2시간 전) */}
               {booking.kind === "flight" && label === "출발" && !(wall && wall > `${date}T${time}`) && (() => {
                 const by = airportBy(time, isDomesticRoute(`${booking.title} ${booking.location ?? ""}`));
+                const toGo = by && !by.prevDay ? left(by.time) : null;
                 return by ? (
                   <div className="mt-0.5 text-micro font-semibold text-[var(--color-amber)]">
                     {/* 새벽 출발이면 권장 시각은 어젯밤 — 오늘 밤으로 읽히지 않게 */}
                     공항 {by.prevDay ? `어젯밤 ${by.time}` : `${by.time}까지`}
+                    {toGo != null && toGo > 0 && toGo <= 360 && <span className="tabular-nums"> · {formatCountdown(toGo)} 남음</span>}
                   </div>
                 ) : null;
               })()}
@@ -1121,6 +1128,9 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
   if (!morning && hour < 20 && left.length === 1 && !left[0].startTime && nextItem(trip, today, now)?.item === left[0]) return null;
 
   const shutThen = left.flatMap((it) => placeById.get(it.placeId) ?? []).filter((p) => shutOn(p, tomorrow.date.slice(0, 10)));
+  // 옮기는 날 쉬는 곳은 안 옮김 — '아직 못 가 본 곳' 에 남아 다른 날을 고를 수 있음
+  const shutIds = new Set(shutThen.map((p) => p.id));
+  const movable = left.filter((it) => !shutIds.has(it.placeId));
 
   function apply(next: TripDetail) {
     qc.setQueryData(tripKey(trip.id), next);
@@ -1128,7 +1138,7 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
   }
   function carry() {
     const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-    const ids = new Set(left.map((it) => it.id));
+    const ids = new Set(movable.map((it) => it.id));
     const moving = prev.days[fromIdx].items.filter((it) => ids.has(it.id));
     apply({
       ...prev,
@@ -1181,17 +1191,21 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
       </div>
       {shutThen.length > 0 && (
         <p className="mt-0.5 text-micro text-[var(--color-danger)]">
-          {toWord}은 휴무 — {shutThen.map((p) => placeLabel(p)).join(" · ")}
+          {toWord}은 휴무라 {movable.length > 0 ? "빼고 옮겨" : "못 옮겨"} — {shutThen.map((p) => placeLabel(p)).join(" · ")}
         </p>
       )}
       <div className="mt-2.5 flex gap-2">
-        <button
-          type="button"
-          onClick={carry}
-          className="pressable flex-[2] min-w-0 h-11 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption font-semibold"
-        >
-          {toWord}로 옮기기
-        </button>
+        {movable.length > 0 && (
+          <button
+            type="button"
+            onClick={carry}
+            className="pressable flex-[2] min-w-0 h-11 px-2 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption font-semibold"
+          >
+            {movable.length < left.length && `${movable.length}곳만 `}
+            {toWord}
+            {fromIdx + 1 === trip.days.length - 1 && "(떠나는 날)"}로 옮기기
+          </button>
+        )}
         <button type="button" onClick={wentAll} className="pressable flex-1 min-w-0 h-11 rounded-[var(--radius-md)] text-caption text-[var(--color-text-2)]">
           다녀왔어
         </button>
