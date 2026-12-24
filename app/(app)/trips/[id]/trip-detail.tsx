@@ -23,6 +23,8 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { localDateIn, useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
 import { TripShareMenu } from "./trip-share-menu";
 import { idleLoad } from "@/lib/idle-load";
+import { reachable } from "@/lib/connection";
+import { reloadOnce } from "@/lib/stale-app";
 import { primeKeyboard } from "@/lib/prime-keyboard";
 import type { SearchPick } from "./trip-search-sheet";
 import { Button, EmptyState, iconButtonClass } from "@/components/ui";
@@ -48,20 +50,29 @@ const loadChecklist = () => import("./checklist-tab").then((m) => m.ChecklistTab
 const loadExpense = () => import("./expense-tab").then((m) => m.ExpenseTab);
 const TabLoading = () => <div className="flex-1 min-h-[60vh]" aria-busy="true" />;
 // 신호가 없어 탭 코드를 못 받으면 그 탭만 — 여행 화면 전체가 오류 화면으로 바뀌어 다른 탭도 못 썼음
-const TabMissing = () => (
-  <EmptyState
-    aboveTabBar
-    icon={<CloudOff aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
-    title="이 탭은 아직 저장되지 않았어"
-    description="신호가 잡히면 다시 열어 줘. 다른 탭은 그대로 볼 수 있어."
-    action={<Button onClick={() => window.location.reload()}>다시 열기</Button>}
-  />
-);
+function TabMissing() {
+  useEffect(() => {
+    // 신호가 돌아오면 알아서 — 못 받은 조각은 화면을 새로 열어야 다시 받음.
+    // 'online' 신호만 믿으면 막 붙는 순간의 실패로 그냥 지나가서, 이 화면을 보는 동안 가끔 두드려 봄
+    const t = window.setInterval(() => void reachable(4_000).then((ok) => ok && reloadOnce()), 5_000);
+    return () => window.clearInterval(t);
+  }, []);
+  return (
+    <EmptyState
+      aboveTabBar
+      icon={<CloudOff aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
+      title="이 탭은 아직 저장되지 않았어"
+      description="신호가 잡히면 저절로 열려. 다른 탭은 그대로 볼 수 있어."
+      action={<Button onClick={() => window.location.reload()}>다시 열기</Button>}
+    />
+  );
+}
 const orMissing =
   <P extends object>(load: () => Promise<ComponentType<P>>) =>
   () =>
-    load().catch((e: unknown) => {
-      if (typeof navigator === "undefined" || navigator.onLine) throw e; // 새 버전이 올라온 것 — error.tsx 가 앱을 새로 엶
+    load().catch(async (e: unknown) => {
+      // 서버엔 닿는데 조각만 없음 = 새 버전이 올라온 것 — error.tsx 가 앱을 새로 엶
+      if (typeof window === "undefined" || (await reachable(4_000))) throw e;
       return TabMissing as ComponentType<P>;
     });
 const BookingTab = dynamic(orMissing(loadBooking), { loading: TabLoading });

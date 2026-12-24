@@ -16,17 +16,20 @@ export class ServerError extends Error {}
 const PROBE_MS = [3_000, 5_000, 10_000, 20_000, 30_000];
 let timer: ReturnType<typeof setTimeout> | null = null;
 
+/** 지금 서버에 닿는지 직접 두드려 봄 */
+export async function reachable(ms = 8_000): Promise<boolean> {
+  try {
+    // HEAD — 서비스워커가 GET 은 저장해 둔 옛 응답으로 답함
+    return navigator.onLine && (await fetch("/api/health", { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout?.(ms) })).ok;
+  } catch {
+    return false;
+  }
+}
+
 async function probe(step: number): Promise<void> {
   timer = null;
   if (onlineManager.isOnline()) return; // 'online' 이벤트가 먼저 옴
-  let ok = false;
-  try {
-    // HEAD — 서비스워커가 GET 은 저장해 둔 옛 응답으로 답함
-    if (navigator.onLine) ok = (await fetch("/api/health", { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout?.(8_000) })).ok;
-  } catch {
-    /* 아직 안 닿음 */
-  }
-  if (ok) onlineManager.setOnline(true);
+  if (await reachable()) onlineManager.setOnline(true);
   else schedule(step + 1);
 }
 

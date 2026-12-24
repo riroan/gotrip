@@ -17,6 +17,8 @@ const CACHEABLE_PAGE = /^\/(trips\/\d+)?$/;
 // 같은 페이지를 짧은 간격으로 반복 워밍하지 않도록 (SW 가 재시작되면 초기화돼도 무방).
 const WARM_INTERVAL_MS = 5 * 60 * 1000;
 const warmedAt = new Map();
+// 로그아웃할 때마다 +1 — 그 전에 받기 시작한 것이 지운 뒤에 다시 저장되지 않게
+let era = 0;
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -84,12 +86,13 @@ self.addEventListener("message", (event) => {
   const data = event.data;
   if (!data || typeof data !== "object") return;
   if (data.type === "cache-page" && typeof data.path === "string") {
-    event.waitUntil(Promise.all([warmPage(data.path), learnLaunch()]));
+    event.waitUntil(Promise.all([warmPage(data.path), learnLaunch(data.path === "/")]));
   } else if (data.type === "cache-assets" && Array.isArray(data.urls)) {
     const own = data.urls.filter((u) => typeof u === "string" && u.startsWith(`${self.location.origin}/_next/static/`));
     event.waitUntil(saveAssets(own));
   } else if (data.type === "clear-user-data") {
     warmedAt.clear();
+    era++;
     event.waitUntil(
       Promise.all([caches.delete(PAGE_CACHE), caches.delete(API_CACHE)]),
     );
@@ -141,8 +144,8 @@ async function networkFirstPage(event) {
   const live = fetch(req).then((res) => {
     if (isCacheablePage(req.url, res)) {
       warmedAt.set(key, Date.now());
-      cache.put(key, res.clone()).catch(() => undefined);
-    }
+      event.waitUntil(savePage(key, res.clone()));
+    } else if (res.status === 404) event.waitUntil(cache.delete(key)); // 지운 여행
     return res;
   });
   // 저장해 둔 화면을 먼저 보여 줘도 받던 건 끝까지 받아 다음에 쓰게
@@ -175,21 +178,33 @@ async function launch(event, url) {
   const cache = await caches.open(PAGE_CACHE);
   const trip = await cache.match(LAUNCH_KEY).then((r) => r?.json()).catch(() => null);
   event.waitUntil(learnLaunch(true));
-  if (trip && (await cache.match(pageKey(trip.path)))) {
+  try {
     // 여행 마지막 날이 지났으면 서버에 물어봄
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: trip.timezone });
-    if (today <= trip.last) return Response.redirect(`${self.location.origin}${trip.path}${launchSuffix(url)}`, 302);
+    if (trip && (await cache.match(pageKey(trip.path))) && todayIn(trip.timezone) <= trip.last)
+      return Response.redirect(`${self.location.origin}${trip.path}${launchSuffix(url)}`, 302);
+  } catch {
+    // 이 기기가 모르는 시간대 등 — 여기서 넘어지면 앱이 아예 안 켜짐
   }
   return networkFirstPage(event);
+}
+
+/** 그 시간대의 오늘 YYYY-MM-DD */
+function todayIn(timeZone) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()).map((x) => [x.type, x.value]),
+  );
+  return `${p.year}-${p.month}-${p.day}`;
 }
 
 async function learnLaunch(now = false) {
   if (!now && Date.now() - (warmedAt.get(LAUNCH_KEY) ?? 0) < WARM_INTERVAL_MS) return;
   warmedAt.set(LAUNCH_KEY, Date.now());
+  const born = era;
   try {
     const res = await fetch("/go/current", { credentials: "same-origin" });
     if (!res.ok && res.status !== 401) return;
     const trip = res.ok && !res.redirected ? await res.json() : null;
+    if (born !== era) return;
     const cache = await caches.open(PAGE_CACHE);
     if (!trip) return void (await cache.delete(LAUNCH_KEY));
     await cache.put(LAUNCH_KEY, Response.json(trip));
@@ -229,27 +244,38 @@ async function warmPage(path) {
       headers: { accept: "text/html" },
     });
     if (isCacheablePage(key, res)) {
-      const cache = await caches.open(PAGE_CACHE);
-      const html = await res.clone().text();
-      await cache.put(key, res);
-      await warmAssets(html);
-    }
+      if (!(await savePage(key, res))) warmedAt.delete(key);
+    } else if (res.status === 404) await (await caches.open(PAGE_CACHE)).delete(key);
   } catch {
     // 오프라인 — 다음 기회에.
     warmedAt.delete(key);
   }
 }
 
-/** 화면이 쓰는 코드·글꼴도 같이 — 화면만 있고 코드가 없으면 신호 없는 곳에서 눌러도 반응이 없음 */
-const warmAssets = (html) => saveAssets(html.match(/\/_next\/static\/[\w./~-]+\.(?:js|css|woff2)/g) ?? []);
+/** 화면이 쓰는 코드·글꼴을 먼저 다 받고 나서 화면을 바꿈 — 화면만 새것이고 코드가 없으면 신호 없는 곳에서 눌러도 반응이 없음 */
+async function savePage(key, res) {
+  const born = era;
+  try {
+    const html = await res.clone().text();
+    const ready = await saveAssets(html.match(/\/_next\/static\/[\w./~-]+\.(?:js|css|woff2)/g) ?? []);
+    if (!ready || born !== era) return false;
+    await (await caches.open(PAGE_CACHE)).put(key, res);
+    return true;
+  } catch {
+    return false; // 받다가 끊김 — 있던 화면을 그대로 둠
+  }
+}
 
+/** 받다가 끊긴 게 있으면 false (서버에 없는 파일은 세지 않음) */
 async function saveAssets(urls) {
   const cache = await caches.open(STATIC_CACHE);
-  await Promise.all([...new Set(urls)].map(async (url) => {
-    if (await cache.match(url)) return;
+  const done = await Promise.all([...new Set(urls)].map(async (url) => {
+    if (await cache.match(url)) return true;
     const res = await fetch(url).catch(() => null);
     if (res?.ok) await cache.put(url, res);
+    return !!res && res.status < 500;
   }));
+  return done.every(Boolean);
 }
 
 function offlinePage() {

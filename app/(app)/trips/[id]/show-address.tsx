@@ -63,7 +63,8 @@ export function AddressScreen({
           // Esc 로 닫을 때 밑의 시트(직접 keydown 을 듣는 DraggableSheet)까지 같이 닫히지 않게
           onEscapeKeyDown={(e) => e.stopImmediatePropagation()}
           className={cn(
-            "fixed inset-0 z-[61] bg-white text-black flex flex-col gap-6 px-6 overflow-y-auto",
+            "fixed inset-0 z-[61] bg-white text-black flex flex-col gap-6 px-[max(1.5rem,env(safe-area-inset-left),env(safe-area-inset-right))] overflow-y-auto",
+            // 옆으로 돌려서 보여 줄 때 — 노치 자리를 비우고 글자는 더 크게
             "pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)]",
             "select-text cursor-pointer",
           )}
@@ -71,7 +72,7 @@ export function AddressScreen({
           {/* 위아래 mt/mb-auto 로 가운데 — justify-center 는 문장이 길 때 윗부분이 잘려 스크롤도 안 됐음 */}
           <Dialog.Title
             lang={lang}
-            className={cn("mt-auto font-extrabold leading-tight break-words", long ? "text-3xl" : "text-4xl", lang?.startsWith("ja") && "[word-break:normal]")}
+            className={cn("mt-auto font-extrabold leading-tight break-words", long ? "text-3xl landscape:text-4xl" : "text-4xl landscape:text-5xl", lang?.startsWith("ja") && "[word-break:normal]")}
           >
             {/* 문장마다 새 줄 — 긴 설명이 한 덩어리로 이어지면 직원이 읽기 힘듦 */}
             {long
@@ -83,7 +84,7 @@ export function AddressScreen({
               : name}
           </Dialog.Title>
           {/* 회화의 읽는 법은 내가 보는 것이라 긴 문장이면 작게, 주소는 기사님이 보는 것이라 늘 크게 */}
-          {address && <p className={cn("font-semibold leading-snug break-words", long ? "text-xl text-neutral-600" : "text-3xl")}>{address}</p>}
+          {address && <p className={cn("font-semibold leading-snug break-words", long ? "text-xl text-neutral-600" : "text-3xl landscape:text-4xl")}>{address}</p>}
           {onSpeak && (
             <button
               type="button"
