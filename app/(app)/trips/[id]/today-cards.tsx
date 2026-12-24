@@ -1116,6 +1116,8 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
   // 저녁 8시 전에 시각 안 적은 곳 하나만 남았으면 바로 위 '다음 일정' 이 그곳 — 아직 갈 수 있음
   if (!morning && hour < 20 && left.length === 1 && !left[0].startTime && nextItem(trip, today, now)?.item === left[0]) return null;
 
+  const shutThen = left.flatMap((it) => placeById.get(it.placeId) ?? []).filter((p) => shutOn(p, tomorrow.date.slice(0, 10)));
+
   function apply(next: TripDetail) {
     qc.setQueryData(tripKey(trip.id), next);
     layoutMut.mutate(toLayout(next));
@@ -1173,6 +1175,11 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
           .map((p) => placeLabel(p!))
           .join(" · ")}
       </div>
+      {shutThen.length > 0 && (
+        <p className="mt-0.5 text-micro text-[var(--color-danger)]">
+          {toWord}은 휴무 — {shutThen.map((p) => placeLabel(p)).join(" · ")}
+        </p>
+      )}
       <div className="mt-2.5 flex gap-2">
         <button
           type="button"
@@ -1271,7 +1278,9 @@ export function HomeBase({
         {checkout && (
           <span className="block truncate text-micro text-[var(--color-text-3)] tabular-nums">
             {checkout.nights <= 0
-              ? `오늘 체크아웃${checkout.time ? ` ${checkout.time}` : ""}`
+              ? checkout.time && wall && wall.slice(11) > checkout.time && wall.slice(0, 10) === today
+                ? `체크아웃 ${checkout.time} 지남 — 짐 맡겼으면 여기로`
+                : `오늘 체크아웃${checkout.time ? ` ${checkout.time}` : ""}`
               : <>체크아웃 {checkout.date}{checkout.time && ` ${checkout.time}`} · {checkout.nights === 1 ? "오늘 밤이 마지막" : `${checkout.nights}박 남음`}</>}
           </span>
         )}

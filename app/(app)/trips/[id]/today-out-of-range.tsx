@@ -24,6 +24,8 @@ import { type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useTripWeather } from "@/lib/hooks/use-weather";
 import { formatMoney, totalsByCurrency } from "@/lib/money";
 import { bookingEventsOn, bookingIsoToInput, formatBookingTime } from "@/lib/booking-time";
+import { totalInKrw } from "@/lib/fx";
+import { useKrwRates } from "@/lib/hooks/use-fx";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { placeLabel } from "@/lib/place-label";
 import { shutOn } from "@/lib/year-end";
@@ -496,6 +498,8 @@ function PostTrip({
       return p ? [`${placeLabel(p)} ${n}번`] : [];
     });
   const main = totals[0]?.[0];
+  const rates = useKrwRates(totals.map(([c]) => c));
+  const krw = rates && main !== "KRW" ? totalInKrw(totals, rates) : null;
   // 출발 전에 낸 항공권·입장권은 하루 평균에서 뺌 (경비 탭과 같게)
   const living = main
     ? trip.expenses.filter((e) => e.currency === main && e.category !== "stay" && e.spentOn.slice(0, 10) >= trip.startDate.slice(0, 10)).reduce((a, e) => a + e.amount, 0)
@@ -532,6 +536,9 @@ function PostTrip({
           <span>기록 없음</span>
         ) : (
           <span className="font-semibold tabular-nums">{totals.map(([c, v]) => formatMoney(v, c)).join(" · ")}</span>
+        )}
+        {krw != null && (
+          <span className="text-body-s text-[var(--color-text-2)] tabular-nums">{totals.length > 1 ? "합쳐서 " : ""}약 {formatMoney(krw, "KRW")}</span>
         )}
         {main && trip.days.length >= 7 && living > 0 && (
           <span className="text-body-s text-[var(--color-text-2)] tabular-nums">

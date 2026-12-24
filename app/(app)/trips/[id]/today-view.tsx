@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronUp } from "lucide-react";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { bookingEventsOn, bookingSoon, tripHour, wallClockNow } from "@/lib/booking-time";
+import { headingOut, isDomesticRoute } from "@/lib/airports";
 import { climateCityOn } from "@/lib/climate";
 import { garbageCity } from "@/lib/garbage";
 import { AirportAccess } from "./airport-access";
@@ -92,7 +93,10 @@ export function TodayView({
   // 시각이 정해진 예약이 한 시간 반 안이면 '다음 일정' 보다 위 — 그 전에 갈 시각 적은 일정이 남아 있으면 그대로
   const booked = wall && bookingSoon(bookingEventsOn(trip.bookings, date), wall, trip.days[todayIdx].items);
   const bookings = <TodayBookings trip={trip} todayIdx={todayIdx} />;
-  const homeBase = !flying && <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />;
+  // 돌아가는 날 공항으로 나설 때 — 남은 건 예약·공항 길·면세 환급뿐
+  const lastFlight = todayIdx > 0 && todayIdx === trip.days.length - 1 ? bookingEventsOn(trip.bookings, date).filter((e) => e.booking.kind === "flight" && e.label === "출발").at(-1) : undefined;
+  const leaving = !!wall && !!lastFlight && headingOut(lastFlight.time, isDomesticRoute(`${lastFlight.booking.title} ${lastFlight.booking.location ?? ""}`), wall);
+  const homeBase = !flying && !leaving && <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />;
 
   const eve = trip.days[todayIdx].date.slice(5, 10) === "12-31";
   const newYear = <NewYearCard trip={trip} today={trip.days[todayIdx].date.slice(0, 10)} className="mb-4" />;
@@ -182,10 +186,10 @@ export function TodayView({
         />
         {/* 빈 오늘(한 달 살기엔 흔함) — 날씨에 맞는 날짜 미정 장소 하나를 한 번에 넣기 */}
         {now && <EmptyDaySuggest trip={trip} dayIdx={todayIdx} word="오늘" now={now} className="mt-2 mb-1 px-1" />}
-        {now && !flying && <PickNow trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />}
+        {now && !flying && !leaving && <PickNow trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />}
         {!night && homeBase}
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} onRecordExpense={onRecordExpense} />
-        <RememberHere trip={trip} />
+        {!leaving && <RememberHere trip={trip} />}
         {/* 떠나기 전날은 짐 쌀 때 보게 */}
         {todayIdx < trip.days.length - 1 && <TaxRefundReminder trip={trip} todayIdx={todayIdx} />}
         <WrapUp trip={trip} todayIdx={todayIdx} />

@@ -1,4 +1,5 @@
 import { describe, it } from "node:test";
+import { headingOut } from "@/lib/airports";
 import { expect } from "./expect";
 import { AIRPORTS, airportsOf, ridesFor, stayAreaOf, landingOf } from "@/lib/airport-access";
 import { STAY_AREAS } from "@/lib/stay-areas";
@@ -45,5 +46,12 @@ describe("도착 시각", () => {
     const got = landingOf({ days, bookings: [flight("2027-03-05T14:00"), flight("2027-03-05T22:30"), flight("2027-03-06T09:00"), flight("2027-03-07T21:00")] });
     expect(got).toEqual({ time: "22:30", late: true });
     expect(landingOf({ days, bookings: [flight("2027-03-07T21:00")] })).toBe(null);
+  });
+});
+
+describe("headingOut", () => {
+  it("공항 도착 권장 시각 한 시간 전부터", () => {
+    expect([headingOut("15:55", false, "12:54"), headingOut("15:55", false, "12:55"), headingOut("15:55", true, "12:55")]).toEqual([false, true, false]);
+    expect([headingOut("01:20", false, "00:05"), headingOut(undefined, false, "12:00")]).toEqual([true, false]);
   });
 });
