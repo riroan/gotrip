@@ -9,6 +9,7 @@ import { useKrwRates } from "@/lib/hooks/use-fx";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { defaultCurrency, formatMoney } from "@/lib/money";
 import { MAX_STAY_OPTIONS, type StayOption } from "@/lib/schemas/stay-option";
+import { lodgingTax } from "@/lib/lodging-tax";
 import { rankStays, staysText, stayTotal } from "@/lib/stay-options";
 import { stayGaps } from "@/lib/stay-gaps";
 import { rankStayAreas, stayAreaIn, stayCityOf, usualKm } from "@/lib/stay-areas";
@@ -152,6 +153,8 @@ function OptionList({ trip, nights, onEdit, onAsk, onPick }: { trip: TripDetail;
           const inBudgetCur = stayBudget && trip.budgetCurrency ? convertTo(trip.budgetCurrency)(total, o.currency) : null;
           const known = stayAreaIn(o.area, city) ?? stayAreaIn(o.name, city);
           const km = known && usualKm(known, pins);
+          const yen = convertTo("JPY")(perNight, o.currency);
+          const tax = (yen != null && trip.timezone === "Asia/Tokyo" && lodgingTax(city, yen, trip.startDate.slice(0, 10))) || 0;
           const over = stayBudget && inBudgetCur != null ? inBudgetCur - stayBudget : null;
           return (
             <li key={o.id} className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
@@ -193,6 +196,11 @@ function OptionList({ trip, nights, onEdit, onAsk, onPick }: { trip: TripDetail;
                       숙소 예산{over > 0 ? `보다 ${formatMoney(Math.round(over), trip.budgetCurrency!)} 많음` : " 안"}
                     </span>
                   )}
+                </p>
+              )}
+              {tax > 0 && (
+                <p className="text-caption tabular-nums text-[var(--color-text-3)]">
+                  호텔·민박이면 숙박세 {formatMoney(tax * nights, "JPY")} 따로 (1명, 1박 {formatMoney(tax, "JPY")})
                 </p>
               )}
               {!!o.has?.length && <p className="mt-1 text-caption text-[var(--color-text-2)]">{o.has.join(" · ")}</p>}
