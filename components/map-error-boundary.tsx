@@ -46,13 +46,23 @@ const onOnline = (f: () => void) => {
   return () => window.removeEventListener("online", f);
 };
 
+const onLineChange = (f: () => void) => {
+  window.addEventListener("online", f);
+  window.addEventListener("offline", f);
+  return () => {
+    window.removeEventListener("online", f);
+    window.removeEventListener("offline", f);
+  };
+};
+
 /** 지도 칸 감싸기 (APIProvider 안에서) */
 export function MapGuard({ children, hint }: { children: ReactNode; hint?: string }) {
   const status = useApiLoadingStatus();
+  const online = useSyncExternalStore(onLineChange, () => navigator.onLine, () => true);
   const offline = useSyncExternalStore(onOnline, startedOffline, () => false);
   // 오프라인(지하철·비행기)에서 열면 구글 스크립트를 못 받아 말없이 빈 칸이었음 — 다시 받으려면 새로고침
   if (status === APILoadingStatus.FAILED)
-    return <MapDown text="인터넷이 없어서 지도를 못 불러왔어" onRetry={() => location.reload()} />;
+    return online ? <MapDown text="연결되면 다시 불러올 수 있어" onRetry={() => location.reload()} /> : <MapDown text="인터넷이 없어서 지도를 못 불러왔어" />;
   // 구글 스크립트가 저장돼 있어도 지도 그림은 없어 회색 칸뿐 — 연결되면 그때 그림
   if (offline) return <MapDown text="인터넷이 없어서 지도는 연결되면 보여 줄게" />;
   return <MapErrorBoundary hint={hint}>{children}</MapErrorBoundary>;

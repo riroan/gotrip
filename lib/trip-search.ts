@@ -2,6 +2,7 @@
 // 한 달이면 장소 60곳·경비 150건이 다섯 탭에 흩어져 "그거 어디 적었더라"가 제일 오래 걸림.
 import type { TripDetail } from "@/lib/hooks/trip-data/core";
 import type { LocalGuide, Phrase } from "@/lib/local-guide";
+import { areaNamed, inAreas } from "@/lib/areas";
 import { alsoWord, type ExtraInfo } from "@/lib/search-extra";
 import { CITY_FOOD, foodCityOf } from "@/lib/city-food";
 import { soundsLike } from "@/lib/sound-match";
@@ -32,27 +33,49 @@ const EMPTY: TripSearchResult = { days: [], places: [], bookings: [], checks: []
 // 띄어쓰기·대소문자·전각 숫자 차이는 같은 글자로 ("금각 사" = "금각사", "１２" = "12")
 const norm = (s: string | null | undefined) => (s ?? "").normalize("NFKC").toLowerCase().replace(/\s+/g, "");
 
-/** 찾는 말의 낱말이 모두 들어 있는지 — "교토 라멘" 은 주소가 교토이고 메모가 라멘인 곳도 */
-function hasAll(terms: string[], fields: (string | null | undefined)[]): boolean {
-  const hay = fields.map(norm).join("\n");
-  // "이치란" 으로 "Ichiran Dotonbori" 도
-  return terms.every((t) => hay.includes(t) || fields.some((f) => soundsLike(t, f)));
+/** 찾는 말의 낱말이 모두 들어 있는지 — "교토 라멘" 은 주소가 교토이고 메모가 라멘인 곳도.
+ *  names 는 소리로도 ("이치란" = "Ichiran Dotonbori"). 주소·긴 메모·회화는 우연히 맞는 게 많아 글자로만 */
+function hasAll(terms: string[], fields: (string | null | undefined)[], names: (string | null | undefined)[] = []): boolean {
+  const hay = [...fields, ...names].map(norm).join("\n");
+  return terms.every((t) => hay.includes(t) || names.some((f) => soundsLike(t, f)));
 }
 
 // 0 이름이 같음 · 1 이름이 그걸로 시작 · 2 이름에 포함 · 3 다른 칸(주소·메모)에만 · -1 없음
-function rank(terms: string[], names: (string | null | undefined)[], others: (string | null | undefined)[]): number {
+function rank(terms: string[], names: (string | null | undefined)[], others: (string | null | undefined)[], sound = false): number {
   const k = terms.join("");
   const ns = names.map(norm).filter(Boolean);
   if (ns.some((n) => n === k)) return 0;
   if (ns.some((n) => n.startsWith(k))) return 1;
-  if (hasAll(terms, names)) return 2;
-  return hasAll(terms, [...names, ...others]) ? 3 : -1;
+  const heard = sound ? names : [];
+  if (hasAll(terms, names, heard)) return 2;
+  return hasAll(terms, [...names, ...others], heard) ? 3 : -1;
+}
+
+type Place = TripDetail["places"][number];
+const KIND_WORDS: [RegExp, string][] = [
+  [/^(?:맛집|식당|음식점|먹을곳|밥집)$/, "food"],
+  [/^(?:카페|커피|디저트)$/, "cafe"],
+  [/^(?:볼거리|관광지?|명소|구경)$/, "sight"],
+];
+const CITY_JA: Record<string, string> = { 도쿄: "東京都", 오사카: "大阪府", 교토: "京都府", 나라: "奈良県", 고베: "神戸市", 히메지: "姫路市", 후쿠오카: "福岡県", 삿포로: "札幌市", 나고야: "名古屋市" };
+
+/** 글자가 아니라 자리·종류로 찾는 말 — "우메다"(주소는 梅田) · "난바 맛집" · "교토 카페". 그런 말이 아니면 null */
+function placeWord(term: string, places: Place[]): ((p: Place) => boolean) | null {
+  const area = areaNamed(term);
+  const ja = CITY_JA[term];
+  if (area || ja) {
+    const inCity = (p: Place) => (!!area && inAreas(p, [area]) != null) || (!!ja && !!p.address?.includes(ja));
+    // 거의 다 있는 도시(오사카 여행의 '오사카')는 골라 주는 게 없음
+    return area || places.filter(inCity).length <= places.length * 0.6 ? inCity : null;
+  }
+  const kind = KIND_WORDS.find(([re]) => re.test(term))?.[1];
+  return kind ? (p) => p.category === kind : null;
 }
 
 /** 찾은 말이 든 줄만 (긴 메모에서) */
 function lineWith(terms: string[], text: string | null | undefined): string | null {
   const lines = (text ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
-  return lines.find((l) => terms.some((t) => norm(l).includes(t) || soundsLike(t, l))) ?? null;
+  return lines.find((l) => terms.some((t) => norm(l).includes(t))) ?? null;
 }
 
 function byRank<T>(list: T[], r: (t: T) => number, max: number): T[] {
@@ -96,23 +119,32 @@ export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide |
       uses.set(it.placeId, u);
     }),
   );
+  const words = terms.map((t) => placeWord(t, trip.places));
   const places = byRank(
     [...trip.places].sort((a, b) => placeLabel(a).length - placeLabel(b).length),
-    (p) => rank(terms, [p.alias, p.name], [p.address, p.notes, ...(uses.get(p.id)?.memos ?? [])]),
-    max,
+    (p) => {
+      const names = [p.alias, p.name];
+      const others = [p.address, p.notes, ...(uses.get(p.id)?.memos ?? [])];
+      const r = rank(terms, names, others, true);
+      if (r >= 0 || !words.some(Boolean)) return r;
+      if (!terms.every((t, i) => words[i]?.(p) || hasAll([t], others, names))) return -1;
+      return uses.get(p.id)?.visited ? 5 : 4; // 아직 안 가 본 곳 먼저
+    },
+    // 동네·종류로 찾으면 '거기 뭐 있지' 라서 다 보여 줌
+    words.some(Boolean) ? 40 : max,
   ).map((p) => {
     const u = uses.get(p.id);
-    const inName = hasAll(terms, [p.alias, p.name]);
+    const inName = hasAll(terms, [], [p.alias, p.name]);
     // 메모에서 찾았으면 왜 나왔는지 그 줄을
     const memo = inName ? null : lineWith(terms, [p.notes, ...(u?.memos ?? [])].filter(Boolean).join("\n"));
     return { placeId: p.id, title: placeLabel(p), sub: memo ?? placeSubLabel(p), days: u?.days ?? [], visited: !!u?.visited };
   });
 
-  const bookings = byRank(trip.bookings, (b) => rank(terms, [b.title], [b.code, b.location, b.notes]), max).map((b) => ({
+  const bookings = byRank(trip.bookings, (b) => rank(terms, [b.title], [b.code, b.location, b.notes], true), max).map((b) => ({
     bookingId: b.id,
     kind: b.kind,
     title: b.title,
-    sub: hasAll(terms, [b.title]) ? null : lineWith(terms, [b.code, b.location, b.notes].filter(Boolean).join("\n")),
+    sub: hasAll(terms, [], [b.title]) ? null : lineWith(terms, [b.code, b.location, b.notes].filter(Boolean).join("\n")),
     booking: b,
   }));
 
@@ -126,13 +158,13 @@ export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide |
   const groups = new Map<string, TripDetail["expenses"]>();
   for (const e of trip.expenses) {
     const memo = e.memo?.trim();
-    if (memo && hasAll(terms, [memo])) groups.set(memo, [...(groups.get(memo) ?? []), e]);
+    if (memo && hasAll(terms, [], [memo])) groups.set(memo, [...(groups.get(memo) ?? []), e]);
     else if (e.amount === num) groups.set(memo || "메모 없음", [...(groups.get(memo || "메모 없음") ?? []), e]);
   }
   const expenses = [...groups]
     .map(([title, list]) => ({
       // 금액으로 찾았으면 경비 탭에서도 금액으로 걸러야 같은 기록이 나옴
-      query: hasAll(terms, [title]) ? title : String(num),
+      query: hasAll(terms, [], [title]) ? title : String(num),
       title,
       count: list.length,
       totals: totalsByCurrency(list) as [string, number][],

@@ -85,7 +85,7 @@ export function soundsLike(query: string, name: string | null | undefined): bool
   const q = fromHangul(query);
   if (q.length < 3) return false;
   const { key, starts } = soundOf(name);
-  // 짧으면(오쇼) 낱말 전체가 같을 때만
-  if (q.length === 3) return starts.some((s, i) => key.slice(s, starts[i + 1]) === q);
+  // 짧은 말은 우연히 맞기 쉬움 ("교토" = go to, "신사" = Shinsaibashi) → 낱말 전체가 같을 때만
+  if (q.length < 6) return starts.some((s, i) => key.slice(s, starts[i + 1]) === q);
   return starts.some((i) => key.startsWith(q, i)) || (q.length >= 7 && key.includes(q));
 }

@@ -117,3 +117,19 @@ describe("찾기에 덧붙인 것", () => {
     expect([m("2027-01-01", 0), m("2026-12-31", 0)]).toEqual([true, false]);
   });
 });
+
+describe("동네·종류로 찾기", () => {
+  const p = (id: number, name: string, category: string, lat: number, lng: number, address: string) => ({ ...place(id, name, { address }), category, lat, lng });
+  const t = { ...trip, bookings: [], checklists: [], expenses: [], notes: null, days: [{ ...trip.days[0], items: [{ ...item(1, 1), visitedAt: "2026-12-05T03:00:00Z" }] }],
+    places: [p(1, "Bird 焼鳥", "food", 34.6985, 135.497, "大阪府大阪市北区"), p(2, "HARBS", "cafe", 34.702, 135.496, "大阪府大阪市北区"), p(3, "福太郎", "food", 34.665, 135.503, "大阪府大阪市中央区"), p(4, "% ARABICA", "cafe", 34.998, 135.779, "京都府京都市")] } as unknown as TripDetail;
+  const ids = (q: string) => searchTrip(t, q).places.map((x) => x.placeId);
+  it("finds places near a neighbourhood, unvisited first", () => {
+    expect(ids("우메다")).toEqual([2, 1]);
+    expect(ids("우메다역 맛집")).toEqual([1]);
+    expect(ids("난바 맛집")).toEqual([3]);
+    expect(ids("교토 카페")).toEqual([4]);
+  });
+  it("does not list everything for the base city", () => {
+    expect(ids("오사카")).toEqual([]);
+  });
+});

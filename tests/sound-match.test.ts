@@ -10,7 +10,7 @@ test("한글로 친 이름을 로마자·가나 이름과 소리로", () => {
     ["쿠시카츠", "Kushikatsu Daruma"], ["쿠시카쓰", "Kushikatsu Daruma"], ["다루마", "串カツだるま"], ["신사이바시", "Shinsaibashi-suji"], ["우동", "Udon Shin"], ["라멘", "Ramen Nagi"],
     ["오쇼", "Gyoza no Ohsho"], ["교토", "% ARABICA Kyoto"], ["스시로", "スシロー 難波"], ["잇푸도", "Ippudo"], ["츠텐카쿠", "Tsutenkaku"], ["아라시야마", "Arashiyama"], ["신바시", "Shimbashi"],
   ]) expect([q, n, soundsLike(q, n)]).toEqual([q, n, true]);
-  for (const [q, n] of [["우동", "Futon Shop"], ["라멘", "Yamanaka"], ["이", "Ichiran"], ["이치란", "Ippudo"], ["이치란", "一蘭"], ["난바", "Umeda"], ["우메다", null], ["ichiran", "Ichiran"]] as const)
+  for (const [q, n] of [["우동", "Futon Shop"], ["교토", "Check in, go to the front desk"], ["신사", "Shinsaibashi"], ["라멘", "Yamanaka"], ["이", "Ichiran"], ["이치란", "Ippudo"], ["이치란", "一蘭"], ["난바", "Umeda"], ["우메다", null], ["ichiran", "Ichiran"]] as const)
     expect([q, n, soundsLike(q, n)]).toEqual([q, n, false]);
 });
 
@@ -18,5 +18,7 @@ test("한글 제목 예약이 영어 이름 장소의 예약인지 — 낱말이
   const b = (title: string) => [{ kind: "activity", title }];
   expect(reservedFor(b("규카츠 모토무라 저녁 예약"), ["Gyukatsu Motomura Namba"])).toBe(true);
   expect(reservedFor(b("도톤보리 크루즈"), ["Ichiran Dotonbori"])).toBe(false);
+  expect(reservedFor(b("스시 예약"), ["Sushi Zanmai"])).toBe(false);
+  expect(reservedFor(b("도톤보리"), ["Ichiran Dotonbori"])).toBe(false);
   expect(reservedFor(b("저녁 예약"), ["Ichiran Dotonbori"])).toBe(false);
 });

@@ -306,18 +306,21 @@ const WD_HOURS = /^\s*(?:[일월화수목금토]요일|[日月火水木金土]�
 // 시간만 적힌 줄 — 요일표를 복사하면 저녁 구간이 다음 줄로 떨어짐
 const ONLY_HOURS = /^(?=.*\d[:：시時])(?=.*[~〜～\-–])(?:[\d:：시時분分\s~〜～\-–,、.]|오전|오후|午前|午後|[ap]\.?m)+$/i;
 // "09:30-21:30 · 치즈케이크 965엔" — '영업' 없이 시간부터 적은 줄. 약속·예약 시각일 수도 있어서
-// 다른 영업 줄이 없고, 네 시간 넘게 열거나 두 구간(점심·저녁)일 때만 영업시간으로 봄
+// 다른 영업 줄이 없고, 네 시간 넘게 열거나 한 시간 반 넘는 두 구간(점심·저녁)일 때만 영업시간으로 봄
 const BARE_HOURS = /^\s*(?:[-•·*]\s*)?(\d{1,2})[:：](\d{2})\s*[~〜～\-–]\s*(\d{1,2})[:：](\d{2})/;
-const NOT_HOURS = /예약|약속|만나|미팅|투어|할인|세일|행사|공연|체크인|체크아웃|입실|수업|대여|퍼레이드|불꽃|점등|라이트업|야경|줄\s*서|予約|集合|出発|도착|출발/;
+const CLOCK_RANGE = /(\d{1,2})[:：](\d{2})\s*[~〜～\-–]\s*(\d{1,2})[:：](\d{2})/g;
+const NOT_HOURS = /예약|약속|만나|미팅|투어|할인|세일|행사|공연|체크인|체크아웃|입실|수업|대여|퍼레이드|불꽃|점등|라이트업|야경|줄\s*서|버스|기차|전철|셔틀|짐|회차|비\s|비$|예보|予約|集合|出発|도착|출발/;
 function bareHours(lines: string[]): string[] {
   // "네기야키. 17:00-24:00 줄 40분" — 마침표·가운뎃점 뒤부터 적은 것도
   const bare = lines.filter((l) => !NOT_HOURS.test(l)).flatMap((l) => l.split(/[.·|]\s+|\s\/\s/)).filter((l) => BARE_HOURS.test(l));
-  const long = bare.some((l) => {
-    const [, h1, m1, h2, m2] = l.match(BARE_HOURS)!.map(Number);
-    const span = h2 * 60 + m2 - (h1 * 60 + m1);
-    return (span > 0 ? span : span + 24 * 60) >= 4 * 60 || [...l.matchAll(RANGE_RE)].length > 1;
-  });
-  return long || bare.length > 1 ? bare : [];
+  const spans = bare.flatMap((l) =>
+    [...l.matchAll(CLOCK_RANGE)].map((m) => {
+      const [, h1, m1, h2, m2] = m.map(Number);
+      const span = h2 * 60 + m2 - (h1 * 60 + m1);
+      return span > 0 ? span : span + 24 * 60;
+    }),
+  );
+  return spans.some((s) => s >= 4 * 60) || (spans.length > 1 && spans.every((s) => s >= 90)) ? bare : [];
 }
 const joinHourRows = (lines: string[]) =>
   lines.reduce<string[]>((out, l) => {

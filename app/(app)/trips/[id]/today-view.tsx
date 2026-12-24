@@ -180,7 +180,7 @@ export function TodayView({
           recordMode
         />
         {/* 빈 오늘(한 달 살기엔 흔함) — 날씨에 맞는 날짜 미정 장소 하나를 한 번에 넣기 */}
-        {now && <EmptyDaySuggest trip={trip} dayIdx={todayIdx} word="오늘" className="mt-2 mb-1 px-1" />}
+        {now && <EmptyDaySuggest trip={trip} dayIdx={todayIdx} word="오늘" now={now} className="mt-2 mb-1 px-1" />}
         {now && !flying && <PickNow trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />}
         {!night && homeBase}
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} onRecordExpense={onRecordExpense} />
@@ -189,7 +189,7 @@ export function TodayView({
         {todayIdx < trip.days.length - 1 && <TaxRefundReminder trip={trip} todayIdx={todayIdx} />}
         <WrapUp trip={trip} todayIdx={todayIdx} />
         {!eve && newYear}
-        <ReservationDue trip={trip} todayIdx={todayIdx} />
+        {now && <ReservationDue trip={trip} todayIdx={todayIdx} now={now} />}
         <CancelDue trip={trip} withinDays={7} onGoBooking={onGoBooking} />
         <FestivalLine trip={trip} iso={trip.days[todayIdx].date.slice(0, 10)} className="mt-4 text-caption" />
         <TomorrowPreview trip={trip} todayIdx={todayIdx} onGoPlan={onGoPlan} />
@@ -197,7 +197,7 @@ export function TodayView({
         <MoreCards>
           {now && <WeekRecap trip={trip} todayIdx={todayIdx} now={now} />}
           {now && <WeekPlan trip={trip} todayIdx={todayIdx} now={now} onGoPlan={onGoPlan} />}
-          <NearbySaved trip={trip} todayIdx={todayIdx} userLocation={userLocation} />
+          {now && <NearbySaved trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />}
           <SakuraSeason trip={trip} todayIdx={todayIdx} />
           <PollenDay trip={trip} todayIdx={todayIdx} />
         </MoreCards>

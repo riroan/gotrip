@@ -631,19 +631,19 @@ export function useMoveItem(trip: TripDetail) {
 const mins = (t: string) => { const [h, m] = t.split(":"); return (Number(h) || 0) * 60 + (Number(m) || 0); };
 
 // 빈 날이 맑으면 날짜 미정 야외(공원·정원), 비면 실내(미술관·수족관), 흐리면 숙소에서 가까운 곳 중 하나 넣기
-export function EmptyDaySuggest({ trip, dayIdx, word, className = "mt-1.5 mb-2" }: { trip: TripDetail; dayIdx: number; word: "오늘" | "내일"; className?: string }) {
+export function EmptyDaySuggest({ trip, dayIdx, word, now, className = "mt-1.5 mb-2" }: { trip: TripDetail; dayIdx: number; word: "오늘" | "내일"; /** 오늘일 때 — 서버가 그린 시각과 같아야 처음에 안 깜빡임 */ now?: Date; className?: string }) {
   const addToDay = useAddToDay(trip);
   const allWeather = useTripWeather(trip);
   const day = trip.days[dayIdx];
   if (!day || day.items.length > 0) return null;
   // 이름만 적어 둔 날 — 그 코스
-  if (courseFor(day.title)) return <CourseSuggest trip={trip} dayIdx={dayIdx} word={word} className={className} />;
+  if (courseFor(day.title)) return <CourseSuggest trip={trip} dayIdx={dayIdx} word={word} now={now} className={className} />;
   // 쉬기로 한 날·당일치기 날엔 권하지 않음
   if (keepFree(day.title)) return null;
   const date = day.date.slice(0, 10);
   const weather = allWeather[date];
   // 오늘 제안은 오후 5시 전까지만 (그 뒤엔 '오늘 못 간 곳' 카드가 나오는 시간), 지금 문 닫은 곳은 빼고
-  const wall = word === "오늘" ? wallClockNow(trip.timezone, new Date())?.slice(11, 16) : undefined;
+  const wall = now ? wallClockNow(trip.timezone, now)?.slice(11, 16) : undefined;
   if (wall && wall >= "17:00") return null;
   const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
   const areas = areasIn(day.title);
@@ -667,7 +667,7 @@ export function EmptyDaySuggest({ trip, dayIdx, word, className = "mt-1.5 mb-2" 
   // 귀국 날엔 날씨와 상관없이 '아무 데나' 권하지 않음
   if (byWeather.length === 0 && dayIdx === trip.days.length - 1) return null;
   // 담아 둔 곳이 다 떨어졌으면 아직 안 간 동네 코스 (비 오는 날은 빼고)
-  if (fit.length === 0) return isWet(weather) || day.title ? null : <CourseSuggest trip={trip} dayIdx={dayIdx} word={word} className={className} />;
+  if (fit.length === 0) return isWet(weather) || day.title ? null : <CourseSuggest trip={trip} dayIdx={dayIdx} word={word} now={now} className={className} />;
   const first = fit[0];
   return (
     <div className={cn("flex items-center gap-2 text-micro text-[var(--color-text-2)]", className)}>
@@ -1492,10 +1492,12 @@ const NEARBY_KM = 1.5;
 export function NearbySaved({
   trip,
   todayIdx,
+  now,
   userLocation,
 }: {
   trip: TripDetail;
   todayIdx: number;
+  now: Date;
   userLocation: { lat: number; lng: number } | null;
 }) {
   const addToDay = useAddToDay(trip);
@@ -1505,7 +1507,7 @@ export function NearbySaved({
   if (!day) return null;
   const date = day.date.slice(0, 10);
   const wet = isWet(allWeather[date]);
-  const wall = wallClockNow(trip.timezone, new Date())?.slice(11, 16);
+  const wall = wallClockNow(trip.timezone, now)?.slice(11, 16);
   // 위치를 못 쓰면(권한 꺼짐) 오늘 있는 지역의 숙소 기준 — 아침에 '오늘 동네에서 뭐 하지'
   const stay = nearestWithin(regionOn(trip, date), trip.places.filter((p) => p.category === "stay"), 80);
   const origin = userLocation ?? (stay ? { lat: stay.lat!, lng: stay.lng! } : null);
@@ -1873,7 +1875,7 @@ export function PollenDay({ trip, todayIdx }: { trip: TripDetail; todayIdx: numb
 }
 
 // 메모에 '예약 필요' 인 곳이 2주 안 일정에 있으면 (출발 전엔 여행 전체; 팀랩·인기 식당은 1~2주 전에 참) — 인기 식당·전망대는 며칠 전에 참. '예약했어' 는 메모에 '예약 완료' 줄 추가.
-export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: TripDetail; todayIdx: number; className?: string }) {
+export function ReservationDue({ trip, todayIdx, now, className = "mb-4" }: { trip: TripDetail; todayIdx: number; now: Date; className?: string }) {
   const updatePlace = useUpdatePlace(trip.id);
   // '예약 넣기' — 예약 탭으로 안 가고 여기서 식당·체험 예약을 (시각·예약번호까지 남기려면)
   const [reserving, setReserving] = useState<{ title: string; date?: string; time?: string; location?: string } | null>(null);
@@ -1881,12 +1883,12 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
   const due: { place: TripDetail["places"][number]; dayIdx: number }[] = [];
   const seen = new Set<number>();
-  const wall = wallClockNow(trip.timezone, new Date());
+  const wall = wallClockNow(trip.timezone, now);
   // 출발 전(todayIdx < 0)이면 여행 전체 — 인기 식당·팀랩은 몇 주 전에 마감
   trip.days.slice(Math.max(todayIdx, 0), todayIdx < 0 ? undefined : todayIdx + 15).forEach((d, k) => {
     for (const it of d.items) {
       const p = placeById.get(it.placeId);
-      if (k === 0 && todayIdx >= 0 && it.startTime && computeItemTimeState(it.startTime, (it.durationMin ?? 60) + 120, d.date, new Date(), trip.timezone) === "past") continue; // 오늘 두 시간 넘게 지난 일정
+      if (k === 0 && todayIdx >= 0 && it.startTime && computeItemTimeState(it.startTime, (it.durationMin ?? 60) + 120, d.date, now, trip.timezone) === "past") continue; // 오늘 두 시간 넘게 지난 일정
       // 예약 탭에 같은 이름의 식당·체험 예약이 있으면 이미 한 것
       if (p && !it.visitedAt && !seen.has(p.id) && needsReservation(p.notes) && !reservedFor(trip.bookings, [p.name, p.alias])) {
         seen.add(p.id);

@@ -341,7 +341,7 @@ export function ExpenseTab({
         (!memoKey ||
           !!e.memo?.toLowerCase().includes(memoKey) ||
           // 카드 내역은 영어 이름 — '이치란' 으로 'ICHIRAN DOTONBORI' 도
-          soundsLike(memoKey, e.memo) ||
+          memoKey.split(/\s+/).every((w) => soundsLike(w, e.memo)) ||
           // 숫자로 찾으면 금액으로도 ('1200' · '1,200' → 1,200엔 기록)
           (/^[\d,.]+$/.test(memoKey) && String(e.amount) === memoKey.replace(/,/g, ""))),
     );

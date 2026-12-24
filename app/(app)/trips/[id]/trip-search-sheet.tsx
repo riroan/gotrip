@@ -159,7 +159,7 @@ export default function TripSearchSheet({
               enterKeyHint="search"
               autoComplete="off"
               autoCorrect="off"
-              placeholder="라멘, 와이파이, Suica…"
+              placeholder="라멘, 와이파이, 우메다 맛집…"
               aria-label="여행에서 찾기"
               className="w-full h-12 pl-9 pr-11 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-body outline-none focus:border-[var(--color-cyan)]"
             />

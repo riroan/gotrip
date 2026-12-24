@@ -72,6 +72,7 @@ export function bookingEventsOn<B extends BookingLike>(
 
 /** 숙소를 옮기는 날 — 같은 날 한 숙소 체크아웃 + 다른 숙소 체크인 (짐 맡기기·택배 안내) */
 // '예약 필요' 장소에 맞는 식당·체험 예약이 이미 있는지 — 예약 제목과 장소 이름·별명이 서로를 포함하면 같은 곳으로 봄
+const GENERIC = /^(?:스시|초밥|라멘|우동|소바|텐동|카페|커피|규카츠|돈카츠|쿠시카츠|야키니쿠|야키토리|이자카야|스키야키|샤브샤브|오마카세|타워|뮤지엄|파크|투어|[가-힣]*(?:난바|우메다|도톤보리|신사이바시|신주쿠|시부야|긴자|교토|도쿄|오사카))$/;
 export function reservedFor(bookings: { kind: string; title: string }[], names: (string | null | undefined)[]): boolean {
   const norm = (v: string) => v.toLowerCase().replace(/\s+/g, "");
   const ns = names.filter((n): n is string => !!n && n.trim().length >= 2).map(norm);
@@ -81,7 +82,8 @@ export function reservedFor(bookings: { kind: string; title: string }[], names: 
     if (t.length >= 2 && ns.some((n) => t.includes(n) || n.includes(t))) return true;
     // 제목은 한글, 장소는 영어·일본어 이름 ("규카츠 모토무라" = "Gyukatsu Motomura") — 낱말이 전부 맞을 때만
     const words = b.title.split(/\s+/).filter((w) => w && !/^(?:예약|점심|저녁|식사|런치|디너)$/.test(w));
-    return words.length > 0 && names.some((n) => words.every((w) => soundsLike(w, n)));
+    // '스시 예약' 하나로 Sushi 로 시작하는 가게가 전부 예약된 걸로 보이지 않게
+    return words.some((w) => !GENERIC.test(w)) && names.some((n) => words.every((w) => soundsLike(w, n)));
   });
 }
 

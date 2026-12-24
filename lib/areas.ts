@@ -114,6 +114,12 @@ export function areasIn(title: string | null | undefined): Area[] {
   return out;
 }
 
+/** 말 하나가 동네 이름인지 — "우메다"·"난바역"·"기온쪽" (찾기에서) */
+export function areaNamed(word: string): Area | null {
+  const w = word.replace(/(?<=..)(?:역|쪽|근처)$/, "");
+  return NAMES.find(([n]) => n === word || n === w)?.[1] ?? null;
+}
+
 type Pt = { lat: number | null; lng: number | null };
 
 /** 그 동네 안인지 — 안이면 거리(km), 아니면 null */

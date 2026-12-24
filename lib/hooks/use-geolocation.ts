@@ -62,7 +62,10 @@ export function useGeolocation(active: boolean): GeolocationState {
       (err) => {
         if (cancelled) return;
         // 방금 잰 위치가 있으면 그걸로 — 지하철에서 앱을 다시 열 때마다 거리가 사라지지 않게
-        if (err.code !== 1 && Date.now() - foundAt.current < 10 * 60_000) return;
+        if (err.code !== 1 && Date.now() - foundAt.current < 10 * 60_000) {
+          setStatus("ok");
+          return;
+        }
         // PERMISSION_DENIED = 1 → denied (설정 안내 필요). POSITION_UNAVAILABLE / TIMEOUT →
         // unavailable (실내·지하 등, 재시도로 해결).
         setStatus(err.code === 1 ? "denied" : "unavailable");

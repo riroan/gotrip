@@ -10,7 +10,7 @@ export function placeLabel(p: Labelled): string {
 }
 
 const COUNTRY = /(?:^|[\s,、])(?:일본|日本|Japan|대한민국)(?=[\s,、〒]|$)[、,]?/g;
-const POSTAL = /〒?\s*\d{3}[-−‐]\d{4}(?!\d)/g;
+const POSTAL = /(?<![\d‐−-])〒?\s*(?<![\d‐−-])\d{3}[‐−-]\d{4}(?![\d‐−-])/g;
 const PREFECTURE = /^(?:東京都|北海道|京都府|大阪府|[\u4e00-\u9fff]{2,3}県|(?:도쿄도|홋카이도|교토부|오사카부|[가-힣]{2,4}현)(?=\s))\s*/;
 
 /** 목록에 보일 짧은 주소 — 지도·기사님께 보일 때는 원래 주소를 씀 */

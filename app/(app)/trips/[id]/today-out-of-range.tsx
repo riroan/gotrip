@@ -1,6 +1,7 @@
 "use client";
 
 // Today 탭: 오늘이 여행 기간 밖일 때 — 출발 전(할 일 카드)·여행 후(회고)·그 외 안내.
+import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { BookingDialog } from "./sheets";
 import { AirportAccess } from "./airport-access";
 import { useState } from "react";
@@ -123,6 +124,7 @@ function PreTrip({
   const firstBooking = [...trip.bookings].sort((a, b) =>
     bookingIsoToInput(a.startAt, a.localTime).localeCompare(bookingIsoToInput(b.startAt, b.localTime)),
   )[0];
+  const now = useNowMinute();
   const day1 = trip.days[0];
   const undated = trip.places.filter((p) => !trip.days.some((d) => d.items.some((it) => it.placeId === p.id))).length;
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
@@ -187,7 +189,7 @@ function PreTrip({
       {hydrated ? <PrepTimeline trip={trip} daysUntil={daysUntil} /> : <div aria-hidden className="h-[236px] rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)]" />}
       <CancelDue trip={trip} withinDays={14} onGoBooking={onGoBooking} className="" />
       {hydrated && <NewYearCard trip={trip} today={localDateIn(trip.timezone)} />}
-      <ReservationDue trip={trip} todayIdx={-1} className="" />
+      {now && <ReservationDue trip={trip} todayIdx={-1} now={now} className="" />}
       {/* 숙소를 정하기 전 — 몇 달 전엔 이게 제일 큰 일 */}
       {!trip.bookings.some((b) => b.kind === "stay") && <StayCompareCard trip={trip} />}
       {/* 멀면 계획부터, 2주 안이면 짐·첫날부터 */}

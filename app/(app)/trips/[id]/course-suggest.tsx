@@ -16,7 +16,7 @@ import { usePlanActions } from "./plan-view-actions";
 
 const SHOW = 3;
 
-export function CourseSuggest({ trip, dayIdx, word, className }: { trip: TripDetail; dayIdx: number; word: "오늘" | "내일"; className?: string }) {
+export function CourseSuggest({ trip, dayIdx, word, now, className }: { trip: TripDetail; dayIdx: number; word: "오늘" | "내일"; now?: Date; className?: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const placeById = useMemo(() => new Map(trip.places.map((p) => [p.id, p])), [trip.places]);
   const { assignMany } = usePlanActions(trip, placeById, useLayoutMutation(trip.id));
@@ -32,7 +32,7 @@ export function CourseSuggest({ trip, dayIdx, word, className }: { trip: TripDet
     ? [{ title: day.title!, course: own }]
     : freshCourses(city, dayTripsFrom(city, trip.title, trip.timezone).map((t) => t.name), placed, trip.days.map((d) => d.title ?? null));
   // 오늘은 지금 나서도 첫 곳에 한 시간쯤 늦는 것까지만
-  const wall = word === "오늘" ? wallClockNow(trip.timezone, new Date())?.slice(11, 13) : undefined;
+  const wall = now ? wallClockNow(trip.timezone, now)?.slice(11, 13) : undefined;
   const list = all.filter((x) => !wall || Number(x.course.stops[0].start.slice(0, 2)) + 1 >= Number(wall));
   if (list.length === 0) return null;
   // 날마다 다른 것부터

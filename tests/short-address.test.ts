@@ -20,3 +20,8 @@ test("목록의 짧은 주소 — 나라·우편번호·도도부현을 뗌", ()
   expect(placeSubLabel({ name: "이치란", address: "大阪府大阪市中央区" })).toBe("大阪市中央区");
   expect(placeSubLabel({ name: "x", address: null })).toBe(null);
 });
+
+test("전화번호는 우편번호가 아님", () => {
+  for (const s of ["난바역 2번 출구, 06-6211-0321", "03-1234-5678", "T2 010-1234-5678", "0120-123-4567"]) expect(shortAddress(s)).toBe(s);
+  expect(shortAddress("〒542-0071 大阪府大阪市中央区道頓堀1")).toBe("大阪市中央区道頓堀1");
+});
