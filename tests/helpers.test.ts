@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { tripStatus, todayDayIndex, parseRecord, parseTripTab, timezoneCity } from "@/lib/trip-helpers";
+import { tripStatus, todayDayIndex, parseRecord, parseSpot, parseTripTab, timezoneCity } from "@/lib/trip-helpers";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 import { footprint } from "@/lib/footprint";
 import { inOneCurrency, tripStats } from "@/lib/trip-stats";
@@ -2038,5 +2038,19 @@ describe("parseRecord — 단축어가 붙인 금액·메모", () => {
     expect(parseRecord({ record: "1", amount: " 540 ", memo: "로손", cash: "1" })).toEqual({ amount: "540", memo: "로손", cash: true });
     expect(parseRecord({ amount: "540" })).toBeNull();
     expect(parseRecord({ record: "1", amount: ["1", "2"], memo: " " })).toEqual({ amount: undefined, memo: undefined, cash: false });
+  });
+});
+
+describe("parseSpot", () => {
+  const maps = "https://maps.app.goo.gl/abc?g_st=ic";
+  it("공유 글에서 이름과 링크를 나눔", () => {
+    expect(parseSpot({ spot: "1", text: `551 蓬莱 本店\n${maps}` })).toEqual({ name: "551 蓬莱 本店", link: maps });
+    expect(parseSpot({ spot: "1", url: maps })).toEqual({ name: "", link: maps });
+    expect(parseSpot({ spot: "1", title: "난바 맛집 10곳", text: "https://blog.example.com/1", url: "" })).toEqual({ name: "난바 맛집 10곳", link: "https://blog.example.com/1" });
+    expect(parseSpot({ spot: "1", text: "지유켄" })).toEqual({ name: "지유켄", link: null });
+  });
+  it("아니면 null", () => {
+    expect(parseSpot({ spot: "1" })).toBeNull();
+    expect(parseSpot({ text: maps })).toBeNull();
   });
 });

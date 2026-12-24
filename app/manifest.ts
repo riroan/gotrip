@@ -22,6 +22,8 @@ export default function manifest(): MetadataRoute.Manifest {
       { name: "오늘 일정", short_name: "오늘", url: "/go/today" },
       { name: "살 것", short_name: "살 것", url: "/go/buy" },
     ],
+    // 구글 지도·블로그에서 '공유' → gotrip (안드로이드). 아이폰은 설정의 바로가기 안내대로 단축어로.
+    share_target: { action: "/go/spot", method: "GET", params: { title: "title", text: "text", url: "url" } },
     icons: [
       { src: "/icon", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icon", sizes: "512x512", type: "image/png", purpose: "maskable" },

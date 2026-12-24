@@ -3,12 +3,16 @@ import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/auth-server";
 import { tripStatus } from "@/lib/trip-helpers";
 
-// /go/record · /go/today · /go/buy — 진행 중 여행의 그 화면으로 바로 (홈 화면 아이콘 길게 누르기
+// /go/record · /go/today · /go/buy · /go/spot — 진행 중 여행의 그 화면으로 바로 (홈 화면 아이콘 길게 누르기
 // 메뉴(안드로이드 manifest shortcuts)·아이폰 단축어 앱용). 진행 중 여행이 딱 하나가 아니면 홈으로.
-const TARGET: Record<string, string> = { record: "?record=1", today: "?tab=today", buy: "?tab=checklist" };
+const TARGET: Record<string, string> = { record: "?record=1", today: "?tab=today", buy: "?tab=checklist", spot: "?spot=1" };
 
 // 경비 기록에 미리 채울 값 — 단축어 자동화가 붙여 보냄 (/go/record?amount=540&memo=로손&cash=1)
-const FILL = ["amount", "memo", "cash"];
+// 구글 지도 등에서 공유한 장소도 (/go/spot?url=https://maps.app.goo.gl/…) — 안드로이드 공유 목록(manifest share_target)·아이폰 단축어
+const FILL: Record<string, { keys: string[]; max: number }> = {
+  record: { keys: ["amount", "memo", "cash"], max: 200 },
+  spot: { keys: ["title", "text", "url"], max: 2000 },
+};
 
 export async function GET(req: Request, ctx: { params: Promise<{ action: string }> }) {
   const { action } = await ctx.params;
@@ -17,7 +21,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ action: string 
   if (!suffix) return redirectTo("/");
   const given = new URL(req.url).searchParams;
   const fill = new URLSearchParams();
-  if (action === "record") for (const k of FILL) if (given.get(k)) fill.set(k, given.get(k)!.slice(0, 200));
+  const { keys, max } = FILL[action] ?? { keys: [], max: 0 };
+  for (const k of keys) if (given.get(k)) fill.set(k, given.get(k)!.slice(0, max));
   const extra = fill.size > 0 ? fill.toString() : "";
   let userId: number;
   try {
@@ -25,7 +30,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ action: string 
   } catch {
     return redirectTo(`/login?next=${encodeURIComponent(`/go/${action}${extra && `?${extra}`}`)}`);
   }
-  const trip = await ongoingTrip(userId);
+  // 갈 곳은 떠나기 전에 더 많이 모음 — 진행 중이 아니면 가장 가까운 다음 여행에
+  const trip = (await ongoingTrip(userId)) ?? (action === "spot" ? await nextTrip(userId) : null);
   if (!trip) return redirectTo("/");
   return redirectTo(`/trips/${trip.id}${suffix}${extra && `&${extra}`}`);
 }
@@ -35,6 +41,12 @@ async function ongoingTrip(userId: number) {
   const trips = await prisma.trip.findMany({ where: { userId }, select: { id: true, startDate: true, endDate: true, timezone: true } });
   const ongoing = trips.filter((t) => tripStatus(t.startDate, t.endDate, t.timezone).kind === "ongoing");
   return ongoing.length === 1 ? ongoing[0] : null;
+}
+
+/** 곧 떠날 여행 중 제일 이른 것 */
+async function nextTrip(userId: number) {
+  const trips = await prisma.trip.findMany({ where: { userId }, select: { id: true, startDate: true, endDate: true, timezone: true }, orderBy: { startDate: "asc" } });
+  return trips.find((t) => tripStatus(t.startDate, t.endDate, t.timezone).kind === "upcoming") ?? null;
 }
 
 /** /go/current — 서비스 워커(public/sw.js)가 기억해 뒀다가, 신호 없이 앱을 켜도 홈이 아니라 이 여행으로 엶 */

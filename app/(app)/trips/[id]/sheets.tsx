@@ -20,4 +20,5 @@ export const DaySwapSheet = lazySheet(() => import("./day-swap-sheet").then((m) 
 export const StayCompareSheet = lazySheet(() => import("./stay-compare-sheet").then((m) => m.StayCompareSheet), (p) => p.open, (p) => p.onClose());
 export const CalendarSheet = lazySheet(() => import("./calendar-sheet").then((m) => m.CalendarSheet), isOpen, close);
 export const LocalGuideSheet = lazySheet(() => import("./local-guide-sheet").then((m) => m.default), isOpen, close);
+export const SharedSpotSheet = lazySheet(() => import("./shared-spot-sheet").then((m) => m.SharedSpotSheet), (p) => !!p.spot, (p) => p.onClose());
 export const RecommendSheet = lazySheet(() => import("./recommend-sheet").then((m) => m.RecommendSheet), isOpen, close);

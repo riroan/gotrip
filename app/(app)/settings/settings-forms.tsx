@@ -421,6 +421,7 @@ function Shortcuts() {
     { label: "경비 기록", path: "/go/record" },
     { label: "오늘 일정", path: "/go/today" },
     { label: "살 것", path: "/go/buy" },
+    { label: "장소 담기", path: "/go/spot" },
   ];
   async function copy(path: string) {
     const url = `${location.origin}${path}`;
@@ -451,6 +452,9 @@ function Shortcuts() {
       </ul>
       <p className="mt-2 text-micro text-[var(--color-text-3)] break-words">
         경비 기록은 뒤에 금액·메모를 붙이면 채워진 채로 열려 — <span className="font-mono">/go/record?amount=540&amp;memo=로손</span> (현금은 <span className="font-mono">&amp;cash=1</span>)
+      </p>
+      <p className="mt-1.5 text-micro text-[var(--color-text-3)] break-words">
+        구글 지도에서 공유한 곳을 바로 담으려면 — 아이폰은 단축어를 만들어 &lsquo;공유 시트에서 보기&rsquo;를 켜고, &lsquo;URL 인코딩&rsquo; 다음 &lsquo;URL 열기&rsquo;에 <span className="font-mono">/go/spot?text=</span> 뒤로 붙여. 안드로이드는 공유 목록에 gotrip 이 나와.
       </p>
     </section>
   );

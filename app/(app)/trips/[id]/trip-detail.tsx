@@ -4,7 +4,7 @@ import { UpLink } from "@/lib/up-link";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { climateCityOn } from "@/lib/climate";
 import { garbageCity } from "@/lib/garbage";
-import { MapFullscreenDialog, TripSearchSheet } from "./sheets";
+import { MapFullscreenDialog, SharedSpotSheet, TripSearchSheet } from "./sheets";
 import { LocalGuideCard } from "./local-guide";
 import { ArrowDown, ArrowUp, CloudOff, Search } from "lucide-react";
 import { sheetLoads } from "@/components/ui/lazy-sheet";
@@ -31,7 +31,7 @@ import type { SearchPick } from "./trip-search-sheet";
 import { Button, EmptyState, iconButtonClass } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { formatDayMarker, parseRecord, parseTripTab, timezoneCity, todayDayIndex } from "@/lib/trip-helpers";
+import { formatDayMarker, parseRecord, parseSpot, parseTripTab, timezoneCity, todayDayIndex, type SharedSpot } from "@/lib/trip-helpers";
 import { guessTimeZone } from "@/lib/timezone";
 
 type Props = {
@@ -215,6 +215,8 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   // 예전엔 비행기 모드에서 장보기를 열어 두고 앱을 다시 켜면 다른 탭이, 단축어로 열면 금액이 빈 칸이나 지난번 것이 떴음.
   // ?record=1 은 한 번만 쓰고 주소에서 지움 — 새로고침하면 다시 커서가 튀지 않게 (tab=expense 로 남김)
   const urlRead = useRef(false);
+  // 구글 지도에서 공유해 온 장소 (/go/spot)
+  const [shared, setShared] = useState<SharedSpot | null>(null);
   useEffect(() => {
     if (urlRead.current) return;
     urlRead.current = true;
@@ -227,6 +229,12 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
       for (const k of ["record", "amount", "memo", "cash"]) url.searchParams.delete(k);
       url.searchParams.set("tab", "expense");
       window.history.replaceState(null, "", url);
+    }
+    const spot = parseSpot(Object.fromEntries(url.searchParams));
+    if (spot) {
+      for (const k of ["spot", "title", "text", "url"]) url.searchParams.delete(k);
+      window.history.replaceState(null, "", url);
+      setShared(spot);
     }
     openTab(asked ? "expense" : (parseTripTab(url.searchParams.get("tab")) ?? (todayDayIndex(initial.days, initial.timezone) >= 0 ? "today" : "plan")), false);
     // 화면이 붙을 때 한 번만
@@ -591,6 +599,8 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
       </div>
 
       <TripSearchSheet trip={effective} open={searchOpen} onOpenChange={setSearchOpen} onPick={onSearchPick} />
+
+      <SharedSpotSheet trip={effective} todayIdx={todayIdx} spot={shared} onClose={() => setShared(null)} />
 
       {/* 전체 지도 Dialog — Map 탭 대체. mapDialogOpen 으로 통제. */}
       <MapFullscreenDialog

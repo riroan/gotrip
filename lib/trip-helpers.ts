@@ -52,6 +52,20 @@ export function parseRecord(q: Record<string, unknown>): { amount?: string; memo
   return q.record === "1" ? { amount: text(q.amount, 30), memo: text(q.memo, 200), cash: q.cash === "1" } : null;
 }
 
+export type SharedSpot = { name: string; link: string | null };
+
+/** 다른 앱에서 공유해 온 장소 (?spot=1&title=&text=&url=) — 이름과 링크로 나눔. 저장은 직접 눌러야 함. 없으면 null */
+export function parseSpot(q: Record<string, unknown>): SharedSpot | null {
+  if (q.spot !== "1") return null;
+  const all = [q.url, q.text, q.title].map((v) => (typeof v === "string" ? v.slice(0, 2000) : ""));
+  const link = all.map((v) => /https?:\/\/\S+/.exec(v)?.[0]).find((v) => !!v) ?? null;
+  const words = [all[2], all[1], all[0]]
+    .flatMap((v) => v.replace(/https?:\/\/\S+/g, "").split(/\n+/))
+    .map((v) => v.trim())
+    .find((v) => v.length > 0);
+  return link || words ? { name: (words ?? "").slice(0, 100), link } : null;
+}
+
 // 여행 상태 — 홈 목록 그룹핑·배지용. Trip.timezone 기준 "오늘" 로 판단.
 // startDate/endDate 는 UTC 자정으로 저장된 날짜 (formatDayMarker 와 같은 규약).
 export type TripStatus =

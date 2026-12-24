@@ -109,7 +109,7 @@ function isCacheablePage(href, res) {
   const u = new URL(href, self.location.origin);
   if (!CACHEABLE_PAGE.test(u.pathname)) return false;
   // 단축어가 금액을 채워 연 화면 — 남겨 두면 다음에 열 때 지난 금액이 또 채워짐
-  if (u.searchParams.has("record")) return false;
+  if (u.searchParams.has("record") || u.searchParams.has("spot")) return false;
   // redirected = 세션 만료로 /login 으로 튕긴 응답 → 저장하면 안 됨.
   if (!res.ok || res.redirected || res.type !== "basic") return false;
   return (res.headers.get("content-type") || "").includes("text/html");
@@ -166,14 +166,14 @@ async function networkFirstPage(event) {
 // 앱 아이콘(/?source=pwa)·단축어(/go/…)는 서버가 '지금 여행' 으로 넘겨 줌 — 신호가 없으면 그걸 몰라서 홈 목록이 열렸음.
 // 어느 여행인지 기억해 뒀다가 바로 넘김 (신호가 있어도 서버에 한 번 덜 물어봄).
 const LAUNCH_KEY = `${self.location.origin}/__launch`;
-const GO = { "/go/record": "?record=1", "/go/today": "?tab=today", "/go/buy": "?tab=checklist" };
+const GO = { "/go/record": "?record=1", "/go/today": "?tab=today", "/go/buy": "?tab=checklist", "/go/spot": "?spot=1" };
 /** 그 주소가 넘어갈 곳의 뒷부분, 그런 주소가 아니면 null */
 function launchSuffix(url) {
   if (url.pathname === "/") return url.searchParams.get("source") === "pwa" ? "" : null;
   const go = GO[url.pathname];
   if (!go) return null;
-  // 단축어가 채워 보낸 금액·메모
-  return url.pathname === "/go/record" && url.search.length > 1 ? `${go}&${url.search.slice(1)}` : go;
+  // 단축어가 채워 보낸 금액·메모, 공유해 온 장소
+  return /^\/go\/(?:record|spot)$/.test(url.pathname) && url.search.length > 1 ? `${go}&${url.search.slice(1)}` : go;
 }
 
 async function launch(event, url) {
