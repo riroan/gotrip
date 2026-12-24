@@ -8,7 +8,7 @@ import { shortTitle } from "@/lib/day-title";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
-import { cashOnly, irregularClosed, toggleIrregularClosed, closedDays, closedOn, closesBeforeEnd, fitHours, hasHolidayShift, markedReservation, museumMaybeClosed, openHours, outsideHours, toggleClosedDay, toggleHolidayShift, toggleCashOnly, toggleReservation } from "@/lib/weekday-notes";
+import { cashOnly, irregularClosed, toggleIrregularClosed, closedDays, closedOn, closesBeforeEnd, fitHours, hasHolidayShift, markedReservation, needsReservation, museumMaybeClosed, openHours, outsideHours, toggleClosedDay, toggleHolidayShift, toggleCashOnly, toggleReservation } from "@/lib/weekday-notes";
 import {
   useUpdateDayItem,
   useUpdatePlace,
@@ -434,6 +434,11 @@ export function DayItemDialog({
             >
               예약 필요
             </button>
+            {needsReservation(notes) && (
+              <button type="button" onClick={() => setNotes(`${notes.replace(/\n+$/, "")}\n예약 완료`)} className={chipClass(false, "px-2 border-[var(--color-cyan)] text-[var(--color-cyan)]")}>
+                예약했어
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setNotes(toggleCashOnly(notes))}

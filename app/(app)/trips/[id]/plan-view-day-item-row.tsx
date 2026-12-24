@@ -6,6 +6,7 @@
 // callback prop 들은 "인자 받는" 형태 — 자식이 자기 정보(item.id / place.id 등)로 호출.
 // 이렇게 하면 부모가 useCallback 으로 한 번만 만들어 안정적으로 prop 전달 가능 →
 // React.memo 가 실제로 props 변경을 skip 할 수 있음.
+import { needsReservation } from "@/lib/weekday-notes";
 import { MapPin } from "lucide-react";
 import { memo } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
@@ -95,7 +96,8 @@ function DayItemRowImpl({
   const label = placeLabel(place);
   // 메모: 편집 시트가 저장하는 place.notes 가 주, 예전 데이터의 DayItem.memo 도 표시.
   const memo = (place.notes ?? item.memo ?? "").trim();
-  const memoLines = memo ? memo.split(/\n+/) : [];
+  // 바로 위 경고와 같은 말, 이미 예약한 곳의 '예약 필요' 는 빼고
+  const memoLines = memo ? memo.split(/\n+/).filter((l) => l.trim() !== closed && !(l.trim() === "예약 필요" && !needsReservation(memo))) : [];
   const memoPreview = memoLines[0] ?? null;
   const memoHasMore = memoLines.length > 1;
   const subLabel = placeSubLabel(place);
