@@ -18,7 +18,9 @@ const MONTHS: Record<string, number> = {
 };
 const pad = (n: number) => String(n).padStart(2, "0");
 
-type Tok = { at: number; date?: string; time?: string; yearGiven?: boolean };
+const shiftDay = (iso: string, n: number) => new Date(Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+type Tok = { at: number; /** "15:00 - 23:00" 의 23:00 */ rangeEnd?: boolean; /** 여행 전 날짜 (결제한 날 등) */ past?: boolean; date?: string; time?: string; yearGiven?: boolean };
 
 function dateTokens(text: string, year: number, anchor?: string): Tok[] {
   const out: Tok[] = [];
@@ -42,13 +44,6 @@ function dateTokens(text: string, year: number, anchor?: string): Tok[] {
   for (const m of text.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s(\d{1,2}),?\s(20\d{2})?/gi))
     push(m.index!, m[0].length, m[3] ? +m[3] : year, MONTHS[m[1].toLowerCase()], +m[2], !!m[3]);
   out.sort((a, b) => a.at - b.at);
-  // 첫 날짜가 연도 없이 여행 시작보다 한 달 넘게 이르면 다음 해 (12월 출발 여행에 '1월 3일 귀국편')
-  const first = out[0];
-  if (first && !first.yearGiven && anchor) {
-    const monthBefore = new Date(Date.parse(`${anchor.slice(0, 10)}T00:00:00Z`) - 31 * 86400000).toISOString().slice(0, 10);
-    // 뒤의 연도 없는 날짜도 같이 — 안 그러면 '3월 21일 체크인 · 4월 8일 체크아웃' 의 체크아웃만 올해로 남아 버려졌음
-    if (first.date! < monthBefore) for (const x of out) if (!x.yearGiven) x.date = `${+x.date!.slice(0, 4) + 1}${x.date!.slice(4)}`;
-  }
   // 연도 없는 날짜가 앞 날짜보다 이르면 해를 넘긴 것 (12월 5일 체크인 → 1월 3일 체크아웃)
   for (let i = 1; i < out.length; i++) {
     const t = out[i];
@@ -59,24 +54,37 @@ function dateTokens(text: string, year: number, anchor?: string): Tok[] {
     const month = +t.date!.slice(5, 7);
     if (t.date! < prev && prevMonth >= 9 && month <= 4) t.date = `${+prev.slice(0, 4) + 1}${t.date!.slice(4)}`;
   }
-  return out;
-}
-
-function timeTokens(text: string): Tok[] {
-  const out: Tok[] = [];
-  for (const m of text.matchAll(/(오전|오후)?\s?\b(\d{1,2}):(\d{2})\s?(am|pm)?\b/gi)) {
-    let h = +m[2];
-    const ap = (m[1] ?? m[4] ?? "").toLowerCase();
-    if ((ap === "오후" || ap === "pm") && h < 12) h += 12;
-    if ((ap === "오전" || ap === "am") && h === 12) h = 0;
-    if (h < 24 && +m[3] < 60) out.push({ at: m.index!, time: `${pad(h)}:${m[3]}` });
+  // 날짜가 모두 연도 없이 여행 시작보다 한 달 넘게 이르면 다음 해 (12월 출발 여행에 '1월 3일 귀국편', '3월 21일 체크인 · 4월 8일 체크아웃').
+  // 하나라도 여행 무렵이면 그대로 — '10월 2일 결제 · 12월 5일 이용' 의 이용일까지 내년으로 넘겼음
+  if (anchor && out.length > 0) {
+    const monthBefore = shiftDay(anchor, -31);
+    if (out.every((x) => x.date! < monthBefore)) for (const x of out) if (!x.yearGiven) x.date = `${+x.date!.slice(0, 4) + 1}${x.date!.slice(4)}`;
+    // 예약한 날·결제한 날·취소 마감처럼 여행 전 날짜는 빼고 봄 (여행 중 날짜가 있을 때만)
+    const eve = shiftDay(anchor, -1);
+    if (out.some((x) => x.date! >= eve)) for (const x of out) x.past = x.date! < eve;
   }
   return out;
 }
 
+function timeTokens(text: string): Tok[] {
+  const found: { at: number; end: number; time: string }[] = [];
+  const add = (m: RegExpMatchArray, ap: string, hour: number, min: number) => {
+    let h = hour;
+    if (/오후|午後|pm/i.test(ap) && h < 12) h += 12;
+    if (/오전|午前|am/i.test(ap) && h === 12) h = 0;
+    if (h < 24 && min < 60) found.push({ at: m.index!, end: m.index! + m[0].length, time: `${pad(h)}:${pad(min)}` });
+  };
+  for (const m of text.matchAll(/(오전|오후|午前|午後)?\s?(?<!\d)(\d{1,2})[:：](\d{2})(?!\d)\s?(am|pm)?\b/gi)) add(m, m[1] ?? m[4] ?? "", +m[2], +m[3]);
+  // "오후 7시 30분" · "19時30分" · "오후 4시" ('24시간'·'2時間前' 은 시각이 아님)
+  for (const m of text.matchAll(/(오전|오후|午前|午後)?\s?(?<!\d)(\d{1,2})\s?[시時](?!\s?[간間])(?:\s?(\d{1,2})\s?[분分]|\s?(반|半))?/g))
+    add(m, m[1] ?? "", +m[2], m[4] ? 30 : +(m[3] ?? 0));
+  found.sort((a, b) => a.at - b.at);
+  return found.map((f, i) => ({ at: f.at, time: f.time, rangeEnd: i > 0 && /^\s*[-–~〜～]\s*$/.test(text.slice(found[i - 1].end, f.at)) }));
+}
+
 // 라벨·인사말·번호·날짜가 아닌 첫 짧은 줄
 const firstNameLine = (t: string) =>
-  t.split("\n").map((l) => l.trim()).find((l) => l.length >= 3 && l.length <= 60 && !/[:：]|^[\d\s.,/-]+$|\d{1,2}[:：]\d{2}|예약|확정|확인|내역|안내|바우처|booking|confirm|reservation|voucher|予約/i.test(l));
+  t.split("\n").map((l) => l.trim()).find((l) => l.length >= 3 && l.length <= 60 && !/[:：]|^[\d\s.,/-]+$|\d{1,2}[:：]\d{2}|예약|확정|확인|내역|안내|바우처|결제|발권|booking|confirm|reservation|voucher|payment|予約/i.test(l));
 
 /** anchor: 여행 시작일(YYYY-MM-DD…) — 연도 없는 날짜가 그보다 한참 이르면 다음 해로 */
 export function parseBookingText(text: string, fallbackYear = new Date().getFullYear(), anchor?: string): ParsedBooking {
@@ -183,12 +191,22 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
     r.notes = [r.notes, `무료 취소 ${Number(cancelBy.slice(5, 7))}/${Number(cancelBy.slice(8, 10))}까지`].filter(Boolean).join(" · ");
     return { ...parseBookingText(t.replace(cancelLine, ""), fallbackYear, anchor), notes: r.notes };
   }
-  const dates = dateTokens(t, fallbackYear, anchor).sort((a, b) => a.at - b.at);
-  const times = timeTokens(t).filter((tt) => !dates.some((d) => tt.at >= d.at && tt.at < d.at + 4));
-  const stamps: string[] = [];
+  const allDates = dateTokens(t, fallbackYear, anchor).sort((a, b) => a.at - b.at);
+  const dates = allDates.filter((d) => !d.past);
+  const times = timeTokens(t).filter((tt) => !allDates.some((d) => tt.at >= d.at && tt.at < d.at + 4));
+  let stamps: string[] = [];
+  const ends = new Set<string>(); // 구간의 끝 시각
   for (const tt of times) {
-    const before = dates.filter((d) => d.at <= tt.at).pop() ?? dates[0];
-    if (before) stamps.push(`${before.date}T${tt.time}`);
+    const before = allDates.filter((d) => d.at <= tt.at).pop() ?? dates[0];
+    if (!before || before.past) continue; // "결제일 10월 2일 14:03"
+    stamps.push(`${before.date}T${tt.time}`);
+    if (tt.rangeEnd) ends.add(`${before.date}T${tt.time}`);
+  }
+  if (r.kind === "stay" && stamps[0]) {
+    // "체크인 (15:00 - 23:00) · 체크아웃 (07:00 - 11:00)" — 체크인은 첫 시각, 체크아웃은 다음 날 이후의 첫 시각(구간이면 끝)
+    const i = stamps.findIndex((x) => x.slice(0, 10) > stamps[0].slice(0, 10));
+    const out = i < 0 ? undefined : ends.has(stamps[i + 1]) && stamps[i + 1].slice(0, 10) === stamps[i].slice(0, 10) ? stamps[i + 1] : stamps[i];
+    stamps = out ? [stamps[0], out] : [stamps[0]];
   }
   if (stamps.length === 0 && dates.length > 0) {
     // 시각 없는 숙소: 체크인 15:00 / 체크아웃 11:00 기본
