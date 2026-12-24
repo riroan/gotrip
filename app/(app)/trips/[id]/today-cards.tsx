@@ -1714,13 +1714,15 @@ export function WrapUp({ trip, todayIdx }: { trip: TripDetail; todayIdx: number 
   if (!show) return null;
   const dLeft = trip.days.length - 1 - todayIdx;
   const duty = rates && dutyItem(totalInKrw(bought, rates), rates.USD);
+  const items = wrapUpItems(trip.timezone, dLeft);
+  // 아직 더 살 수 있을 때는 맨 위, 떠나는 날엔 급한 것 셋(체크인·짐·반납) 다음
+  if (duty) items.splice(dLeft > 0 ? 0 : 3, 0, duty);
   return (
     <TodoCard
       label="떠나기 전 할 일"
       sub={dLeft === 0 ? "오늘 출발" : `출발 D-${dLeft}`}
       storageKey={`gotrip:wrapup:${trip.id}`}
-      // 아직 더 살 수 있을 때는 맨 위, 떠나는 날엔 급한 것 다음
-      items={dLeft > 0 ? [...(duty ? [duty] : []), ...wrapUpItems(trip.timezone, dLeft)] : [...wrapUpItems(trip.timezone, dLeft), ...(duty ? [duty] : [])]}
+      items={items}
     />
   );
 }

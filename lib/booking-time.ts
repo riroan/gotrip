@@ -1,3 +1,4 @@
+import { areaNamed } from "@/lib/areas";
 import { soundsLike } from "@/lib/sound-match";
 import { dateFormat } from "@/lib/intl";
 // 예약 시각 = "벽시계 시각" — 항공권·숙소 바우처에 적힌 그 현지 시각.
@@ -72,14 +73,10 @@ export function bookingEventsOn<B extends BookingLike>(
 
 /** 숙소를 옮기는 날 — 같은 날 한 숙소 체크아웃 + 다른 숙소 체크인 (짐 맡기기·택배 안내) */
 // '예약 필요' 장소에 맞는 식당·체험 예약이 이미 있는지 — 예약 제목과 장소 이름·별명이 서로를 포함하면 같은 곳으로 봄
-const GENERIC = /^(?:스시|초밥|라멘|우동|소바|텐동|카페|커피|규카츠|돈카츠|쿠시카츠|야키니쿠|야키토리|이자카야|스키야키|샤브샤브|오마카세|타워|뮤지엄|파크|투어|[가-힣]*(?:난바|우메다|도톤보리|신사이바시|신주쿠|시부야|긴자|교토|도쿄|오사카))$/;
-// 한글 제목·한글 이름. 낱말 하나만 겹치면 동네·메뉴 이름일 수 있어("기온 저녁" ≠ "기온 시조 거리") 지점·숫자를 뺀 이름과 같을 때만
-function sameWords(words: string[], name: string): boolean {
-  const flat = (v: string) => v.toLowerCase().replace(/\s+/g, "");
-  if (words.length > 1) return words.every((w) => w.length >= 2 && flat(name).includes(flat(w)));
-  const core = name.trim().split(/\s+/).filter((w, i) => i === 0 || !/^(?:\d+|[가-힣]*점)$/.test(w));
-  return core.length === 1 && flat(core[0]) === flat(words[0]);
-}
+const GENERIC =
+  /^(?:스시|초밥|라멘|우동|소바|텐동|카페|커피|규카츠|돈카츠|쿠시카츠|야키니쿠|야키토리|이자카야|스키야키|샤브샤브|오마카세|와규|스테이크|함바그|교자|장어|타코야키|다코야키|오코노미야키|피자|파스타|뷔페|브런치|식당|레스토랑|호텔|공원|시장|온천|타워|뮤지엄|파크|투어|크리스마스|연말|새해|생일|기념일|데이트|[가-힣]*(?:난바|우메다|도톤보리|신사이바시|신주쿠|시부야|긴자|교토|도쿄|오사카|나라|고베|후쿠오카|삿포로|나고야))$/;
+/** 그 가게를 가리키는 말인지 — 동네·메뉴 이름만 겹친 건 같은 곳이 아님 ("기온 저녁" ≠ "기온 시조 거리") */
+const telling = (w: string) => w.length >= 2 && !GENERIC.test(w) && !areaNamed(w);
 export function reservedFor(bookings: { kind: string; title: string }[], names: (string | null | undefined)[]): boolean {
   const norm = (v: string) => v.toLowerCase().replace(/\s+/g, "");
   const ns = names.filter((n): n is string => !!n && n.trim().length >= 2).map(norm);
@@ -88,9 +85,9 @@ export function reservedFor(bookings: { kind: string; title: string }[], names: 
     const t = norm(b.title);
     if (t.length >= 2 && ns.some((n) => t.includes(n) || n.includes(t))) return true;
     // 제목은 한글, 장소는 영어·일본어 이름 ("규카츠 모토무라" = "Gyukatsu Motomura") — 낱말이 전부 맞을 때만
-    const words = b.title.split(/\s+/).filter((w) => w && !/^(?:예약|점심|저녁|식사|런치|디너)$/.test(w));
+    const words = b.title.split(/\s+/).filter((w) => w && !/^(?:예약|점심|저녁|아침|식사|(?:점심|저녁)식사|런치|디너|방문|입장|입장권|티켓|\d+(?:명|인|시|시간|시반))$/.test(w));
     // '스시 예약' 하나로 Sushi 로 시작하는 가게가 전부 예약된 걸로 보이지 않게
-    return words.some((w) => !GENERIC.test(w)) && names.some((n) => !!n && (words.every((w) => soundsLike(w, n)) || sameWords(words, n)));
+    return words.some(telling) && names.some((n) => !!n && words.every((w) => norm(n).includes(norm(w)) || soundsLike(w, n)));
   });
 }
 

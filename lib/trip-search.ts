@@ -104,9 +104,12 @@ export function dayMatcher(query: string, today: string): ((iso: string, idx: nu
   return null;
 }
 
+/** 띄어 쓰는 동네 이름("베이 에어리어")은 한 낱말로 */
+const termsOf = (query: string) => query.trim().replace(/베이 에어리어/g, "베이에어리어").split(/\s+/).map(norm).filter(Boolean);
+
 /** 장소만 — 찾기와 '장소 추가' 가 같이 씀 */
 export function findPlaces(trip: TripDetail, query: string, max = 8): PlaceHit[] {
-  const terms = query.trim().split(/\s+/).map(norm).filter(Boolean);
+  const terms = termsOf(query);
   if (terms.length === 0) return [];
   // 장소 — 같은 장소가 여러 날에 있을 수 있음. 일정에 적은 메모로도.
   const uses = new Map<number, { days: number[]; memos: string[]; visited: boolean }>();
@@ -142,7 +145,7 @@ export function findPlaces(trip: TripDetail, query: string, max = 8): PlaceHit[]
 }
 
 export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide | null, max = 8, extras: ExtraInfo[] = []): TripSearchResult {
-  const terms = query.trim().split(/\s+/).map(norm).filter(Boolean);
+  const terms = termsOf(query);
   if (terms.length === 0) return EMPTY;
 
   const places = findPlaces(trip, query, max);
