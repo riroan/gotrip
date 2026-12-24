@@ -24,7 +24,9 @@ import {
   DraggableSheet,
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { bookingIsoToInput, wallClockToIso } from "@/lib/booking-time";
+import { bookingIsoToInput, tripHour, wallClockToIso } from "@/lib/booking-time";
+import { addDaysUtc } from "@/lib/day-count";
+import { todayDayIndex } from "@/lib/trip-helpers";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 
 type Booking = TripDetail["bookings"][number];
@@ -61,8 +63,20 @@ function defaultStartLocal(trip?: { startDate: string; endDate: string; timezone
     const start = trip.startDate.slice(0, 10);
     const end = trip.endDate.slice(0, 10);
     if (today < start || today > end) return `${start}T12:00`;
+    // 여행 중이면 다음 끼니 때로 — 저녁에 열어도 이미 지난 낮 12시가 떴음
+    const hour = tripHour(trip.timezone, d);
+    if (hour >= 18 && today < end) return `${addDaysUtc(today, 1).toISOString().slice(0, 10)}T12:00`;
+    if (hour >= 11) return `${today}T19:00`;
   }
   return `${today}T12:00`;
+}
+
+/** 새 예약의 처음 종류 — 비행기, 숙소 차례로 아직 없는 것. 둘 다 있거나 이미 여행 중이면 식당·체험 */
+function defaultKind(trip?: TripDetail): BookingKind {
+  if (!trip) return "flight";
+  if (todayDayIndex(trip.days, trip.timezone) > 0) return "activity";
+  const has = (k: string) => trip.bookings.some((b) => b.kind === k);
+  return !has("flight") ? "flight" : !has("stay") ? "stay" : "activity";
 }
 
 export function BookingDialog({
@@ -109,7 +123,9 @@ export function BookingDialog({
     if (!open) {
       // 닫힘 — 아무것도 안 함
     } else if (mode.kind === "create") {
-      setKind(mode.gap ? "stay" : "flight");
+      const trip = qc.getQueryData<TripDetail>(tripKey(tripId));
+      const first = mode.gap ? "stay" : defaultKind(trip);
+      setKind(first);
       setTitle("");
       if (mode.gap) {
         const out = new Date(`${mode.gap.to}T00:00:00Z`);
@@ -117,7 +133,8 @@ export function BookingDialog({
         setStartLocal(`${mode.gap.from}T15:00`);
         setEndLocal(`${out.toISOString().slice(0, 10)}T10:00`);
       } else {
-        setStartLocal(defaultStartLocal(qc.getQueryData<TripDetail>(tripKey(tripId))));
+        const at = defaultStartLocal(trip);
+        setStartLocal(first === "stay" ? `${at.slice(0, 10)}T15:00` : at);
         setEndLocal("");
       }
       setLocation("");
@@ -311,9 +328,9 @@ export function BookingDialog({
                   aria-pressed={active}
                   onClick={() => {
                     setKind(key);
-                    // 새 숙소: 체크인은 보통 오후 3시 — 시각을 안 건드렸으면(정오 기본값) 15:00 으로
-                    if (key === "stay" && mode.kind === "create" && startLocal.endsWith("T12:00")) {
-                      setStartLocal(startLocal.replace(/T12:00$/, "T15:00"));
+                    // 새 숙소: 체크인은 보통 오후 3시 — 시각을 안 건드렸으면(12시·19시 기본값) 15:00 으로
+                    if (key === "stay" && mode.kind === "create" && /T(12|19):00$/.test(startLocal)) {
+                      setStartLocal(startLocal.replace(/T\d\d:00$/, "T15:00"));
                     }
                   }}
                   className={cn(
