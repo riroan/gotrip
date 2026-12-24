@@ -1855,7 +1855,7 @@ export function ReservationDue({ trip, todayIdx, className = "mb-4" }: { trip: T
   trip.days.slice(Math.max(todayIdx, 0), todayIdx < 0 ? undefined : todayIdx + 15).forEach((d, k) => {
     for (const it of d.items) {
       const p = placeById.get(it.placeId);
-      if (k === 0 && todayIdx >= 0 && it.startTime && wall && it.startTime < wall.slice(11, 16)) continue; // 오늘 이미 지난 시각
+      if (k === 0 && todayIdx >= 0 && it.startTime && computeItemTimeState(it.startTime, (it.durationMin ?? 60) + 120, d.date, new Date(), trip.timezone) === "past") continue; // 오늘 두 시간 넘게 지난 일정
       // 예약 탭에 같은 이름의 식당·체험 예약이 있으면 이미 한 것
       if (p && !it.visitedAt && !seen.has(p.id) && needsReservation(p.notes) && !reservedFor(trip.bookings, [p.name, p.alias])) {
         seen.add(p.id);

@@ -627,6 +627,9 @@ function DayBoxImpl({
                         timeZone,
                       )
                     : undefined;
+                // 끝날 시각을 두 시간 넘게 지났으면 안 간 것으로 — 늦게라도 가는 중이면 휴무·예약 시각 경고가 그대로 필요함
+                const longGone =
+                  timeState === "past" && computeItemTimeState(it.startTime, (stayMinutes(day.items, i) ?? 60) + 120, day.date, now!, timeZone) === "past";
                 return (
                   <Fragment key={it.id}>
                   {gapPlaces && onAssignPlace && !it.visitedAt && (
@@ -645,7 +648,7 @@ function DayBoxImpl({
                     legKm={legs[i]}
                     timeWarning={!past && timeWarnIds.has(it.id) && timeOrderSig !== timeOrderOk}
                     closed={
-                      past || timeState === "past"
+                      past || it.visitedAt || longGone
                         ? undefined
                         : closedOn(place.notes, day.date.slice(0, 10))
                         ? "이 날은 휴무"

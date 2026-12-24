@@ -106,7 +106,8 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
         // (처음 연 탭은 여행 이름 줄만큼 내려가 있어서 '맨 위' 가 아니라 그 칸이 보이는지로)
         const quick = document.querySelector<HTMLInputElement>("[data-quick-input]");
         const r = quick?.getBoundingClientRect();
-        if (quick && r && r.top >= 0 && r.bottom < window.innerHeight / 2) quick.focus();
+        const seen = window.innerHeight * (window.scrollY <= 40 ? 0.85 : 0.5); // 빈 목록은 적는 칸이 화면 가운데
+        if (quick && r && r.top >= 0 && r.bottom < seen) quick.focus();
         else window.scrollTo({ top: 0, behavior: "smooth" });
       }
       else openTab(next);

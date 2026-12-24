@@ -70,7 +70,7 @@ function onPop(e: PopStateEvent) {
   }
   guardPath = null;
   leaving = false;
-  restoreAuto();
+  history.scrollRestoration = "auto"; // 다른 화면에서 돌아옴 — 이번엔 브라우저가 옛 자리로 데려가야 함
   // 다른 화면에 갔다 오거나 앞으로 가기로, 창 없이 얹은 기록에 닿음 — 하나 더 뒤로
   if (flagged(e.state) && stack.length === 0) {
     e.stopImmediatePropagation();

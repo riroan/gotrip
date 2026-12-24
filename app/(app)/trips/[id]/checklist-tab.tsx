@@ -312,7 +312,7 @@ export function ChecklistTab({
                     // 잘못 체크한 걸 바로 되돌림 — 경비 메모에 남지 않게
                     if (Date.now() - bought.current.at < 8000 && bought.current.texts.includes(item.text)) {
                       const texts = bought.current.texts.filter((t) => t !== item.text);
-                      bought.current = { at: bought.current.at, texts };
+                      bought.current = { at: Date.now(), texts };
                       if (texts.length > 0) showBought(texts);
                       else show({ slot: "bought", variant: "info", title: `'${item.text}' 다시 살 것으로` });
                     }
