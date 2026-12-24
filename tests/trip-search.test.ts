@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { searchTrip } from "@/lib/trip-search";
+import { dayMatcher, searchTrip } from "@/lib/trip-search";
 import { searchExtras } from "@/lib/search-extra";
 import { localGuideFor } from "@/lib/local-guide";
 import type { TripDetail } from "@/lib/hooks/trip-data/core";
@@ -104,4 +104,16 @@ describe("찾기에 덧붙인 것", () => {
     expect(two.some((x) => x.body.startsWith("히메지"))).toBe(true);
   });
   it("일본 밖 여행엔 없음", () => expect(searchExtras({ ...stay, timezone: "Asia/Taipei" })).toEqual([]));
+
+  it("finds days by date words", () => {
+    const at = (q: string) => searchTrip(trip, q).days.map((d) => d.idx);
+    for (const q of ["12/6", "12.06", "12월 6일", "2026-12-06", "6일", "D2", "day 2", "2일차"]) expect(at(q)).toEqual([1]);
+    expect(searchTrip(trip, "12/6").days[0].places).toEqual(["골든 템플"]);
+    for (const q of ["12", "6", "13/6", "12/6 라멘", "가게 41"]) expect(at(q)).toEqual([]);
+  });
+
+  it("knows tomorrow", () => {
+    const m = dayMatcher("내일", "2026-12-31")!;
+    expect([m("2027-01-01", 0), m("2026-12-31", 0)]).toEqual([true, false]);
+  });
 });

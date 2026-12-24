@@ -14,7 +14,6 @@ let leaving = false; // 우리가 부른 history.back() 을 기다리는 중
 let lastUrl = ""; // 얹은 동안 바뀐 주소(?tab=) — 돌아온 뒤 옮겨 적음
 let listening = false;
 let timer = 0;
-let restoration: ScrollRestoration = "auto";
 
 const FLAG = "gtOverlay";
 const flagged = (s: unknown) => !!(s as Record<string, unknown> | null)?.[FLAG];
@@ -22,7 +21,6 @@ const flagged = (s: unknown) => !!(s as Record<string, unknown> | null)?.[FLAG];
 function push() {
   if (guardPath !== null || leaving || stack.length === 0) return;
   // 돌아올 때 브라우저가 옛 스크롤 자리로 끌고 가지 않게 (찾기에서 고른 곳으로 이미 내려가 있음)
-  restoration = history.scrollRestoration;
   history.scrollRestoration = "manual";
   history.pushState({ ...history.state, [FLAG]: true }, "", window.location.href);
   guardPath = window.location.pathname;
@@ -36,6 +34,7 @@ function sync() {
   // 창 안의 링크로 다른 화면에 갔으면 그대로 둠
   if (guardPath !== window.location.pathname) {
     guardPath = null;
+    history.scrollRestoration = "auto"; // 새 화면이 물려받음 — 그 화면은 브라우저가 자리를 기억하게
     return;
   }
   leaving = true;
@@ -54,7 +53,7 @@ function onPop(e: PopStateEvent) {
     // Next 라우터가 볼 일이 아님 — 같은 화면, 같은 주소
     e.stopImmediatePropagation();
     guardPath = null;
-    history.scrollRestoration = restoration;
+    history.scrollRestoration = "auto";
     if (window.location.href !== lastUrl) history.replaceState(null, "", lastUrl);
     if (leaving) leaving = false;
     else stack[stack.length - 1]?.close();
@@ -64,6 +63,7 @@ function onPop(e: PopStateEvent) {
   }
   guardPath = null;
   leaving = false;
+  history.scrollRestoration = "auto";
   // 다른 화면에 갔다 오거나 앞으로 가기로, 창 없이 얹은 기록에 닿음 — 하나 더 뒤로
   if (flagged(e.state) && stack.length === 0) {
     e.stopImmediatePropagation();

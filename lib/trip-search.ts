@@ -5,6 +5,7 @@ import type { LocalGuide, Phrase } from "@/lib/local-guide";
 import { alsoWord, type ExtraInfo } from "@/lib/search-extra";
 import { CITY_FOOD, foodCityOf } from "@/lib/city-food";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
+import { localDateIn } from "@/lib/hooks/use-trip-local-date";
 import { totalsByCurrency } from "@/lib/money";
 
 export type PlaceHit = { placeId: number; title: string; sub: string | null; days: number[]; visited: boolean };
@@ -12,7 +13,7 @@ export type BookingHit = { bookingId: number; kind: string; title: string; sub: 
 export type CheckHit = { checkId: number; text: string; done: boolean; buy: boolean };
 export type ExpenseHit = { query: string; title: string; count: number; totals: [string, number][]; lastDate: string };
 export type NoteHit = { line: string };
-export type DayHit = { idx: number; title: string; date: string };
+export type DayHit = { idx: number; /** 하루 이름 — 날짜로 찾았고 이름이 없으면 null */ title: string | null; date: string; places: string[] };
 export type TripSearchResult = {
   days: DayHit[];
   places: PlaceHit[];
@@ -59,6 +60,23 @@ function byRank<T>(list: T[], r: (t: T) => number, max: number): T[] {
     .sort((a, b) => a.r - b.r || a.i - b.i)
     .slice(0, max)
     .map((x) => x.v);
+}
+
+/** 날짜로 찾기 — "12/30"·"12월 30일"·"30일"·"D26"·"26일차"·"내일". 날짜 말이 아니면 null */
+export function dayMatcher(query: string, today: string): ((iso: string, idx: number) => boolean) | null {
+  const q = norm(query);
+  const near = { 어제: -1, 오늘: 0, 내일: 1, 모레: 2 }[q];
+  if (near !== undefined) {
+    const iso = new Date(Date.parse(`${today}T00:00:00Z`) + near * 86400000).toISOString().slice(0, 10);
+    return (d) => d === iso;
+  }
+  const nth = q.match(/^(?:d|day)-?(\d{1,2})$/) ?? q.match(/^(\d{1,2})일(?:차|째)$/);
+  if (nth) return (_, idx) => idx + 1 === Number(nth[1]);
+  const md = q.match(/^(?:\d{4}[-./년])?(\d{1,2})[-./월](\d{1,2})일?$/);
+  if (md) return (d) => Number(d.slice(5, 7)) === Number(md[1]) && Number(d.slice(8, 10)) === Number(md[2]);
+  const only = q.match(/^(\d{1,2})일$/);
+  if (only) return (d) => Number(d.slice(8, 10)) === Number(only[1]);
+  return null;
 }
 
 export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide | null, max = 8, extras: ExtraInfo[] = []): TripSearchResult {
@@ -143,7 +161,15 @@ export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide |
   const infos = guide ? byRank<ExtraInfo>([...guide.info, ...extras], (it) => guideRank([it.title], [it.body, it.keys]), 5) : [];
 
   // 하루 이름 — "가마쿠라 언제 가기로 했지?"
-  const days = trip.days.flatMap((d, idx) => (d.title && hasAll(terms, [d.title]) ? [{ idx, title: d.title, date: d.date }] : [])).slice(0, max);
+  const onDate = dayMatcher(query, localDateIn(trip.timezone));
+  const nameOf = new Map(trip.places.map((p) => [p.id, placeLabel(p)]));
+  const days: DayHit[] = trip.days
+    .flatMap((d, idx) =>
+      (d.title && hasAll(terms, [d.title])) || onDate?.(d.date.slice(0, 10), idx)
+        ? [{ idx, title: d.title ?? null, date: d.date, places: d.items.flatMap((it) => nameOf.get(it.placeId) ?? []) }]
+        : [],
+    )
+    .slice(0, max);
 
   return {
     days,

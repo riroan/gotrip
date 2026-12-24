@@ -1,11 +1,29 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useBackClose } from "@/lib/hooks/use-back-close";
 import { cn } from "@/lib/utils";
 
-export const Menu = DropdownMenu.Root;
+const CloseMenu = createContext<() => void>(() => {});
+
+export function Menu({ open, onOpenChange, ...props }: React.ComponentProps<typeof DropdownMenu.Root>) {
+  const [own, setOwn] = useState(false);
+  const change = (v: boolean) => {
+    setOwn(v);
+    onOpenChange?.(v);
+  };
+  const latest = useRef(change);
+  useEffect(() => {
+    latest.current = change;
+  });
+  const close = useMemo(() => () => latest.current(false), []);
+  return (
+    <CloseMenu.Provider value={close}>
+      <DropdownMenu.Root {...props} open={open ?? own} onOpenChange={change} />
+    </CloseMenu.Provider>
+  );
+}
 export const MenuTrigger = DropdownMenu.Trigger;
 
 export function MenuContent({
@@ -45,7 +63,7 @@ export function MenuContent({
   );
 }
 
-/** 메뉴가 떠 있는 동안만 그려짐 — 뒤로 가기로 메뉴만 닫고(Radix 는 Esc 로 닫음), 바깥 터치를 막음 */
+/** 메뉴가 떠 있는 동안만 그려짐 — 뒤로 가기로 메뉴만 닫고, 바깥 터치를 막음 */
 function BackCloses() {
   const ref = useRef<HTMLSpanElement>(null);
   // 바깥을 누르면 메뉴만 닫히고 밑의 버튼은 안 눌리게 덮는 투명 막 (globals.css 의 pointer-events).
@@ -58,7 +76,7 @@ function BackCloses() {
     menu?.before(cover);
     return () => cover.remove();
   }, []);
-  useBackClose(true, () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })), false);
+  useBackClose(true, useContext(CloseMenu), false);
   return <span ref={ref} hidden />;
 }
 

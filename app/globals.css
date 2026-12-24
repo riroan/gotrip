@@ -526,7 +526,8 @@ input[type="number"]::-webkit-inner-spin-button {
 .day-list[data-settled] > * {
   content-visibility: auto;
 }
-.day-list[data-dragging] > * {
+.day-list[data-dragging] > *,
+.day-list[data-whole] > * {
   content-visibility: visible;
 }
 

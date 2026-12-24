@@ -11,6 +11,7 @@ import { useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef } fr
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { useTripData, useUpdateTripTimezone, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { PlanView } from "./plan-view";
+import { scrollToDay } from "./use-day-list-skipping";
 import dynamic from "next/dynamic";
 import { TripNotes } from "./trip-notes";
 import { TodayView } from "./today-view";
@@ -67,12 +68,17 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   // 탭마다 보던 자리 — 전엔 Plan 아래쪽을 보다가 경비를 누르면 경비 목록 한가운데가 나왔음.
   // 날짜가 바뀌면 잊음 (어제 보던 자리보다 오늘이 먼저)
   const scrolls = useRef<Partial<Record<TripTabValue, { y: number; day: string }>>>({});
-  const [planSeenOn, setPlanSeenOn] = useState<string | null>(null);
-  const openTab = useCallback((next: TripTabValue) => {
+  const [planSeen, setPlanSeen] = useState<{ on: string; idx: number } | null>(null);
+  const spiedDay = useRef(0);
+  const shownTab = useRef(tab);
+  const openTab = useCallback((next: TripTabValue, keepPlace = true) => {
     if (next === tabRef.current) return;
-    const day = localDateIn(timezone);
-    scrolls.current[tabRef.current] = { y: window.scrollY, day };
-    if (tabRef.current === "plan") setPlanSeenOn(day);
+    // 탭 둘을 빠르게 누르면 앞의 탭은 그려진 적이 없음 — 지금 자리는 실제로 보이던 탭의 것
+    if (keepPlace && shownTab.current === tabRef.current) {
+      const day = localDateIn(timezone);
+      scrolls.current[tabRef.current] = { y: window.scrollY, day };
+      if (tabRef.current === "plan") setPlanSeen({ on: day, idx: spiedDay.current });
+    }
     tabRef.current = next;
     setTabState(next);
     if (next !== "expense") setExpensePrefill(null);
@@ -84,7 +90,6 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
     window.history.replaceState(null, "", url);
   }, [timezone]);
   const contentRef = useRef<HTMLDivElement>(null);
-  const shownTab = useRef(tab);
   useLayoutEffect(() => {
     if (shownTab.current === tab) return;
     shownTab.current = tab;
@@ -105,13 +110,18 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   const onSearchPick = useCallback(
     (pick: SearchPick) => {
       setFound({ pick, key: Date.now() });
-      // 탭이 그려진 다음 그날로 (Plan 을 막 열면 '오늘로 스크롤' 이 먼저 돎)
-      if (pick.kind === "day")
-        window.setTimeout(() => document.querySelector(`[data-day-idx="${pick.idx}"]`)?.scrollIntoView({ block: "start" }), 150);
       openTab(pick.kind === "place" || pick.kind === "day" ? "plan" : pick.kind === "check" ? "checklist" : pick.kind);
     },
     [openTab],
   );
+  // 찾기에서 고른 날로 — Plan 이 다 그려진 다음 ('오늘로 스크롤' 이 먼저 돎)
+  const dayPick = found?.pick.kind === "day" ? found.pick.idx : undefined;
+  const wentTo = useRef(0);
+  useEffect(() => {
+    if (dayPick === undefined || !found || tab !== "plan" || wentTo.current === found.key) return;
+    wentTo.current = found.key;
+    window.setTimeout(() => scrollToDay(document.querySelector<HTMLElement>(`[data-day-idx="${dayPick}"]`), "auto"), 60);
+  }, [found, dayPick, tab]);
   const foundFor = <K extends SearchPick["kind"]>(kind: K) =>
     found?.pick.kind === kind ? { ...(found.pick as Extract<SearchPick, { kind: K }>), key: found.key } : null;
   useEffect(() => {
@@ -134,12 +144,13 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
     if (!el) return;
     spyPausedUntil.current = Date.now() + 900;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    scrollToDay(el, reduce ? "auto" : "smooth");
   }, []);
   // PlanView 는 memo — 콜백이 매 렌더 새로 만들어지면 스크롤로 Day 가 바뀔 때마다
   // 목록 전체가 다시 그려지고 스크롤 리스너도 다시 붙음 (90개 일정에서 폰이 버벅).
   const onSpyDay = useCallback((idx: number) => {
     // 지도 칩으로 스크롤하는 동안엔 중간 Day 로 칩이 깜빡이지 않게 무시
+    spiedDay.current = idx;
     if (Date.now() < spyPausedUntil.current) return;
     setActiveDayIdx(idx);
   }, []);
@@ -176,7 +187,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
       url.searchParams.set("tab", "expense");
       window.history.replaceState(null, "", url);
     }
-    openTab(asked ? "expense" : (parseTripTab(url.searchParams.get("tab")) ?? (todayDayIndex(initial.days, initial.timezone) >= 0 ? "today" : "plan")));
+    openTab(asked ? "expense" : (parseTripTab(url.searchParams.get("tab")) ?? (todayDayIndex(initial.days, initial.timezone) >= 0 ? "today" : "plan")), false);
     // 화면이 붙을 때 한 번만
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -441,7 +452,8 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
                 selectedPlaceId={selectedPlaceId}
                 onFocusMap={focusMap}
                 focusPlace={focusPlace}
-                startAtToday={planSeenOn !== localDate}
+                startAtToday={planSeen?.on !== localDate}
+                openAtDay={dayPick ?? (planSeen?.on === localDate ? planSeen.idx : undefined)}
                 onActiveDayChange={onSpyDay}
               />
             </div>

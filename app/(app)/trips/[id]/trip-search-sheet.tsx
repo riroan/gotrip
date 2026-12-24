@@ -237,9 +237,9 @@ export default function TripSearchSheet({
                 );
               })}
             </Group>
-            <Group title="하루 이름" show={res.days.length > 0}>
+            <Group title="날" show={res.days.length > 0}>
               {res.days.map((d) => (
-                <Row key={d.idx} onClick={() => pick({ kind: "day", idx: d.idx })} Icon={CalendarDays} title={d.title} sub={formatDayMarker(d.date)} right={`D${d.idx + 1}`} />
+                <Row key={d.idx} onClick={() => pick({ kind: "day", idx: d.idx })} Icon={CalendarDays} title={d.title ?? formatDayMarker(d.date)} sub={[d.title && formatDayMarker(d.date), d.places.slice(0, 3).join(", ") || "아직 비어 있음"].filter(Boolean).join(" · ")} right={`D${d.idx + 1}`} />
               ))}
             </Group>
             <Group title="장소" show={res.places.length > 0}>

@@ -6,7 +6,7 @@ import { dateFormat } from "@/lib/intl";
 import { useToast } from "@/lib/toast";
 import { Banknote, Ellipsis, Minus, Plus } from "lucide-react";
 import { CATEGORIES } from "./expense-categories";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   useCreateExpense,
   useUpdateExpense,
@@ -126,6 +126,16 @@ export function ExpenseTab({
   const [editing, setEditingId] = useState<number | null>(null);
   // 고치는 사이 저장돼 진짜 id 가 생겼으면 그걸로
   const editingId = editing == null ? null : savedItemId(editing) ?? editing;
+  // 목록 아래쪽 기록을 고치면 맨 위 입력폼으로 올라감 → 끝나면 보던 줄로 (전엔 맨 위에 남아서 그 줄을 다시 찾아야 했음)
+  const cameFrom = useRef<{ id: number; top: number; y: number } | null>(null);
+  useLayoutEffect(() => {
+    const from = cameFrom.current;
+    if (editing != null || !from) return;
+    cameFrom.current = null;
+    (document.activeElement as HTMLElement | null)?.blur(); // 키보드가 떠 있으면 목록을 가림
+    const row = document.querySelector(`[data-expense="${savedItemId(from.id) ?? from.id}"]`);
+    window.scrollTo({ top: row ? window.scrollY + row.getBoundingClientRect().top - from.top : from.y });
+  }, [editing]);
 
   const localCur = defaultCurrency(trip.timezone);
   // 통화 선택지: 현지 통화 + 원화 + 이 여행에서 쓴 다른 통화
@@ -428,6 +438,9 @@ export function ExpenseTab({
     // 고치다가 다른 기록을 눌러도 처음 적던 걸 기억
     if (editing == null) setDraft({ amount, currency, category, memo, cash, dayIdx });
     setEditingId(e.id);
+    const row = document.querySelector(`[data-expense="${e.id}"]`);
+    // 한 화면 안에서 고칠 땐 그대로 둠
+    cameFrom.current = row && window.scrollY > 300 ? { id: e.id, top: row.getBoundingClientRect().top, y: window.scrollY } : null;
     setAmount(String(e.amount));
     setCurrency(e.currency);
     setCategory(e.category);
@@ -436,7 +449,8 @@ export function ExpenseTab({
     const idx = trip.days.findIndex((d) => d.date.slice(0, 10) === e.spentOn.slice(0, 10));
     setDayIdx(idx >= 0 ? idx : PRE);
     setOutsideDate(idx >= 0 ? null : e.spentOn.slice(0, 10));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    // 멀면 바로 — 한 달치 목록을 거슬러 올라가는 동안 기다리지 않게
+    window.scrollTo({ top: 0, behavior: window.scrollY > 1500 ? "auto" : "smooth" });
   }
   function removeRow(id: number, label: string) {
     deleteWithUndo(id, label);
@@ -928,7 +942,7 @@ const ExpenseGroups = memo(function ExpenseGroups({
               const c = catOf(e.category);
               const label = `${e.memo ?? c?.label ?? "경비"} ${formatMoney(e.amount, e.currency)}`;
               return (
-                <li key={e.id}>
+                <li key={e.id} data-expense={e.id}>
                   <SwipeRow
                     className="rounded-[var(--radius-md)]"
                     overlap={12}
