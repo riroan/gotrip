@@ -5,6 +5,7 @@
 import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
+import { isMissingChunk, reloadOnce } from "@/lib/stale-app";
 import { Button, buttonClass, EmptyState } from "@/components/ui";
 
 export default function AppError({
@@ -16,8 +17,10 @@ export default function AppError({
 }) {
   useEffect(() => {
     console.error(error);
+    if (isMissingChunk(error) && navigator.onLine) reloadOnce();
   }, [error]);
   const offline = typeof navigator !== "undefined" && !navigator.onLine;
+  const missing = isMissingChunk(error);
   return (
     <EmptyState
         icon={<TriangleAlert aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
@@ -25,11 +28,13 @@ export default function AppError({
       description={
         offline
           ? "연결되면 다시 시도해줘. 한 번 열어본 여행은 오프라인에서도 열려."
-          : `잠시 후 다시 시도해줘.${error.digest ? ` (오류 코드 ${error.digest})` : ""}`
+          : missing
+            ? "새 버전이 올라왔어. 앱을 새로 열게."
+            : `잠시 후 다시 시도해줘.${error.digest ? ` (오류 코드 ${error.digest})` : ""}`
       }
       action={
         <div className="flex gap-2">
-          <Button onClick={reset}>다시 시도</Button>
+          <Button onClick={() => (missing ? window.location.reload() : reset())}>다시 시도</Button>
           <Link href="/" className={buttonClass({ variant: "tonal" })}>
             홈으로
           </Link>

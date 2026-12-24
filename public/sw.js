@@ -112,10 +112,12 @@ function isCacheablePage(href, res) {
 // 4초 기다려 보고 저장해 둔 화면으로. 한 번 그랬으면 30초 동안은 덜 기다림 (화면 옮길 때마다 4초씩 멈추지 않게).
 const SLOW_MS = 4000;
 const STILL_SLOW_MS = 1500;
+// 저장해 둔 화면(홈·여행)은 열리면 스스로 새로 받으니 조금만 기다림
+const SAVED_MS = 700;
 let slowAt = 0;
 /** 제때 온 응답, 늦으면 undefined. 네트워크 오류는 그대로 throw */
 async function inTime(live, patience = SLOW_MS) {
-  const wait = Date.now() - slowAt < 30_000 ? STILL_SLOW_MS : patience;
+  const wait = Date.now() - slowAt < 30_000 ? Math.min(STILL_SLOW_MS, patience) : patience;
   let timer;
   const late = new Promise((done) => (timer = setTimeout(done, wait)));
   live.then(() => (slowAt = 0), () => undefined);
@@ -142,8 +144,7 @@ async function networkFirstPage(event) {
   // 저장해 둔 화면을 먼저 보여 줘도 받던 건 끝까지 받아 다음에 쓰게
   event.waitUntil(live.catch(() => undefined));
   try {
-    // 저장해 둔 화면(홈·여행)은 열리면 스스로 새로 받으니 조금만 기다림
-    const first = await inTime(live, STILL_SLOW_MS);
+    const first = await inTime(live, SAVED_MS);
     // 같은 주소로 저장해 둔 화면이 있을 때만 — 없으면 끝까지 기다림
     return first ?? (await cache.match(key)) ?? (await live);
   } catch {
