@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
 import { searchTrip } from "@/lib/trip-search";
+import { searchExtras } from "@/lib/search-extra";
 import { localGuideFor } from "@/lib/local-guide";
 import type { TripDetail } from "@/lib/hooks/trip-data/core";
 
@@ -82,4 +83,19 @@ describe("일본 읽기·제철 표", () => {
     for (const list of [...JA_READ.map((g) => g.items), ...Object.values(JA_SEASON)]) expect(new Set(list.map((x) => x.local)).size).toBe(list.length);
     expect(Object.keys(JA_SEASON).length).toBe(12);
   });
+});
+
+describe("찾기에 덧붙인 것", () => {
+  const days = Array.from({ length: 30 }, (_, i) => ({ id: i, date: new Date(Date.UTC(2026, 11, 5 + i)).toISOString(), order: i, title: null, notes: null, items: [] }));
+  const stay = { ...trip, days, places: [place(9, "집", { category: "stay", lat: 34.6687, lng: 135.5013 })] } as unknown as TripDetail;
+  const extras = searchExtras(stay);
+  const find = (q: string) => searchTrip(stay, q, localGuideFor("Asia/Tokyo"), 8, extras);
+  it("여행자가 칠 법한 말은 빈손으로 안 돌아옴", () => {
+    const words = ["화장실", "환불", "막차", "약국", "환전", "이코카", "전자레인지", "라피트", "설날", "크리스마스", "스카이빌딩", "USJ", "금각사", "청수사", "수족관", "콘센트"];
+    expect(words.filter((w) => find(w).total === 0)).toEqual([]);
+    expect(find("화장실").phrases[0].local).toBe("トイレはどこですか？");
+    expect(find("약국").phrases.map((p) => p.ko)).toEqual(["약국 어디예요?"]);
+    expect(find("스카이빌딩").infos.some((x) => x.spot != null)).toBe(true);
+  });
+  it("일본 밖 여행엔 없음", () => expect(searchExtras({ ...stay, timezone: "Asia/Taipei" })).toEqual([]));
 });

@@ -1,5 +1,5 @@
 import { describe, it } from "node:test";
-import { eveNight, closedMark, newYearDays, newYearTips, shrinesFor, toggleClosedDate } from "@/lib/new-year";
+import { airportRush, closedMark, eveNight, newYearDays, newYearTips, shrinesFor, toggleClosedDate } from "@/lib/new-year";
 import { expect } from "./expect";
 
 const DAYS = ["2026-12-28", "2026-12-29", "2026-12-31", "2027-01-01", "2027-01-03", "2027-01-04"];
@@ -41,5 +41,13 @@ describe("eveNight", () => {
     expect(eveNight("2026-12-31", "오사카")!.includes("난카이")).toBe(true);
     expect(eveNight("2026-12-31", "삿포로")!.includes("막차")).toBe(true);
     expect(eveNight("2027-12-31", "오사카")!.includes("막차")).toBe(true);
+  });
+});
+
+describe("airportRush", () => {
+  it("연말연시에 나가는 날만", () => {
+    expect(airportRush("2027-01-03")!.includes("휴일 시간표")).toBe(true);
+    expect(airportRush("2026-12-26")!.includes("휴일 시간표")).toBe(false);
+    expect(airportRush("2027-01-06")).toBe(null);
   });
 });

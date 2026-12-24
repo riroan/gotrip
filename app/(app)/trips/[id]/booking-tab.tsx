@@ -84,7 +84,6 @@ export function BookingTab({
   const sortedAll = [...bookings].sort((a, b) =>
     bookingIsoToInput(a.startAt, a.localTime).localeCompare(bookingIsoToInput(b.startAt, b.localTime)),
   );
-  // 지난 예약이 3개 이상이면 접어 둠 — 한 달 여행에서 끝난 항공·교통이 위를 다 차지하던 것
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [showPast, setShowPast] = useState(false);
   const [seenFocus, setSeenFocus] = useState<number | null>(null);
@@ -98,9 +97,6 @@ export function BookingTab({
     if (focus) return revealWhenReady(`[data-find="booking-${focus.id}"]`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusKey]);
-  const pastCount = sortedAll.filter((b) => isBookingPast(b, timezone)).length;
-  const foldPast = pastCount >= 3 && !showPast;
-  const sorted = foldPast ? sortedAll.filter((b) => !isBookingPast(b, timezone)) : sortedAll;
   // 숙소 예약이 없는 밤 (숙소를 하나라도 넣었을 때만) — 기간을 늘리거나 도시를 옮기는 여행에서 빈 밤을 놓치지 않게
   // 화면이 붙은 뒤에만 — 예전 방식(기기 시간대) 예약은 서버(UTC)와 날짜가 달라질 수 있음
   const hydrated = useHydrated();
@@ -120,6 +116,13 @@ export function BookingTab({
   } catch {
     /* 잘못된 시간대 */
   }
+  // 어제까지 끝난 예약은 접어 둠 — 여행 중에 탄 입국편이 늘 맨 위에 있던 것. 오늘 끝난 건 아직 볼 일이 있어 그대로,
+  // 남은 예약이 없으면(끝난 여행) 다 보여 줌
+  const isOld = (b: (typeof bookings)[number]) =>
+    isBookingPast(b, timezone) && (todayISO == null || bookingIsoToInput(b.endAt ?? b.startAt, b.localTime).slice(0, 10) < todayISO);
+  const oldCount = sortedAll.filter(isOld).length;
+  const pastCount = oldCount < sortedAll.length ? oldCount : 0;
+  const sorted = pastCount > 0 && !showPast ? sortedAll.filter((b) => !isOld(b)) : sortedAll;
 
   if (bookings.length === 0) {
     return (
@@ -203,7 +206,7 @@ export function BookingTab({
             귀국편 예약이 없어 — <span className="text-[var(--color-cyan)]">추가하기</span>
           </button>
         )}
-        {pastCount >= 3 && (
+        {pastCount > 0 && (
           <button
             type="button"
             onClick={() => setShowPast((v) => !v)}
@@ -221,7 +224,7 @@ export function BookingTab({
           return (
             <Fragment key={b.id}>
               {date !== prevDate && (
-                <h3 className={cn("text-caption font-semibold text-[var(--color-text-3)] font-mono", (i > 0 || pastCount >= 3) && "mt-3")}>
+                <h3 className={cn("text-caption font-semibold text-[var(--color-text-3)] font-mono", (i > 0 || pastCount > 0) && "mt-3")}>
                   {formatDayMarker(`${date}T00:00:00Z`)}
                 </h3>
               )}

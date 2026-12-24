@@ -15,17 +15,21 @@ import {
   MapPin,
   MessageCircle,
   Phone,
+  Plus,
   Search,
   ShoppingBasket,
   X,
 } from "lucide-react";
 import { DraggableSheet, chipClass } from "@/components/ui";
-import type { TripDetail } from "@/lib/hooks/use-trip-data";
+import { useCreatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { hasSpot } from "@/lib/city-spots";
+import { haptic } from "@/lib/haptic";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatBookingTime } from "@/lib/booking-time";
 import { localGuideFor } from "@/lib/local-guide";
 import { formatMoney } from "@/lib/money";
 import { useToast } from "@/lib/toast";
+import { searchExtras, type ExtraInfo } from "@/lib/search-extra";
 import { searchTrip } from "@/lib/trip-search";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
@@ -74,7 +78,8 @@ export default function TripSearchSheet({
   // 목록이 길어도 글자 입력이 밀리지 않게
   const dq = useDeferredValue(q);
   const guide = useMemo(() => localGuideFor(trip.timezone), [trip.timezone]);
-  const res = useMemo(() => searchTrip(trip, dq, guide), [trip, dq, guide]);
+  const extras = useMemo(() => searchExtras(trip), [trip]);
+  const res = useMemo(() => searchTrip(trip, dq, guide, 8, extras), [trip, dq, guide, extras]);
   const garbage = useMemo(() => (trip.timezone === "Asia/Tokyo" ? garbageHits(dq) : []), [trip.timezone, dq]);
   // 살 물건 이름 — '살 것'에 적지 않아도 일본어로 바로 물어보게
   const buy = useMemo(() =>
@@ -328,7 +333,8 @@ export default function TripSearchSheet({
                       <span className="flex-1 min-w-0 text-body-s">{it.title}</span>
                       <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)] transition-transform group-open:rotate-90" />
                     </summary>
-                    <p className="px-3 pb-3 text-caption text-[var(--color-text-2)] leading-relaxed">{it.body}</p>
+                    <p className="px-3 pb-3 text-caption text-[var(--color-text-2)] leading-relaxed whitespace-pre-line">{it.body}</p>
+                    {it.spot && <SpotButtons trip={trip} spot={it.spot} />}
                     {it.tel && (
                       <div className="px-3 pb-3 flex flex-wrap gap-1.5">
                         {it.tel.map((t) => (
@@ -367,6 +373,35 @@ export default function TripSearchSheet({
         onSpeak={canSpeak && shown && guide ? () => speak(shown.local, guide.lang) : undefined}
       />
     </DraggableSheet>
+  );
+}
+
+/** 명소·행사 — 지도로 보거나 '날짜 미정' 장소로 담기 */
+function SpotButtons({ trip, spot }: { trip: TripDetail; spot: NonNullable<ExtraInfo["spot"]> }) {
+  const create = useCreatePlace(trip.id);
+  const { show } = useToast();
+  const has = hasSpot({ ...spot }, trip.places);
+  const chip = "pressable inline-flex items-center gap-1.5 h-10 px-3 rounded-full bg-[var(--color-elevated)] border border-[var(--color-line-2)] text-caption font-semibold";
+  return (
+    <div className="px-3 pb-3 flex flex-wrap gap-1.5">
+      <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.ja)}`} target="_blank" rel="noopener noreferrer" className={chip}>
+        <MapPin aria-hidden className="w-3.5 h-3.5 text-[var(--color-cyan)]" />
+        구글 지도
+      </a>
+      <button
+        type="button"
+        disabled={has}
+        onClick={() => {
+          haptic();
+          create.mutate({ name: spot.name, address: spot.ja, lat: spot.lat, lng: spot.lng, category: spot.category, notes: spot.notes });
+          show({ variant: "success", title: "담았어 — 날짜 미정", description: spot.name });
+        }}
+        className={chip}
+      >
+        {has ? <Check aria-hidden className="w-3.5 h-3.5" /> : <Plus aria-hidden className="w-3.5 h-3.5 text-[var(--color-cyan)]" />}
+        {has ? "담겨 있어" : "담기"}
+      </button>
+    </div>
   );
 }
 

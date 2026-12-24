@@ -251,6 +251,6 @@ export function spotNotes(s: CitySpot): string {
 }
 
 /** 이미 담은 곳인지 — 이름이 같거나, 구글 검색으로 넣어 이름이 달라도 바로 그 자리(120m) */
-export function hasSpot(s: CitySpot, places: { name: string; lat: number | null; lng: number | null }[]): boolean {
+export function hasSpot(s: Pick<CitySpot, "name" | "ja" | "lat" | "lng">, places: { name: string; lat: number | null; lng: number | null }[]): boolean {
   return places.some((p) => p.name === s.name || p.name === s.ja || (p.lat != null && p.lng != null && (haversineKm(s, { lat: p.lat, lng: p.lng }) ?? 9) < 0.12));
 }

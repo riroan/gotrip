@@ -116,7 +116,7 @@ export const BudgetCard = memo(function BudgetCard({ trip }: { trip: TripDetail 
         {s.projected != null && s.daysLeft > 0 && (
           <li className={paceOver ? "text-[var(--color-amber)]" : "text-[var(--color-text-3)]"}>
             지금 페이스면 총 {fmt(s.projected)}
-            {paceOver ? " — 예산 넘을 것 같아" : " — 예산 안"}
+            {over ? "" : paceOver ? " — 예산 넘을 것 같아" : " — 예산 안"}
           </li>
         )}
         {s.unconverted.length > 0 && (

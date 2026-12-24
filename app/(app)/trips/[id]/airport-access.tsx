@@ -7,6 +7,7 @@ import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { airportsOf, landingOf, ridesFor, stayAreaOf } from "@/lib/airport-access";
 import { chipClass } from "@/components/ui";
 import { stayHomeOn } from "@/lib/day-hops";
+import { airportRush } from "@/lib/new-year";
 import { cn } from "@/lib/utils";
 
 export function AirportAccess({ trip, out = false, open = false, className }: { trip: TripDetail; out?: boolean; open?: boolean; className?: string }) {
@@ -26,6 +27,7 @@ export function AirportAccess({ trip, out = false, open = false, className }: { 
   const to = area ? area.name : "시내";
   const landing = out ? null : landingOf(trip);
   const late = !!landing?.late;
+  const rush = out ? airportRush(trip.endDate.slice(0, 10)) : null;
   return (
     <details open={open} className={cn("group rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)]", className)}>
       <summary className="pressable list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-12 px-4 py-3 flex items-center gap-3">
@@ -33,7 +35,7 @@ export function AirportAccess({ trip, out = false, open = false, className }: { 
         <span className="flex-1 min-w-0">
           <span className="block text-body-s font-semibold">{out ? `${to}에서 ${from}까지` : `${from}에서 ${to}까지`}</span>
           <span className={cn("block truncate text-caption group-open:hidden", late ? "font-semibold text-[var(--color-warn)]" : "text-[var(--color-text-3)]")}>
-            {late ? `${landing?.time} 도착 — 막차·늦은 체크인 확인` : rides.map((r) => r.ride.name).join(" · ")}
+            {late ? `${landing?.time} 도착 — 막차·늦은 체크인 확인` : rush ? "연말연시라 붐벼 — 넉넉히 나서기" : rides.map((r) => r.ride.name).join(" · ")}
           </span>
         </span>
         <ChevronDown aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)] transition-transform group-open:rotate-180" />
@@ -48,6 +50,7 @@ export function AirportAccess({ trip, out = false, open = false, className }: { 
             ))}
           </div>
         )}
+        {rush && <p className="mb-3 text-caption leading-relaxed text-[var(--color-amber)]">{rush}</p>}
         {airport.tip && <p className="mb-3 text-caption leading-relaxed text-[var(--color-text-2)]">{airport.tip}</p>}
         <ul className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
           {shown.map(({ ride, fits }) => (

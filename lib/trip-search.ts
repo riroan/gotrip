@@ -1,7 +1,8 @@
 // 여행 전체 찾기 — 장소·예약·체크리스트·경비·여행 메모·현지 가이드를 한 칸에서.
 // 한 달이면 장소 60곳·경비 150건이 다섯 탭에 흩어져 "그거 어디 적었더라"가 제일 오래 걸림.
 import type { TripDetail } from "@/lib/hooks/trip-data/core";
-import type { InfoItem, LocalGuide, Phrase } from "@/lib/local-guide";
+import type { LocalGuide, Phrase } from "@/lib/local-guide";
+import { alsoWord, type ExtraInfo } from "@/lib/search-extra";
 import { CITY_FOOD, foodCityOf } from "@/lib/city-food";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { totalsByCurrency } from "@/lib/money";
@@ -20,7 +21,7 @@ export type TripSearchResult = {
   expenses: ExpenseHit[];
   notes: NoteHit[];
   phrases: Phrase[];
-  infos: InfoItem[];
+  infos: ExtraInfo[];
   total: number;
 };
 
@@ -60,7 +61,7 @@ function byRank<T>(list: T[], r: (t: T) => number, max: number): T[] {
     .map((x) => x.v);
 }
 
-export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide | null, max = 8): TripSearchResult {
+export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide | null, max = 8, extras: ExtraInfo[] = []): TripSearchResult {
   const terms = query.trim().split(/\s+/).map(norm).filter(Boolean);
   if (terms.length === 0) return EMPTY;
 
@@ -128,10 +129,18 @@ export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide |
     .slice(0, 5)
     .map((line) => ({ line }));
 
+  // 비슷한 말("이코카" → 교통카드)은 친 말로 찾은 것 뒤에
+  const also = alsoWord(query);
+  const guideRank = (names: string[], others: (string | undefined)[]) => {
+    const r = rank(terms, names, others);
+    if (r >= 0 || !also) return r;
+    const a = rank([norm(also)], names, others);
+    return a >= 0 ? a + 4 : -1;
+  };
   const phrases = guide
-    ? byRank<Phrase>([...guide.groups.flatMap((g) => g.phrases), ...(guide.read ?? []).flatMap((g) => g.items), ...new Set(Object.values(guide.season ?? {}).flat()), ...(guide.season ? (CITY_FOOD[foodCityOf(trip.title, trip.places) ?? ""] ?? []) : [])], (p) => rank(terms, [p.ko], [p.local, p.reading, ...(p.replies ?? []).flatMap((r) => [r.ko, r.local])]), 5)
+    ? byRank<Phrase>([...guide.groups.flatMap((g) => g.phrases), ...(guide.read ?? []).flatMap((g) => g.items), ...new Set(Object.values(guide.season ?? {}).flat()), ...(guide.season ? (CITY_FOOD[foodCityOf(trip.title, trip.places) ?? ""] ?? []) : [])], (p) => guideRank([p.ko], [p.local, norm(p.reading).startsWith(terms.join("")) ? p.reading : "", ...(p.replies ?? []).flatMap((r) => [r.ko, r.local])]), 5)
     : [];
-  const infos = guide ? byRank(guide.info, (it) => rank(terms, [it.title], [it.body]), 3) : [];
+  const infos = guide ? byRank<ExtraInfo>([...guide.info, ...extras], (it) => guideRank([it.title], [it.body, it.keys]), 5) : [];
 
   // 하루 이름 — "가마쿠라 언제 가기로 했지?"
   const days = trip.days.flatMap((d, idx) => (d.title && hasAll(terms, [d.title]) ? [{ idx, title: d.title, date: d.date }] : [])).slice(0, max);
