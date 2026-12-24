@@ -48,6 +48,14 @@ export function foldLine(line: string): string {
 
 export const KIND_LABEL: Record<string, string> = { flight: "✈️", stay: "🏨", transport: "🚆", activity: "🎟️" };
 
+/** 시작 기준 알림 — 비행기는 공항에 있어야 할 시각(국제선 2시간·국내선 1시간 전)보다 일찍, 나설 때쯤. 식당·체험은 1시간, 교통은 30분 전 */
+export function alarmFor(b: { kind: string; title: string; location: string | null }): string {
+  if (b.kind === "flight") return isDomesticRoute(`${b.title} ${b.location ?? ""}`) ? "-PT2H" : "-PT4H";
+  return b.kind === "activity" ? "-PT1H" : "-PT30M";
+}
+/** 체크아웃은 전날 저녁 8시에 — 한 달 묵은 짐은 아침에 싸면 늦음 */
+export const checkoutAlarm = (wall: string) => `-PT${4 * 60 + Number(wall.slice(11, 13)) * 60 + Number(wall.slice(14, 16))}M`;
+
 /** opens: 메모의 '예약 오픈: 2/10' — 종일 일정 + 그날 09:00 알림 (앱을 안 열어도 캘린더가 알려 줌) */
 export function bookingsToIcs(
   tripTitle: string,
@@ -65,8 +73,10 @@ export function bookingsToIcs(
   ];
   for (const b of bookings) {
     const start = new Date(b.startAt);
-    // 끝 시각 없으면 1시간짜리
-    const endIso = b.endAt && new Date(b.endAt) > start ? b.endAt : new Date(start.getTime() + 3600_000).toISOString();
+    const stay = b.kind === "stay";
+    const out = stay && b.endAt && new Date(b.endAt) > start ? b.endAt : null;
+    // 끝 시각 없으면 1시간짜리. 숙소는 한 달이 달력을 통째로 덮지 않게 체크인·체크아웃을 따로 (구독과 같은 모양)
+    const endIso = !stay && b.endAt && new Date(b.endAt) > start ? b.endAt : new Date(start.getTime() + 3600_000).toISOString();
     const desc = [b.code ? `예약번호: ${b.code}` : null, b.notes].filter(Boolean).join("\n");
     lines.push(
       "BEGIN:VEVENT",
@@ -74,15 +84,27 @@ export function bookingsToIcs(
       `DTSTAMP:${dtstamp}`,
       `DTSTART:${icsTime(b.startAt, b.localTime)}`,
       `DTEND:${icsTime(endIso, b.localTime)}`,
-      `SUMMARY:${escapeIcs(`${KIND_LABEL[b.kind] ?? ""} ${b.title}`.trim())}`,
+      `SUMMARY:${escapeIcs(`${KIND_LABEL[b.kind] ?? ""} ${stay ? "체크인 " : ""}${b.title}`.trim())}`,
     );
     if (b.location) lines.push(`LOCATION:${escapeIcs(b.location)}`);
     if (desc) lines.push(`DESCRIPTION:${escapeIcs(desc)}`);
-    // 항공·교통은 출발 2시간/30분 전, 식당·체험 예약은 1시간 전(이동 시간) 알림
-    if (b.kind !== "stay") {
-      lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escapeIcs(b.title)}`, `TRIGGER:${b.kind === "flight" ? (isDomesticRoute(`${b.title} ${b.location ?? ""}`) ? "-PT1H" : "-PT2H") : b.kind === "activity" ? "-PT1H" : "-PT30M"}`, "END:VALARM");
+    if (!stay) {
+      lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escapeIcs(b.title)}`, `TRIGGER:${alarmFor(b)}`, "END:VALARM");
     }
     lines.push("END:VEVENT");
+    if (!out) continue;
+    const title = escapeIcs(`${KIND_LABEL.stay} 체크아웃 ${b.title}`);
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:gotrip-booking-${b.id}-out@gotrip`,
+      `DTSTAMP:${dtstamp}`,
+      `DTSTART:${icsTime(out, b.localTime)}`,
+      `DTEND:${icsTime(new Date(new Date(out).getTime() + 1800_000).toISOString(), b.localTime)}`,
+      `SUMMARY:${title}`,
+      ...(b.location ? [`LOCATION:${escapeIcs(b.location)}`] : []),
+      ...(b.localTime ? ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${title}`, `TRIGGER:${checkoutAlarm(out)}`, "END:VALARM"] : []),
+      "END:VEVENT",
+    );
   }
   for (const o of opens) {
     // label: '무료 취소 마감' 처럼 다른 종류의 날짜 일정 (기본은 예약 오픈)

@@ -47,7 +47,7 @@ describe("calendar feed", () => {
   });
   it("keeps legacy bookings as real instants and warns before flights", () => {
     expect(event("booking-7").includes("DTSTART:20261226T011500Z")).toBe(true);
-    expect(event("booking-6").includes("TRIGGER:-PT2H")).toBe(true);
+    expect(event("booking-6").includes("TRIGGER:-PT4H")).toBe(true);
   });
   it("marks pickup days, asks to check over New Year, and never leaks notes", () => {
     expect(event("garbage-10").includes("타는 쓰레기")).toBe(true); // 목

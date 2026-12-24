@@ -483,7 +483,12 @@ describe("ics", () => {
     expect(ics).toContain("DTEND:20261209T123000\r\n");
     expect(ics).toContain("DTSTART:20261209T150000Z\r\n");
     expect(ics).toContain("DTEND:20261209T160000Z\r\n");
-    expect(ics).toContain("TRIGGER:-PT2H");
+    expect(ics).toContain("TRIGGER:-PT4H");
+    // 숙소는 체크인·체크아웃 따로, 체크아웃 알림은 전날 저녁 8시
+    const stay = bookingsToIcs("오사카", [{ id: 9, kind: "stay", title: "난바 집", startAt: "2026-12-05T15:00:00.000Z", endAt: "2027-01-03T10:30:00.000Z", localTime: true, location: null, code: null, notes: null }]);
+    expect(stay).toContain("DTSTART:20261205T150000\r\nDTEND:20261205T160000\r\nSUMMARY:🏨 체크인 난바 집\r\n");
+    expect(stay).toContain("DTSTART:20270103T103000\r\nDTEND:20270103T110000\r\nSUMMARY:🏨 체크아웃 난바 집\r\n");
+    expect(stay).toContain("TRIGGER:-PT870M");
     expect(ics).toContain("DESCRIPTION:예약번호: AB12");
     expect(ics.split("BEGIN:VALARM").length).toBe(2);
     const withOpens = bookingsToIcs("도쿄", [], new Date("2026-12-01T00:00:00Z"), [{ id: 7, title: "지브리 미술관", date: "2027-02-28" }]);

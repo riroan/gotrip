@@ -1,8 +1,7 @@
 // 캘린더 구독(webcal) 피드 — 아이폰 캘린더·위젯·워치에 일정이 따라오게. .ics 를 한 번 넣는 것(lib/ics.ts)과
 // 달리 캘린더 앱이 스스로 다시 받아 감. 예약번호·메모·경비는 안 실음 (주소가 새어도 일정만 보이게).
-import { isDomesticRoute } from "@/lib/airports";
 import { noPickup } from "@/lib/garbage";
-import { escapeIcs, foldLine, KIND_LABEL } from "@/lib/ics";
+import { alarmFor, checkoutAlarm, escapeIcs, foldLine, KIND_LABEL } from "@/lib/ics";
 import { placeLabel } from "@/lib/place-label";
 import { garbageOn, parseGarbage } from "@/lib/weekday-notes";
 
@@ -96,7 +95,7 @@ function tripEvents(trip: FeedTrip): FeedEvent[] {
       // 한 달 숙소가 달력을 통째로 덮지 않게 체크인·체크아웃만
       out.push({ uid: `booking-${b.id}`, start: at(b.startAt), end: at(plus(b.startAt, HOUR)), summary: `${icon} 체크인 ${b.title}`.trim(), ...base });
       if (b.endAt && b.endAt > b.startAt)
-        out.push({ uid: `booking-${b.id}-out`, start: at(b.endAt), end: at(plus(b.endAt, HOUR / 2)), summary: `${icon} 체크아웃 ${b.title}`.trim(), ...base });
+        out.push({ uid: `booking-${b.id}-out`, start: at(b.endAt), end: at(plus(b.endAt, HOUR / 2)), summary: `${icon} 체크아웃 ${b.title}`.trim(), ...base, alarm: b.localTime ? checkoutAlarm(b.endAt.toISOString()) : undefined });
       continue;
     }
     // 도착 시각은 도착지 기준이라 시차가 있으면 출발보다 이를 수 있음 — 그땐 1시간짜리로
@@ -107,7 +106,7 @@ function tripEvents(trip: FeedTrip): FeedEvent[] {
       end: at(end),
       summary: `${icon} ${b.title}`.trim(),
       ...base,
-      alarm: b.kind === "flight" ? (isDomesticRoute(`${b.title} ${b.location ?? ""}`) ? "-PT1H" : "-PT2H") : b.kind === "activity" ? "-PT1H" : "-PT30M",
+      alarm: alarmFor(b),
     });
   }
   return out;

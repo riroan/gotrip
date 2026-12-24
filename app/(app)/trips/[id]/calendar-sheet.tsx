@@ -11,7 +11,7 @@ export function CalendarSheet({ tripId, open, onOpenChange }: { tripId: number; 
         <CalendarLink />
       </div>
       <div className="mt-5 pt-4 border-t border-[var(--color-line)]">
-        {/* iPhone: 열면 캘린더 "모든 이벤트 추가" — 비행기 2시간 전 알림 포함 */}
+        {/* iPhone: 열면 캘린더 "모든 이벤트 추가" — 비행기·체크아웃 알림 포함 */}
         <a
           href={`/api/trips/${tripId}/calendar`}
           className="pressable tap-target text-body-s text-[var(--color-cyan)] underline underline-offset-4"
