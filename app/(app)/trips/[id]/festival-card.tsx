@@ -86,8 +86,10 @@ export function FestivalCard({ trip }: { trip: TripDetail }) {
 
 /** 오늘·내일 화면의 한 줄 */
 export function FestivalLine({ trip, iso, className }: { trip: TripDetail; iso: string; className?: string }) {
-  // 보름씩 하는 건 시작하는 날에만 — 날마다 같은 줄이 뜨지 않게
-  const list = festivalsOnDay(trip, iso).filter((x) => x.from === iso || Date.parse(x.to) - Date.parse(x.from) < 5 * 86_400_000);
+  // 보름·두 달씩 하는 건 시작하는 날·여행 첫날과 끝나기 사흘 전·마지막 날에만 — 날마다 같은 줄이 뜨지 않게
+  const long = (x: FestivalDay) => Date.parse(x.to) - Date.parse(x.from) >= 5 * 86_400_000;
+  const left = (x: FestivalDay) => (Date.parse(x.to) - Date.parse(iso)) / 86_400_000;
+  const list = festivalsOnDay(trip, iso).filter((x) => !long(x) || x.from === iso || iso === trip.startDate.slice(0, 10) || left(x) === 3 || left(x) === 0);
   if (list.length === 0) return null;
   return (
     <div className={cn("flex items-start gap-1.5 text-micro text-[var(--color-amber)]", className)}>
@@ -95,7 +97,8 @@ export function FestivalLine({ trip, iso, className }: { trip: TripDetail; iso: 
       <span className="min-w-0">
         {list.map((x) => (
           <span key={x.name} className="block">
-            <b>{x.name}</b> — {x.note}
+            <b>{x.name}</b>
+            {long(x) && (left(x) === 0 ? " (마지막 날)" : ` (${formatDayMarker(x.to)}까지)`)} — {x.note}
           </span>
         ))}
       </span>

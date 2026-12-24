@@ -30,6 +30,13 @@ describe("축제·행사 날짜", () => {
     expect(got.some((x) => x.name === "도쿄 마라톤")).toBe(false);
     expect(festivalsIn(range("2027-03-05", 30), () => null)).toEqual([]);
   });
+  it("그해만 하는 겨울 불빛은 발표된 날짜에만", () => {
+    expect(names("오사카", "2026-12-24").includes("미도스지 일루미네이션")).toBe(true);
+    expect(names("오사카", "2027-01-01").includes("미도스지 일루미네이션")).toBe(false);
+    expect(names("오사카", "2027-12-24").includes("미도스지 일루미네이션")).toBe(false);
+    const got = festivalsIn(range("2026-12-05", 30), () => "오사카").filter((x) => x.name === "미도스지 일루미네이션");
+    expect(got.map((x) => [x.from, x.to])).toEqual([["2026-12-05", "2026-12-31"]]);
+  });
   it("달마다 여는 시장은 따로따로", () => {
     const got = festivalsIn(range("2027-03-05", 30), () => "도쿄").filter((x) => x.name === "오에도 골동시장");
     expect(got.map((x) => x.from)).toEqual(["2027-03-07", "2027-03-21"]);
