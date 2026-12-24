@@ -1,6 +1,7 @@
 "use client";
 
 // 숙소 후보 비교 — 정하기 전 단계. 관리비·광열비·청소비까지 더한 총액으로 줄 세우고, 고르면 숙소 예약으로.
+import { enterToNext } from "@/lib/enter-to-next";
 import { BookingDialog } from "./sheets";
 import { useState } from "react";
 import { ChevronDown, ChevronLeft, Copy, ExternalLink, MapPin, MessageCircleQuestion, Plus, Share, TrainFront } from "lucide-react";
@@ -406,11 +407,11 @@ function OptionForm({ trip, nights, initial, area, onDone }: { trip: TripDetail;
   );
 
   return (
-    <form data-keep onSubmit={submit} className="flex flex-col gap-3 pt-3 pb-6">
-      <input value={f.name} onChange={set("name")} maxLength={100} placeholder="이름 — 예: 긴시초 먼슬리맨션" aria-label="숙소 이름" className={inputClass} />
-      <input value={f.link} onChange={set("link")} maxLength={1000} placeholder="링크 (선택)" aria-label="링크" inputMode="url" autoCapitalize="none" className={inputClass} />
+    <form data-keep onSubmit={submit} onKeyDown={enterToNext} className="flex flex-col gap-3 pt-3 pb-6">
+      <input value={f.name} onChange={set("name")} maxLength={100} placeholder="이름 — 예: 긴시초 먼슬리맨션" aria-label="숙소 이름" enterKeyHint="next" className={inputClass} />
+      <input value={f.link} onChange={set("link")} maxLength={1000} placeholder="링크 (선택)" aria-label="링크" enterKeyHint="next" inputMode="url" autoCapitalize="none" className={inputClass} />
       <div className="flex gap-2">
-        <input value={f.area} onChange={set("area")} maxLength={100} placeholder="동네·역 (선택)" aria-label="동네나 역" className={cn(inputClass, "flex-1 min-w-0")} />
+        <input value={f.area} onChange={set("area")} maxLength={100} placeholder="동네·역 (선택)" aria-label="동네나 역" enterKeyHint="next" className={cn(inputClass, "flex-1 min-w-0")} />
         <label className="relative w-[7.5rem] shrink-0">
           <input value={f.walk} onChange={set("walk", true)} inputMode="numeric" placeholder="역까지" aria-label="역까지 걸어서 몇 분" className={cn(inputClass, "pr-8")} />
           <span aria-hidden className="absolute right-3 top-1/2 -translate-y-1/2 text-caption text-[var(--color-text-3)]">

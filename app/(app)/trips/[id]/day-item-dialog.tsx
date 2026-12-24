@@ -326,9 +326,9 @@ export function DayItemDialog({
             <Input
               id="di-dur"
               type="number"
+              inputMode="numeric" // 아이폰 숫자판
               min={0}
               max={1440}
-              step={5}
               value={durationMin}
               onChange={(e) => setDurationMin(e.target.value)}
               placeholder="예: 90"

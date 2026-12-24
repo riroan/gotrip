@@ -1,5 +1,6 @@
 "use client";
 
+import { enterToNext } from "@/lib/enter-to-next";
 import { dateFormat } from "@/lib/intl";
 import { Check, ClipboardPaste } from "lucide-react";
 import { useState } from "react";
@@ -285,7 +286,7 @@ export function BookingDialog({
       title={isEdit ? "예약 편집" : asCopy ? "복제해서 새 예약" : "새 예약"}
       srDescription={isEdit ? "예약 정보 수정" : "새 예약 추가"}
     >
-      <form onSubmit={submit} className="space-y-5 mt-4">
+      <form onSubmit={submit} onKeyDown={enterToNext} className="space-y-5 mt-4">
         {mode.kind === "create" && (
           <PasteFill
             onFill={([first, second]) => {
@@ -359,6 +360,7 @@ export function BookingDialog({
           <Label htmlFor="bk-title">제목</Label>
           <Input
             id="bk-title"
+            enterKeyHint="next"
             required
             maxLength={200}
             autoFocus={!isEdit}
@@ -447,6 +449,7 @@ export function BookingDialog({
           </Label>
           <Input
             id="bk-location"
+            enterKeyHint="next"
             maxLength={300}
             value={location}
             onChange={(e) => setLocation(e.target.value)}
@@ -468,9 +471,13 @@ export function BookingDialog({
           </Label>
           <Input
             id="bk-code"
+            enterKeyHint="next"
             maxLength={60}
             value={code}
             onChange={(e) => setCode(e.target.value)}
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
             placeholder={kind === "flight" ? "예: OZ102" : "예: ABC1234"}
           />
         </div>

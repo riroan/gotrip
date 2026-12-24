@@ -609,6 +609,7 @@ export function ExpenseTab({
             onChange={(e) => typeMemo(e.target.value)}
             maxLength={200}
             placeholder="메모 (선택)"
+            enterKeyHint="done"
             aria-label="메모"
             className="flex-1 min-w-0 max-[359px]:basis-full h-11 md:h-9 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-body-s outline-none focus:border-[var(--color-cyan)]"
           />
