@@ -81,6 +81,7 @@ export default async function EditTripPage({
           dayCount: trip.days.length,
           assignedDayItemCount,
           itemsPerDay,
+          titlePerDay: days.map((d) => d.title),
           stayCheckout,
           sample,
         }}

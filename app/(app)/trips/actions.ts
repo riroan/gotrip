@@ -81,7 +81,7 @@ export async function getNextPrep(tripId: number, daysUntil: number) {
       startDate: true,
       timezone: true,
       days: { select: { date: true } },
-      checklists: { select: { text: true, done: true } },
+      checklists: { select: { text: true, done: true, category: true } },
       expenses: { select: { memo: true, category: true, spentOn: true } },
       bookings: { select: { kind: true } },
     },

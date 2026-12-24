@@ -233,13 +233,23 @@ export function usePlanActions(
     (itemId: number, title = "일정에서 뺐어 (날짜 미정으로)") => {
       const day = trip.days.find((d) => d.items.some((it) => it.id === itemId));
       if (!day) return;
-      const snapshot = [day];
       const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
       qc.setQueryData<TripDetail>(tripKey(trip.id), {
         ...cur,
         days: cur.days.map((d) => ({ ...d, items: d.items.filter((it) => it.id !== itemId) })),
       });
-      let undone = false;
+      let settled = false; // 되돌렸거나 서버로 보냄
+      const commit = () => {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener("visibilitychange", onHide);
+        removeMutate(itemId);
+      };
+      // 토스트(5초)가 닫히기 전에 앱을 내리면 삭제가 안 가서 다시 열 때 되살아났음 (useUndoDelete 와 같은 처리)
+      function onHide() {
+        if (document.visibilityState === "hidden") commit();
+      }
+      document.addEventListener("visibilitychange", onHide);
       show({
         variant: "info",
         title,
@@ -247,20 +257,26 @@ export function usePlanActions(
         action: {
           label: "되돌리기",
           onClick: () => {
-            undone = true;
             const c = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-            qc.setQueryData<TripDetail>(tripKey(trip.id), {
+            // 이미 서버로 보냈으면(앱을 잠깐 내렸다 옴) 같은 자리에 새로 넣음
+            const sent = settled;
+            const back = { ...day.items.find((it) => it.id === itemId)!, ...(sent ? { id: makeOptimisticId() } : {}) };
+            settled = true;
+            document.removeEventListener("visibilitychange", onHide);
+            // 뺀 것 하나만 원래 자리로 — 그 5초 사이 그 날에 넣은 것은 그대로
+            const snap = { ...day, items: day.items.map((it) => (it.id === itemId ? back : it)) };
+            const next = {
               ...c,
-              days: c.days.map((d) => (d.id === day.id ? { ...d, items: snapshot[0].items } : d)),
-            });
+              days: restoreItems(c.days.map((d) => (d.id === day.id ? { ...d, items: [...d.items, back] } : d)), [snap], new Set([back.id])),
+            };
+            qc.setQueryData<TripDetail>(tripKey(trip.id), next);
+            if (sent) layoutMut.mutate(toLayout(next));
           },
         },
-        onClose: () => {
-          if (!undone) removeMutate(itemId);
-        },
+        onClose: commit,
       });
     },
-    [trip, qc, show, removeMutate],
+    [trip, qc, show, removeMutate, layoutMut],
   );
 
   // Day 의 항목 순서를 통째로 교체 (현재 캐시 기준, 그 사이 바뀐 항목은 유지) + 서버 반영.

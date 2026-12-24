@@ -33,6 +33,8 @@ type Props = {
     dayCount: number;
     assignedDayItemCount: number;
     itemsPerDay: number[];
+    /** Day 순서별 하루 이름 — 없어지는 날의 이름을 알려 주려고 */
+    titlePerDay: (string | null)[];
     stayCheckout: string | null;
     /** 정해 둔 날 하나 (Day 번호는 0부터) */
     sample: { order: number; name: string } | null;
@@ -69,6 +71,7 @@ export function EditTripForm({ trip }: Props) {
   const { by, dropped } = valid ? dayMoves(old, next, dateMode) : { by: 0, dropped: [] };
   const dayText = (start: string, order: number) => formatDayMarker(addDaysUtc(start, order));
   const movingCount = dropped.reduce((a, o) => a + (trip.itemsPerDay[o] ?? 0), 0);
+  const goneTitles = dropped.flatMap((o) => (trip.titlePerDay[o] ? [`${dayText(trip.startDate, o)} ${trip.titlePerDay[o]}`] : []));
   const goneText = (() => {
     const label = (o: number) => (dateMode === "keep" ? dayText(trip.startDate, o) : `Day ${o + 1}`);
     if (dropped.length === 0) return "";
@@ -226,6 +229,11 @@ export function EditTripForm({ trip }: Props) {
             <div className="font-semibold mb-1 text-[var(--color-text)]">
               없어지는 날이 {dropped.length}일 있어
             </div>
+            {goneTitles.length > 0 && (
+              <p className="mb-1.5 text-[var(--color-text-2)] leading-relaxed break-words">
+                하루 이름도 같이 지워져: <b className="text-[var(--color-text)]">{goneTitles.join(", ")}</b>
+              </p>
+            )}
             {movingCount === 0 ? (
               <p className="text-[var(--color-text-2)] leading-relaxed">{goneText} — 넣어 둔 장소는 없어.</p>
             ) : (

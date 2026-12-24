@@ -86,18 +86,24 @@ function closedPart(line: string): string {
     .replace(/[(（][^)）]*[)）]/g, (g) => (CLOSED_KEY.test(g) ? g : " "))
     .split(/[,，、/|]/)
     // 키워드 없는 토막은 요일만 나열한 것일 때만 ("휴무: 월, 화" 의 "화") — "수요일은 오후만" 같은 문장은 휴무로 안 읽음
-    .filter((seg) => CLOSED_KEY.test(seg) || /^[\s일월화수목금토日月火水木金土요曜祝공휴·・~〜\-]*$/.test(seg))
+    .filter((seg) => CLOSED_KEY.test(seg) || /^\s*(?:매주|毎週)?[\s일월화수목금토日月火水木金土요曜祝공휴·・~〜\-]*$/.test(seg))
     .join(" ");
 }
 // 구글 지도 요일표를 옮겨 적으면 "월요일 휴무일" / "화요일 휴무일" 처럼 줄이 나뉨 — 휴무 줄을 모두 읽음
 // 표에서 복사하면 요일과 시간이 다른 줄로 떨어짐 ("월요일" ↵ "휴무일") — 요일만 있는 줄은 다음 줄과 붙임
 const joinWeekdayRows = (notes: string | null) =>
   (notes ?? "").replace(/^([ \t]*(?:[일월화수목금토]요일|[日月火水木金土]曜日))[ \t]*\n[ \t]*(?=\S)/gm, "$1 ");
+// 元日 = 1/1, "1월 1일·2일" = "1월 1일·1월 2일" — '일'·'日' 이 일요일로 읽히지 않게 날짜로 풀어 둠
+const spellDates = (l: string) => {
+  let s = l.replace(/元[日旦]/g, "1/1 ");
+  for (let i = 0; i < 5; i++) s = s.replace(/(?<!\d)(\d{1,2})(\s*[월月]\s*)(\d{1,2}[일日]?)(\s*[·・,，、]\s*)(\d{1,2}[일日])(?![曜요])/g, "$1$2$3$4$1$2$5");
+  return s;
+};
 const closedLine = (notes: string | null) =>
-  joinWeekdayRows(notes).split("\n").filter((l) => CLOSED_KEY.test(l) && !IRREGULAR.test(l)).join(" , ");
+  joinWeekdayRows(notes).split("\n").filter((l) => CLOSED_KEY.test(l) && !IRREGULAR.test(l)).map(spellDates).join(" , ");
 // "휴무: 3/25" / "임시휴무 3/25~27" / "12/29-1/3 휴무" / "臨時休業 3月25日" — 날짜로 적은 휴무 (임시 휴업·연말연시).
 // 점 표기("9.30")는 시각과 헷갈려 안 받음. 날짜 바로 뒤 요일("3/25 목", "3/25(목)")은 그날의 요일일 뿐 — 매주 목요일 휴무로 읽지 않게 같이 뗌.
-const CLOSED_DATE = /(?<![\d.:/])(\d{1,2})(?:\/|月\s*)(\d{1,2})日?(?:\s*[~〜～\-–]\s*(?:(\d{1,2})(?:\/|月\s*))?(\d{1,2})日?)?(?![\d.:/])(?:\s*[(（]?[일월화수목금토日月火水木金土][)）]?(?:요일|曜日?)?)?/g;
+const CLOSED_DATE = /(?<![\d.:/])(\d{1,2})(?:\/|\s*[月월]\s*)(\d{1,2})[日일]?(?:(?:\s*[(（][일월화수목금토日月火水木金土](?:요일|曜日?)?[)）])?\s*[~〜～\-–]\s*(?:(\d{1,2})(?:\/|\s*[月월]\s*))?(\d{1,2})[日일]?)?(?![\d.:/])(?:\s*[(（]?[일월화수목금토日月火水木金土][)）]?(?:요일|曜日?)?)?/g;
 function closedDateRanges(line: string): { from: number; to: number }[] {
   const out: { from: number; to: number }[] = [];
   for (const m of line.matchAll(CLOSED_DATE)) {
@@ -113,7 +119,7 @@ function closedDateRanges(line: string): { from: number; to: number }[] {
 export function closedDays(notes: string | null): number[] {
   const line = closedLine(notes);
   if (!line) return [];
-  return weekdaysIn(closedPart(line.replace(CLOSED_DATE, " ")).replace(new RegExp(CLOSED_KEY, "g"), ""));
+  return weekdaysIn(closedPart(line.replace(CLOSED_DATE, " ").replace(/\d{1,2}\s*[일日월月](?![曜요])/g, " ")).replace(new RegExp(CLOSED_KEY, "g"), ""));
 }
 
 // "第2・第4火曜 定休" / "둘째·넷째 화요일 휴무" / "2·4째 주 화 휴무" — 그 달의 몇 번째 요일만 쉬는 가게. 없으면 매주.

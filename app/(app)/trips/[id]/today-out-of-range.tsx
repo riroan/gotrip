@@ -366,7 +366,8 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
   const update = useUpdateChecklist(trip.id);
   // 줄을 눌러 완료/취소 — 같은 키워드의 체크리스트 항목을 체크하거나, 없으면 완료된 항목으로 새로 남김
   function toggle(step: PrepStep, status: PrepStatus) {
-    const match = (c: { text: string }) => step.keywords.some((k) => c.text.toLowerCase().includes(k.toLowerCase()));
+    const match = (c: { text: string; category?: string | null }) =>
+      c.category !== "buy" && step.keywords.some((k) => c.text.toLowerCase().includes(k.toLowerCase()));
     haptic();
     if (status === "done") {
       for (const c of trip.checklists) if (c.done && match(c)) update.mutate({ id: c.id, done: false });

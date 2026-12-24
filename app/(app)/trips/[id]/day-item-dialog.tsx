@@ -105,7 +105,7 @@ export function DayItemDialog({
     }
   }
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: { preventDefault(): void }) {
     e.preventDefault();
     if (!place) return;
     const dur = durationMin.trim() ? Number.parseInt(durationMin, 10) : null;
@@ -228,9 +228,10 @@ export function DayItemDialog({
               {to >= 0 && (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    // 방금 적은 휴무 메모를 보고 뜨는 버튼 — 옮기고 나서 적은 것도 저장 (저장이 끝나면 시트를 닫음)
                     onMoveToDay(item.id, days[to].id);
-                    onOpenChange(false);
+                    void submit(e);
                   }}
                   className="pressable tap-target shrink-0 px-2.5 h-8 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-micro"
                 >

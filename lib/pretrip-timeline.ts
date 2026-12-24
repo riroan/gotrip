@@ -6,7 +6,7 @@ const BASE: PrepStep[] = [
   // 따로 — 숙소만 예약해도 항공권까지 끝난 걸로 보이면 안 됨
   { before: 60, text: "항공권 예약", keywords: ["항공"], byBooking: "flight" },
   { before: 60, text: "숙소 예약", keywords: ["숙소 예약"], byBooking: "stay" },
-  { before: 75, text: "여권 만료일 확인 — 얼마 안 남았으면 재발급부터", keywords: ["여권"] },
+  { before: 75, text: "여권 만료일 확인 — 얼마 안 남았으면 재발급부터", keywords: ["여권 만료", "만료일", "여권 재발급", "여권 갱신"] },
   { before: 30, text: "여행자 보험 가입", keywords: ["보험"] },
   { before: 21, text: "eSIM·유심 준비", keywords: ["esim", "이심", "유심"] },
   { before: 7, text: "환전·트래블카드 충전, 카드 해외결제 확인", keywords: ["환전", "트래블카드", "해외결제"] },
@@ -64,7 +64,7 @@ export function prepTimeline(
   timezone: string,
   tripDays: number,
   daysUntil: number,
-  checklist: { text: string; done: boolean }[],
+  checklist: { text: string; done: boolean; category?: string | null }[],
   bookedKinds: string[] = [],
   months: number[] = [],
   extra: PrepStep[] = [],
@@ -72,7 +72,7 @@ export function prepTimeline(
   const steps = [...BASE, ...(BY_TIMEZONE[timezone] ?? []), ...(tripDays >= 14 ? [...LONG, ...(LONG_BY_TIMEZONE[timezone] ?? [])] : []), ...seasonal(timezone, months), ...extra].sort(
     (a, b) => b.before - a.before,
   );
-  const done = checklist.filter((c) => c.done).map((c) => c.text.toLowerCase());
+  const done = checklist.filter((c) => c.done && c.category !== "buy").map((c) => c.text.toLowerCase());
   return steps.map((step) => {
     const isDone =
       (!!step.byBooking && bookedKinds.includes(step.byBooking)) || step.keywords.some((k) => done.some((t) => t.includes(k.toLowerCase())));

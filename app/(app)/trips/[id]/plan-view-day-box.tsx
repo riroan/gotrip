@@ -70,6 +70,7 @@ function DayBoxImpl({
   onOptimize,
   onSortByTime,
   bookings,
+  hideBookingChips,
   unassignedPlaces,
   onAssignPlace,
   weather,
@@ -151,6 +152,8 @@ function DayBoxImpl({
   onSortByTime?: (dayId: number) => void;
   // Plan 탭: 그날의 예약 이벤트(항공 출발·도착, 체크인·아웃)를 Day 안에 표시. Today 탭은 별도 카드라 생략.
   bookings?: TripDetail["bookings"];
+  /** 예약 줄은 숨기고 경고(예약 필요·시각 어긋남)에만 씀 */
+  hideBookingChips?: boolean;
   // 그날 예보 (Open-Meteo, 16일 이내만)
   weather?: DayWeather;
   // Plan 탭: "날짜 미정" 장소를 이 Day 로 바로 가져오기
@@ -570,7 +573,7 @@ function DayBoxImpl({
 
       {!isCollapsed && !slim && (
         <>
-          {bookingEvents.length > 0 && (
+          {!hideBookingChips && bookingEvents.length > 0 && (
             <ul className="mb-2 flex flex-wrap gap-1.5" aria-label={`Day ${dayNumber} 예약`}>
               {bookingEvents.map(({ booking, label, time }) => (
                 <li

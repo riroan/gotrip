@@ -18,6 +18,7 @@ import {
 import {
   useCreatePlace,
   useLayoutMutation,
+  makeOptimisticId,
   tripKey,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
@@ -107,14 +108,14 @@ export function PlaceDialog({
   // 새 Place 를 target Day 의 끝에 DayItem 으로 추가하는 layout 패치.
   // createMut 이후 호출 — qc 에 새 Place 가 invalidate-refetch 되기 전이라도
   // placeId 만 알면 layout 만 갱신해 서버에서 reconcile.
-  async function appendPlaceToTargetDay(newPlaceId: number) {
+  // 화면에 바로 넣고 저장은 기다리지 않음 — 오프라인이면 저장이 대기열에 머물러 시트의 버튼이 다 잠겼음
+  function appendPlaceToTargetDay(placeId: number) {
     const trip = qc.getQueryData<TripDetail>(tripKey(tripId));
     if (!trip || dayId == null) return;
-    const layout = toLayout(trip);
-    layout.days
-      .find((d) => d.dayId === dayId)
-      ?.items.push({ placeId: newPlaceId, startTime: null, durationMin: null, memo: null });
-    await layoutMut.mutateAsync(layout);
+    const item = { id: makeOptimisticId(), placeId, startTime: null, durationMin: null, memo: null, visitedAt: null, rating: null };
+    const next = { ...trip, days: trip.days.map((d) => (d.id === dayId ? { ...d, items: [...d.items, { ...item, order: d.items.length }] } : d)) };
+    qc.setQueryData<TripDetail>(tripKey(tripId), next);
+    layoutMut.mutate(toLayout(next)); // 실패 토스트는 훅이 띄움
   }
 
   // 검색 input ref — 시트 열림과 quick add 후 자동 focus.
@@ -303,17 +304,10 @@ export function PlaceDialog({
       .sort((a, b) => count.get(b.id)! - count.get(a.id)!)
       .slice(0, 8);
   })();
-  async function addAgain(placeId: number, label: string) {
+  function addAgain(placeId: number, label: string) {
     if (addingId) return;
-    setAddingId(`again-${placeId}`);
-    try {
-      await appendPlaceToTargetDay(placeId);
-      show({ variant: "success", title: `${targetDayLabel} 에 추가됨`, description: label });
-    } catch {
-      /* layout mutation onError 가 토스트 처리 */
-    } finally {
-      setAddingId(null);
-    }
+    appendPlaceToTargetDay(placeId);
+    show({ variant: "success", title: `${targetDayLabel} 에 추가됨`, description: label });
   }
 
   // ---- 지난 여행에서 담은 장소 (검색어가 비었을 때 제안) ----

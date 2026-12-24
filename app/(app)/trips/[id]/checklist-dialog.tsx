@@ -26,12 +26,16 @@ export function ChecklistDialog({
   open,
   onOpenChange,
   mode,
+  category = null,
 }: {
   tripId: number;
   open: boolean;
   onOpenChange: (v: boolean) => void;
   mode: Mode;
+  /** 새로 넣을 목록 — "buy" 면 살 것 */
+  category?: string | null;
 }) {
+  const buy = (mode.kind === "edit" ? mode.item.category : category) === "buy";
   const isEdit = mode.kind === "edit";
   const createMut = useCreateChecklist(tripId);
   const updateMut = useUpdateChecklist(tripId);
@@ -55,7 +59,7 @@ export function ChecklistDialog({
     if (!trimmed) return;
     try {
       if (mode.kind === "create") {
-        await settleUnlessOffline(createMut.mutateAsync({ text: trimmed }));
+        await settleUnlessOffline(createMut.mutateAsync({ text: trimmed, category }));
       } else {
         await settleUnlessOffline(updateMut.mutateAsync({ id: mode.item.id, text: trimmed }));
       }
@@ -89,12 +93,12 @@ export function ChecklistDialog({
       open={open}
       onOpenChange={onOpenChange}
       maxHeightDvh={80}
-      title={isEdit ? "체크리스트 편집" : "새 체크리스트"}
+      title={buy ? (isEdit ? "살 것 편집" : "새 살 것") : isEdit ? "준비물 편집" : "새 준비물"}
       srDescription={isEdit ? "할 일 텍스트 수정" : "새 할 일 추가"}
     >
       <form onSubmit={submit} className="space-y-4 mt-4">
         <div>
-          <Label htmlFor="cl-text">할 일</Label>
+          <Label htmlFor="cl-text">{buy ? "살 것" : "준비물·할 일"}</Label>
           <Input
             id="cl-text"
             autoFocus
@@ -102,7 +106,7 @@ export function ChecklistDialog({
             maxLength={200}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="여권, 환전, 충전기..."
+            placeholder={buy ? "예: 우유, 세제" : "예: 여권, 환전, 충전기"}
           />
         </div>
 

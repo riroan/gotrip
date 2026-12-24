@@ -178,6 +178,7 @@ export function ChecklistTab({
           open={mode != null}
           onOpenChange={(v) => !v && setMode(null)}
           mode={mode ?? { kind: "create" }}
+          category={list === "buy" ? BUY : null}
         />
       </>
     );
@@ -312,6 +313,7 @@ export function ChecklistTab({
         open={mode != null}
         onOpenChange={(v) => !v && setMode(null)}
         mode={mode ?? { kind: "create" }}
+        category={list === "buy" ? BUY : null}
       />
     </div>
   );
