@@ -27,6 +27,20 @@ const BY_TIMEZONE: Record<string, WrapUpItem[]> = {
 // 떠나는 날엔 급한 것부터 — 체크인·짐·반납이 먼저
 const LAST_DAY = ["checkin", "chargers", "return"];
 
+export const DUTY_FREE_USD = 800;
+/** 쇼핑으로 적은 돈이 한국 면세 한도에 가까울 때만 (6할부터). 환율을 모르면 안 띄움. 누구 것인지·이미 먹은 것인지는 모르니 단정하지 않음 */
+export function dutyItem(shoppingKrw: number | null, usd: number | undefined): WrapUpItem | null {
+  if (!shoppingKrw || !usd) return null;
+  const spent = shoppingKrw / usd;
+  if (spent < DUTY_FREE_USD * 0.6) return null;
+  const about = `약 ${(Math.round(spent / 10) * 10).toLocaleString("en-US")}달러`;
+  return {
+    id: "duty",
+    text: `쇼핑으로 적은 돈 ${about} — 한국 면세는 한 사람 ${DUTY_FREE_USD}달러`,
+    hint: "넘으면 들어올 때 신고 — 관세 30%를 깎아 줘(최대 20만 원). 안 하고 걸리면 세금에 40%가 더 붙어",
+  };
+}
+
 /** dLeft: 떠나는 날까지 남은 날 (0 = 오늘 출발). 이미 늦은 것(공항 택배는 이틀 전까지)은 뺌 */
 export function wrapUpItems(timezone: string, dLeft = 2): WrapUpItem[] {
   const all = [...(BY_TIMEZONE[timezone] ?? []), ...COMMON].filter((i) => i.id !== "luggage" || dLeft >= 2);

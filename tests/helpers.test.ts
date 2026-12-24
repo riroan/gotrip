@@ -1379,7 +1379,16 @@ describe("dailyPhrase other countries", () => {
   });
 });
 
-import { wrapUpItems } from "@/lib/wrap-up";
+import { dutyItem, wrapUpItems } from "@/lib/wrap-up";
+describe("dutyItem", () => {
+  it("쇼핑이 면세 한도의 6할을 넘을 때만", () => {
+    expect(dutyItem(600_000, 1400)).toBe(null);
+    expect(dutyItem(1_260_000, 1400)?.text).toBe("쇼핑으로 적은 돈 약 900달러 — 한국 면세는 한 사람 800달러");
+    expect(dutyItem(null, 1400)).toBe(null);
+    expect(dutyItem(1_260_000, undefined)).toBe(null);
+  });
+});
+
 describe("wrapUpItems", () => {
   it("puts country items first, common items for everyone, unique ids", () => {
     const jp = wrapUpItems("Asia/Tokyo");

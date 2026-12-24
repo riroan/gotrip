@@ -66,5 +66,7 @@ it("볼거리에 코인란도리·헬스장·마트는 안 나옴", () => {
   const k = (name: string, category = "etc", alias: string | null = null) => kindOf({ name, category, alias } as never);
   expect(["코인란도리 센타쿠야", "Anytime Fitness なんば", "코쿠민 드럭"].map((n) => k(n))).toEqual([null, null, null]);
   expect(k("라이프 난바점 (LIFE なんば店)", "etc", "동네 마트")).toBe(null);
+  expect([k("동네 코인란도리", null as never), k("업무 슈퍼 난바점"), k("동네 슈퍼"), k("スーパー玉出 日本橋店")]).toEqual([null, null, null, null]);
+  for (const n of ["슈퍼 포테이토", "スーパーポテト", "스마트볼 뉴스타", "미도스지 은행나무길", "시청 앞 일루미네이션"]) expect(k(n)).toBe("see");
   expect([k("돈키호테 도톤보리점"), k("슈퍼 닌텐도 월드"), k("시청 앞 공원", "sight"), k("국제시장 마트료시카 가게")]).toEqual(["see", "see", "see", "see"]);
 });

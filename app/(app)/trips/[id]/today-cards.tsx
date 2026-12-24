@@ -9,7 +9,7 @@ import { areasIn, inAreas } from "@/lib/areas";
 import { keepFree } from "@/lib/day-title";
 import { useState } from "react";
 import { shinkansenTip } from "@/lib/shinkansen";
-import { arrivalItems, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
+import { arrivalItems, dutyItem, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
 import { hasStayTonight } from "@/lib/stay-gaps";
 import { airportBy, isDomesticRoute } from "@/lib/airports";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
@@ -38,6 +38,7 @@ import { isIndoor, isOutdoor, isSunny, isWet, dryDay, tempChange } from "@/lib/w
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
+import { totalInKrw } from "@/lib/fx";
 import { bookingEventsOn, bookingIsoToInput, formatCountdown, freeCancelDaysLeft, dueTime, isMovingDay, placeBooking, reservedFor, tripHour, wallClockNow } from "@/lib/booking-time";
 import { localDateIn } from "@/lib/hooks/use-trip-local-date";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
@@ -1707,14 +1708,19 @@ function TodoCard({ label, sub, storageKey, items }: { label: string; sub: strin
 
 // 떠나기 전 할 일 — 1주 넘는 여행의 마지막 사흘.
 export function WrapUp({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
-  if (trip.days.length < 7 || todayIdx < 0 || todayIdx < trip.days.length - 3) return null;
+  const show = trip.days.length >= 7 && todayIdx >= 0 && todayIdx >= trip.days.length - 3;
+  const bought = show && !trip.timezone.startsWith("Asia/Seoul") ? totalsByCurrency(trip.expenses.filter((e) => e.category === "shopping")) : [];
+  const rates = useKrwRates(bought.length > 0 ? [...bought.map(([c]) => c), "USD"] : []);
+  if (!show) return null;
   const dLeft = trip.days.length - 1 - todayIdx;
+  const duty = rates && dutyItem(totalInKrw(bought, rates), rates.USD);
   return (
     <TodoCard
       label="떠나기 전 할 일"
       sub={dLeft === 0 ? "오늘 출발" : `출발 D-${dLeft}`}
       storageKey={`gotrip:wrapup:${trip.id}`}
-      items={wrapUpItems(trip.timezone, dLeft)}
+      // 아직 더 살 수 있을 때는 맨 위, 떠나는 날엔 급한 것 다음
+      items={dLeft > 0 ? [...(duty ? [duty] : []), ...wrapUpItems(trip.timezone, dLeft)] : [...wrapUpItems(trip.timezone, dLeft), ...(duty ? [duty] : [])]}
     />
   );
 }

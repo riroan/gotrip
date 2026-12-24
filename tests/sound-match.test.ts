@@ -23,6 +23,9 @@ test("한글 제목 예약이 영어 이름 장소의 예약인지 — 낱말이
   expect(reservedFor(b("저녁 예약"), ["Ichiran Dotonbori"])).toBe(false);
   expect(reservedFor(b("규카츠 모토무라 저녁"), ["미정 — 규카츠 모토무라"])).toBe(true);
   expect(reservedFor(b("하루카스 저녁"), ["하루카스 300"])).toBe(true);
+  expect(reservedFor(b("이치란 저녁"), ["이치란 도톤보리점"])).toBe(true);
+  for (const [t, n] of [["텐노지 저녁", "텐노지 동물원"], ["신세카이 저녁 예약", "쿠시카츠 다루마 신세카이 본점"], ["나라 점심", "나라 공원"], ["기온 저녁", "기온 시조 거리"], ["크리스마스 디너", "우메다 크리스마스 마켓"], ["와규 저녁", "와규 이치로쿠"]])
+    expect(reservedFor(b(t), [n])).toBe(false);
   expect(reservedFor(b("규카츠 저녁"), ["미정 — 규카츠 모토무라"])).toBe(false);
   expect(reservedFor(b("오사카성 투어"), ["나라 공원 투어"])).toBe(false);
 });

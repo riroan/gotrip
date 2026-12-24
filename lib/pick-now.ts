@@ -25,10 +25,10 @@ export type Candidate = {
 };
 
 // 볼일 보러 가는 곳 — '볼거리' 로 권할 건 아님
-const ERRAND = /코인 ?란도리|코인 ?세탁|세탁소|빨래방|헬스|피트니스|fitness|\bgym\b|마트(?!료)|슈퍼(?!\s?닌텐도)|드럭|약국|병원|의원|치과|은행|\bATM\b|우체국|구청|시청|로커|편의점|コインランドリー|スーパー(?!・|ニンテンドー)|ドラッグ|薬局|病院|郵便局|銀行/i;
+const ERRAND = /코인 ?란도리|코인 ?세탁|세탁소|빨래방|헬스|피트니스|fitness|\bgym\b|(?<!스)마트(?!료)|슈퍼(?:마켓)?(?=$|\s+\S+점$)|드럭|약국|병원|의원|치과|은행(?!나무|잎)|\bATM\b|우체국|(?:구청|시청)$|코인 ?[로라]커|편의점|コインランドリー|スーパー(?:マーケット|玉出|$)|ドラッグ|薬局|病院|郵便局|銀行/i;
 
 export const kindOf = (p: Candidate["place"]): PickKind | null =>
-  p.category === "stay" || (p.category === "etc" && ERRAND.test(`${p.alias ?? ""} ${p.name}`)) ? null : p.category === "food" ? "food" : p.category === "cafe" ? "cafe" : "see";
+  p.category === "stay" || ((p.category ?? "etc") === "etc" && [p.alias, p.name].some((n) => n && ERRAND.test(n))) ? null : p.category === "food" ? "food" : p.category === "cafe" ? "cafe" : "see";
 
 const ORDER = { open: 0, unknown: 0, maybe: 1, closed: 2 } as const;
 const MAX_KM = 30; // 지금 바로 갈 거리 — 다른 도시에 저장한 곳은 빼고
