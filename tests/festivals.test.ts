@@ -54,3 +54,10 @@ describe("축제·행사 날짜", () => {
     expect(at("2027-03-05", "2027-04-03", "센소지")).toEqual([]);
   });
 });
+
+it("1–2월에 해마다 같은 날 하는 것", () => {
+  expect(names("후쿠오카", "2027-01-11").includes("도카에비스 신사 정월 대제")).toBe(true);
+  expect(names("교토", "2027-01-08")).toContain("교토 에비스 신사 도카에비스");
+  expect(names("도쿄", "2027-01-25")).toContain("가메이도 텐진 우소카에");
+  expect([names("도쿄", "2027-02-07"), names("도쿄", "2027-02-08"), names("도쿄", "2027-03-08"), names("도쿄", "2027-03-09")].map((n) => n.includes("유시마 텐진 매화 축제"))).toEqual([false, true, true, false]);
+});
