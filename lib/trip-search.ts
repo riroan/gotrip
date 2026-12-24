@@ -4,6 +4,7 @@ import type { TripDetail } from "@/lib/hooks/trip-data/core";
 import type { LocalGuide, Phrase } from "@/lib/local-guide";
 import { alsoWord, type ExtraInfo } from "@/lib/search-extra";
 import { CITY_FOOD, foodCityOf } from "@/lib/city-food";
+import { soundsLike } from "@/lib/sound-match";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { localDateIn } from "@/lib/hooks/use-trip-local-date";
 import { totalsByCurrency } from "@/lib/money";
@@ -34,7 +35,8 @@ const norm = (s: string | null | undefined) => (s ?? "").normalize("NFKC").toLow
 /** 찾는 말의 낱말이 모두 들어 있는지 — "교토 라멘" 은 주소가 교토이고 메모가 라멘인 곳도 */
 function hasAll(terms: string[], fields: (string | null | undefined)[]): boolean {
   const hay = fields.map(norm).join("\n");
-  return terms.every((t) => hay.includes(t));
+  // "이치란" 으로 "Ichiran Dotonbori" 도
+  return terms.every((t) => hay.includes(t) || fields.some((f) => soundsLike(t, f)));
 }
 
 // 0 이름이 같음 · 1 이름이 그걸로 시작 · 2 이름에 포함 · 3 다른 칸(주소·메모)에만 · -1 없음
@@ -50,7 +52,7 @@ function rank(terms: string[], names: (string | null | undefined)[], others: (st
 /** 찾은 말이 든 줄만 (긴 메모에서) */
 function lineWith(terms: string[], text: string | null | undefined): string | null {
   const lines = (text ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
-  return lines.find((l) => terms.some((t) => norm(l).includes(t))) ?? null;
+  return lines.find((l) => terms.some((t) => norm(l).includes(t) || soundsLike(t, l))) ?? null;
 }
 
 function byRank<T>(list: T[], r: (t: T) => number, max: number): T[] {
