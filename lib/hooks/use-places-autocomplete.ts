@@ -48,6 +48,10 @@ type AutocompleteState = {
 // - Details 필드는 Basic tier 만 요청 (name/formatted_address/geometry/place_id/types).
 // - Atmosphere/Contact tier 호출 금지 (요금 tier 상승).
 // - 쿼리 디바운스는 호출자 쪽에서 함 (onChange 에서 타이밍 관리).
+// 연결이 끊기거나 키가 막히면 Google 이 성공도 실패도 알려 주지 않을 때가 있음 — 전엔 "찾는 중…" 에서 멈춰 있었음
+const orNull = <T,>(p: Promise<T | null>, ms = 10_000): Promise<T | null> =>
+  Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+
 export function usePlacesAutocomplete(_options?: {
   region?: string;
   language?: string;
@@ -82,21 +86,26 @@ export function usePlacesAutocomplete(_options?: {
 
   // bias: 여행지 근처 결과 우선 (lib/search-bias.ts). 편향일 뿐 범위 밖 결과도 나옴.
   // region: 여행지 나라 코드 ("jp") — 지도 전체가 한국(KR) 기준이라 "숙소" 같은 일반 단어엔 한국 결과가 먼저 나왔음
+  const seqRef = useRef(0);
   const search = useCallback(async (input: string, bias?: google.maps.LatLngBoundsLiteral | null, region?: string) => {
     if (!autocompleteServiceRef.current || !sessionTokenRef.current) return;
+    const mine = ++seqRef.current;
     if (!input.trim()) {
       setState((s) => ({ ...s, predictions: [], loading: false, error: null }));
       return;
     }
     setState((s) => ({ ...s, loading: true }));
     try {
-      const res = await autocompleteServiceRef.current.getPlacePredictions({
+      const res = await orNull(autocompleteServiceRef.current.getPlacePredictions({
         input,
         sessionToken: sessionTokenRef.current,
         ...(bias ? { locationBias: bias } : {}),
         ...(region ? { region } : {}),
         // 여행 앱 특성상 주소·POI 전부 허용
-      });
+      }));
+      if (!res) throw new Error("검색 응답 없음");
+      // 느린 망에선 먼저 친 글자의 답이 나중에 오기도 함 — 마지막 것만
+      if (mine !== seqRef.current) return;
       const predictions = (res.predictions ?? []).map((p) => ({
         placeId: p.place_id,
         description: p.description,
@@ -105,6 +114,7 @@ export function usePlacesAutocomplete(_options?: {
       }));
       setState((s) => ({ ...s, predictions, loading: false, error: null }));
     } catch (err) {
+      if (mine !== seqRef.current) return;
       setState((s) => ({
         ...s,
         loading: false,
@@ -115,7 +125,8 @@ export function usePlacesAutocomplete(_options?: {
   }, []);
 
   const clear = useCallback(() => {
-    setState((s) => ({ ...s, predictions: [] }));
+    seqRef.current++;
+    setState((s) => ({ ...s, predictions: [], loading: false }));
   }, []);
 
   // 선택된 prediction 을 Place Details 로 끌어옴. 같은 세션 토큰 전달.
@@ -127,7 +138,7 @@ export function usePlacesAutocomplete(_options?: {
     // Basic tier 필드만. Atmosphere·Contact tier 호출 금지 (요금 tier 상승).
     const BASIC_FIELDS = ["name", "formatted_address", "geometry", "place_id", "types"] as const;
 
-    return new Promise((resolve) => {
+    return orNull(new Promise((resolve) => {
       service.getDetails(
         { placeId, sessionToken: token, fields: [...BASIC_FIELDS] },
         (place, status) => {
@@ -147,7 +158,7 @@ export function usePlacesAutocomplete(_options?: {
           sessionTokenRef.current = new google.maps.places.AutocompleteSessionToken();
         },
       );
-    });
+    }));
   }, []);
 
   // 메뉴·종류로 가게 찾기 ("라멘", "카페", "스시") — Text Search. 자동완성은 가게 이름 위주라
@@ -155,7 +166,7 @@ export function usePlacesAutocomplete(_options?: {
   // null = 검색 자체가 안 됨(연결 끊김·한도) — '이 근처엔 없음'(빈 목록)과 다름
   const findByKeyword = useCallback(
     (query: string, where: { center?: { lat: number; lng: number }; bounds?: google.maps.LatLngBoundsLiteral | null }) =>
-      new Promise<KeywordResult[] | null>((resolve) => {
+      orNull(new Promise<KeywordResult[] | null>((resolve) => {
         if (!query.trim()) return resolve([]);
         if (!placesServiceRef.current) return resolve(null);
         const req: google.maps.places.TextSearchRequest = { query };
@@ -186,7 +197,7 @@ export function usePlacesAutocomplete(_options?: {
               })),
           );
         });
-      }),
+      })),
     [],
   );
 
