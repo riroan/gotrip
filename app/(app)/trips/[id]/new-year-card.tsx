@@ -116,8 +116,10 @@ function Words() {
     <details className="group mt-3">
       <summary className="pressable min-h-11 flex items-center gap-2 list-none [&::-webkit-details-marker]:hidden text-body font-semibold">
         <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)] transition-transform group-open:rotate-90" />
-        이때 쓰는 일본어
-        <span className="text-caption font-normal text-[var(--color-text-3)]">언제까지 열어요 · 럭키백 · 새해 인사</span>
+        <span className="min-w-0">
+          이때 쓰는 일본어
+          <span className="block text-caption font-normal text-[var(--color-text-3)]">언제까지 열어요 · 럭키백 · 새해 인사</span>
+        </span>
       </summary>
       <ul className="mt-1 divide-y divide-[var(--color-line)]">
         {YEAR_PHRASES.map((x) => (
