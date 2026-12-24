@@ -33,7 +33,11 @@ export function lazySheet<P extends object>(
           if (gone) return;
           // 끊긴 채 처음 여는 시트, 또는 새 버전이 나와 예전 조각이 없어진 때
           close(props);
-          show({ variant: "error", title: "이 창을 못 불러왔어", description: "연결을 확인하고 다시 눌러 줘. 계속 이러면 앱을 껐다 켜 줘" });
+          show(
+            navigator.onLine
+              ? { variant: "error", title: "이 창을 못 불러왔어", description: "새 버전이 올라왔을 수 있어", action: { label: "새로고침", onClick: () => window.location.reload() } }
+              : { variant: "error", title: "이 창을 못 불러왔어", description: "연결되면 다시 눌러 줘" },
+          );
         },
       );
       return () => {
