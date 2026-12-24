@@ -28,6 +28,7 @@ import { placeLabel } from "@/lib/place-label";
 import { closedOn } from "@/lib/weekday-notes";
 import { nearCity, sakuraTrip } from "@/lib/sakura";
 import { moveOn, stayHomeOn } from "@/lib/day-hops";
+import { nozomiReserved } from "@/lib/shinkansen";
 import { stayGaps } from "@/lib/stay-gaps";
 import { holidaysIn } from "@/lib/holidays";
 import { airportBy, isDomesticRoute } from "@/lib/airports";
@@ -276,7 +277,7 @@ function SpecialDays({ trip }: { trip: TripDetail }) {
       const label = moveOn(trip, iso);
       if (!label) return [];
       const booked = bookingEventsOn(trip.bookings, iso).some((e) => e.booking.kind === "transport" || e.booking.kind === "flight");
-      return [{ from: iso, to: iso, kind: "move" as const, name: `${label}${booked ? "" : " — 교통편 예약 없음"}`, book: booked ? undefined : label }];
+      return [{ from: iso, to: iso, kind: "move" as const, name: `${label}${booked ? "" : ` — 교통편 예약 없음${trip.timezone === "Asia/Tokyo" && nozomiReserved(iso) ? " (노조미 자유석 없는 날)" : ""}`}`, book: booked ? undefined : label }];
     });
   // 메모의 휴무 요일에 걸린 일정 — 출발 전에 다른 날로 옮기기
   const placeById = new Map(trip.places.map((p) => [p.id, p]));

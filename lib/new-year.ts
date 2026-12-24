@@ -38,6 +38,7 @@ export function newYearTips(days: string[], city: string | null): YearTip[] {
       body: [
         eve && (night ?? "섣달그믐 밤에 다니는 노선은 해마다 달라. 밤에 나갈 거면 역 안내문에서 막차를 먼저 봐."),
         "12/30–1/3은 휴일 시간표라 막차가 평일보다 이를 수 있어.",
+        s27 && "신칸센 노조미는 12/25–1/5에 자유석이 없으니 지정석을 미리.",
       ]
         .filter(Boolean)
         .join(" "),

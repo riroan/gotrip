@@ -8,6 +8,7 @@ import { areasIn, inAreas } from "@/lib/areas";
 import { keepFree } from "@/lib/day-title";
 import { useState } from "react";
 import { BookingDialog } from "./booking-dialog";
+import { shinkansenTip } from "@/lib/shinkansen";
 import { arrivalItems, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
 import { hasStayTonight } from "@/lib/stay-gaps";
 import { airportBy, isDomesticRoute } from "@/lib/airports";
@@ -713,7 +714,7 @@ export function TomorrowPreview({
           <button type="button" onClick={() => setMoveOpen(true)} className="pressable tap-target tap-text underline decoration-dotted underline-offset-2">
             교통편 예약이 없어
           </button>
-          {trip.timezone === "Asia/Tokyo" ? " (신칸센 지정석은 스마트EX·역 매표기에서 미리, 자유석은 당일 OK)" : ""}
+          {trip.timezone === "Asia/Tokyo" ? ` (${shinkansenTip(date)})` : ""}
           {move?.from && move.to && (
             <>
               {" · "}
