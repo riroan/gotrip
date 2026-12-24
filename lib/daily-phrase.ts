@@ -94,9 +94,19 @@ export function dailyPhraseLang(timezone: string): string | undefined {
   return LANG[timezone];
 }
 
-/** dayIdx: 여행 Day (0부터). 여행 중이 아니면 null */
-export function dailyPhrase(timezone: string, dayIdx: number): DailyPhrase | null {
+// 그날에만 쓰는 인사 — 순서대로 도는 목록보다 먼저 (일본은 연말·새해에 가게·이웃과 꼭 주고받음)
+function seasonal(date: string): DailyPhrase | null {
+  const md = date.slice(5);
+  if (md >= "12-28") return { local: "よいお年を", reading: "요이 오토시오", ko: "새해 복 많이 받으세요 (해 바뀌기 전 헤어질 때)" };
+  if (md <= "01-03") return { local: "あけましておめでとうございます", reading: "아케마시테 오메데토 고자이마스", ko: "새해 복 많이 받으세요 (1월 1일부터)" };
+  return null;
+}
+const FAREWELL: DailyPhrase = { local: "お世話になりました", reading: "오세와니 나리마시타", ko: "그동안 신세 많았습니다 (숙소를 떠날 때)" };
+
+/** dayIdx: 여행 Day (0부터). 여행 중이 아니면 null. date: 그날(YYYY-MM-DD), last: 여행 마지막 날 */
+export function dailyPhrase(timezone: string, dayIdx: number, date?: string, last = false): DailyPhrase | null {
   const list = BY_TIMEZONE[timezone];
   if (!list || dayIdx < 0) return null;
-  return list[dayIdx % list.length];
+  const special = timezone === "Asia/Tokyo" ? (last ? FAREWELL : date ? seasonal(date) : null) : null;
+  return special ?? list[dayIdx % list.length];
 }

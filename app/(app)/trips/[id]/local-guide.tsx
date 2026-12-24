@@ -18,6 +18,8 @@ export function LocalGuideCard({
   variant = "card",
   months = [],
   dayIdx = -1,
+  date,
+  last = false,
   notes = null,
 }: {
   timezone: string;
@@ -30,6 +32,9 @@ export function LocalGuideCard({
   months?: number[];
   /** 여행 중 Day (0부터) — 카드에 '오늘의 한마디' */
   dayIdx?: number;
+  /** 오늘 날짜(YYYY-MM-DD)와 마지막 날인지 — 새해·떠나는 날엔 그날 인사 */
+  date?: string;
+  last?: boolean;
   /** card: Today 탭 카드 / icon: 여행 헤더 아이콘 버튼 */
   variant?: "card" | "icon";
 }) {
@@ -47,7 +52,7 @@ export function LocalGuideCard({
     else setTimeout(run, 2000);
   }, [country]);
   if (!country) return null;
-  const phrase = dailyPhrase(timezone, dayIdx);
+  const phrase = dailyPhrase(timezone, dayIdx, date, last);
   const openSheet = () => {
     setLoaded(true);
     setOpen(true);

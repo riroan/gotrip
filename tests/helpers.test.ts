@@ -1326,6 +1326,14 @@ describe("dailyPhrase", () => {
     expect(dailyPhrase("Asia/Tokyo", -1)).toBe(null);
     expect(dailyPhrase("Europe/Paris", 3)).toBe(null);
   });
+  it("연말·새해·떠나는 날엔 그날 인사 (일본만)", () => {
+    const on = (d: string, last = false) => dailyPhrase("Asia/Tokyo", 0, d, last)?.local;
+    expect([on("2026-12-27"), on("2026-12-28"), on("2026-12-31"), on("2027-01-01"), on("2027-01-04")]).toEqual([
+      "すみません", "よいお年を", "よいお年を", "あけましておめでとうございます", "すみません",
+    ]);
+    expect(on("2027-01-03", true)).toBe("お世話になりました");
+    expect(dailyPhrase("Asia/Taipei", 1, "2027-01-01")?.local).toBe("謝謝");
+  });
 });
 
 describe("dailyPhrase other countries", () => {
