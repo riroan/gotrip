@@ -56,7 +56,7 @@ export function OfflineIndicator() {
               ? "top-0 z-50"
               : // 탭 바(56px) 바로 위 — 시트보다 아래 층. 홈은 오른쪽 아래 + 버튼을 비켜서
                 autoSaves
-                ? "bottom-[calc(env(safe-area-inset-bottom)+56px)] md:bottom-0 z-20 pointer-events-none"
+                ? "bottom-[calc(env(safe-area-inset-bottom)+56px)] md:bottom-0 z-20 md:z-[29] pointer-events-none"
                 : "bottom-[calc(env(safe-area-inset-bottom)+24px)] left-5 right-auto max-w-[calc(100vw-7.5rem)] z-20 pointer-events-none",
           )}
           role="status"

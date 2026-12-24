@@ -155,9 +155,11 @@ async function networkFirstPage(event) {
     // 같은 주소로 저장해 둔 화면이 있을 때만 — 없으면 끝까지 기다림
     return first ?? (await cache.match(key)) ?? (await live);
   } catch {
-    const cached =
-      (await cache.match(key)) ?? (await cache.match(pageKey("/")));
-    return cached ?? offlinePage();
+    const cached = await cache.match(key);
+    if (cached) return cached;
+    // 단축어인데 어느 여행인지 모름 → 저장해 둔 홈에서 고르게. 다른 화면(설정·편집)은 홈을 그 주소인 척 보여 주지 않음
+    if (new URL(key).pathname.startsWith("/go/") && (await cache.match(pageKey("/")))) return Response.redirect(`${self.location.origin}/`, 302);
+    return offlinePage();
   }
 }
 
@@ -210,6 +212,8 @@ async function learnLaunch(now = false) {
     await cache.put(LAUNCH_KEY, Response.json(trip));
     // 홈만 보고 지하철에 타도 여행이 열리게
     await warmPage(trip.path);
+    // 아이콘으로 켜면 여행으로 바로 가서 홈을 볼 일이 없음 — 신호 없는 곳에서 뒤로 눌러도 열리게
+    await warmPage("/");
   } catch {
     warmedAt.delete(LAUNCH_KEY); // 오프라인 — 다음 기회에
   }
@@ -285,9 +289,11 @@ function offlinePage() {
 <style>body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;
 background:#0a111e;color:#e6ebf5;font-family:-apple-system,system-ui,sans-serif;text-align:center;padding:24px}
 button{margin-top:20px;padding:12px 20px;border-radius:12px;border:1px solid #2a3550;background:#141d2e;color:inherit;font-size:16px}</style>
-</head><body><div><h1 style="font-size:20px">오프라인이에요</h1>
-<p style="opacity:.7;font-size:15px">이 화면은 아직 저장되지 않았어요.<br>연결되면 다시 시도해 주세요.</p>
-<button onclick="location.reload()">다시 시도</button></div></body></html>`;
+</head><body><div><h1 style="font-size:20px">오프라인이야</h1>
+<p style="opacity:.7;font-size:15px">이 화면은 아직 저장되지 않았어.<br>신호가 잡히면 저절로 열려.</p>
+<button onclick="location.reload()">다시 시도</button> <button onclick="location.href='/'">홈으로</button></div>
+<script>if(location.pathname==="/")document.querySelectorAll("button")[1].remove();
+setInterval(()=>fetch("/api/health",{method:"HEAD",cache:"no-store"}).then((r)=>r.ok&&location.reload()).catch(()=>{}),5000)</script></body></html>`;
   return new Response(html, {
     status: 503,
     headers: { "content-type": "text/html; charset=utf-8" },
