@@ -114,7 +114,7 @@ export function CoverColorPicker({
         <label
           key={c}
           className={cn(
-            "pressable cursor-pointer block w-10 h-10 rounded-[var(--radius-md)]",
+            "pressable relative cursor-pointer block w-10 h-10 rounded-[var(--radius-md)]",
             "ring-offset-2 ring-offset-[var(--color-app)]",
             "has-[input:checked]:ring-2 has-[input:checked]:ring-[var(--color-cyan)]",
           )}
