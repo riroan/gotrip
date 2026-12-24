@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
-import { airportRush, closedMark, eveNight, newYearDays, newYearTips, shrinesFor, toggleClosedDate } from "@/lib/new-year";
+import { airportRush, closedMark, eveNight, newYearDays, newYearTips, openSpots, shrinesFor, toggleClosedDate } from "@/lib/new-year";
+import { openHours } from "@/lib/weekday-notes";
 import { shutLabel, shutOn } from "@/lib/year-end";
 import { expect } from "./expect";
 
@@ -62,5 +63,14 @@ describe("shutOn", () => {
     // 공원은 열려 있음 — 천수각만
     expect([shutOn(at("오사카성 공원", null, 34.6873, 135.5262), "2026-12-30"), shutOn(at("오사카성 천수각", null, 34.6873, 135.5262), "2026-12-30")]).toEqual([false, true]);
     expect(shutLabel(at("가게", "수요일 휴무"), "2026-12-30")).toBe("이 날은 휴무");
+  });
+});
+
+describe("1/1에도 여는 곳", () => {
+  it("2027-01-01 에 오사카에 있을 때만, 메모가 평소 영업시간·휴무로 읽히지 않음", () => {
+    const list = openSpots(["2026-12-31", "2027-01-01"], "오사카");
+    expect(list.length > 0).toBe(true);
+    expect(list.filter((x) => openHours(x.note).length > 0 || shutOn({ ...x, notes: x.note }, "2027-01-01")).map((x) => x.name)).toEqual([]);
+    expect([openSpots(["2027-01-02"], "오사카"), openSpots(["2028-01-01"], "오사카"), openSpots(["2027-01-01"], null)]).toEqual([[], [], []]);
   });
 });
