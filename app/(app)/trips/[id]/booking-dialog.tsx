@@ -3,6 +3,7 @@
 import { Check, ClipboardPaste } from "lucide-react";
 import { useState } from "react";
 import { parseBookings, type ParsedBooking } from "@/lib/booking-parse";
+import { useToast } from "@/lib/toast";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useCreateBooking,
@@ -97,6 +98,7 @@ export function BookingDialog({
   const updateMut = useUpdateBooking(tripId);
   const deleteMut = useDeleteBooking(tripId);
   const confirm = useConfirm();
+  const { show } = useToast();
   const qc = useQueryClient();
 
   const [kind, setKind] = useState<BookingKind>("flight");
@@ -169,7 +171,7 @@ export function BookingDialog({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const trimmedTitle = title.trim();
-    if (!trimmedTitle || endInvalid) return;
+    if (!trimmedTitle || endInvalid) return show({ variant: "info", title: endInvalid ? "끝나는 시각이 시작보다 일러 — 고치고 저장해 줘" : "제목을 적어야 저장돼" });
     if (kind === "flight" && endLocal && endLocal < startLocal) {
       const ok = await confirm({
         title: "도착이 출발보다 일러. 이대로 저장할까?",

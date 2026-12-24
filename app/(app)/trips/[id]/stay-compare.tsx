@@ -367,6 +367,7 @@ const inputClass =
 function OptionForm({ trip, nights, initial, area, onDone }: { trip: TripDetail; nights: number; initial: StayOption | null; area: string; onDone: () => void }) {
   const save = useUpdateStayOptions(trip.id);
   const confirm = useConfirm();
+  const { show } = useToast();
   const options = trip.stayOptions ?? [];
   const local = defaultCurrency(trip.timezone);
   const s = (v: number | null | undefined) => (v ? String(v) : "");
@@ -415,7 +416,8 @@ function OptionForm({ trip, nights, initial, area, onDone }: { trip: TripDetail;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!ok) return;
+    // 닫다가 '저장' 을 고른 때 — 버튼은 잠겨 있어도 여기로 옴
+    if (!ok) return show({ variant: "info", title: option.name ? "집세를 적어야 저장돼" : "이름을 적어야 저장돼" });
     const nextId = String(Math.max(0, ...options.map((o) => Number(o.id) || 0)) + 1);
     save.mutate(initial ? options.map((o) => (o.id === initial.id ? option : o)) : [...options, { ...option, id: nextId }]);
     onDone();
