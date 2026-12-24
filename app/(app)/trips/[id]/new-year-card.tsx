@@ -9,7 +9,7 @@ import { climateCityOf } from "@/lib/climate";
 import { cityOf } from "@/lib/day-title";
 import { stayHomeOn } from "@/lib/day-hops";
 import { haptic } from "@/lib/haptic";
-import { closedMark, newYearDays, newYearTips, shrinesFor, toggleClosedDate, YEAR_PHRASES, YEAR_SIGNS, type Shrine, type YearTip } from "@/lib/new-year";
+import { closedMark, eveNight, newYearDays, newYearTips, shrinesFor, toggleClosedDate, YEAR_PHRASES, YEAR_SIGNS, type Shrine, type YearTip } from "@/lib/new-year";
 import { placeLabel } from "@/lib/place-label";
 import { speak, useCanSpeak } from "@/lib/speak";
 import { useToast } from "@/lib/toast";
@@ -36,6 +36,8 @@ export function NewYearCard({ trip, today, className }: { trip: TripDetail; toda
   const days = newYearDays(trip.timezone, trip.days.map((d) => d.date.slice(0, 10))).filter((d) => d >= today);
   if (days.length === 0 || Date.parse(days[0]) - Date.parse(today) > 14 * 86_400_000) return null;
   const visits = visitsOn(trip, days);
+  const eve = eveNight(today, cityIn(trip, today));
+  const Lead = eve ? TrainFront : Sparkles;
   const range = days.length > 1 ? `${formatDayMarker(days[0])}–${formatDayMarker(days.at(-1)!)}` : formatDayMarker(days[0]);
   return (
     <>
@@ -44,9 +46,10 @@ export function NewYearCard({ trip, today, className }: { trip: TripDetail; toda
         onClick={() => setOpen(true)}
         className={cn("pressable w-full flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] text-left", className)}
       >
-        <Sparkles aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-amber)]" />
+        <Lead aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-amber)]" />
         <span className="flex-1 min-w-0 text-body-s">
-          <b>연말연시</b>는 평소와 달라
+          {eve ? <b>오늘 밤 돌아오는 전철</b> : <><b>연말연시</b>는 평소와 달라</>}
+          {eve && <span className="block text-caption text-[var(--color-text-2)]">{eve}</span>}
           <span className="block text-micro text-[var(--color-text-3)]">
             {range} · 밤 전철·장보기·휴무{visits.length > 0 && ` · 문 여는지 볼 곳 ${visits.length}곳`}
           </span>
@@ -59,6 +62,8 @@ export function NewYearCard({ trip, today, className }: { trip: TripDetail; toda
     </>
   );
 }
+
+const cityIn = (trip: TripDetail, iso: string) => cityOf(stayHomeOn(trip, iso)) ?? climateCityOf(trip);
 
 /** 그 기간에 갈 곳 — 숙소와 이미 다녀온 곳은 빼고 */
 function visitsOn(trip: TripDetail, days: string[]) {
@@ -158,7 +163,7 @@ function Words() {
 function Body({ trip, days }: { trip: TripDetail; days: string[] }) {
   const update = useUpdatePlace(trip.id);
   const visits = visitsOn(trip, days);
-  const city = cityOf(stayHomeOn(trip, days[0])) ?? climateCityOf(trip);
+  const city = cityIn(trip, days[0]);
   const shut = yearEndIn(city, days);
   return (
     <>

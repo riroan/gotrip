@@ -82,7 +82,7 @@ export function garbageIn(it: GarbageItem, city?: string | null): { kind: Garbag
   const fix = (s?: string) => s?.replaceAll("안 타는 쓰레기인 곳도 있어", "보통 쓰레기야").replaceAll("타는 쓰레기", "보통 쓰레기");
   return {
     kind,
-    ko: kind === "burn" ? "보통 쓰레기" : kind === "plastic" ? "플라스틱" : GARBAGE_KINDS[kind].ko,
+    ko: kind === "burn" ? "보통 쓰레기" : kind === "plastic" ? "플라스틱" : kind === "can" ? "자원 (캔·병·페트)" : GARBAGE_KINDS[kind].ko,
     ja: kind === "burn" ? "普通ごみ" : kind === "plastic" ? "プラスチック資源" : GARBAGE_KINDS[kind].ja,
     how: it.osaka ? it.osaka.how : fix(it.how),
   };

@@ -1318,9 +1318,9 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
     >
       <Trash2 aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-ok)]" />
       <span className="flex-1 min-w-0 text-body-s">
-        {tomorrow ? "내일 아침" : "오늘 아침"} <b>{kinds.join(" · ")}</b> 내놓는 날
+        {tomorrow ? "내일 아침" : "오늘 아침"} <b>{kinds.join(" · ")}</b> {trip.timezone === "Asia/Tokyo" && noPickup(iso, city) ? "" : "내놓기"}
         {trip.timezone === "Asia/Tokyo" && noPickup(iso, city) ? (
-          <span className="block text-micro text-[var(--color-amber)]">연말연시엔 안 걷는 동네가 많아 — 안내문 확인</span>
+          <span className="block text-micro text-[var(--color-amber)]">{isOsaka(city) ? "오사카시는 1/3까지 안 걷어" : "연말연시엔 안 걷는 동네가 많아 — 안내문 확인"}</span>
         ) : (
           <span className="block text-micro text-[var(--color-text-3)]">보통 8시까지 · 정해진 봉투·장소에</span>
         )}

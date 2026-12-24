@@ -7,22 +7,30 @@ const KANSAI = ["오사카", "교토", "고베", "나라"];
 const KANTO = ["도쿄", "요코하마", "가마쿠라"];
 
 // 2026.12.31 밤 (각 사 2026년 10–12월 발표를 옮긴 기사로 확인)
-const NIGHT_2026: { cities: string[]; text: string }[] = [
+const NIGHT_2026: { cities: string[]; text: string; short: string }[] = [
   {
     cities: KANSAI,
     text: "오사카 메트로·교토 지하철·한큐·한신은 밤샘 운행이 없어. JR 오사카환상선은 새벽 3시쯤까지 약 10분 간격, 게이한과 긴테쓰는 일부 노선 빼고 밤새 다녀. 난카이도 밤샘·연장 운행이 없으니 스미요시 타이샤는 새해 아침에 — 1/1–3엔 공항급행이 일부 서.",
+    short: "메트로·한큐·한신·난카이는 밤샘 운행이 없어. JR 환상선은 새벽 3시쯤까지, 게이한·긴테쓰는 밤새",
   },
   {
     cities: KANTO,
     text: "도쿄 메트로는 밤샘 운행이 없어. JR 은 야마노테선 등 6개 노선, 게이오(신주쿠–다카오산구치)와 게이세이(우에노–나리타)는 밤새 다녀.",
+    short: "도쿄 메트로는 밤샘 운행이 없어. JR 야마노테선 등은 밤새",
   },
-  { cities: ["나고야"], text: "시영 지하철은 가미이다선 빼고 밤새 약 30분 간격으로 다녀." },
+  { cities: ["나고야"], text: "시영 지하철은 가미이다선 빼고 밤새 약 30분 간격으로 다녀.", short: "시영 지하철이 밤새 약 30분 간격" },
 ];
 
 const isNewYear = (iso: string) => /-(?:12-(?:29|3[01])|01-0[1-3])$/.test(iso);
 
 /** 여행 날짜 중 연말연시 — 일본 여행이 아니거나 안 겹치면 빈 배열 */
 export const newYearDays = (timezone: string, isos: string[]): string[] => (timezone === "Asia/Tokyo" ? isos.filter(isNewYear) : []);
+
+/** 섣달그믐 당일 카드에 바로 보일 한 줄 — 밤에 나갔다 못 돌아오지 않게 */
+export const eveNight = (iso: string, city: string | null): string | null =>
+  !iso.endsWith("-12-31")
+    ? null
+    : ((iso.startsWith("2026") && NIGHT_2026.find((n) => city && n.cities.includes(city))?.short) || "밤에 다니는 전철은 노선마다 달라 — 나가기 전에 막차부터 확인");
 
 /** days: newYearDays 결과. city: 묵는 도시 (모르면 null) */
 export function newYearTips(days: string[], city: string | null): YearTip[] {

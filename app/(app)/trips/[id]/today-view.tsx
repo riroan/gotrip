@@ -93,6 +93,9 @@ export function TodayView({
   const bookings = <TodayBookings trip={trip} todayIdx={todayIdx} />;
   const homeBase = !flying && <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />;
 
+  const eve = trip.days[todayIdx].date.slice(5, 10) === "12-31";
+  const newYear = <NewYearCard trip={trip} today={trip.days[todayIdx].date.slice(0, 10)} className="mb-4" />;
+
   return (
     // 넓은 화면(1024px+)은 Plan 탭처럼 지도(왼쪽 고정) + 오늘 카드·일정(오른쪽) 2단
     <div className="flex-1 flex flex-col lg:grid lg:grid-cols-2 lg:items-start">
@@ -153,6 +156,8 @@ export function TodayView({
         {night === "evening" && homeBase}
         {now && <SpotCards trip={trip} now={now} userLocation={userLocation} />}
         <DayDone trip={trip} todayIdx={todayIdx} />
+        {/* 섣달그믐엔 밤 전철이 평소와 달라 위로 */}
+        {eve && newYear}
         {!booked && bookings}
         {todayIdx === 0 && <AirportAccess trip={trip} open className="mb-4" />}
         {todayIdx > 0 && todayIdx >= trip.days.length - 2 && <AirportAccess trip={trip} out className="mb-4" />}
@@ -180,7 +185,7 @@ export function TodayView({
         {/* 떠나기 전날은 짐 쌀 때 보게 */}
         {todayIdx < trip.days.length - 1 && <TaxRefundReminder trip={trip} todayIdx={todayIdx} />}
         <WrapUp trip={trip} todayIdx={todayIdx} />
-        <NewYearCard trip={trip} today={trip.days[todayIdx].date.slice(0, 10)} className="mb-4" />
+        {!eve && newYear}
         <ReservationDue trip={trip} todayIdx={todayIdx} />
         <CancelDue trip={trip} withinDays={7} onGoBooking={onGoBooking} />
         <FestivalLine trip={trip} iso={trip.days[todayIdx].date.slice(0, 10)} className="mt-4 text-caption" />
