@@ -39,6 +39,10 @@ function dateTokens(text: string, year: number, anchor?: string): Tok[] {
     push(m.index!, m[0].length, +m[1], +m[2], +m[3], true);
   // 12월 5일 · 12月5日
   for (const m of text.matchAll(/(?<![\d.\-/])(\d{1,2})\s*[월月]\s*(\d{1,2})\s*[일日]/g)) push(m.index!, m[0].length, year, +m[1], +m[2], false);
+  // 12/20(日) 18:30 — 요일이나 시각이 바로 붙은 것만 (쪽수·개수와 헷갈리지 않게)
+  for (const m of text.matchAll(/(?<![\d./-])(\d{1,2})\/(\d{1,2})(?=\s*[(（][일월화수목금토日月火水木金土]|\s+\d{1,2}[:：]\d{2})/g)) push(m.index!, m[0].length, year, +m[1], +m[2], false);
+  // 05DEC26 — 항공권 영수증
+  for (const m of text.matchAll(/\b(\d{1,2})(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(\d{2})\b/gi)) push(m.index!, m[0].length, 2000 + +m[3], MONTHS[m[2].toLowerCase()], +m[1], true);
   for (const m of text.matchAll(/\b(\d{1,2})\s?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s?(20\d{2})?\b/gi))
     push(m.index!, m[0].length, m[3] ? +m[3] : year, MONTHS[m[2].toLowerCase()], +m[1], !!m[3]);
   for (const m of text.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s(\d{1,2}),?\s(20\d{2})?/gi))
@@ -59,6 +63,12 @@ function dateTokens(text: string, year: number, anchor?: string): Tok[] {
   if (anchor && out.length > 0) {
     const monthBefore = shiftDay(anchor, -31);
     if (out.every((x) => x.date! < monthBefore)) for (const x of out) if (!x.yearGiven) x.date = `${+x.date!.slice(0, 4) + 1}${x.date!.slice(4)}`;
+    // 1월 예약 메일에 12월 취소 마감이 같이 있으면 위에서 못 넘김 — 내년 것이 여행 무렵이면 그 날짜만 넘김
+    const near = shiftDay(anchor, 75);
+    for (const x of out) {
+      const next = `${+x.date!.slice(0, 4) + 1}${x.date!.slice(4)}`;
+      if (!x.yearGiven && x.date! < monthBefore && next <= near) x.date = next;
+    }
     // 예약한 날·결제한 날·취소 마감처럼 여행 전 날짜는 빼고 봄 (여행 중 날짜가 있을 때만)
     const eve = shiftDay(anchor, -1);
     if (out.some((x) => x.date! >= eve)) for (const x of out) x.past = x.date! < eve;
@@ -82,23 +92,40 @@ function timeTokens(text: string): Tok[] {
   return found.map((f, i) => ({ at: f.at, time: f.time, rangeEnd: i > 0 && /^\s*[-–~〜～]\s*$/.test(text.slice(found[i - 1].end, f.at)) }));
 }
 
+const hasDate = (t: string) => dateTokens(t, 2000).length > 0;
+/** 예약한 날·결제한 날·취소 조건 줄은 이용 날짜가 아님 — 다른 날짜가 남을 때만 뺌 (여행 중에 한 예약은 날짜만으론 못 가림) */
+function withoutNoise(t: string): string {
+  const used = /이용\s?일|방문\s?일|체크인|탑승일|check[- ]?in|チェックイン|利用日|来店日/i.test(t);
+  const label = new RegExp(
+    `(?:예약일(?!시)|예약한\\s?날|${used ? "예약\\s?일시|" : ""}예약\\s?접수|결제\\s?일시?|구매\\s?일시?|주문\\s?일시?|발행\\s?일|발권\\s?일|予約日(?!時)|予約受付日?時?|申込日時?|支払日|発行日|booked on|booking date|payment date|issued?(?: on| date)|date of issue)[ \\t]*[:：]?[ \\t]*\\n?.*`,
+    "gi",
+  );
+  for (const re of [label, /^.*(?:취소|환불|キャンセル|取消|cancel|refund).*$/gim]) {
+    const rest = t.replace(re, (l) => (hasDate(l) ? "" : l));
+    if (hasDate(rest)) t = rest;
+  }
+  return t;
+}
+
 // 라벨·인사말·번호·날짜가 아닌 첫 짧은 줄
 const firstNameLine = (t: string) =>
-  t.split("\n").map((l) => l.trim()).find((l) => l.length >= 3 && l.length <= 60 && !/[:：]|^[\d\s.,/-]+$|\d{1,2}[:：]\d{2}|예약|확정|확인|내역|안내|바우처|결제|발권|booking|confirm|reservation|voucher|payment|予約/i.test(l));
+  t.split("\n").map((l) => l.trim()).find((l) => l.length >= 3 && l.length <= 60 && !/[:：]|^[\d\s.,/-]+$|\d{1,2}[:：]\d{2}|^(?:20\d{2}\s*[년年]\s*)?\d{1,2}\s*[월月]\s*\d{1,2}\s*[일日]|예약|확정|확인|내역|안내|바우처|결제|발권|booking|confirm|reservation|voucher|payment|予約/i.test(l));
 
 /** anchor: 여행 시작일(YYYY-MM-DD…) — 연도 없는 날짜가 그보다 한참 이르면 다음 해로 */
 export function parseBookingText(text: string, fallbackYear = new Date().getFullYear(), anchor?: string): ParsedBooking {
   const r: ParsedBooking = {};
-  const t = text.replace(/\r/g, "");
+  // "PM 07:00" — 시각 앞의 AM/PM. 그대로 두면 편명(PM07)으로 읽음
+  const t = text.replace(/\r/g, "").replace(/(?<!\d\s?)\b([ap])\.?m\.?\s?(\d{1,2}[:：]\d{2})(?!\s?[ap]\.?m)/gi, (_, ap: string, hm: string) => `${/p/i.test(ap) ? "오후" : "오전"} ${hm}`);
 
   const isStay = /호텔|숙소|체크인|체크아웃|check[- ]?in|check[- ]?out|hotel|resort|inn\b|hostel|airbnb|에어비앤비|료칸|ryokan|チェックイン|チェックアウト|宿泊|ホテル|旅館|宿名|施設名/i.test(t);
-  const trainName = /(のぞみ|ひかり|こだま|みずほ|さくら|はやぶさ|かがやき|はるか|ラピート|KTX|SRT)\s?(\d{1,4})\s?(?:号|호)?/i.exec(t);
+  const trainName = /(のぞみ|ひかり|こだま|みずほ|さくら|はやぶさ|かがやき|はるか|ラピート|KTX|SRT)\s?(\d{1,4})\s?(?:号|호)?/i.exec(t) ??
+    /(노조미|히카리|고다마|미즈호|사쿠라|하야부사|가가야키|하루카|라피트)\s?(\d{1,4})\s?호(?!차)/.exec(t) ?? /\b(NOZOMI|HIKARI|KODAMA|MIZUHO|SAKURA|HAYABUSA|KAGAYAKI|HARUKA)\s?(\d{1,4})\b/i.exec(t);
   const isTrain = !!trainName || /ktx|srt|신칸센|新幹線|shinkansen|열차|기차|train|jr\b|号車/i.test(t);
   const flightNo = /\b((?:[A-Z]{2}|[A-Z]\d|\d[A-Z]))\s?(\d{2,4})\b/.exec(t);
   const route =
     /\b([A-Z]{3})\s*(?:→|->|–|—|-|~|to)\s*([A-Z]{3})\b/.exec(t) ??
     // "인천(ICN) 12월 5일 08:00 → 오사카/간사이(KIX)" — 괄호 속 공항 코드 두 개
-    /\(([A-Z]{3})\)[^()\n]*?(?:→|->|~|to)[^()\n]*?\(([A-Z]{3})\)/.exec(t);
+    /\(([A-Z]{3})\)[^()\n]*?(?:→|->|~|to|\s[-–—]\s)[^()\n]*?\(([A-Z]{3})\)/.exec(t);
 
   if (route || (flightNo && !isStay && !isTrain)) r.kind = "flight";
   else if (isStay) r.kind = "stay";
@@ -191,9 +218,10 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
     r.notes = [r.notes, `무료 취소 ${Number(cancelBy.slice(5, 7))}/${Number(cancelBy.slice(8, 10))}까지`].filter(Boolean).join(" · ");
     return { ...parseBookingText(t.replace(cancelLine, ""), fallbackYear, anchor), notes: r.notes };
   }
-  const allDates = dateTokens(t, fallbackYear, anchor).sort((a, b) => a.at - b.at);
+  const body = withoutNoise(t);
+  const allDates = dateTokens(body, fallbackYear, anchor).sort((a, b) => a.at - b.at);
   const dates = allDates.filter((d) => !d.past);
-  const times = timeTokens(t).filter((tt) => !allDates.some((d) => tt.at >= d.at && tt.at < d.at + 4));
+  const times = timeTokens(body).filter((tt) => !allDates.some((d) => tt.at >= d.at && tt.at < d.at + 4));
   let stamps: string[] = [];
   const ends = new Set<string>(); // 구간의 끝 시각
   for (const tt of times) {
@@ -239,14 +267,25 @@ export function parseBookings(text: string, fallbackYear = new Date().getFullYea
   if (whole.kind !== "flight") return [whole];
   const routes = [
     ...t.matchAll(/\b([A-Z]{3})\s*(?:→|->|–|—|-|~|to)\s*([A-Z]{3})\b/g),
-    ...t.matchAll(/\(([A-Z]{3})\)[^()\n]*?(?:→|->|~|to)[^()\n]*?\(([A-Z]{3})\)/g),
+    ...t.matchAll(/\(([A-Z]{3})\)[^()\n]*?(?:→|->|~|to|\s[-–—]\s)[^()\n]*?\(([A-Z]{3})\)/g),
   ].sort((a, b) => a.index - b.index);
   const out = routes[0];
-  const back = out && routes.find((r) => r.index > out.index && r[1] === out[2] && r[2] === out[1]);
+  let back = out && routes.find((r) => r.index > out.index && r[1] === out[2] && r[2] === out[1]);
+  let from = out?.index ?? 0;
+  if (!out) {
+    // 화살표 없이 "ICN 출발 … KIX 도착 / KIX 출발 … ICN 도착"
+    const codes = [...t.matchAll(/\b([A-Z]{3})\b/g)].filter((m) => isAirport(m[1])).filter((m, i, a) => a[i - 1]?.[1] !== m[1] || i % 2 === 0);
+    const [a, b] = codes;
+    const i = codes.findIndex((m, k) => k >= 2 && m[1] === b[1] && codes[k + 1]?.[1] === a[1]);
+    if (a && b && a[1] !== b[1] && i > 0) {
+      from = a.index;
+      back = Object.assign([codes[i][0], b[1], a[1]] as unknown as RegExpExecArray, { index: codes[i].index });
+    }
+  }
   if (!back) return [whole];
   // 돌아오는 편이 시작하는 줄 — 편명·날짜가 구간보다 윗줄에 있으면 몇 줄 위까지 올라가며 찾음
   let cut = t.lastIndexOf("\n", back.index) + 1;
-  for (let up = 0; up < 4 && cut > out.index; up++) {
+  for (let up = 0; up < 4 && cut > from; up++) {
     const [a, b] = [t.slice(0, cut), t.slice(cut)].map((x) => parseBookingText(x, fallbackYear, anchor));
     if (a.start && b.start && b.start > a.start && !(a.code && !b.code)) {
       const ref = /예약번호 \S+/.exec(whole.notes ?? "")?.[0];

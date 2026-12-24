@@ -180,7 +180,6 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
       show({
         variant: "success",
         title: "여행이 만들어졌어",
-        description: "Day 마다 + 장소 추가 로 일정을 채워봐.",
       });
     } else if (flash === "updated") {
       show({

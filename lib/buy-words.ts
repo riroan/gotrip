@@ -9,7 +9,7 @@ const WORDS: Word[] = [
   { shop: "drug", keys: ["동전파스", "동전 파스", "로이히"], ja: "ロイヒつぼ膏", reading: "로이히 츠보코" },
   { shop: "drug", keys: ["파스"], ja: "湿布", reading: "싯푸" },
   { shop: "drug", keys: ["안약", "인공눈물"], ja: "目薬", reading: "메구스리" },
-  { shop: "drug", keys: ["두통약", "진통제"], ja: "頭痛薬", reading: "즈츠야쿠" },
+  { shop: "drug", keys: ["두통약", "진통제"], ja: "頭痛薬", reading: "즈츠우야쿠" },
   { shop: "drug", keys: ["감기약"], ja: "風邪薬", reading: "카제구스리" },
   { shop: "drug", keys: ["소화제", "위장약"], ja: "胃腸薬", reading: "이쵸야쿠" },
   { shop: "drug", keys: ["지사제", "설사약"], ja: "下痢止め", reading: "게리도메" },

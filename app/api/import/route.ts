@@ -101,7 +101,8 @@ async function restoreTrip(
   });
   // 장소: 파일 속 id → 새 id
   const placeId = new Map<number, number>();
-  for (const p of t.places) {
+  // 파일은 최근에 담은 순 — 거꾸로 넣어야 되살린 뒤에도 같은 순서
+  for (const p of [...t.places].reverse()) {
     const np = await tx.place.create({
       data: {
         tripId: trip.id,
