@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { parseBookingText } from "@/lib/booking-parse";
+import { parseBookings, parseBookingText } from "@/lib/booking-parse";
 
 describe("parseBookingText", () => {
   it("숙소 단어가 없는 이름은 체크인 줄 앞의 줄에서 (Booking.com)", () => {
@@ -203,5 +203,26 @@ describe("parseBookingText — 흔한 메일 모양", () => {
   it("여행 전에 결제한 날짜는 예약 날짜가 아님", () => {
     expect(p("결제일 2026-10-02 14:03\n전망대 입장권\n이용일: 2026-12-25 17:30")).toEqual(["2026-12-25T17:30", undefined]);
     expect(p("10월 2일 결제 완료\n이자카야 토요\n12월 24일 오후 7시 예약\n인원 2명")).toEqual(["2026-12-24T19:00", undefined]);
+  });
+});
+
+describe("왕복 항공권 메일", () => {
+  const legs = (t: string) => parseBookings(t, 2026, "2026-12-05").map((p) => [p.title, p.code, p.start, p.end, p.notes]);
+  const want = [
+    ["ICN → KIX", "KE723", "2026-12-05T09:05", "2026-12-05T11:00", "예약번호 ABC12D"],
+    ["KIX → ICN", "KE724", "2027-01-03T12:20", "2027-01-03T14:25", "예약번호 ABC12D"],
+  ];
+  it("가는 편·돌아오는 편을 나눔 (편명이 구간 앞)", () => {
+    expect(legs("예약번호 ABC12D\n가는 편 KE723 ICN → KIX\n2026년 12월 5일 09:05 - 11:00\n오는 편 KE724 KIX → ICN\n2027년 1월 3일 12:20 - 14:25")).toEqual(want);
+  });
+  it("날짜·편명이 구간 윗줄에 있어도 나눔", () => {
+    expect(legs("2026-12-05\nKE723\nICN → KIX\n09:05 11:00\n2027-01-03\nKE724\nKIX → ICN\n12:20 14:25\n예약번호 ABC12D")).toEqual(want);
+  });
+  it("한 줄에 한 편씩", () => {
+    expect(legs("KE723 ICN-KIX 2026/12/05 09:05 11:00\nKE724 KIX-ICN 2027/01/03 12:20 14:25\nBooking reference: ABC12D")).toEqual(want);
+  });
+  it("편도·숙소는 하나만", () => {
+    expect(parseBookings("KE723 ICN → KIX\n2026-12-05 09:05 - 11:00", 2026).length).toBe(1);
+    expect(parseBookings("난바 호텔\n체크인 2026-12-05\n체크아웃 2026-12-08", 2026).length).toBe(1);
   });
 });

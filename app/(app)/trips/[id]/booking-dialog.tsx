@@ -1,8 +1,8 @@
 "use client";
 
-import { ClipboardPaste } from "lucide-react";
+import { Check, ClipboardPaste } from "lucide-react";
 import { useState } from "react";
-import { parseBookingText, type ParsedBooking } from "@/lib/booking-parse";
+import { parseBookings, type ParsedBooking } from "@/lib/booking-parse";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useCreateBooking,
@@ -94,6 +94,9 @@ export function BookingDialog({
   const [location, setLocation] = useState("");
   const [code, setCode] = useState("");
   const [notes, setNotes] = useState("");
+  // 왕복 항공권 메일에서 찾은 돌아오는 편 — 켜 두면 저장할 때 같이 추가
+  const [returnLeg, setReturnLeg] = useState<ParsedBooking | null>(null);
+  const [withReturn, setWithReturn] = useState(true);
 
   // 시트가 열리는 순간에만 폼을 초기화 (React 권장 "prop 변화 시 state 조정" 패턴 — 렌더 중
   // 이전 값과 비교). effect 로 하면 렌더가 한 번 더 돌고, 열린 동안 백그라운드 refetch 로
@@ -102,6 +105,7 @@ export function BookingDialog({
   if (open !== prevOpen) {
     setPrevOpen(open);
     setAsCopy(false);
+    setReturnLeg(null);
     if (!open) {
       // 닫힘 — 아무것도 안 함
     } else if (mode.kind === "create") {
@@ -170,6 +174,31 @@ export function BookingDialog({
     try {
       if (mode.kind === "create" || asCopy) {
         await settleUnlessOffline(createMut.mutateAsync(payload));
+        if (returnLeg?.start && withReturn) {
+          const leg = returnLeg;
+          // 가는 편은 이미 저장됨 — 돌아오는 편이 실패하면 그 내용만 칸에 남겨 다시 누를 수 있게
+          setReturnLeg(null);
+          try {
+            await settleUnlessOffline(
+              createMut.mutateAsync({
+                kind: "flight",
+                title: leg.title ?? "돌아오는 편",
+                startAt: wallClockToIso(leg.start!),
+                endAt: leg.end ? wallClockToIso(leg.end) : null,
+                location: leg.location ?? null,
+                code: leg.code ?? null,
+                notes: leg.notes ?? null,
+              }),
+            );
+          } catch (err) {
+            setEndLocal("");
+            setLocation("");
+            setCode("");
+            setNotes("");
+            applyParsed(leg);
+            throw err;
+          }
+        }
       } else {
         await settleUnlessOffline(updateMut.mutateAsync({ id: mode.item.id, ...payload }));
       }
@@ -233,7 +262,42 @@ export function BookingDialog({
       srDescription={isEdit ? "예약 정보 수정" : "새 예약 추가"}
     >
       <form onSubmit={submit} className="space-y-5 mt-4">
-        {mode.kind === "create" && <PasteFill onFill={applyParsed} year={tripYear} anchor={tripStart} />}
+        {mode.kind === "create" && (
+          <PasteFill
+            onFill={([first, second]) => {
+              setReturnLeg(second ?? null);
+              setWithReturn(true);
+              return applyParsed(first);
+            }}
+            year={tripYear}
+            anchor={tripStart}
+          />
+        )}
+        {returnLeg?.start && kind === "flight" && (
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={withReturn}
+            onClick={() => setWithReturn(!withReturn)}
+            className="pressable w-full flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-line-2)] px-3 py-2.5 text-left"
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "shrink-0 w-5 h-5 rounded-full border flex items-center justify-center",
+                withReturn ? "bg-[var(--color-cyan)] border-[var(--color-cyan)] text-[var(--color-app)]" : "border-[var(--color-line-2)]",
+              )}
+            >
+              {withReturn && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-body-s font-semibold">돌아오는 편도 같이 추가</span>
+              <span className="block text-caption text-[var(--color-text-3)] break-words">
+                {[returnLeg.title, returnLeg.code, `${Number(returnLeg.start.slice(5, 7))}.${Number(returnLeg.start.slice(8, 10))} ${returnLeg.start.slice(11)}`].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+          </button>
+        )}
         <div>
           <Label>종류</Label>
           {/* 4종류 — 좁은 폰에선 한 줄에 안 들어가 2×2 */}
@@ -452,7 +516,7 @@ export function BookingDialog({
 }
 
 // 예약 확인 메일·문자를 붙여넣으면 편명·날짜·시각·예약번호를 추정해 채움 (채운 뒤 확인·수정).
-function PasteFill({ onFill, year, anchor }: { onFill: (p: ParsedBooking) => number; year: number; anchor?: string }) {
+function PasteFill({ onFill, year, anchor }: { onFill: (p: ParsedBooking[]) => number; year: number; anchor?: string }) {
   const [text, setText] = useState("");
   const [result, setResult] = useState<string | null>(null);
   return (
@@ -474,7 +538,7 @@ function PasteFill({ onFill, year, anchor }: { onFill: (p: ParsedBooking) => num
           type="button"
           disabled={!text.trim()}
           onClick={() => {
-            const n = onFill(parseBookingText(text, year, anchor));
+            const n = onFill(parseBookings(text, year, anchor));
             setResult(n > 0 ? `${n}칸 채웠어 — 확인하고 저장해` : "알아볼 수 있는 내용이 없어");
           }}
           className="pressable tap-target px-3 h-8 rounded-[var(--radius-pill)] border border-[var(--color-cyan)] text-[var(--color-cyan)] text-caption disabled:opacity-40"

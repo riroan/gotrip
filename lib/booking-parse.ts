@@ -231,3 +231,30 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   }
   return r;
 }
+
+/** 왕복 항공권 메일이면 [가는 편, 돌아오는 편], 아니면 하나만. 돌아오는 편 = 첫 구간을 뒤집은 구간이 뒤에 또 나올 때 */
+export function parseBookings(text: string, fallbackYear = new Date().getFullYear(), anchor?: string): ParsedBooking[] {
+  const t = text.replace(/\r/g, "");
+  const whole = parseBookingText(t, fallbackYear, anchor);
+  if (whole.kind !== "flight") return [whole];
+  const routes = [
+    ...t.matchAll(/\b([A-Z]{3})\s*(?:→|->|–|—|-|~|to)\s*([A-Z]{3})\b/g),
+    ...t.matchAll(/\(([A-Z]{3})\)[^()\n]*?(?:→|->|~|to)[^()\n]*?\(([A-Z]{3})\)/g),
+  ].sort((a, b) => a.index - b.index);
+  const out = routes[0];
+  const back = out && routes.find((r) => r.index > out.index && r[1] === out[2] && r[2] === out[1]);
+  if (!back) return [whole];
+  // 돌아오는 편이 시작하는 줄 — 편명·날짜가 구간보다 윗줄에 있으면 몇 줄 위까지 올라가며 찾음
+  let cut = t.lastIndexOf("\n", back.index) + 1;
+  for (let up = 0; up < 4 && cut > out.index; up++) {
+    const [a, b] = [t.slice(0, cut), t.slice(cut)].map((x) => parseBookingText(x, fallbackYear, anchor));
+    if (a.start && b.start && b.start > a.start && !(a.code && !b.code)) {
+      const ref = /예약번호 \S+/.exec(whole.notes ?? "")?.[0];
+      const withRef = (p: ParsedBooking): ParsedBooking =>
+        ref && !p.notes?.includes("예약번호") ? { ...p, notes: [ref, p.notes].filter(Boolean).join(" · ") } : p;
+      return [withRef(a), withRef({ ...b, title: `${back[1]} → ${back[2]}` })];
+    }
+    cut = t.lastIndexOf("\n", cut - 2) + 1;
+  }
+  return [whole];
+}
