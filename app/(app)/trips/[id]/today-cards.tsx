@@ -48,7 +48,8 @@ import { computeItemTimeState, stayMinutes } from "./plan-view-helpers";
 import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
 import { garbageCity, isOsaka, lastPickups, noPickup } from "@/lib/garbage";
 import { GarbageSheet } from "./garbage-lookup";
-import { departAt, leaveHint } from "@/lib/day-plan";
+import { departAt, lateBy, leaveHint, minutesLabel } from "@/lib/day-plan";
+import { delayedTimes, useDelayDay } from "./use-delay-day";
 import { placeLabel } from "@/lib/place-label";
 import { mergeByTime } from "@/lib/time-order";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
@@ -246,6 +247,7 @@ export function NextUp({
 }) {
   const updateItem = useUpdateDayItem(trip.id);
   const moveItem = useMoveItem(trip);
+  const delayDay = useDelayDay(trip);
   const { show } = useToast();
   const day = trip.days[todayIdx];
   const rain = useTripWeather(trip)[day?.date.slice(0, 10) ?? ""]?.rain;
@@ -259,6 +261,9 @@ export function NextUp({
   const nowHHmm = wallClockNow(trip.timezone, now)?.slice(11, 16) ?? "";
   const km = userLocation ? haversineKm(userLocation, place) : null;
   const walk = km != null ? walkMinutes(km) : null;
+  // 지금 나가도 늦으면 — 도착할 시각에 맞춰 남은 일정을 한꺼번에 (예약한 곳이면 말만)
+  const lateMin = nowHHmm ? lateBy(dueTime(foundItem.startTime, ev?.time, nowHHmm), stayMinutes(day.items, day.items.indexOf(foundItem)) ?? 60, nowHHmm, km) : null;
+  const lateTo = lateMin == null || ev ? null : (delayedTimes(trip, day, lateMin, nowHHmm).list.find(([id]) => id === foundItem.id)?.[1] ?? null);
   const linkClass =
     "pressable shrink-0 px-3 h-11 inline-flex items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] text-caption font-semibold";
   // 휴무(메모)·휴관일 듯(미술관 월요일)일 때 — 문 여는 가장 가까운 뒷날로 미루기 (헛걸음하기 전에)
@@ -417,7 +422,18 @@ export function NextUp({
           {walk != null && <> · 도보 약 {walk}분</>}
         </div>
       )}
-      {found.state === "upcoming" && (() => {
+      {lateMin != null && (
+        <div role="status" className="mt-1 flex items-center gap-1.5 text-caption font-semibold text-[var(--color-amber)]">
+          <Footprints aria-hidden className="w-4 h-4 shrink-0" />
+          <span className="flex-1 min-w-0">지금 나가도 {minutesLabel(lateMin)}쯤 늦어</span>
+          {lateTo && (
+            <button type="button" onClick={() => delayDay(day.id, lateMin)} className="pressable tap-target shrink-0 px-1 tabular-nums text-[var(--color-cyan)]">
+              {lateTo} 로 늦추기
+            </button>
+          )}
+        </div>
+      )}
+      {lateMin == null && found.state === "upcoming" && (() => {
         const h = nowHHmm ? leaveHint(dueTime(foundItem.startTime, ev?.time, nowHHmm), nowHHmm, km) : null;
         if (!h) return null;
         return (

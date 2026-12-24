@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { departAt, fillStartTimes, pushDays, scheduleClash, travelMinutes, delayRest, freeGap, gapLabel, leaveHint } from "@/lib/day-plan";
+import { departAt, fillStartTimes, pushDays, scheduleClash, travelMinutes, delayRest, freeGap, gapLabel, lateBy, leaveHint, minutesLabel } from "@/lib/day-plan";
 
 const t = (id: number, startTime: string | null = null, durationMin: number | null = null) => ({ id, startTime, durationMin });
 const no = () => null;
@@ -122,5 +122,17 @@ describe("departAt", () => {
     expect(departAt("10:00", 0.1)).toBe(null);
     expect(departAt(null, 3)).toBe(null);
     expect(departAt("00:20", 10)).toBe(null);
+  });
+});
+
+describe("lateBy", () => {
+  it("지금 나가면 늦는 만큼 — 도착 시각에 맞춰 늦추게", () => {
+    // 42km = 어림 87분. 09:00 일정, 지금 09:30
+    expect(lateBy("09:00", 90, "09:30", 42)).toBe(120);
+    expect(lateBy("09:00", 90, "10:00", 42)).toBe(null); // 반 넘게 지났으면 다녀온 것
+    expect(lateBy("09:00", 90, "09:30", 0.3)).toBe(null); // 근처
+    expect(lateBy("11:00", 60, "10:30", 42)).toBe(60); // 아직 시작 전이라도
+    expect(lateBy("12:30", 60, "10:30", 42)).toBe(null);
+    expect([90, 60, 45].map(minutesLabel)).toEqual(["1시간 30분", "1시간", "45분"]);
   });
 });

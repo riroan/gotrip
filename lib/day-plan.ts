@@ -14,7 +14,8 @@ const toHHmm = (min: number) => addMinutes("00:00", min)!;
 export function travelMinutes(km: number | null): number | null {
   if (km == null) return null;
   const walk = walkMinutes(km);
-  const ride = Math.max(20, Math.round(15 + km * 3));
+  // 동네에선 km 당 3분(역까지·환승), 10km 넘는 구간은 쾌속·특급이라 1.3분 — 난바→아라시야마 42km ≈ 87분
+  const ride = Math.max(20, Math.round(15 + Math.min(km, 10) * 3 + Math.max(0, km - 10) * 1.3));
   return walk == null ? ride : Math.min(walk, ride);
 }
 
@@ -182,6 +183,21 @@ export function leaveHint(start: string | null, now: string, km: number | null):
   const late = travel - left;
   return late > 0 ? { kind: "late", min: late } : { kind: "now" };
 }
+
+/**
+ * 지금 나가면 얼마나 늦는지(분, 5분 단위로 올림) — 시작 시각이 지난 일정도. 15분 이하는 null.
+ * 이미 시작한 일정은 근처(500m)에 있거나 머물 시간의 절반이 지났으면(다녀왔거나 건너뛴 것) null.
+ */
+export function lateBy(start: string | null, stay: number, now: string, km: number | null): number | null {
+  if (!start || km == null || km > 100) return null;
+  const passed = toMin(now) - toMin(start);
+  if (km < 0.5 || passed > stay / 2) return null;
+  const late = Math.ceil((passed + travelMinutes(km)!) / 5) * 5;
+  return late > 15 ? late : null;
+}
+
+/** 90 → "1시간 30분" */
+export const minutesLabel = (min: number) => [min >= 60 && `${Math.floor(min / 60)}시간`, min % 60 > 0 && `${min % 60}분`].filter(Boolean).join(" ");
 
 /** 내일 첫 일정에 맞춰 숙소를 나설 시각 (이동 어림 + 5분, 5분 단위로 이르게). 바로 앞이거나 전날로 넘어가면 null */
 export function departAt(start: string | null, km: number | null): string | null {

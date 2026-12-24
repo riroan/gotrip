@@ -23,9 +23,10 @@ import { mergeByTime, sortByTime, suggestStartTime } from "@/lib/time-order";
 import { haptic } from "@/lib/haptic";
 import { placeLabel } from "@/lib/place-label";
 import { restoreItems, toLayout } from "@/lib/trip-layout";
-import { delayRest, fillStartTimes, pushDays, pushTitles, travelMinutes } from "@/lib/day-plan";
+import { useDelayDay } from "./use-delay-day";
+import { fillStartTimes, pushDays, pushTitles, travelMinutes } from "@/lib/day-plan";
 import { closedOn } from "@/lib/weekday-notes";
-import { bookingEventsOn, reservedFor, wallClockNow } from "@/lib/booking-time";
+import { bookingEventsOn, wallClockNow } from "@/lib/booking-time";
 
 export function usePlanActions(
   trip: TripDetail,
@@ -234,36 +235,7 @@ export function usePlanActions(
     [trip, placeById, itemMutate, show],
   );
 
-  // 늦잠·줄 서느라 밀렸을 때 — 남은 일정 시각을 30분씩 뒤로 (예약한 곳은 그 시각 그대로)
-  const delayToday = useCallback(
-    (dayId: number, minutes = 30) => {
-      const day = trip.days.find((d) => d.id === dayId);
-      const now = wallClockNow(trip.timezone, new Date())?.slice(11, 16);
-      if (!day || !now) return;
-      const booked = bookingEventsOn(trip.bookings, day.date.slice(0, 10)).map((e) => e.booking);
-      const isFixed = (id: number) => {
-        const p = placeById.get(day.items.find((it) => it.id === id)!.placeId);
-        return reservedFor(booked, [p?.name, p?.alias]);
-      };
-      const list = [...delayRest(day.items, minutes, now, isFixed)];
-      if (list.length === 0) {
-        show({ variant: "info", title: "늦출 일정이 없어", description: "남은 일정에 시각이 없거나, 더 늦추면 예약 시각에 걸려" });
-        return;
-      }
-      const before = new Map(day.items.map((it) => [it.id, it.startTime]));
-      for (const [id, startTime] of list) itemMutate({ id, startTime });
-      haptic();
-      const kept = day.items.some((it) => it.startTime && !it.visitedAt && it.startTime > now && isFixed(it.id));
-      show({
-        variant: "success",
-        title: `남은 ${list.length}곳을 ${minutes}분씩 늦췄어`,
-        description: kept ? "예약한 곳은 시각 그대로야" : "더 늦으면 한 번 더 눌러",
-        duration: 6000,
-        action: { label: "되돌리기", onClick: () => list.forEach(([id]) => itemMutate({ id, startTime: before.get(id) ?? null })) },
-      });
-    },
-    [trip, placeById, itemMutate, show],
-  );
+  const delayToday = useDelayDay(trip);
 
   // "일정에서 빼기" — 바로 숨기고 되돌리기 토스트, 닫힐 때 서버 삭제 (다른 삭제와 같은 패턴).
   const removeDayItemMut = useRemoveDayItem(trip.id);
