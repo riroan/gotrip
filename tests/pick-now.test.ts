@@ -22,6 +22,10 @@ describe("pickNow", () => {
       [3, "closed", "19:00 에 열어"],
     ]);
   });
+  it("연말연시엔 평소 영업시간을 믿지 않음 — 메모에 적어 둔 곳만 그대로", () => {
+    const r = run([place(1, 1, "영업시간: 11:00-22:00"), place(2, 2, "영업시간: 11:00-22:00\n연말연시 정상영업"), place(3, 3)], [day("2026-12-31"), day("2027-01-01")]);
+    expect(r.map((x) => [x.place.id, x.state, x.label])).toEqual([[2, "open", "영업 중"], [1, "maybe", "연말연시라 쉴 수 있어"], [3, "maybe", "연말연시라 쉴 수 있어"]]);
+  });
   it("오늘 일정·숙소·다른 도시·별로였던 곳은 빼고, 다녀온 기록과 나중 날은 같이", () => {
     const r = run(
       [place(1, 1), place(2, 1), place(3, 1), place(4, 100), place(5, 1, null, "stay"), place(6, 2)],

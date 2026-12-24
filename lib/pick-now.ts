@@ -83,6 +83,9 @@ function openState(p: Place, date: string, wall: string, timezone: string, trave
   }
   const left = minutesToClose(p.notes, wall, date);
   if (left != null && travel != null && left <= travel) return { state: "closed", label: "가는 동안 닫아" };
+  // 12/31–1/3 — 평소 영업시간이 안 맞는 날. 메모에 연말연시를 적어 둔 곳은 그대로 믿음
+  if (timezone === "Asia/Tokyo" && /-(?:12-31|01-0[1-3])$/.test(date) && !/연말|연시|신정|무휴|年末|年始|元[日旦]|無休|1\s*[/월月]\s*[1-3](?!\d)/.test(p.notes ?? ""))
+    return { state: "maybe", label: "연말연시라 쉴 수 있어" };
   if (left != null) return { state: "open", label: left <= 60 ? `${left}분 뒤 닫음` : "영업 중" };
   if (timezone === "Asia/Tokyo" && museumMaybeClosed(p, date)) return { state: "maybe", label: "휴관일 듯" };
   return { state: "unknown", label: null };
