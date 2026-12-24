@@ -24,6 +24,10 @@ type Props = {
   /** 지금 칸에 적힌 것 (JSON.stringify([...])). 열 때와 달라진 채 ✕·끌어내리기로 닫으면 저장할지 물어봄.
    *  시트 안 폼을 그대로 제출하므로 폼의 저장이 곧 저장. 부모가 직접 닫는 건(저장 뒤) 묻지 않음. */
   draft?: string;
+  /** 바뀌면 지금 칸을 새 기준으로 — 앱이 칸을 채운 것(복제)을 고친 걸로 세지 않게 */
+  draftKey?: string;
+  /** 저장이 나가는 중 — 묻지 않고 닫음 (또 저장하면 두 개가 됨) */
+  busy?: boolean;
   children: React.ReactNode;
 };
 
@@ -35,6 +39,8 @@ export function DraggableSheet({
   srDescription,
   maxHeightDvh = 92,
   draft,
+  draftKey,
+  busy,
   children,
 }: Props) {
   const confirm = useConfirm();
@@ -44,6 +50,11 @@ export function DraggableSheet({
     setPrevOpen(open);
     if (open) setBase(draft);
   }
+  const [prevKey, setPrevKey] = useState(draftKey);
+  if (draftKey !== prevKey) {
+    setPrevKey(draftKey);
+    setBase(draft);
+  }
   const bodyRef = useRef<HTMLDivElement>(null);
   // draft 를 못 주는 폼(시트 안에서 바뀌는 화면) — form 에 data-keep 을 달면 글자를 친 뒤로는 물어봄
   const typedForm = useRef<HTMLFormElement | null>(null);
@@ -51,10 +62,11 @@ export function DraggableSheet({
   const requestClose = async () => {
     if (asking.current) return;
     const dirty = (draft !== undefined && draft !== base) || !!typedForm.current?.isConnected;
-    if (!dirty) return onOpenChange(false);
+    if (!dirty || busy) return onOpenChange(false);
     asking.current = true;
     const ok = await confirm({ title: "적은 걸 저장할까?", description: "아직 저장 안 한 게 있어.", confirmLabel: "저장", cancelLabel: "저장 안 함" });
     asking.current = false;
+    if (ok === null) return; // Esc — 계속 쓰기
     if (!ok) {
       typedForm.current = null;
       return onOpenChange(false);

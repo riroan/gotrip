@@ -241,12 +241,17 @@ export function spotsIn(areas: Area[]): CitySpot[] {
     .map((x) => x.s);
 }
 
-/** 이 여행이 들르는 도시와 그 근교를 앞으로 — 숙소·장소 위치, 없으면 여행 이름 */
-export function spotCitiesFor(tripTitle: string, points: { lat: number | null; lng: number | null }[]): string[] {
+/** 이 여행이 들르는 도시와 그 근교 — 숙소·장소 위치, 없으면 여행 이름 */
+export function tripSpotCities(tripTitle: string, points: { lat: number | null; lng: number | null }[]): string[] {
   const seen = new Set(points.map(cityOf).filter((c) => c != null));
   const here = SPOT_CITIES.filter((c) => seen.has(c) || tripTitle.includes(c));
   const towns = here.flatMap((c) => TOWNS_FROM[c] ?? []);
-  return [...new Set([...here, ...towns, ...SPOT_CITIES])];
+  return [...new Set([...here, ...towns])];
+}
+
+/** 들르는 곳을 앞에, 나머지 도시를 뒤에 */
+export function spotCitiesFor(tripTitle: string, points: { lat: number | null; lng: number | null }[]): string[] {
+  return [...new Set([...tripSpotCities(tripTitle, points), ...SPOT_CITIES])];
 }
 
 /** 장소 메모 — 앱이 읽는 '휴무:'·'예약 필요' 줄로 (일정 넣을 때 쉬는 날 경고·예약 챙기기로 이어짐) */

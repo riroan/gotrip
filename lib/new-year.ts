@@ -24,7 +24,7 @@ const NIGHT_2026: { cities: string[]; text: string; short: string }[] = [
 /** 연말연시(12/25–1/5)에 공항으로 나가는 날 덧붙일 말 */
 export const airportRush = (iso: string): string | null =>
   /-(?:12-(?:2[5-9]|3[01])|01-0[1-5])$/.test(iso)
-    ? `연말연시엔 체크인·보안 검색 줄이 길어 — 평소보다 넉넉히.${isNewYear(iso) ? " 전철도 휴일 시간표니 막차·첫차를 다시 봐." : ""}`
+    ? `연말연시엔 체크인·보안 검색 줄이 길어 — 평소보다 넉넉히.${/-(?:12-3[01]|01-0[1-3])$/.test(iso) ? " 전철도 휴일 시간표니 막차·첫차를 다시 봐." : ""}`
     : null;
 
 const isNewYear = (iso: string) => /-(?:12-(?:29|3[01])|01-0[1-3])$/.test(iso);

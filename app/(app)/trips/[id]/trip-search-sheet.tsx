@@ -344,9 +344,9 @@ export default function TripSearchSheet({
               ))}
             </Group>
             <Group title={res.infos.every((x) => x.spot) ? "명소·행사" : res.infos.some((x) => x.spot) ? "생활 정보·명소" : "생활 정보"} show={res.infos.length > 0}>
-              {res.infos.map((it) => (
+              {res.infos.map((it, i) => (
                 // 하나만 나왔으면 펼친 채로 — 어차피 그걸 찾은 것
-                <li key={`${it.title}|${found === 1}`}>
+                <li key={`${i}|${it.title}|${found === 1}`}>
                   {/* 가이드로 넘어가지 않고 그 자리에서 읽기 */}
                   <details open={found === 1 || undefined} className="group rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
                     <summary className="pressable cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center gap-3 px-3 py-2.5 min-h-12">

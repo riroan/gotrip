@@ -55,6 +55,7 @@ export function ChecklistDialog({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (pending) return;
     const trimmed = text.trim();
     if (!trimmed) return;
     try {
@@ -94,6 +95,7 @@ export function ChecklistDialog({
       onOpenChange={onOpenChange}
       maxHeightDvh={80}
       draft={text.trim()}
+      busy={pending}
       title={buy ? (isEdit ? "살 것 편집" : "새 살 것") : isEdit ? "준비물 편집" : "새 준비물"}
       srDescription={isEdit ? "할 일 텍스트 수정" : "새 할 일 추가"}
     >

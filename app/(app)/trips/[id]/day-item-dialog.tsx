@@ -196,6 +196,8 @@ export function DayItemDialog({
       });
       return;
     }
+    // 소요 시간을 잘못 적었으면(음수·하루 넘게) 저장 버튼과 똑같이 막기
+    if ((document.getElementById("di-dur") as HTMLInputElement | null)?.form?.reportValidity() === false) return;
     // 적던 시간·메모도 같이 저장 (저장이 끝나면 시트를 닫음) — 옮기면 다 사라졌음
     onMoveToDay?.(item.id, dayId, startTime.trim() || null);
     void save();
@@ -207,6 +209,7 @@ export function DayItemDialog({
       open={open}
       onOpenChange={onOpenChange}
       maxHeightDvh={88}
+      busy={pending}
       draft={JSON.stringify([startTime, durationMin, notes.trim(), alias.trim(), link.trim(), category])}
       title={
         <span className="block truncate">

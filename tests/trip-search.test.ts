@@ -97,5 +97,11 @@ describe("찾기에 덧붙인 것", () => {
     expect(find("약국").phrases.map((p) => p.ko)).toEqual(["약국 어디예요?"]);
     expect(find("스카이빌딩").infos.some((x) => x.spot != null)).toBe(true);
   });
+  it("교토 장소가 하나 있어도 근교(나라·히메지)가 남음", () => {
+    const two = searchExtras({ ...stay, places: [...stay.places, place(10, "기요미즈데라", { lat: 34.9949, lng: 135.785 })] } as TripDetail);
+    const names = new Set(two.map((x) => x.title));
+    expect(["도다이지", "금각사", "유니버설 스튜디오 재팬"].filter((n) => !names.has(n))).toEqual([]);
+    expect(two.some((x) => x.body.startsWith("히메지"))).toBe(true);
+  });
   it("일본 밖 여행엔 없음", () => expect(searchExtras({ ...stay, timezone: "Asia/Taipei" })).toEqual([]));
 });

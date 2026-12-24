@@ -25,7 +25,8 @@ type ConfirmRequest = {
   tone?: Tone;
 };
 
-type Ctx = (req: ConfirmRequest) => Promise<boolean>;
+/** true 확인 · false 취소 버튼 · null Esc 로 물러남 (취소와 다르게 다룰 때만 구별) */
+type Ctx = (req: ConfirmRequest) => Promise<boolean | null>;
 
 const ConfirmContext = createContext<Ctx | null>(null);
 
@@ -38,7 +39,7 @@ export function useConfirm(): Ctx {
 export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [req, setReq] = useState<ConfirmRequest | null>(null);
-  const resolver = useRef<((v: boolean) => void) | null>(null);
+  const resolver = useRef<((v: boolean | null) => void) | null>(null);
 
   const confirm = useCallback<Ctx>((r) => {
     setReq(r);
@@ -48,7 +49,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const close = (result: boolean) => {
+  const close = (result: boolean | null) => {
     setOpen(false);
     const r = resolver.current;
     resolver.current = null;
@@ -62,7 +63,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     <ConfirmContext.Provider value={confirm}>
       {children}
 
-      <Alert.Root open={open} onOpenChange={(v) => !v && close(false)}>
+      <Alert.Root open={open} onOpenChange={(v) => !v && close(null)}>
         <AnimatePresence>
           {open && req && (
             <Alert.Portal forceMount>
@@ -104,7 +105,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                   </div>
                   <div className="flex gap-2 justify-end">
                     <Alert.Cancel asChild>
-                      <Button variant="tonal" size="md">
+                      <Button variant="tonal" size="md" onClick={() => close(false)}>
                         {req.cancelLabel ?? "취소"}
                       </Button>
                     </Alert.Cancel>

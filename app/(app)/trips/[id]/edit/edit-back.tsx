@@ -19,7 +19,7 @@ export function EditBack({ href, children }: { href: string; children: React.Rea
         e.preventDefault();
         const ok = await confirm({ title: "고친 걸 저장할까?", description: "아직 저장 안 한 게 있어.", confirmLabel: "저장", cancelLabel: "저장 안 함" });
         if (ok) form.requestSubmit();
-        else router.push(href);
+        else if (ok === false) router.push(href);
       }}
     >
       {children}

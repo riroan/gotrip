@@ -91,10 +91,18 @@ export function usePlanActions(
       show({
         variant: "success",
         title: `${formatDayMarker(to.date)}(Day ${toIdx + 1})로 옮겼어`,
-        action: { label: "되돌리기", onClick: () => restoreDays(snapshot, new Set([itemId])) },
+        action: {
+          label: "되돌리기",
+          onClick: () => {
+            restoreDays(snapshot, new Set([itemId]));
+            // 옮기면서 시각도 고쳤으면 시각까지 원래대로
+            const was = snapshot.flatMap((d) => d.items).find((it) => it.id === itemId)?.startTime ?? null;
+            if (startTime !== undefined && startTime !== was) updateDayItemMut.mutate({ id: itemId, startTime: was });
+          },
+        },
       });
     },
-    [trip, qc, layoutMut, show, restoreDays],
+    [trip, qc, layoutMut, show, restoreDays, updateDayItemMut],
   );
 
   // 두 Day 의 일정을 통째로 맞바꿈 — 비 예보 날의 야외 일정을 맑은 날로 (되돌리기).

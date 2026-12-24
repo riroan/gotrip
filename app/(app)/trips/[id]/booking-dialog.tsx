@@ -170,6 +170,7 @@ export function BookingDialog({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (pending) return;
     const trimmedTitle = title.trim();
     if (!trimmedTitle || endInvalid) return show({ variant: "info", title: endInvalid ? "끝나는 시각이 시작보다 일러 — 고치고 저장해 줘" : "제목을 적어야 저장돼" });
     if (kind === "flight" && endLocal && endLocal < startLocal) {
@@ -277,7 +278,9 @@ export function BookingDialog({
     <DraggableSheet
       open={open}
       onOpenChange={onOpenChange}
-      draft={JSON.stringify([title, location, code, notes, ...(mode.kind === "edit" ? [kind, startLocal, endLocal] : [])])}
+      draft={JSON.stringify([title, location, code, notes, ...(mode.kind === "edit" || mode.preset || mode.gap ? [kind, startLocal, endLocal] : [])])}
+      draftKey={String(asCopy)}
+      busy={pending}
       title={isEdit ? "예약 편집" : asCopy ? "복제해서 새 예약" : "새 예약"}
       srDescription={isEdit ? "예약 정보 수정" : "새 예약 추가"}
     >

@@ -34,7 +34,7 @@ export function phoneIn(line: string): string | null {
 
 /** 글 속 주소(https://…)는 눌러서 열리게 */
 function Linked({ text }: { text: string }) {
-  return text.split(/(https?:\/\/[^\s<>"]+)/).map((t, i) =>
+  return text.split(/(https?:\/\/[^\s<>"가-힣ㄱ-ㅎ]*[^\s<>"가-힣ㄱ-ㅎ).,;:!?\]」』、。])/).map((t, i) =>
     i % 2 === 1 ? (
       <a key={i} href={t} target="_blank" rel="noopener noreferrer" className="text-[var(--color-cyan)] underline underline-offset-2 break-all">
         {t}

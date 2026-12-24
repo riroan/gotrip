@@ -1,7 +1,7 @@
 // 찾기에서만 덧붙이는 것 — 회화·생활 정보 밖에 흩어진 공항 가는 길·연말연시·행사·명소.
 // "라피트", "설날", "스카이빌딩" 을 쳐도 '찾은 게 없어' 였음.
 import { airportsOf } from "@/lib/airport-access";
-import { citySpots, SPOT_CITIES, spotCitiesFor, spotNotes } from "@/lib/city-spots";
+import { citySpots, spotNotes, tripSpotCities } from "@/lib/city-spots";
 import { climateCityOf } from "@/lib/climate";
 import { festivalsIn } from "@/lib/festivals";
 import type { InfoItem } from "@/lib/local-guide";
@@ -58,9 +58,8 @@ export function searchExtras(trip: TripDetail): ExtraInfo[] {
     spot: { name: x.name, ja: x.ja, lat: x.lat, lng: x.lng, notes: x.note, category: "sight" },
   }));
   // 들르는 도시와 그 근교만 — 전국 명소가 섞이면 엉뚱한 곳이 나옴
-  const near = spotCitiesFor(trip.title, trip.places);
-  const last = near.lastIndexOf(near.find((c) => c === city) ?? "");
-  const spots = [...new Set([...near.slice(0, Math.max(last + 1, near.findIndex((c, i) => i > last && SPOT_CITIES.includes(c)))), ...(city ? (ALSO_NEAR[city] ?? []) : [])])]
+  const near = tripSpotCities(trip.title, trip.places);
+  const spots = [...new Set([...near, ...near.flatMap((c) => ALSO_NEAR[c] ?? [])])]
     .flatMap((c) => citySpots(c).map((s) => ({ c, s })))
     .map(({ c, s }) => ({
       title: s.name,
