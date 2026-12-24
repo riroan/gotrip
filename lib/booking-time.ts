@@ -91,7 +91,7 @@ export function reservedFor(bookings: { kind: string; title: string }[], names: 
   });
 }
 
-type PlanTrip<P> = { places: P[]; days: { date: string; items: { id: number; placeId: number; visitedAt: string | null }[] }[] };
+type PlanTrip<P> = { places: P[]; bookings: (BookingLike & { title: string })[]; days: { date: string; items: { id: number; placeId: number; visitedAt: string | null }[] }[] };
 /** 방금 적은 식당·체험 예약이 저장해 둔 곳인데 그날 일정엔 없을 때 — 그 장소와, 앞으로 다른 날에 넣어 둔 일정(planned) */
 export function unplannedBooking<P extends { id: number; name: string; alias: string | null }>(
   trip: PlanTrip<P>,
@@ -100,11 +100,14 @@ export function unplannedBooking<P extends { id: number; name: string; alias: st
 ): { place: P; dayIdx: number; planned: { itemId: number; dayIdx: number } | null } | null {
   const dayIdx = trip.days.findIndex((d) => d.date.slice(0, 10) === b.date);
   if (dayIdx < 0) return null;
-  const hits = trip.places.filter((p) => reservedFor([b], [p.name, p.alias]));
+  // '도톤보리' 처럼 동네 이름으로 저장한 곳은 "도톤보리 스시" 예약과 같은 곳이 아님
+  const hits = trip.places.filter((p) => [p.name, p.alias].some((n) => !!n && telling(n.trim())) && reservedFor([b], [p.name, p.alias]));
   // 지점이 여럿이면 어디인지 모름. 그날 이미 있으면 할 일 없음
   if (hits.length !== 1 || trip.days[dayIdx].items.some((it) => it.placeId === hits[0].id)) return null;
   const later = trip.days.flatMap((d, i) => (i >= todayIdx ? d.items.filter((it) => it.placeId === hits[0].id && !it.visitedAt).map((it) => ({ itemId: it.id, dayIdx: i })) : []));
-  return { place: hits[0], dayIdx, planned: later.length === 1 ? later[0] : null };
+  // 그날에도 따로 예약해 뒀으면 두 번 가는 것 — 옮기지 않고 새로 넣음
+  const keep = later.length === 1 && !placeBooking(trip.bookings, trip.days[later[0].dayIdx].date.slice(0, 10), [hits[0].name, hits[0].alias]);
+  return { place: hits[0], dayIdx, planned: keep ? later[0] : null };
 }
 
 /** 그날 이 장소의 식당·체험 예약 */

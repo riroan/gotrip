@@ -596,8 +596,10 @@ export function useMoveItem(trip: TripDetail | { id: number }) {
   const layoutMut = useLayoutMutation(trip.id);
   const updateItem = useUpdateDayItem(trip.id);
   const { show } = useToast();
-  return (itemId: number, fromIdx: number, toIdx: number, title: string, startTime?: string) => {
+  return (askedId: number, fromIdx: number, toIdx: number, title: string, startTime?: string) => {
     const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? ("days" in trip ? trip : null);
+    // 알림이 떠 있는 사이 서버에 저장돼 임시 id 가 진짜 id 로 바뀌었을 수 있음
+    const itemId = savedItemId(askedId) ?? askedId;
     const old = prev?.days[fromIdx]?.items.find((it) => it.id === itemId);
     if (!prev || !old || !prev.days[toIdx]) return;
     const item = startTime ? { ...old, startTime } : old;
@@ -625,8 +627,10 @@ export function useMoveItem(trip: TripDetail | { id: number }) {
         label: "되돌리기",
         onClick: () => {
           const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? prev;
-          apply({ ...cur, days: restoreItems(cur.days, [prev.days[fromIdx], prev.days[toIdx]], new Set([itemId])) });
-          if (startTime && startTime !== old.startTime) updateItem.mutate({ id: itemId, startTime: old.startTime });
+          const id = savedItemId(itemId) ?? itemId;
+          const was = (d: TripDetail["days"][number]) => ({ ...d, items: d.items.map((it) => (it.id === itemId ? { ...it, id } : it)) });
+          apply({ ...cur, days: restoreItems(cur.days, [was(prev.days[fromIdx]), was(prev.days[toIdx])], new Set([id])) });
+          if (startTime && startTime !== old.startTime) updateItem.mutate({ id, startTime: old.startTime });
         },
       },
     });
