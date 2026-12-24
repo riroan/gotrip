@@ -23,6 +23,7 @@ import { stayGaps } from "@/lib/stay-gaps";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { airportBy, isDomesticRoute } from "@/lib/airports";
 import { formatDayMarker } from "@/lib/trip-helpers";
+import { bigBagTip } from "@/lib/shinkansen";
 import { cn } from "@/lib/utils";
 import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
@@ -295,6 +296,7 @@ function BookingRow({
       ? airportBy(bookingIsoToInput(booking.startAt, booking.localTime).slice(11, 16), domestic)
       : null;
   const endStr = booking.endAt ? formatBookingEnd(booking.startAt, booking.endAt, booking.localTime) : null;
+  const bag = past ? null : bigBagTip(booking);
   const cancel = todayISO ? freeCancelDaysLeft(booking, todayISO) : null;
   // 숙박 중 — "6/29박 · 체크아웃까지 24일" (한 달 살기에서 지금 몇 밤째인지)
   let stayProgress: string | null = null;
@@ -391,6 +393,7 @@ function BookingRow({
         {booking.notes && (
           <p className="text-micro text-[var(--color-text-3)] line-clamp-2 whitespace-pre-line break-words">{booking.notes}</p>
         )}
+        {bag && <p className="text-micro text-[var(--color-text-2)]">{bag}</p>}
         {/* 메모에 적은 무료 취소 기한 — 한 달 살기는 숙소를 여러 곳 잡아 두고 마감 전에 정리 */}
         {cancel && (
           <div className={cn("text-micro font-semibold", cancel.left <= 7 ? "text-[var(--color-amber)]" : "text-[var(--color-text-2)]")}>

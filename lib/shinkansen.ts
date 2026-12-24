@@ -14,3 +14,15 @@ export const shinkansenTip = (iso: string): string =>
   nozomiReserved(iso)
     ? "신칸센이면 오늘 지정석부터 — 이날 노조미는 자유석이 없어. 히카리·고다마엔 있어"
     : "신칸센 지정석은 스마트EX·역 매표기에서 미리, 자유석은 당일 OK";
+
+// 큰 짐 자리를 골라야 하는 노선 — 도카이도·산요·규슈. 도호쿠·호쿠리쿠(하야부사·가가야키 등)는 없음
+const BIG_BAG = /신칸센|新幹線|shinkansen|노조미|히카리|고다마|미즈호|사쿠라호|のぞみ|ひかり|こだま|みずほ|さくら\s?\d/i;
+const NO_RULE = /도호쿠|호쿠리쿠|조에쓰|홋카이도|야마가타|아키타|센다이|가나자와|나가노|니가타|모리오카|삿포로|하코다테|가루이자와|아오모리|東北|北陸|上越|北海道|仙台|金沢|長野|新潟|軽井沢|はやぶさ|かがやき|はくたか|やまびこ|とき\s?\d/;
+const TOLD = /特大荷物|특대\s?(?:수하물|짐|화물)|짐칸|큰\s?짐/;
+
+/** 신칸센 예약에 덧붙일 큰 짐 한 줄 (없으면 null) — 메모에 이미 적었으면 안 함 */
+export function bigBagTip(b: { kind: string; title: string; location: string | null; notes: string | null }): string | null {
+  const text = `${b.title} ${b.location ?? ""}`;
+  if (b.kind !== "transport" || !BIG_BAG.test(text) || NO_RULE.test(text) || TOLD.test(`${text} ${b.notes ?? ""}`)) return null;
+  return "세 변 합이 160cm 넘는 캐리어는 짐칸 딸린 자리로 — 추가 요금은 없고, 안 고르면 1,000엔";
+}
