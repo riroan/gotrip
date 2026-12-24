@@ -77,3 +77,12 @@ describe("하루 이름의 동네", () => {
     expect(busyAreas([at(1, 35.7148, 139.7745), at(2, 35.7188, 139.7765), at(3, 35.6585, 139.7022)]).map((a) => a.name)).toEqual(["우에노", "시부야"]);
   });
 });
+
+it("빈 날이 모자라면 자리 남은 날에 — 덜 찬 날부터, 너무 멀면 남김", () => {
+  const at = (id: number, lat: number, lng: number) => ({ id, lat, lng });
+  const [namba, tennoji, bay, expo, himeji] = [at(1, 34.6658, 135.501), at(2, 34.6459, 135.5139), at(3, 34.6545, 135.429), at(4, 34.8094, 135.5324), at(5, 34.8394, 134.6939)];
+  const day = (iso: string, places: typeof namba[] = []) => ({ iso, places });
+  const r = spreadPlaces([tennoji, bay, expo, himeji], [day("2026-12-27"), day("2026-12-29", [namba]), day("2026-12-30", [namba, namba])], { max: 2 });
+  expect([...r.plan].map(([i, ps]) => [i, ps.map((p) => p.id).sort()])).toEqual([[0, [2, 4]], [1, [3]]]);
+  expect(r.left.map((p) => p.id)).toEqual([5]);
+});

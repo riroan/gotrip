@@ -18,6 +18,7 @@ export type SpreadDay<T extends P> = {
 
 const NEAR_KM = 1.5; // 이미 잡힌 곳 옆이면 그날에
 const GROUP_KM = 2.5; // 빈 날에 같이 묶을 거리
+const SAME_CITY_KM = 20; // 빈 날이 모자라면 — 전철로 한 번에 갈 만한 날까지
 
 /**
  * @param fits  그날 갈 수 있는지 — 휴무·다른 도시면 false
@@ -120,6 +121,20 @@ export function spreadPlaces<T extends P>(
     const { i, ok } = best;
     ok.forEach((p) => add(i, p));
     pool = pool.filter((p) => !ok.includes(p));
+  }
+
+  // 3) 빈 날이 모자라 못 넣은 곳은 자리가 남은 날에 — 덜 찬 날부터, 가까운 순
+  const still = left.splice(0);
+  for (const p of still) {
+    let best: { i: number; n: number; km: number } | null = null;
+    days.forEach((d, i) => {
+      const here = at(i);
+      if (d.skip || d.areas?.length || here.length === 0 || here.length >= max || !fits(p, d.iso)) return;
+      const km = Math.max(...here.map((q) => haversineKm(p, q) ?? Infinity));
+      if (km <= SAME_CITY_KM && (!best || here.length < best.n || (here.length === best.n && km < best.km))) best = { i, n: here.length, km };
+    });
+    if (best) add((best as { i: number }).i, p);
+    else left.push(p);
   }
 
   for (const [i, ps] of plan) plan.set(i, optimizeRoute(ps, (p) => p));

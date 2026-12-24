@@ -12,6 +12,7 @@ import { areasIn, inAreas } from "@/lib/areas";
 import { withinReach } from "@/lib/day-hops";
 import { keepFree, themePark } from "@/lib/day-title";
 import { formatKm } from "@/lib/geo";
+import { kindOf } from "@/lib/pick-now";
 import { placeLabel } from "@/lib/place-label";
 import { routeLengthKm } from "@/lib/route-order";
 import { spreadPlaces } from "@/lib/spread";
@@ -74,7 +75,8 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
         const events = bookingEventsOn(trip.bookings, iso);
         return {
           iso,
-          places: d.items.map((it) => byId.get(it.placeId)).filter((p) => p != null),
+          // 숙소·빨래·마트만 있는 날은 빈 날과 같음
+          places: d.items.map((it) => byId.get(it.placeId)).filter((p) => p != null && kindOf(p) != null) as TripDetail["places"],
           // 비행기 타는 날·숙소 옮기는 날·쉬기로 한 날·당일치기 날은 비워 둠
           // 지난 날엔 동네 이름이 맞아도 안 넣음
           areas: i < from ? [] : areasIn(d.title),
