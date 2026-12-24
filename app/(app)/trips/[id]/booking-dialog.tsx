@@ -253,7 +253,8 @@ export function BookingDialog({
         await settleUnlessOffline(updateMut.mutateAsync({ id: mode.item.id, ...payload }));
       }
       onOpenChange(false);
-      if (mode.kind === "create" || asCopy) offerPlan();
+      // 고친 것이면 날짜를 바꿨을 때만
+      if (mode.kind === "create" || asCopy || bookingIsoToInput(mode.item.startAt, mode.item.localTime).slice(0, 10) !== startLocal.slice(0, 10)) offerPlan();
     } catch {
       /* toast in hook */
     }
