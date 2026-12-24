@@ -421,7 +421,7 @@ function Shortcuts() {
     { label: "경비 기록", path: "/go/record" },
     { label: "오늘 일정", path: "/go/today" },
     { label: "살 것", path: "/go/buy" },
-    { label: "장소 담기", path: "/go/spot" },
+    { label: "장소 담기", path: "/go/spot?text=" },
   ];
   async function copy(path: string) {
     const url = `${location.origin}${path}`;
@@ -453,9 +453,21 @@ function Shortcuts() {
       <p className="mt-2 text-micro text-[var(--color-text-3)] break-words">
         경비 기록은 뒤에 금액·메모를 붙이면 채워진 채로 열려 — <span className="font-mono">/go/record?amount=540&amp;memo=로손</span> (현금은 <span className="font-mono">&amp;cash=1</span>)
       </p>
-      <p className="mt-1.5 text-micro text-[var(--color-text-3)] break-words">
-        구글 지도에서 공유한 곳을 바로 담으려면 — 아이폰은 단축어를 만들어 &lsquo;공유 시트에서 보기&rsquo;를 켜고, &lsquo;URL 인코딩&rsquo; 다음 &lsquo;URL 열기&rsquo;에 <span className="font-mono">/go/spot?text=</span> 뒤로 붙여. 안드로이드는 공유 목록에 gotrip 이 나와.
-      </p>
+      <details className="group mt-2">
+        <summary className="pressable min-h-11 flex items-center gap-1.5 list-none [&::-webkit-details-marker]:hidden cursor-pointer text-caption font-semibold text-[var(--color-text-2)]">
+          <ChevronDown aria-hidden className="w-4 h-4 shrink-0 -rotate-90 transition-transform group-open:rotate-0 text-[var(--color-text-3)]" />
+          구글 지도에서 공유해 바로 담기
+        </summary>
+        <ol className="pl-5 list-decimal flex flex-col gap-1 text-caption text-[var(--color-text-2)]">
+          <li>단축어 앱에서 새 단축어를 만들고, 정보(ⓘ)에서 &lsquo;공유 시트에서 보기&rsquo;를 켜</li>
+          <li>&lsquo;URL 인코딩&rsquo; 동작을 넣어 — 대상은 &lsquo;단축어 입력&rsquo;</li>
+          <li>&lsquo;URL 열기&rsquo; 동작에 위의 장소 담기 주소를 붙이고, 바로 뒤에 &lsquo;URL 인코딩된 텍스트&rsquo;</li>
+          <li>이제 구글 지도에서 공유 → 이 단축어를 고르면 담는 창이 떠</li>
+        </ol>
+        <p className="mt-1.5 text-micro text-[var(--color-text-3)]">
+          아이폰은 사파리에서 열리니 처음 한 번은 로그인해. 안드로이드는 홈 화면에 추가해 두면 공유 목록에 gotrip 이 나와.
+        </p>
+      </details>
     </section>
   );
 }
