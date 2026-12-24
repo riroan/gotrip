@@ -155,7 +155,7 @@ export function TodayView({
         {/* 자정부터 4시까지는 돌아가는 길이 먼저, 밤 9시부터는 다음 일정 바로 아래 */}
         {night === "late" && homeBase}
         {booked && bookings}
-        {now && (!flying || homePlan) && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} onRecordExpense={onRecordExpense} />}
+        {now && (!flying || homePlan) && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} locating={geo.status === "pending"} onRecordExpense={onRecordExpense} />}
         {night === "evening" && homeBase}
         {now && <SpotCards trip={trip} now={now} userLocation={userLocation} />}
         <DayDone trip={trip} todayIdx={todayIdx} />

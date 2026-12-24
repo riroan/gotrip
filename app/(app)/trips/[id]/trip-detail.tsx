@@ -19,6 +19,7 @@ import { TodayView } from "./today-view";
 import { TripTabBar, type TripTabValue } from "./trip-tab-bar";
 import { LazyMapView } from "./map-view-lazy";
 import { LocalClock } from "./local-clock";
+import { RenderedAt } from "@/lib/hooks/use-now-minute";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { localDateIn, useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
 import { TripShareMenu } from "./trip-share-menu";
@@ -539,6 +540,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             )}
           </div>
         )}
+        <RenderedAt value={renderedAt ?? null}>
         {tab === "today" && (
           <TodayView
             trip={effective}
@@ -584,6 +586,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
           />
         )}
         {tab === "expense" && <ExpenseTab key={expensePrefill?.key} trip={effective} prefill={expensePrefill} focus={foundFor("expense")} />}
+        </RenderedAt>
       </div>
 
       <TripSearchSheet trip={effective} open={searchOpen} onOpenChange={setSearchOpen} onPick={onSearchPick} />

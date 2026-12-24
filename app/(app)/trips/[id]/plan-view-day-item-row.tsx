@@ -6,6 +6,7 @@
 // callback prop 들은 "인자 받는" 형태 — 자식이 자기 정보(item.id / place.id 등)로 호출.
 // 이렇게 하면 부모가 useCallback 으로 한 번만 만들어 안정적으로 prop 전달 가능 →
 // React.memo 가 실제로 props 변경을 skip 할 수 있음.
+import { holdInPlace } from "@/lib/hold-in-place";
 import { needsReservation } from "@/lib/weekday-notes";
 import { MapPin } from "lucide-react";
 import { memo } from "react";
@@ -447,6 +448,8 @@ function VisitedChip({
       data-no-swipe
       onClick={(e) => {
         e.stopPropagation();
+        // 위의 '다음 일정' 카드가 다음 곳으로 바뀌며 높이가 달라짐
+        holdInPlace(e.currentTarget);
         onClick?.();
       }}
       className={cn(

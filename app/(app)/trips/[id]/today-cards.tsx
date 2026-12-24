@@ -231,12 +231,15 @@ export function NextUp({
   todayIdx,
   now,
   userLocation,
+  locating,
   onRecordExpense,
 }: {
   trip: TripDetail;
   todayIdx: number;
   now: Date;
   userLocation: { lat: number; lng: number } | null;
+  /** 위치를 재는 중 — 거리 줄 자리를 미리 잡아 둠 (늦게 끼어들며 '다녀왔어' 버튼을 밀었음) */
+  locating?: boolean;
   /** '다녀왔어' 직후 토스트에서 — 장소 이름을 메모로 경비 기록 */
   onRecordExpense?: (memo: string, category: string) => void;
 }) {
@@ -379,6 +382,9 @@ export function NextUp({
             야외인데 비 {rain.from}–{rain.to + 1}시 — 그 전·후로 가거나 우산
           </div>
         )}
+      {km == null && locating && place.lat != null && (
+        <div className="mt-0.5 text-caption text-[var(--color-text-4)] font-mono">여기서 …</div>
+      )}
       {km != null && (
         <div className="mt-0.5 text-caption text-[var(--color-text-3)] font-mono tabular-nums">
           여기서 {formatKm(km)}
