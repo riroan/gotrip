@@ -2,6 +2,7 @@
 
 // 여행 예산 — 한 달 살기 같은 긴 여행에서 "이 페이스면 괜찮나?" 를 바로.
 // 사용률 막대 + 남은 날 하루 평균 쓸 수 있는 금액 + 지금 페이스면 총액(초과 경고).
+import { formToTop } from "@/lib/reveal";
 import { memo, useState } from "react";
 import { useUpdateTripBudget, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useKrwRates } from "@/lib/hooks/use-fx";
@@ -247,12 +248,13 @@ function BudgetForm({ trip, days, localCur, initial, onSave, onCancel }: { trip:
     "h-11 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] font-bold tabular-nums outline-none focus:border-[var(--color-cyan)]";
   return (
     <form
+      ref={formToTop}
       onSubmit={(e) => {
         e.preventDefault();
         if (total > 0) onSave({ amount: total, currency: cur, plan: byItem ? plan : null });
       }}
       aria-label="여행 예산"
-      className="rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5 flex flex-col gap-2.5"
+      className="scroll-mt-[calc(env(safe-area-inset-top)+12px)] md:scroll-mt-28 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5 flex flex-col gap-2.5"
     >
       <div className="flex items-center gap-1.5">
         <span className="flex-1 text-micro font-semibold text-[var(--color-text-3)]">여행 전체 예산</span>

@@ -3,6 +3,7 @@
 // 지갑 현금 — 일본처럼 현금을 많이 쓰는 곳에서 "지갑에 얼마 남았지? ATM 가야 하나?".
 // ATM 인출·환전한 금액을 더해 두면, 현금으로 기록한 경비를 빼서 남은 현금을 보여 줌.
 // '맞추기' = 지갑을 세어 본 실제 금액으로 보정 (기록 빠뜨린 현금 지출이 있어도 바로잡기).
+import { formToTop } from "@/lib/reveal";
 import { memo, useState } from "react";
 import { Banknote } from "lucide-react";
 import { useUpdateTripWallet, type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -50,12 +51,13 @@ export const WalletCard = memo(function WalletCard({ trip }: { trip: TripDetail 
   if (mode) {
     return (
       <form
+        ref={formToTop}
         onSubmit={(e) => {
           e.preventDefault();
           save();
         }}
         aria-label={mode === "add" ? "지갑에 현금 넣기" : "지갑 현금 맞추기"}
-        className="rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5 flex flex-col gap-2"
+        className="scroll-mt-[calc(env(safe-area-inset-top)+12px)] md:scroll-mt-28 rounded-[var(--radius-lg)] border border-[var(--color-line)] p-3.5 flex flex-col gap-2"
       >
         <div className="text-micro font-semibold text-[var(--color-text-3)]">
           {mode === "add" ? "ATM 인출·환전한 금액" : "지금 지갑에 있는 현금 (세어 보고)"}

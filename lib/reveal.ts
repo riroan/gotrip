@@ -20,3 +20,10 @@ export function revealWhenReady(selector: string, block?: ScrollLogicalPosition)
   timer = window.setTimeout(look, 60);
   return () => window.clearTimeout(timer);
 }
+
+/** 목록 중간에서 펼쳐지는 입력 폼의 ref — 폼 위쪽을 화면 맨 위로 (여백은 scroll-mt). 키보드가 올라와도 저장 버튼까지 보이게 */
+export function formToTop(el: HTMLElement | null) {
+  if (!el) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+}
