@@ -12,6 +12,7 @@ const FILL = ["amount", "memo", "cash"];
 
 export async function GET(req: Request, ctx: { params: Promise<{ action: string }> }) {
   const { action } = await ctx.params;
+  if (action === "current") return currentTrip();
   const suffix = TARGET[action];
   if (!suffix) return redirectTo("/");
   const given = new URL(req.url).searchParams;
@@ -24,8 +25,27 @@ export async function GET(req: Request, ctx: { params: Promise<{ action: string 
   } catch {
     return redirectTo(`/login?next=${encodeURIComponent(`/go/${action}${extra && `?${extra}`}`)}`);
   }
+  const trip = await ongoingTrip(userId);
+  if (!trip) return redirectTo("/");
+  return redirectTo(`/trips/${trip.id}${suffix}${extra && `&${extra}`}`);
+}
+
+/** 진행 중 여행이 딱 하나면 그 여행 */
+async function ongoingTrip(userId: number) {
   const trips = await prisma.trip.findMany({ where: { userId }, select: { id: true, startDate: true, endDate: true, timezone: true } });
   const ongoing = trips.filter((t) => tripStatus(t.startDate, t.endDate, t.timezone).kind === "ongoing");
-  if (ongoing.length !== 1) return redirectTo("/");
-  return redirectTo(`/trips/${ongoing[0].id}${suffix}${extra && `&${extra}`}`);
+  return ongoing.length === 1 ? ongoing[0] : null;
+}
+
+/** /go/current — 서비스 워커(public/sw.js)가 기억해 뒀다가, 신호 없이 앱을 켜도 홈이 아니라 이 여행으로 엶 */
+async function currentTrip() {
+  const headers = { "cache-control": "private, no-store" };
+  let userId: number;
+  try {
+    userId = await requireUserId();
+  } catch {
+    return Response.json(null, { status: 401, headers });
+  }
+  const trip = await ongoingTrip(userId);
+  return Response.json(trip && { path: `/trips/${trip.id}`, last: trip.endDate.toISOString().slice(0, 10), timezone: trip.timezone }, { headers });
 }

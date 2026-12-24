@@ -65,7 +65,7 @@ self.addEventListener("fetch", (event) => {
   // (앱 안 Link 이동은 RSC fetch 라 여기 안 옴. 오프라인이면 Next 가 RSC 실패 시
   //  브라우저 이동으로 fallback 하므로 결국 이 경로로 들어온다.)
   if (req.mode === "navigate") {
-    event.respondWith(networkFirstPage(event));
+    event.respondWith(launchSuffix(url) === null ? networkFirstPage(event) : launch(event, url));
     return;
   }
 
@@ -83,7 +83,7 @@ self.addEventListener("message", (event) => {
   const data = event.data;
   if (!data || typeof data !== "object") return;
   if (data.type === "cache-page" && typeof data.path === "string") {
-    event.waitUntil(warmPage(data.path));
+    event.waitUntil(Promise.all([warmPage(data.path), learnLaunch()]));
   } else if (data.type === "clear-user-data") {
     warmedAt.clear();
     event.waitUntil(
@@ -151,6 +151,46 @@ async function networkFirstPage(event) {
     const cached =
       (await cache.match(key)) ?? (await cache.match(pageKey("/")));
     return cached ?? offlinePage();
+  }
+}
+
+// 앱 아이콘(/?source=pwa)·단축어(/go/…)는 서버가 '지금 여행' 으로 넘겨 줌 — 신호가 없으면 그걸 몰라서 홈 목록이 열렸음.
+// 어느 여행인지 기억해 뒀다가 바로 넘김 (신호가 있어도 서버에 한 번 덜 물어봄).
+const LAUNCH_KEY = `${self.location.origin}/__launch`;
+const GO = { "/go/record": "?record=1", "/go/today": "?tab=today", "/go/buy": "?tab=checklist" };
+/** 그 주소가 넘어갈 곳의 뒷부분, 그런 주소가 아니면 null */
+function launchSuffix(url) {
+  if (url.pathname === "/") return url.searchParams.get("source") === "pwa" ? "" : null;
+  const go = GO[url.pathname];
+  if (!go) return null;
+  // 단축어가 채워 보낸 금액·메모
+  return url.pathname === "/go/record" && url.search.length > 1 ? `${go}&${url.search.slice(1)}` : go;
+}
+
+async function launch(event, url) {
+  const cache = await caches.open(PAGE_CACHE);
+  const trip = await cache.match(LAUNCH_KEY).then((r) => r?.json()).catch(() => null);
+  event.waitUntil(learnLaunch(true));
+  if (trip && (await cache.match(pageKey(trip.path)))) {
+    // 여행 마지막 날이 지났으면 서버에 물어봄
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: trip.timezone });
+    if (today <= trip.last) return Response.redirect(`${self.location.origin}${trip.path}${launchSuffix(url)}`, 302);
+  }
+  return networkFirstPage(event);
+}
+
+async function learnLaunch(now = false) {
+  if (!now && Date.now() - (warmedAt.get(LAUNCH_KEY) ?? 0) < WARM_INTERVAL_MS) return;
+  warmedAt.set(LAUNCH_KEY, Date.now());
+  try {
+    const res = await fetch("/go/current", { credentials: "same-origin" });
+    if (!res.ok && res.status !== 401) return;
+    const trip = res.ok && !res.redirected ? await res.json() : null;
+    const cache = await caches.open(PAGE_CACHE);
+    if (trip) await cache.put(LAUNCH_KEY, Response.json(trip));
+    else await cache.delete(LAUNCH_KEY);
+  } catch {
+    warmedAt.delete(LAUNCH_KEY); // 오프라인 — 다음 기회에
   }
 }
 
