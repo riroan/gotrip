@@ -26,6 +26,16 @@ describe("공항에서 숙소까지", () => {
     expect(ridesFor(AIRPORTS[0], area)[0].ride.name).toBe("게이세이 액세스 특급");
     expect(ridesFor(AIRPORTS[0], null).map((r) => r.fits)).toEqual([false, false, false, false]);
   });
+  it("숙소를 옮긴 여행 — 내린 날은 첫 숙소, 돌아가는 날은 마지막 숙소. 모르는 동네면 다른 숙소로 대신하지 않음", () => {
+    const kix = AIRPORTS.find((a) => a.code === "KIX")!;
+    const moved = trip("오사카·교토 한 달", [b("stay", "난바 레지던스", "2026-12-05", "난바"), b("stay", "교토역 앞 호텔", "2026-12-20")]);
+    expect(stayAreaOf(moved, { airport: kix })?.name).toBe("난바");
+    expect(stayAreaOf(moved, { airport: kix, out: true })?.name).toBe("교토역");
+    const unknown = trip("오사카 한 달", [b("stay", "난바 레지던스", "2026-12-05"), b("stay", "이름 모를 집", "2026-12-20")]);
+    expect(stayAreaOf(unknown, { airport: kix, out: true })).toBeNull();
+    const at = STAY_AREAS.find((a) => a.name === "덴노지")!;
+    expect(stayAreaOf(unknown, { airport: kix, out: true, home: { lat: at.lat, lng: at.lng, category: "stay" } })?.name).toBe("덴노지");
+  });
 });
 
 describe("도착 시각", () => {

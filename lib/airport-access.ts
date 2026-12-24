@@ -109,16 +109,23 @@ export function airportsOf(trip: Trip, out = false): Airport[] {
   return AIRPORTS.filter((a) => codes.includes(a.code));
 }
 
-/** 숙소가 있는 동네 — 숙소 예약 글에서, 없으면 담아 둔 숙소에서 제일 가까운 아는 동네(2km 안) */
-export function stayAreaOf(trip: Trip): StayArea | null {
-  const city = climateCityOf(trip);
-  for (const b of trip.bookings.filter((x) => x.kind === "stay").sort((a, z) => a.startAt.localeCompare(z.startAt))) {
-    const hit = stayAreaIn(`${b.title} ${b.location ?? ""}`, city);
-    if (hit) return hit;
+/**
+ * 공항과 오갈 숙소의 동네 — 내린 날은 첫 숙소, 돌아가는 날(out)은 마지막 숙소. 예약 글에서, 없으면 숙소 좌표에서 제일 가까운 아는 동네(2km 안).
+ * 다른 숙소로 대신하지 않음: 난바에서 교토로 옮긴 여행의 마지막 날 '난바에서 공항까지' 가 뜨던 것.
+ */
+export function stayAreaOf(trip: Trip, { airport, out = false, home }: { airport?: Airport; out?: boolean; /** 그 밤 묵는 숙소 장소 */ home?: Pt } = {}): StayArea | null {
+  const cities = airport ? Object.keys(BY_CITY).filter((c) => BY_CITY[c].includes(airport.code)) : [climateCityOf(trip)];
+  const booked = trip.bookings.filter((x) => x.kind === "stay").sort((a, z) => a.startAt.localeCompare(z.startAt)).at(out ? -1 : 0);
+  if (booked) {
+    for (const city of cities) {
+      const hit = stayAreaIn(`${booked.title} ${booked.location ?? ""}`, city);
+      if (hit) return hit;
+    }
   }
-  const stay = trip.places.find((p) => p.category === "stay" && p.lat != null && p.lng != null);
+  const saved = trip.places.filter((p) => p.category === "stay" && p.lat != null && p.lng != null);
+  const stay = home?.lat != null ? home : saved.length === 1 || !booked ? saved[0] : undefined;
   if (!stay) return null;
-  const near = STAY_AREAS.map((a) => ({ a, km: haversineKm(stay, a) ?? Infinity })).sort((x, y) => x.km - y.km)[0];
+  const near = STAY_AREAS.filter((a) => cities.includes(a.city)).map((a) => ({ a, km: haversineKm(stay, a) ?? Infinity })).sort((x, y) => x.km - y.km)[0];
   return near && near.km <= 2 ? near.a : null;
 }
 

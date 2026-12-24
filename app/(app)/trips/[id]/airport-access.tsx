@@ -6,6 +6,7 @@ import { Check, ChevronDown, TrainFront } from "lucide-react";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { airportsOf, landingOf, ridesFor, stayAreaOf } from "@/lib/airport-access";
 import { chipClass } from "@/components/ui";
+import { stayHomeOn } from "@/lib/day-hops";
 import { cn } from "@/lib/utils";
 
 export function AirportAccess({ trip, out = false, open = false, className }: { trip: TripDetail; out?: boolean; open?: boolean; className?: string }) {
@@ -14,7 +15,9 @@ export function AirportAccess({ trip, out = false, open = false, className }: { 
   const [all, setAll] = useState(false);
   const airport = airports.find((a) => a.code === code) ?? airports[0];
   if (!airport) return null;
-  const area = stayAreaOf(trip);
+  // 돌아가는 날은 마지막 밤 숙소에서
+  const night = trip.days.at(out ? -2 : 0) ?? trip.days[0];
+  const area = stayAreaOf(trip, { airport, out, home: stayHomeOn(trip, night.date.slice(0, 10)) });
   const rides = ridesFor(airport, area);
   // 숙소 동네에 맞는 길이 있으면 그것만 먼저 — 짐 들고 서서 네 개를 비교하지 않게
   const fitting = rides.filter((x) => x.fits);
