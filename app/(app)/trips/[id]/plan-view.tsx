@@ -438,8 +438,8 @@ export const PlanView = memo(function PlanView({
     assignMany,
   } = usePlanActions(trip, placeById, layoutMut);
 
-  // 숙소는 하루에 넣는 곳이 아니라 빼고, 아직 저장 전(음수 id)인 곳도
-  const spreadable = useMemo(() => unassignedPlaces.filter((p) => p.category !== "stay" && p.id > 0), [unassignedPlaces]);
+  // 숙소는 하루에 넣는 곳이 아니라 빼고
+  const spreadable = useMemo(() => unassignedPlaces.filter((p) => p.category !== "stay"), [unassignedPlaces]);
 
   // Day 행의 삭제 — 같은 장소가 다른 날에도 있으면('이 여행에서 다시 가기') 이 날 항목만 빼고,
   // 한 곳에만 있으면 예전처럼 장소 삭제. 단골 슈퍼 하루 빼다가 한 달 치 방문·별점이 다 사라지지 않게.

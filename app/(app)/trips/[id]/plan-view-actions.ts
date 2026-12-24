@@ -182,8 +182,7 @@ export function usePlanActions(
         const b = at(i);
         return a && b ? travelMinutes(haversineKm(a, b)) : null;
       });
-      // 막 넣어 아직 서버 id 가 없는 항목은 저장할 곳이 없음
-      const list = [...times].filter(([id]) => id > 0);
+      const list = [...times];
       if (list.length === 0) {
         show({ variant: "info", title: "채울 자리가 없어", description: "정해 둔 시각 사이가 빠듯해" });
         return;
@@ -213,7 +212,7 @@ export function usePlanActions(
         const p = placeById.get(day.items.find((it) => it.id === id)!.placeId);
         return reservedFor(booked, [p?.name, p?.alias]);
       };
-      const list = [...delayRest(day.items, minutes, now, isFixed)].filter(([id]) => id > 0);
+      const list = [...delayRest(day.items, minutes, now, isFixed)];
       if (list.length === 0) {
         show({ variant: "info", title: "늦출 일정이 없어", description: "시각을 정해 둔 남은 일정이 없거나 모두 예약이야" });
         return;
@@ -358,11 +357,6 @@ export function usePlanActions(
   // 배치 안 된 장소를 해당 Day 끝으로 — 장소 추가 흐름과 같은 layout 패치(새 DayItem 생성).
   const assignToDay = useCallback(
     (placeId: number, dayId: number, startTime: string | null = null, index?: number, opts: { durationMin?: number | null; /** 토스트 없이 — 부른 쪽이 되돌리기를 보여 줌 */ quiet?: boolean } = {}) => {
-      // 오프라인에서 막 만든 장소는 서버에 아직 없어 배치를 보내도 빠짐 — 넣은 척하지 않게
-      if (placeId < 0) {
-        show({ variant: "info", title: "아직 저장 전인 장소야", description: "인터넷이 연결돼 저장되면 날짜를 정할 수 있어" });
-        return;
-      }
       const tempId = makeOptimisticId();
       const next = structuredClone(trip) as TripDetail;
       const day = next.days.find((d) => d.id === dayId);

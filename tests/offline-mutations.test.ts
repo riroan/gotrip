@@ -61,15 +61,39 @@ describe("offline mutation queue", () => {
   });
 });
 
-import { targetsUnsaved } from "@/lib/hooks/trip-data/mutation-hooks";
-describe("targetsUnsaved", () => {
-  it("flags edits/deletes of temp (negative) ids and layouts holding temp places", () => {
-    expect(targetsUnsaved("updateExpense", { id: -3, amount: 1 })).toBe(true);
-    expect(targetsUnsaved("deleteChecklist", -7)).toBe(true);
-    expect(targetsUnsaved("updateDayItem", { id: 12, startTime: "10:00" })).toBe(false);
-    expect(targetsUnsaved("layout", { days: [{ dayId: 1, items: [{ placeId: -4 }] }] })).toBe(true);
-    expect(targetsUnsaved("layout", { days: [{ dayId: 1, items: [{ placeId: 4 }] }] })).toBe(false);
-    expect(targetsUnsaved("createExpense", { amount: 1 })).toBe(false);
+import { withSavedId } from "@/lib/hooks/trip-data/core";
+describe("아직 저장 전인 항목 고치기", () => {
+  it("앞 요청이 만든 진짜 id 로 고치고 지움 — 만들지 못했으면 엉뚱한 곳에 보내지 않음", async () => {
+    const calls: string[] = [];
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      calls.push(`${init.method} ${url} ${init.body ?? ""}`);
+      return new Response(JSON.stringify({ id: 70 + calls.length, dayItemId: 90 }), { status: 201 });
+    }) as typeof fetch;
+    await tripMutationFns.createExpense(7, { amount: 500, currency: "JPY", spentOn: "2026-12-24", onceKey: "k-expense-1", tempId: -501, itemTempId: -502 });
+    await tripMutationFns.updateExpense(7, { id: -501, amount: 600 });
+    await tripMutationFns.deleteExpense(7, -501);
+    expect(calls).toEqual([
+      'POST /api/expenses {"amount":500,"currency":"JPY","spentOn":"2026-12-24","tripId":7}',
+      'PATCH /api/expenses/71 {"amount":600}',
+      "DELETE /api/expenses/71 ",
+    ]);
+    expect(await tripMutationFns.deleteExpense(7, -999).then(() => "sent", () => "stopped")).toBe("stopped");
+    expect(calls).toHaveLength(3);
+    expect(withSavedId("updateExpense", { id: -501, amount: 1 })).toEqual({ id: 71, amount: 1 });
+    expect(withSavedId("updateTripWallet", -501)).toBe(-501);
+  });
+  it("새 장소를 바로 다른 날에도 넣고, 같이 들어간 일정은 또 만들지 않음", async () => {
+    const bodies: string[] = [];
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      if (url.endsWith("/layout")) bodies.push(String(init.body));
+      return new Response(JSON.stringify(url.endsWith("/layout") ? { ok: true, created: [] } : { id: 300, dayItemId: 301 }));
+    }) as typeof fetch;
+    await tripMutationFns.createPlace(7, { name: "가게", dayId: 1, onceKey: "k-place-1", tempId: -601, itemTempId: -602 });
+    await tripMutationFns.layout(7, { days: [{ dayId: 1, items: [{ tempId: -602, placeId: -601 }] }, { dayId: 2, items: [{ tempId: -603, placeId: -601 }] }] });
+    expect(JSON.parse(bodies[0]).days).toEqual([
+      { dayId: 1, items: [{ id: 301, placeId: 300 }] },
+      { dayId: 2, items: [{ tempId: -603, placeId: 300 }] },
+    ]);
   });
 });
 
@@ -106,6 +130,22 @@ describe("안 닿는 서버", () => {
     globalThis.fetch = (async () => new Response('{"error":"not_found"}', { status: 404 })) as typeof fetch;
     const gone = await tripMutationFns.updateTripWallet(7, 1).catch((e: Error) => e);
     expect(retryMutation(1, gone as Error)).toBe(false);
+    // DB 가 잠깐 죽은 500 — 한두 번으로 버리지 않되, 늘 500 이면 언젠가 그만둠
+    globalThis.fetch = (async () => new Response("", { status: 500 })) as typeof fetch;
+    const oops = await tripMutationFns.updateTripWallet(7, 1).catch((e: Error) => e);
+    expect([retryMutation(1, oops as Error), retryMutation(5, oops as Error), retryMutation(6, oops as Error)]).toEqual([true, true, false]);
+  });
+  it("받는 사이 끌어 옮긴 순서를 그 전 응답으로 되돌리지 않음", async () => {
+    const c = new QueryClient();
+    let answer = (_: Response) => {};
+    globalThis.fetch = (() => new Promise<Response>((r) => (answer = r))) as unknown as typeof fetch;
+    c.setQueryData(["trip", 7], { v: "old" });
+    const got = fetchTrip(c, 7);
+    onlineManager.setOnline(false);
+    c.setQueryData(["trip", 7], { v: "dragged" });
+    new MutationObserver(c, { mutationKey: ["trip-mut", "layout", 7], mutationFn: async () => 1 }).mutate().catch(() => {});
+    answer(new Response('{"v":"old"}'));
+    expect(await got).toEqual({ v: "dragged" } as never);
   });
   it("다시 보내도 같은 표를 달고, 본문엔 안 섞임", async () => {
     const seen: [string | undefined, string][] = [];

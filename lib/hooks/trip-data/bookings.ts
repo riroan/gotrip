@@ -19,7 +19,7 @@ export function useCreateBooking(tripId: number) {
       bookings: [
         ...trip.bookings,
         {
-          id: makeOptimisticId(),
+          id: input.tempId ?? makeOptimisticId(),
           kind: input.kind,
           title: input.title,
           startAt: input.startAt,

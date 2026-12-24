@@ -23,7 +23,7 @@ export function useCreatePlace(tripId: number) {
   return useTripMutation("createPlace", tripId, {
     errorTitle: "장소 추가 실패",
     optimistic: (trip, input) => {
-      const placeId = makeOptimisticId();
+      const placeId = input.tempId ?? makeOptimisticId();
       const place: Place = {
         id: placeId,
         name: input.name,
@@ -47,7 +47,7 @@ export function useCreatePlace(tripId: number) {
                     items: byTime(!!input.startTime, [
                       ...d.items,
                       {
-                        id: makeOptimisticId(),
+                        id: input.itemTempId ?? makeOptimisticId(),
                         placeId,
                         order: (d.items.at(-1)?.order ?? -1) + 1,
                         startTime: input.startTime ?? null,

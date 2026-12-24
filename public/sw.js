@@ -55,6 +55,8 @@ self.addEventListener("fetch", (event) => {
 
   // API 요청: network-first
   if (url.pathname.startsWith("/api/")) {
+    // 여행 데이터는 기기(IndexedDB)에 더 새 사본이 있음 — 저장해 둔 옛 응답을 200 으로 주면 방금 저장한 게 화면에서 사라졌음
+    if (/^\/api\/trips\/\d+$/.test(url.pathname)) return;
     event.respondWith(networkFirst(API_CACHE, req));
     return;
   }
@@ -68,7 +70,8 @@ self.addEventListener("fetch", (event) => {
   }
 
   // 앱 안 이동(RSC) — 응답이 안 오면 끊긴 것으로 답해서 위의 브라우저 이동(저장해 둔 화면)으로 넘어가게.
-  if (req.headers.has("rsc") && CACHEABLE_PAGE.test(url.pathname)) {
+  // 보고 있는 화면을 새로 고치는 것이면 그냥 기다림 — 끊긴 것으로 답하면 화면이 통째로 다시 열려 쓰던 글이 사라짐.
+  if (req.headers.has("rsc") && CACHEABLE_PAGE.test(url.pathname) && !isCurrentPage(req, url)) {
     event.respondWith(rscOrPage(req));
   }
 });
@@ -106,7 +109,7 @@ function isCacheablePage(href, res) {
 // 지하철처럼 신호는 있는데 응답이 안 오는 곳 — 끊긴 게 아니라 fetch 가 1분 가까이 안 끝나서 흰 화면이었음.
 // 4초 기다려 보고 저장해 둔 화면으로. 한 번 그랬으면 30초 동안은 덜 기다림 (화면 옮길 때마다 4초씩 멈추지 않게).
 const SLOW_MS = 4000;
-const STILL_SLOW_MS = 600;
+const STILL_SLOW_MS = 1500;
 let slowAt = 0;
 /** 제때 온 응답, 늦으면 undefined. 네트워크 오류는 그대로 throw */
 async function inTime(live) {
@@ -144,6 +147,15 @@ async function networkFirstPage(event) {
     const cached =
       (await cache.match(key)) ?? (await cache.match(pageKey("/")));
     return cached ?? offlinePage();
+  }
+}
+
+/** 요청을 보낸 화면이 바로 그 주소인지 (보낸 곳을 모르면 새로고침으로 봄 — 기다리기만 하면 되니까) */
+function isCurrentPage(req, url) {
+  try {
+    return new URL(req.referrer).pathname === url.pathname;
+  } catch {
+    return true;
   }
 }
 

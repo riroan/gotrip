@@ -38,7 +38,7 @@ export function planQuickAdd<T extends { id: number; text: string; done: boolean
     seen.add(k);
     const same = existing.filter((x) => norm(x.text) === k);
     const open = same.find((x) => !x.done);
-    const bought = same.find((x) => x.done && x.id > 0); // 아직 저장 전(음수 id)이면 되살릴 대상이 없음
+    const bought = same.find((x) => x.done);
     if (open) out.already.push(open);
     else if (bought) out.reopen.push(bought);
     else out.create.push(t);

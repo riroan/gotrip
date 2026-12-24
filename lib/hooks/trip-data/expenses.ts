@@ -1,6 +1,5 @@
 "use client";
 
-import { useCallback } from "react";
 import { useTripMutation, useUndoDelete } from "./mutation-hooks";
 import { makeOptimisticId, type TripDetail } from "./core";
 
@@ -15,7 +14,7 @@ export function useCreateExpense(tripId: number) {
       expenses: [
         ...trip.expenses,
         {
-          id: makeOptimisticId(),
+          id: input.tempId ?? makeOptimisticId(),
           amount: input.amount,
           currency: input.currency,
           category: input.category ?? null,
@@ -60,12 +59,9 @@ const expenseUndo = {
   title: (label: string) => `${label} 삭제됨`,
 };
 
-// 경비 삭제 + 되돌리기. 아직 서버에 없는(음수 id) 항목은 화면에서만 제거.
+// 경비 삭제 + 되돌리기.
 export function useDeleteExpenseWithUndo(tripId: number) {
   // 화면은 useUndoDelete 가 이미 지웠으므로 낙관적 반영 없이 서버 호출만
-  const mutate = useTripMutation("deleteExpense", tripId, { errorTitle: "삭제 실패" }).mutate;
-  const commit = useCallback((id: number) => {
-    if (id > 0) mutate(id);
-  }, [mutate]);
+  const commit = useTripMutation("deleteExpense", tripId, { errorTitle: "삭제 실패" }).mutate;
   return useUndoDelete(tripId, { ...expenseUndo, commit });
 }

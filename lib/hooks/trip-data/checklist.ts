@@ -20,7 +20,7 @@ export function useCreateChecklist(tripId: number) {
       checklists: [
         ...trip.checklists,
         {
-          id: makeOptimisticId(),
+          id: input.tempId ?? makeOptimisticId(),
           text: input.text,
           category: input.category ?? null,
           done: input.done ?? false,

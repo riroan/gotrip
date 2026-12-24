@@ -7,7 +7,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useToast } from "@/lib/toast";
-import { mutOpts, refetchTripAfter, tripKey, withOnceKey, type MutData, type MutName, type MutVars, type TripDetail } from "./core";
+import { mutOpts, pendingFor, refetchTripAfter, tripKey, withOnceKey, withSavedId, type MutData, type MutName, type MutVars, type TripDetail } from "./core";
 
 export function useTripMutation<K extends MutName>(
   name: K,
@@ -34,43 +34,20 @@ export function useTripMutation<K extends MutName>(
       return { prev };
     },
     onError: (err, _vars, ctx) => {
-      if (ctx?.prev) qc.setQueryData(key, ctx.prev);
+      // 뒤에 밀린 저장이 있으면 통째로 되돌리지 않음 — 그것들까지 화면에서 사라지고, 그 옛 화면에서 이어 고치면
+      // 서버에 올라간 뒤의 저장을 덮어씀. 다 보낸 뒤 서버 값으로 맞춰짐 (자기 자신은 아직 pending 이라 1)
+      if (ctx?.prev && pendingFor(qc, tripId) <= 1) qc.setQueryData(key, ctx.prev);
       show({ variant: "error", title: opts.errorTitle, description: String(err.message ?? err) });
     },
-    onSettled: () => refetchTripAfter(qc, tripId, opts.refetch !== false),
+    onSettled: (_d, err) => refetchTripAfter(qc, tripId, opts.refetch !== false || !!err),
   });
-  // 오프라인에서 막 만든(음수 임시 id) 항목을 고치거나 지우거나 옮기면 서버에 보낼 대상이 없음 —
-  // 예전엔 연결된 뒤 '실패' 토스트로 되돌아가거나 조용히 버려졌음. 저장될 때까지 막고 알림.
-  const guard = (vars: MutVars<K>) => {
-    if (!targetsUnsaved(name, vars)) return false;
-    show({ variant: "info", title: "아직 저장 전인 항목이야", description: "인터넷이 연결돼 저장되면 고칠 수 있어" });
-    return true;
-  };
+  // 오프라인에서 막 만든(음수 임시 id) 항목도 고치고 지울 수 있음 — 보낼 때 앞 요청이 만든 진짜 id 로 바꿔 보냄 (core.serverId)
   return {
     ...m,
-    mutate: ((vars: MutVars<K>, o?: Parameters<typeof m.mutate>[1]) => {
-      if (guard(vars)) return;
-      m.mutate(withOnceKey(name, vars), o);
-    }) as typeof m.mutate,
+    mutate: ((vars: MutVars<K>, o?: Parameters<typeof m.mutate>[1]) => m.mutate(withOnceKey(name, withSavedId(name, vars)), o)) as typeof m.mutate,
     mutateAsync: ((vars: MutVars<K>, o?: Parameters<typeof m.mutateAsync>[1]) =>
-      guard(vars) ? Promise.reject(new Error("unsaved")) : m.mutateAsync(withOnceKey(name, vars), o)) as typeof m.mutateAsync,
+      m.mutateAsync(withOnceKey(name, withSavedId(name, vars)), o)) as typeof m.mutateAsync,
   };
-}
-
-const ID_TARGETED = new Set<string>([
-  "updatePlace", "deletePlace", "updateDayItem", "deleteDayItem", "updateChecklist", "deleteChecklist",
-  "updateBooking", "deleteBooking", "updateExpense", "deleteExpense",
-]);
-export function targetsUnsaved(name: string, vars: unknown): boolean {
-  if (vars == null) return false;
-  if (ID_TARGETED.has(name)) {
-    if (typeof vars === "number") return vars < 0;
-    if (typeof vars === "object" && "id" in vars && typeof (vars as { id: unknown }).id === "number") return (vars as { id: number }).id < 0;
-    return false;
-  }
-  // 일정 배치(드래그·옮기기·동선 정리): 임시 장소가 끼어 있으면 서버가 거절
-  if (name === "layout") return /"placeId":-\d/.test(JSON.stringify(vars));
-  return false;
 }
 
 export function useUndoDelete<T extends { id: number }>(

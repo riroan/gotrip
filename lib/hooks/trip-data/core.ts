@@ -3,7 +3,7 @@
 import type { StayOption } from "@/lib/schemas/stay-option";
 import type { BudgetPlan } from "@/lib/budget-plan";
 import { onlineManager, type QueryClient } from "@tanstack/react-query";
-import { UnreachableError, markUnreachable } from "@/lib/connection";
+import { UnreachableError, markUnreachable, ServerError } from "@/lib/connection";
 import type { TripLayout } from "@/lib/schemas/layout";
 import type { PlaceCreateInput, PlaceUpdateInput } from "@/lib/schemas/place";
 import type { ExpenseCreateInput, ExpenseUpdateInput } from "@/lib/schemas/expense";
@@ -131,6 +131,8 @@ export async function apiJson<T>(
   });
   // 앞단(프록시)이 서버 대신 답함 — 배포 중이거나 서버가 잠깐 죽음
   if (method !== "GET" && [502, 503, 504].includes(res.status)) throw new UnreachableError("server unreachable");
+  // DB 가 잠깐 죽어도 500 — 거절한 게 아니라서 몇 번 더 보내 봄 (retryMutation)
+  if (method !== "GET" && res.status >= 500) throw new ServerError("서버가 잠깐 이상해");
   // 세션이 끝났으면(다른 기기 로그아웃·비밀번호 변경·만료) 오류 토스트 대신 로그인 화면으로
   if (res.status === 401 && typeof window !== "undefined") {
     // 전체 새로고침이 의도 — 끊긴 세션의 메모리 캐시·대기열을 비우고 로그인 화면으로
@@ -197,37 +199,64 @@ export function resolveCreated(layout: TripLayout, known: ReadonlyMap<number, nu
   return {
     days: layout.days.map((d) => ({
       ...d,
-      // 아직 임시 장소(오프라인에서 새로 만든 곳) — 장소를 만들 때 서버가 그 Day 끝에 이미 넣음. 같이 보내면 배치 전체가 거절됐음
-      items: d.items.filter((it) => it.placeId > 0).map((it) => {
+      items: d.items.flatMap((it) => {
+        // 오프라인에서 새로 만든 장소 — 앞 요청이 만든 진짜 id 로. 끝내 못 만든 곳은 빼고 (같이 보내면 배치 전체가 거절됨)
+        const placeId = it.placeId > 0 ? it.placeId : known.get(it.placeId);
+        if (placeId == null) return [];
         const id = it.id == null && it.tempId != null ? known.get(it.tempId) : undefined;
-        return id == null ? it : { ...it, id, tempId: undefined };
+        return [id == null ? { ...it, placeId } : { ...it, placeId, id, tempId: undefined }];
       }),
     })),
   };
 }
 
-/** 새로 만드는 요청에 붙는 표 — 보냈는데 답을 못 받아(지하철) 다시 보내도 서버가 한 번만 만듦 */
-type Once = { onceKey?: string };
+/** onceKey: 새로 만드는 요청에 붙는 표 — 보냈는데 답을 못 받아(지하철) 다시 보내도 서버가 한 번만 만듦.
+ *  tempId: 화면에 먼저 보인 임시 id(음수). itemTempId: 장소와 같이 그 Day 에 넣은 임시 일정 */
+type Once = { onceKey?: string; tempId?: number; itemTempId?: number };
 const newOnceKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const CREATES = new Set<string>(["createPlace", "createChecklist", "createBooking", "createExpense"]);
 /** 대기열에 저장되는 값에 넣어 둬야 앱을 껐다 켜도 같은 표로 다시 보냄 */
 export const withOnceKey = <V>(name: string, vars: V): V =>
-  CREATES.has(name) && vars && typeof vars === "object" && !("onceKey" in vars) ? { ...vars, onceKey: newOnceKey() } : vars;
+  CREATES.has(name) && vars && typeof vars === "object" && !("onceKey" in vars) ? { ...vars, onceKey: newOnceKey(), tempId: makeOptimisticId(), itemTempId: makeOptimisticId() } : vars;
+
+/** 만든 것의 임시 id ↔ 진짜 id 를 기억 — 저장되기 전에 이어서 고친 요청이 제 짝을 찾게 */
+const remember = async <T extends { id: number; dayItemId?: number | null }>(made: Promise<T>, { tempId, itemTempId }: Once): Promise<T> => {
+  const row = await made;
+  rememberCreated([
+    ...(tempId != null && row?.id ? [{ tempId, id: row.id }] : []),
+    ...(itemTempId != null && row?.dayItemId ? [{ tempId: itemTempId, id: row.dayItemId }] : []),
+  ]);
+  return row;
+};
+const BY_ID = /^(delete|update(Place|DayItem|Checklist|Booking|Expense)$)/;
+/** 열어 둔 시트가 임시 id 를 들고 있는데 그 사이 저장됐으면 진짜 id 로 — 안 그러면 고친 게 화면에 바로 안 보임 */
+export function withSavedId<V>(name: string, vars: V): V {
+  if (!BY_ID.test(name)) return vars;
+  if (typeof vars === "number") return (createdItems.get(vars) ?? vars) as V;
+  if (!vars || typeof vars !== "object" || !("id" in vars)) return vars;
+  const id = createdItems.get(vars.id as number);
+  return id == null ? vars : { ...vars, id };
+}
+/** 아직 저장 전(음수)인 항목을 고칠 때 — 같은 여행의 저장은 차례로 나가므로 보내는 때엔 진짜 id 를 앎 */
+function serverId(id: number): number {
+  const real = id > 0 ? id : createdItems.get(id);
+  if (real == null) throw new Error("먼저 만든 항목이 저장되지 않았어");
+  return real;
+}
 
 export const tripMutationFns = {
-  createPlace: (tripId: number, { onceKey, ...input }: Omit<PlaceCreateInput, "tripId"> & Once) =>
-    apiJson<TripDetail["places"][number]>(`/api/places`, {
-      method: "POST",
-      onceKey,
-      body: { ...input, tripId },
-    }),
+  createPlace: (tripId: number, { onceKey, tempId, itemTempId, ...input }: Omit<PlaceCreateInput, "tripId"> & Once) =>
+    remember(
+      apiJson<TripDetail["places"][number]>(`/api/places`, { method: "POST", onceKey, body: { ...input, tripId } }),
+      { tempId, itemTempId },
+    ),
   updatePlace: (_tripId: number, { id, ...input }: { id: number } & PlaceUpdateInput) =>
-    apiJson<TripDetail["places"][number]>(`/api/places/${id}`, {
+    apiJson<TripDetail["places"][number]>(`/api/places/${serverId(id)}`, {
       method: "PATCH",
       body: input,
     }),
   deletePlace: async (_tripId: number, id: number) => {
-    await apiJson<void>(`/api/places/${id}`, { method: "DELETE" });
+    await apiJson<void>(`/api/places/${serverId(id)}`, { method: "DELETE" });
     return id;
   },
   updateDayItem: (
@@ -244,9 +273,9 @@ export const tripMutationFns = {
       rating?: number | null;
     },
   ) =>
-    apiJson<unknown>(`/api/day-items/${id}`, { method: "PATCH", body: patch }),
+    apiJson<unknown>(`/api/day-items/${serverId(id)}`, { method: "PATCH", body: patch }),
   deleteDayItem: async (_tripId: number, id: number) => {
-    await apiJson<unknown>(`/api/day-items/${id}`, { method: "DELETE" });
+    await apiJson<unknown>(`/api/day-items/${serverId(id)}`, { method: "DELETE" });
     return id;
   },
   updateDayNotes: (
@@ -263,12 +292,11 @@ export const tripMutationFns = {
     rememberCreated(res?.created ?? []);
     return layout;
   },
-  createChecklist: (tripId: number, { onceKey, ...input }: ChecklistInput & Once) =>
-    apiJson<TripDetail["checklists"][number]>(`/api/checklist`, {
-      method: "POST",
-      onceKey,
-      body: { ...input, tripId },
-    }),
+  createChecklist: (tripId: number, { onceKey, tempId, itemTempId, ...input }: ChecklistInput & Once) =>
+    remember(
+      apiJson<TripDetail["checklists"][number]>(`/api/checklist`, { method: "POST", onceKey, body: { ...input, tripId } }),
+      { tempId, itemTempId },
+    ),
   updateChecklist: (
     _tripId: number,
     {
@@ -276,25 +304,24 @@ export const tripMutationFns = {
       ...patch
     }: { id: number; text?: string; category?: string | null; done?: boolean },
   ) =>
-    apiJson<TripDetail["checklists"][number]>(`/api/checklist/${id}`, {
+    apiJson<TripDetail["checklists"][number]>(`/api/checklist/${serverId(id)}`, {
       method: "PATCH",
       body: patch,
     }),
   deleteChecklist: async (_tripId: number, id: number) => {
-    await apiJson<void>(`/api/checklist/${id}`, { method: "DELETE" });
+    await apiJson<void>(`/api/checklist/${serverId(id)}`, { method: "DELETE" });
     return id;
   },
-  createBooking: (tripId: number, { onceKey, ...input }: BookingInput & Once) =>
-    apiJson<TripDetail["bookings"][number]>(`/api/booking`, {
-      method: "POST",
-      onceKey,
-      body: { ...input, tripId },
-    }),
+  createBooking: (tripId: number, { onceKey, tempId, itemTempId, ...input }: BookingInput & Once) =>
+    remember(
+      apiJson<TripDetail["bookings"][number]>(`/api/booking`, { method: "POST", onceKey, body: { ...input, tripId } }),
+      { tempId, itemTempId },
+    ),
   updateBooking: (
     _tripId: number,
     { id, ...patch }: { id: number } & Partial<BookingInput>,
   ) =>
-    apiJson<TripDetail["bookings"][number]>(`/api/booking/${id}`, {
+    apiJson<TripDetail["bookings"][number]>(`/api/booking/${serverId(id)}`, {
       method: "PATCH",
       body: patch,
     }),
@@ -313,20 +340,19 @@ export const tripMutationFns = {
     apiJson<unknown>(`/api/trips/${tripId}`, { method: "PATCH", body: { timezone } }),
   updateTripNotes: (tripId: number, notes: string | null) =>
     apiJson<unknown>(`/api/trips/${tripId}`, { method: "PATCH", body: { notes } }),
-  createExpense: (tripId: number, { onceKey, ...input }: Omit<ExpenseCreateInput, "tripId"> & Once) =>
-    apiJson<TripDetail["expenses"][number]>(`/api/expenses`, {
-      method: "POST",
-      onceKey,
-      body: { ...input, tripId },
-    }),
+  createExpense: (tripId: number, { onceKey, tempId, itemTempId, ...input }: Omit<ExpenseCreateInput, "tripId"> & Once) =>
+    remember(
+      apiJson<TripDetail["expenses"][number]>(`/api/expenses`, { method: "POST", onceKey, body: { ...input, tripId } }),
+      { tempId, itemTempId },
+    ),
   updateExpense: (_tripId: number, { id, ...patch }: { id: number } & ExpenseUpdateInput) =>
-    apiJson<unknown>(`/api/expenses/${id}`, { method: "PATCH", body: patch }),
+    apiJson<unknown>(`/api/expenses/${serverId(id)}`, { method: "PATCH", body: patch }),
   deleteExpense: async (_tripId: number, id: number) => {
-    await apiJson<void>(`/api/expenses/${id}`, { method: "DELETE" });
+    await apiJson<void>(`/api/expenses/${serverId(id)}`, { method: "DELETE" });
     return id;
   },
   deleteBooking: async (_tripId: number, id: number) => {
-    await apiJson<void>(`/api/booking/${id}`, { method: "DELETE" });
+    await apiJson<void>(`/api/booking/${serverId(id)}`, { method: "DELETE" });
     return id;
   },
 };
@@ -338,15 +364,21 @@ export type MutData<K extends MutName> = Awaited<ReturnType<MutFns[K]>>;
 
 // 서버에 안 닿으면 버리지 않고 대기열에 둠 — 두 번째 실패에 오프라인으로 바꿔 멈췄다가 닿으면 이어서 보냄.
 // 서버가 받고 거절한 것(4xx 등)은 한 번만 더.
+// 500 은 여섯 번(1분쯤)까지 — DB 가 죽었으면 두드려 보기(/api/health)가 503 이라 살아날 때까지 횟수가 안 줄고,
+// 그 요청만 늘 500 이면 뒤에 밀린 저장을 끝없이 막지 않게 그만둠.
 export function retryMutation(count: number, err: Error): boolean {
   if (err.message === "unauthenticated") return true; // 로그인 화면으로 가는 중 — 버리지 않고 남겨 다시 로그인하면 보냄
+  if (err instanceof ServerError) {
+    if (count >= 1 && count < 6) markUnreachable();
+    return count < 6;
+  }
   if (!(err instanceof UnreachableError)) return count < 1;
   if (count >= 1 || err.timedOut) markUnreachable();
   return true;
 }
 
 /** 이 여행에 아직 안 끝난 저장 수 */
-const pendingFor = (client: QueryClient, tripId: number) =>
+export const pendingFor = (client: QueryClient, tripId: number) =>
   client.isMutating({ predicate: (m) => m.options.mutationKey?.[0] === MUT && m.options.mutationKey[2] === tripId });
 
 // 저장이 여럿 밀려 있을 때 하나 끝날 때마다 다시 가져오면, 아직 안 보낸 것들이 화면에서 사라졌다 다시 나타남 → 다 끝난 뒤 한 번만.
@@ -366,7 +398,12 @@ export async function fetchTrip(client: QueryClient, tripId: number): Promise<Tr
     needsRefetch.add(tripId);
     return cached;
   }
-  return apiJson<TripDetail>(`/api/trips/${tripId}`);
+  needsRefetch.add(tripId); // 받는 도중 저장하면 이 조회는 버려짐 — 그 저장이 끝난 뒤 다시 받게
+  const fresh = await apiJson<TripDetail>(`/api/trips/${tripId}`);
+  // 받는 사이 화면에서 바꾼 게 있으면(드래그 등) 그 전 모습인 응답으로 되돌리지 않음
+  if (pendingFor(client, tripId) > 0) return client.getQueryData<TripDetail>(tripKey(tripId)) ?? fresh;
+  needsRefetch.delete(tripId);
+  return fresh;
 }
 
 /** 앱을 다시 켠 뒤 이어 보낸 저장이 끝내 거절됐을 때 — 화면에 알릴 곳(OfflineIndicator)이 듣는 이벤트 */

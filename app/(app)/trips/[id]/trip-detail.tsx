@@ -24,7 +24,7 @@ import type { SearchPick } from "./trip-search-sheet";
 import { iconButtonClass } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { formatDayMarker, timezoneCity } from "@/lib/trip-helpers";
+import { formatDayMarker, parseTripTab, timezoneCity } from "@/lib/trip-helpers";
 import { guessTimeZone } from "@/lib/timezone";
 
 type Props = {
@@ -74,6 +74,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
     url.searchParams.set("tab", next);
     url.searchParams.delete("created");
     url.searchParams.delete("updated");
+    url.searchParams.delete("record");
     window.history.replaceState(null, "", url);
   }, []);
   const setTab = useCallback(
@@ -147,6 +148,15 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   const effective = hydrated
     ? loaded
     : { ...loaded, bookings: loaded.bookings.filter((b) => b.localTime) };
+
+  // 오프라인에선 서비스워커가 저장해 둔 화면(다른 탭으로 그려진 것일 수 있음)을 주므로 주소의 탭을 한 번 더 확인.
+  // 예전엔 비행기 모드에서 장보기를 열어 두고 앱을 다시 켜면 다른 탭이 떴음
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const want = q.has("record") ? "expense" : parseTripTab(q.get("tab"));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 주소는 화면이 붙은 뒤에만 믿을 수 있음
+    if (want) openTab(want);
+  }, [openTab]);
 
   // ?record=1 은 한 번만 — 새로고침하면 다시 커서가 튀지 않게 주소에서 지움 (tab=expense 로 남김)
   useEffect(() => {

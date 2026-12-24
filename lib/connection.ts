@@ -10,6 +10,9 @@ export class UnreachableError extends TypeError {
   }
 }
 
+/** 서버가 500 — DB 가 잠깐 죽었거나 진짜 버그. 어느 쪽인지 몰라 몇 번만 더 보내 봄 */
+export class ServerError extends Error {}
+
 const PROBE_MS = [3_000, 5_000, 10_000, 20_000, 30_000];
 let timer: ReturnType<typeof setTimeout> | null = null;
 

@@ -50,9 +50,6 @@ export function ChecklistTab({
   focus?: { id: number; key: number } | null;
 }) {
   const { show } = useToast();
-  // 오프라인에서 막 넣은(서버에 아직 없는) 항목은 체크·수정·삭제를 보내도 갈 곳이 없어 연결 후 실패·되살아남
-  const unsavedNotice = () =>
-    show({ variant: "info", title: "아직 저장 전인 항목이야", description: "인터넷이 연결돼 저장되면 체크·수정할 수 있어" });
   const suggestions = suggestedChecklistGroups(timezone, days, months);
   const buySuggestions = [{ label: "", items: suggestedBuyList(timezone, months) }];
   // 목록 두 개: 출발 전 챙길 것(준비물) / 현지에서 살 것 — 한 달 살기면 장보기·드럭스토어·기념품 메모가 많음.
@@ -253,7 +250,6 @@ export function ChecklistTab({
                 rule={list === "buy" ? null : packRule(item.text, timezone)}
                 onAsk={setAsking}
                 onToggle={() => {
-                  if (item.id < 0) return unsavedNotice();
                   haptic();
                   updateMut.mutate({ id: item.id, done: !item.done });
                   if (list === "buy" && !item.done && onRecordExpense) {
@@ -264,8 +260,8 @@ export function ChecklistTab({
                     });
                   }
                 }}
-                onEdit={() => (item.id < 0 ? unsavedNotice() : setMode({ kind: "edit", item }))}
-                onDelete={() => (item.id < 0 ? unsavedNotice() : deleteWithUndo(item.id, item.text))}
+                onEdit={() => setMode({ kind: "edit", item })}
+                onDelete={() => deleteWithUndo(item.id, item.text)}
               />
             ))}
           </Fragment>
@@ -294,9 +290,9 @@ export function ChecklistTab({
                 <ChecklistRow
                   key={item.id}
                   item={item}
-                  onToggle={() => (item.id < 0 ? unsavedNotice() : updateMut.mutate({ id: item.id, done: !item.done }))}
-                  onEdit={() => (item.id < 0 ? unsavedNotice() : setMode({ kind: "edit", item }))}
-                  onDelete={() => (item.id < 0 ? unsavedNotice() : deleteWithUndo(item.id, item.text))}
+                  onToggle={() => updateMut.mutate({ id: item.id, done: !item.done })}
+                  onEdit={() => setMode({ kind: "edit", item })}
+                  onDelete={() => deleteWithUndo(item.id, item.text)}
                 />
               ))}
           </>

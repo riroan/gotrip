@@ -10,6 +10,7 @@ import {
   useCreateExpense,
   useUpdateExpense,
   useDeleteExpenseWithUndo,
+  savedItemId,
   type TripDetail,
 } from "@/lib/hooks/use-trip-data";
 import { SwipeRow, chipClass, useConfirm } from "@/components/ui";
@@ -120,7 +121,9 @@ export function ExpenseTab({
   const deleteWithUndo = useDeleteExpenseWithUndo(trip.id);
   const updateMut = useUpdateExpense(trip.id);
   // 수정 중인 경비 id (목록에서 탭하면 위 입력폼이 수정 모드로)
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editing, setEditingId] = useState<number | null>(null);
+  // 고치는 사이 저장돼 진짜 id 가 생겼으면 그걸로
+  const editingId = editing == null ? null : savedItemId(editing) ?? editing;
 
   const localCur = defaultCurrency(trip.timezone);
   // 통화 선택지: 현지 통화 + 원화 + 이 여행에서 쓴 다른 통화
@@ -343,7 +346,7 @@ export function ExpenseTab({
       spentOn,
     };
     if (editingId != null) {
-      if (editingId > 0) updateMut.mutate({ id: editingId, ...payload });
+      updateMut.mutate({ id: editingId, ...payload });
       setEditingId(null);
     } else {
       createMut.mutate(payload);
@@ -394,17 +397,8 @@ export function ExpenseTab({
     startEditRef.current = startEdit;
     deleteRef.current = deleteWithUndo;
   });
-  // 오프라인에서 막 적은(아직 서버에 없는, 음수 임시 id) 기록은 고치거나 지워도 보낼 곳이 없어
-  // 예전엔 '수정했어'만 뜨고 버려지거나, 지운 게 연결되면 되살아났음 → 연결된 뒤에 하라고 알림
-  const unsavedNotice = useCallback(
-    () => show({ variant: "info", title: "아직 저장 전인 기록이야", description: "인터넷이 연결돼 저장되면 고치거나 지울 수 있어" }),
-    [show],
-  );
-  const onEditRow = useCallback((e: Expense) => (e.id < 0 ? unsavedNotice() : startEditRef.current(e)), [unsavedNotice]);
-  const onDeleteRow = useCallback(
-    (id: number, label: string) => (id < 0 ? unsavedNotice() : deleteRef.current(id, label)),
-    [unsavedNotice],
-  );
+  const onEditRow = useCallback((e: Expense) => startEditRef.current(e), []);
+  const onDeleteRow = useCallback((id: number, label: string) => deleteRef.current(id, label), []);
   // 고른 날의 기록이 달력 바로 아래라 보통 이미 보이지만, 화면 밖이면 거기로
   const onSelectDay = useCallback((iso: string | null) => {
     setDayFilter(iso);

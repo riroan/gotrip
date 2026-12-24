@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Settings } from "lucide-react";
+import { currentSession } from "@/lib/auth-server";
 import { QueryProvider } from "@/lib/query-client";
 import { ReducedMotion } from "@/lib/motion-config";
 import { ToastProvider } from "@/lib/toast";
@@ -10,14 +11,15 @@ import { BrandMark, ConfirmProvider, iconButtonClass } from "@/components/ui";
 import { HideOnTripDetail } from "./hide-on-trip-detail";
 
 // 보호된 루트의 공통 쉘. proxy 가 모든 경로에 세션을 강제.
-export default function AppLayout({
+export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const session = await currentSession(); // 요청당 한 번만 확인(cache) — 페이지가 이미 하는 일
   return (
     <ReducedMotion>
-    <QueryProvider>
+    <QueryProvider userId={session?.sub ?? ""}>
       <ToastProvider>
         <ConfirmProvider>
         <OfflineIndicator />

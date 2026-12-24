@@ -475,10 +475,6 @@ export function useAddToDay(trip: TripDetail) {
   const removeItem = useRemoveDayItem(trip.id);
   const { show } = useToast();
   return (placeId: number, dayIdx: number, title: string) => {
-    if (placeId < 0) {
-      show({ variant: "info", title: "아직 저장 전인 장소야", description: "인터넷이 연결돼 저장되면 날짜를 정할 수 있어" });
-      return;
-    }
     const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
     const tempId = makeOptimisticId();
     const withItem = (cur: TripDetail): TripDetail => ({
