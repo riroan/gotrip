@@ -327,7 +327,15 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
       <div className="flex-1 flex flex-col">
         {tab === "plan" && (
           // 넓은 화면(1024px+)은 지도(왼쪽, 화면 높이만큼 고정) + 일정(오른쪽) 2단
-          <div className="lg:grid lg:grid-cols-2 lg:items-start">
+          <div
+            className={cn(
+              "lg:grid lg:grid-cols-2 lg:items-start",
+              // 지도를 접었거나 못 불러왔으면 그만큼 위로 — 예전엔 '오늘로' 를 눌러도 전날이 먼저 보였음
+              planMapCollapsed
+                ? "max-lg:[--day-scroll-margin:calc(var(--header-h)+var(--tabbar-h)+40px)]"
+                : "max-lg:has-[[data-map-down]]:[--day-scroll-margin:calc(var(--header-h)+var(--tabbar-h)+3rem+40px)]",
+            )}
+          >
             {/* 스티키 지도 strip + 토글. 글로벌 header(sticky top-0, pt-safe + py-3 + 56px content) 아래 정렬.
                 top 을 env(safe-area-inset-top) + 3.5rem 으로 고정 — 모바일 (notch 환경) 과
                 데스크탑 (env=0) 모두에서 header 직하단에 붙음. 기존 mobile top-0 은 header 뒤에

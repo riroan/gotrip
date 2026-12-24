@@ -588,7 +588,7 @@ function DayBoxImpl({
                   )}
                   <span className="shrink-0 font-mono tabular-nums font-semibold">{time}</span>
                   <span className="shrink-0 whitespace-nowrap text-[var(--color-text-3)]">{label}</span>
-                  <span className="truncate min-w-0 max-w-[9rem]">{booking.title}</span>
+                  <span className="truncate min-w-0">{booking.title}</span>
                 </li>
               ))}
             </ul>
