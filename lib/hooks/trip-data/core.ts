@@ -418,9 +418,12 @@ export async function fetchTrip(client: QueryClient, tripId: number): Promise<Tr
 
 /** 서버가 방금 그린 여행이 기기에 있던 것보다 새것이면 그걸로 (안 보낸 저장이 있으면 화면 값 그대로) */
 export function adoptRendered(client: QueryClient, tripId: number, rendered: TripDetail, renderedAt?: number): void {
-  const at = client.getQueryState(tripKey(tripId))?.dataUpdatedAt;
-  if (!renderedAt || !at || renderedAt <= at || pendingFor(client, tripId) > 0) return;
+  const state = client.getQueryState(tripKey(tripId));
+  // 다시 받기로 표시된 것은 그대로 — 그 화면은 방금 끝난 저장보다 먼저 읽어 간 것일 수 있음 (적은 경비가 사라져 보임)
+  if (!renderedAt || !state?.dataUpdatedAt || state.isInvalidated || renderedAt <= state.dataUpdatedAt || pendingFor(client, tripId) > 0) return;
   client.setQueryData<TripDetail>(tripKey(tripId), withoutHidden(tripId, rendered), { updatedAt: renderedAt });
+  // 기기 시계가 틀리면 어느 쪽이 새것인지 못 믿음 — 뒤에서 한 번 확인
+  void client.invalidateQueries({ queryKey: tripKey(tripId) });
 }
 
 /** 앱을 다시 켠 뒤 이어 보낸 저장이 끝내 거절됐을 때 — 화면에 알릴 곳(OfflineIndicator)이 듣는 이벤트 */

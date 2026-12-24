@@ -16,6 +16,11 @@ describe("홈·결산·여행 화면 검토", () => {
     // 서비스워커가 준 옛 화면은 안 씀
     adoptRendered(qc, 1, trip("옛 이름"), 1500);
     expect(title()).toBe("새 이름");
+    // 저장이 막 끝나 다시 받기로 한 것도 그대로 (그 전에 그려 간 화면일 수 있음)
+    qc.setQueryData(tripKey(1), trip("방금 저장"), { updatedAt: 3000 });
+    void qc.invalidateQueries({ queryKey: tripKey(1) });
+    adoptRendered(qc, 1, trip("저장 전"), 4000);
+    expect(title()).toBe("방금 저장");
     qc.clear();
   });
   it("괌·하와이는 달러, 발리는 루피아", () => {

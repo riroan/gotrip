@@ -60,7 +60,7 @@ export function DaySwapSheet({
             const w = weather[iso];
             const shut = src.items.map((it) => placeById.get(it.placeId)).filter((p) => p && closedOn(p.notes, iso));
             const booked = bookingEventsOn(bookings, iso).filter((e) => e.booking.kind !== "stay");
-            const away = src.items.some((it) => !fits(it.placeId, iso));
+            const away = src.items.some((it) => fits(it.placeId, src.date.slice(0, 10)) && !fits(it.placeId, iso));
             const empty = d.items.length === 0 && !d.title;
             const Icon = empty ? ArrowRight : ArrowLeftRight;
             return (

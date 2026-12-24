@@ -95,12 +95,14 @@ function timeTokens(text: string): Tok[] {
 const hasDate = (t: string) => dateTokens(t, 2000).length > 0;
 /** 예약한 날·결제한 날·취소 조건 줄은 이용 날짜가 아님 — 다른 날짜가 남을 때만 뺌 (여행 중에 한 예약은 날짜만으론 못 가림) */
 function withoutNoise(t: string): string {
-  const used = /이용\s?일|방문\s?일|체크인|탑승일|check[- ]?in|チェックイン|利用日|来店日/i.test(t);
+  const coupon = t.replace(/^.*(?:쿠폰|포인트|coupon|クーポン|ポイント).*$/gim, (l) => (hasDate(l) ? "" : l));
+  if (hasDate(coupon)) t = coupon;
+  const used = /(?:이용|방문|투어|참가|숙박|체험|관람|입장|출발|승차|사용|탑승)\s?일|체크인|(?:유효|이용|사용)\s?기간|check[- ]?in|チェックイン|(?:利用|来店|宿泊|入場|体験|乗車|参加)日|有効期[限間]|date of visit|travel date|visit date/i.test(t);
   const line = (words: string) => new RegExp(`(?:${words})[ \\t]*[:：]?[ \\t]*\\n?.*`, "gi");
   const paid = line("예약한\\s?날|예약\\s?접수|결제\\s?일시?|구매\\s?일시?|주문\\s?일시?|발행\\s?일|발권\\s?일|予約受付日?時?|申込日時?|支払日|発行日|booked on|booking date|payment date|issued?(?: on| date)|date of issue");
   // 식당 메일의 '예약일'·'予約日' 은 가는 날일 때가 많음 — 이용일·체크인이 따로 있을 때만 예약한 날로 봄
   const reserved = used ? [line("예약\\s?일시?|予約日時?")] : [];
-  for (const re of [paid, /^.*(?:취소|환불|キャンセル|取消|cancel|refund|유효\s?기간|有効期限).*$/gim, ...reserved]) {
+  for (const re of [paid, /^.*(?:취소|환불|キャンセル|取消|cancel|refund).*$/gim, ...reserved]) {
     const rest = t.replace(re, (l) => (hasDate(l) ? "" : l));
     if (hasDate(rest)) t = rest;
   }
@@ -118,7 +120,7 @@ export function parseBookingText(text: string, fallbackYear = new Date().getFull
   const t = text.replace(/\r/g, "").replace(/(?<!\d\s?)\b([ap])\.?m\.?\s?(\d{1,2}[:：]\d{2})(?!\s?[ap]\.?m)/gi, (_, ap: string, hm: string) => `${/p/i.test(ap) ? "오후" : "오전"} ${hm}`);
 
   const isStay = /호텔|숙소|체크인|체크아웃|check[- ]?in|check[- ]?out|hotel|resort|inn\b|hostel|airbnb|에어비앤비|료칸|ryokan|チェックイン|チェックアウト|宿泊|ホテル|旅館|宿名|施設名/i.test(t);
-  const trainName = /(のぞみ|ひかり|こだま|みずほ|さくら|はやぶさ|かがやき|はるか|ラピート|KTX|SRT)[ \t]?(\d{1,4})(?!\d|\s?[号호][店점실室]|\s?[年月년월/:：.-])/i.exec(t) ??
+  const trainName = /(のぞみ|ひかり|こだま|みずほ|さくら|はやぶさ|かがやき|はるか|ラピート|KTX|SRT)[ \t]?(\d{1,4})(?!\d|\s?[号호][店점실室]|\s?[年月년월]|\s?[/:：.-]\d)/i.exec(t) ??
     /(노조미|히카리|고다마|미즈호|사쿠라|하야부사|가가야키|하루카|라피트)[ \t]?(\d{1,4})\s?호(?![차점실관])/.exec(t) ??
     // 가게 이름(Sushi Haruka)일 수도 있어 열차 이야기가 있을 때만
     (/shinkansen|train|express|\bjr\b|\bcar\b|\bseat/i.test(t) ? /\b(NOZOMI|HIKARI|KODAMA|MIZUHO|SAKURA|HAYABUSA|KAGAYAKI|HARUKA)[ \t]?(\d{1,3})\b(?!\s*[-./:]\d|\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/i.exec(t) : null);

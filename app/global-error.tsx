@@ -1,7 +1,7 @@
 "use client";
 
 // 루트 레이아웃까지 깨졌을 때의 최후 화면 (자체 <html> 필요). 스타일 시트가 없을 수 있어 인라인.
-export default function GlobalError({ reset }: { error: Error; reset: () => void }) {
+export default function GlobalError() {
   return (
     <html lang="ko">
       <body
@@ -21,7 +21,7 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
         <div>
           <h1 style={{ fontSize: 20 }}>앱을 불러오지 못했어</h1>
           <button
-            onClick={reset}
+            onClick={() => window.location.reload()}
             style={{
               marginTop: 16,
               padding: "12px 20px",

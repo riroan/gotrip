@@ -138,7 +138,7 @@ const OPEN_ON_HOLIDAY = /(?:祝日?|공휴일)[^,、/)）休휴]*(?:営業|開�
 const NTH: Record<string, number> = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 첫: 1, 둘: 2, 두: 2, 셋: 3, 세: 3, 넷: 4, 네: 4, 다섯: 5 };
 const N = "[1-5１-５一二三四五]";
 // "第1・第3" / "첫째"·"두 번째" / "2·4째"·"2번째" (뒤의 '주' 까지)
-const NTH_TOKEN = new RegExp(`第\\s*${N}(?:\\s*[・·,、]\\s*第?\\s*${N}(?!\\d))*|(?:첫|둘|두|셋|세|넷|네|다섯)\\s*(?:번\\s*)?째(?:\\s*주)?|[1-5](?:\\s*[·・,]\\s*[1-5])*\\s*(?:번\\s*)?째(?:\\s*주)?`, "g");
+const NTH_TOKEN = new RegExp(`第\\s*${N}(?:\\s*[・·,、]\\s*第?\\s*${N}(?!\\d))*|(?:첫|둘|두|셋|세|넷|네|다섯)\\s*(?:번\\s*)?째(?:\\s*주)?|(?<!\\d)[1-5](?:\\s*[·・,]\\s*[1-5])*\\s*(?:번\\s*)?째(?:\\s*주)?`, "g");
 const nthOf = (token: string) => [...token.matchAll(/다섯|[첫둘두셋세넷네1-5１-５一二三四五]/g)].map((m) => NTH[m[0]] ?? +m[0].normalize("NFKC"));
 const uniq = (a: number[]) => [...new Set(a)].sort();
 export const nthWeeks = (line: string): number[] => uniq([...line.matchAll(NTH_TOKEN)].flatMap((m) => nthOf(m[0])));
@@ -287,9 +287,9 @@ const halfRange = (all: string, k1: string | undefined, h1: string, m1: string, 
     return ` ${from}${m1}~${to}${m2} `;
   }
   const to = pm(b!, h2);
-  // 뒤에만 적음 — "9:00~오후 10:00"·"9:00 - 10:00 PM" 은 아침 9시부터. 영어식 "5:30–10 PM" 처럼 7시 이하면 저녁
+  // 뒤에만 적음 — "9:00~오후 10:00"·"9:00 - 10:00 PM" 은 아침 9시부터. "5:30–10 PM"·"5:30~오후 10:00" 처럼 이른 숫자면 저녁 ("7:00~오후 9:00" 은 아침 7시)
   const late = `${+h1 + 12}`;
-  const evening = !k2 && +h1 <= 7 && (/p/i.test(b!) ? min(late, m1) < min(to, m2) : min(h1, m1) >= min(to, m2));
+  const evening = +h1 <= (k2 ? 5 : 7) && (/오후|午後|p/i.test(b!) ? min(late, m1) < min(to, m2) : min(h1, m1) >= min(to, m2));
   const from = evening ? late : h1;
   return ` ${from}${m1}~${to}${m2} `;
 };
@@ -362,7 +362,7 @@ export function openHours(notes: string | null, date?: string): { open: number; 
       if (own.length > 0) {
         carry = [...own, ...listed];
         seen.push(...carry);
-        mealFirst = new RegExp(`^(?:\\s|${HOURS_KEY.source}|시간|時間|[:：])*(?:${MEAL.source})`, "i").test(seg);
+        mealFirst = new RegExp(`^(?:\\s|${HOURS_KEY.source}|시간|時間|[:：])*(?:${MEAL.source})`, "i").test(seg) || (mealFirst && !MEAL.test(seg));
       } else if (/매일|毎日/.test(seg) || (mealFirst && MEAL.test(seg))) carry = [];
       else if (/나머지|그\s?외|その他|それ以外|他の日/.test(seg)) carry = [0, 1, 2, 3, 4, 5, 6].filter((d) => !seen.includes(d));
       listed = [];
