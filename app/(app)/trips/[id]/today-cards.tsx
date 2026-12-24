@@ -1167,7 +1167,9 @@ export function HomeBase({
       : null);
   if (!stay) return null;
   let checkout: { date: string; nights: number; time: string } | null = null;
-  if (stayBooking?.endAt && today) {
+  // 옮기는 날(새 숙소는 예약 없이 장소만) — 새 숙소 카드에 떠나는 숙소의 체크아웃·열쇠 안내를 붙이지 않게
+  const leaving = !!stayBooking && stayRange(stayBooking).e === today && !!stayPlace && stays.length > 1 && !isAt(stayBooking, stayPlace);
+  if (stayBooking?.endAt && today && !leaving) {
     const endAt = bookingIsoToInput(stayBooking.endAt, stayBooking.localTime);
     const end = endAt.slice(0, 10);
     const nights = Math.round((Date.parse(end + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
