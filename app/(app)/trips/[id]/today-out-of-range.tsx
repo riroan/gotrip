@@ -8,7 +8,7 @@ import { formatDayMarker } from "@/lib/trip-helpers";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { cn } from "@/lib/utils";
 import { StayCompareCard } from "./stay-compare";
-import { paidSteps, prepTimeline, stepDate, type PrepStatus, type PrepStep } from "@/lib/pretrip-timeline";
+import { nextSteps, paidSteps, prepTimeline, stepDate, type PrepStatus, type PrepStep } from "@/lib/pretrip-timeline";
 import { useCreateChecklist, useUpdateChecklist } from "@/lib/hooks/trip-data/checklist";
 import { haptic } from "@/lib/haptic";
 import { FestivalCard } from "./festival-card";
@@ -30,6 +30,7 @@ import { nearCity, sakuraTrip } from "@/lib/sakura";
 import { moveOn, stayHomeOn } from "@/lib/day-hops";
 import { stayGaps } from "@/lib/stay-gaps";
 import { holidaysIn } from "@/lib/holidays";
+import { airportBy, isDomesticRoute } from "@/lib/airports";
 import { nearestWithin, weatherRegions } from "@/lib/weather-regions";
 import { useCreatePlace } from "@/lib/hooks/trip-data/places";
 import { useToast } from "@/lib/toast";
@@ -78,7 +79,7 @@ export function OutOfRangeView({
       <PreTrip
         trip={trip}
         daysUntil={range.days}
-        title={`여행 시작까지 ${range.days}일`}
+        title={range.days === 1 ? "내일 출발!" : `여행 시작까지 ${range.days}일`}
         onGoPlan={onGoPlan}
         onGoChecklist={onGoChecklist}
         onGoBooking={onGoBooking}
@@ -198,6 +199,11 @@ function PreTrip({
             </span>
             {firstBooking.title}
           </span>
+          {firstBooking.kind === "flight" && firstBooking.localTime && daysUntil <= 3 && (() => {
+            // 전날 밤 알람을 맞출 때 제일 궁금한 것
+            const by = airportBy(bookingIsoToInput(firstBooking.startAt, true).slice(11, 16), isDomesticRoute(`${firstBooking.title} ${firstBooking.location ?? ""}`));
+            return by && <span className="text-caption font-semibold text-[var(--color-amber)]">공항 {by.prevDay ? `전날 밤 ${by.time}` : by.time}까지</span>;
+          })()}
         </button>
       )}
       {(firstBooking || soon) && <AirportAccess trip={trip} />}
@@ -359,9 +365,9 @@ function PrepTimeline({ trip, daysUntil }: { trip: TripDetail; daysUntil: number
     sumoStep(trip.places, trip.startDate, trip.endDate),
   );
   // 접어 두면 다음 할 일 3개만 — 지난 것(지금)부터
-  const todo = steps.filter((s) => s.status !== "done");
+  const todo = nextSteps(steps, daysUntil);
   const [all, setAll] = useState(false);
-  const shown = all ? steps : steps.filter((s) => todo.slice(0, 3).includes(s));
+  const shown = all ? steps : todo.slice(0, 3);
   const create = useCreateChecklist(trip.id);
   const update = useUpdateChecklist(trip.id);
   // 줄을 눌러 완료/취소 — 같은 키워드의 체크리스트 항목을 체크하거나, 없으면 완료된 항목으로 새로 남김

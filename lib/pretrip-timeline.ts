@@ -26,7 +26,7 @@ const BY_TIMEZONE: Record<string, PrepStep[]> = {
 
 // 2주 이상 체류
 const LONG: PrepStep[] = [
-  { before: 45, text: "장기 숙소 계약 — 관리비·청소비·체크아웃 규칙 확인", keywords: ["숙소 계약", "관리비"] },
+  { before: 45, text: "장기 숙소 계약 — 관리비·청소비·체크아웃 규칙 확인", keywords: ["숙소 계약", "관리비"], byBooking: "stay" },
   { before: 5, text: "집 비울 준비 — 냉장고·정기배송·우편물·가스 잠그기", keywords: ["집 비울", "정기배송"] },
   { before: 30, text: "통신 요금제·카드 한도를 한 달 기준으로", keywords: ["요금제", "한도"] },
 ];
@@ -79,4 +79,11 @@ export function prepTimeline(
     const status: PrepStatus = isDone ? "done" : daysUntil <= step.before ? "now" : "later";
     return { step, status };
   });
+}
+
+/** 접어 둔 '다음 할 일' 순서 — 2주 안으로 들어오면 출발에 가까운 일부터 (전날 밤에 짐 싸기가 여권 만료일·전시 예매에 밀려 안 보이던 것) */
+export function nextSteps<S extends { step: PrepStep; status: PrepStatus }>(steps: S[], daysUntil: number): S[] {
+  const now = steps.filter((s) => s.status === "now");
+  const later = steps.filter((s) => s.status === "later");
+  return [...(daysUntil <= 14 ? now.sort((a, b) => a.step.before - b.step.before) : now), ...later];
 }

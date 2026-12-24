@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { ChevronUp } from "lucide-react";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
-import { tripHour } from "@/lib/booking-time";
+import { bookingEventsOn, tripHour, wallClockNow } from "@/lib/booking-time";
 import { climateCityOn } from "@/lib/climate";
 import { AirportAccess } from "./airport-access";
 import { LocalGuideCard } from "./local-guide";
@@ -81,7 +81,13 @@ export function TodayView({
 
   const hour = now ? tripHour(trip.timezone, now) : 12;
   const night = hour < 4 ? "late" : hour >= 21 ? "evening" : null;
-  const homeBase = <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />;
+  // 첫날 아직 내리기 전 — 숙소 길찾기·쓰레기·'지금 어디 갈까'는 도착하고 나서 (공항 가기 전 일정을 시각까지 적어 뒀으면 그건 그대로)
+  const date = trip.days[todayIdx].date.slice(0, 10);
+  const wall = now && wallClockNow(trip.timezone, now)?.slice(11);
+  const lands = todayIdx === 0 ? bookingEventsOn(trip.bookings, date).filter((e) => e.booking.kind === "flight" && e.label === "도착").at(-1)?.time : undefined;
+  const flying = !!wall && !!lands && wall < lands;
+  const homePlan = flying && trip.days[0].items.some((it) => !it.visitedAt && it.startTime && it.startTime < lands);
+  const homeBase = !flying && <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />;
 
   return (
     // 넓은 화면(1024px+)은 Plan 탭처럼 지도(왼쪽 고정) + 오늘 카드·일정(오른쪽) 2단
@@ -138,7 +144,7 @@ export function TodayView({
         <LocationNotice status={geo.status} onRetry={geo.refresh} />
         {/* 자정부터 4시까지는 돌아가는 길이 먼저, 밤 9시부터는 다음 일정 바로 아래 */}
         {night === "late" && homeBase}
-        {now && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} onRecordExpense={onRecordExpense} />}
+        {now && (!flying || homePlan) && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} onRecordExpense={onRecordExpense} />}
         {night === "evening" && homeBase}
         {now && <SpotCards trip={trip} now={now} userLocation={userLocation} />}
         <DayDone trip={trip} todayIdx={todayIdx} />
@@ -148,7 +154,7 @@ export function TodayView({
         <Arrival trip={trip} todayIdx={todayIdx} />
         <NoStayTonight trip={trip} todayIdx={todayIdx} onGoBooking={onGoBooking} />
         {now && <CarryOver trip={trip} todayIdx={todayIdx} now={now} />}
-        {now && <GarbageDay trip={trip} todayIdx={todayIdx} now={now} />}
+        {now && !flying && <GarbageDay trip={trip} todayIdx={todayIdx} now={now} />}
         <TodayRoutines trip={trip} todayIdx={todayIdx} onGoChecklist={onGoChecklist} />
         <PlanView
           trip={trip}
@@ -161,7 +167,7 @@ export function TodayView({
         />
         {/* 빈 오늘(한 달 살기엔 흔함) — 날씨에 맞는 날짜 미정 장소 하나를 한 번에 넣기 */}
         {now && <EmptyDaySuggest trip={trip} dayIdx={todayIdx} word="오늘" className="mt-2 mb-1 px-1" />}
-        {now && <PickNow trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />}
+        {now && !flying && <PickNow trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />}
         {!night && homeBase}
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} onRecordExpense={onRecordExpense} />
         <RememberHere trip={trip} />

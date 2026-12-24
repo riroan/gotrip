@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUserIdOrLogin } from "@/lib/auth-server";
 import { TRIP_DETAIL_INCLUDE } from "@/lib/serialize-trip";
-import { paidSteps, prepTimeline, stepDate } from "@/lib/pretrip-timeline";
+import { paidSteps, nextSteps, prepTimeline, stepDate } from "@/lib/pretrip-timeline";
 import { createTripWithDays, TOO_MANY_DAYS } from "@/lib/trip-create";
 import { prisma } from "@/lib/db";
 import { dayMoves, defaultDateMode } from "@/lib/trip-dates";
@@ -87,14 +87,14 @@ export async function getNextPrep(tripId: number, daysUntil: number) {
     },
   });
   if (!trip) return null;
-  const todo = prepTimeline(
+  const todo = nextSteps(prepTimeline(
     trip.timezone,
     trip.days.length,
     daysUntil,
     [...trip.checklists, ...paidSteps(trip.expenses, trip.startDate.toISOString())],
     trip.bookings.map((b) => b.kind),
     [...new Set(trip.days.map((d) => d.date.getUTCMonth() + 1))],
-  ).filter((s) => s.status !== "done");
+  ), daysUntil);
   if (todo.length === 0) return null;
   const { step, status } = todo[0];
   return { text: step.text, date: status === "now" ? null : stepDate(trip.startDate.toISOString(), step) };

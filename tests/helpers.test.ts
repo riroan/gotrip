@@ -7,7 +7,7 @@ import { tripStats } from "@/lib/trip-stats";
 import { placeLabel, placeSubLabel } from "@/lib/place-label";
 import { bookingIsoToInput, formatBookingEnd, formatBookingTime, wallClockToIso } from "@/lib/booking-time";
 import { guessNights, guessTimeZone } from "@/lib/timezone";
-import { prepTimeline } from "@/lib/pretrip-timeline";
+import { nextSteps, prepTimeline } from "@/lib/pretrip-timeline";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
 import { localGuideFor, seasonTipsFor } from "@/lib/local-guide";
 import { rateLimitHit, rateLimitReset, rateLimitStatus } from "@/lib/rate-limit";
@@ -773,6 +773,13 @@ describe("holidayOn", () => {
 });
 
 describe("prepTimeline", () => {
+  it("2주 안이면 출발에 가까운 일부터, 멀면 오래된 일부터", () => {
+    const first = (d: number) => nextSteps(prepTimeline("Asia/Tokyo", 30, d, [], ["flight", "stay"]), d)[0].step.text;
+    expect(first(1)).toContain("짐 싸기");
+    expect(first(60)).toContain("여권 만료일");
+    // 숙소를 예약했으면 계약도 끝난 일
+    expect(prepTimeline("Asia/Tokyo", 30, 10, [], ["stay"]).find((s) => s.step.text.includes("장기 숙소"))?.status).toBe("done");
+  });
   it("orders steps by lead time and marks done/now/later", () => {
     const t = prepTimeline("Asia/Tokyo", 30, 10, [{ text: "여행자 보험", done: true }]);
     expect(t[0].step.before >= t[t.length - 1].step.before).toBe(true);
