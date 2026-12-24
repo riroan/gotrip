@@ -445,6 +445,13 @@ button,
   .pr-safe { padding-right: max(env(safe-area-inset-right), var(--pr-safe-min, 0px)); }
   .mb-safe { margin-bottom: env(safe-area-inset-bottom); }
   .mr-safe { margin-right: env(safe-area-inset-right); }
+  /* 시트 바닥에 붙는 버튼 줄 — 시트의 아래 여백(--sheet-pad)까지 덮음 */
+  .sheet-footer {
+    position: sticky;
+    bottom: calc(-1 * var(--sheet-pad, 0px));
+    margin-bottom: calc(-1 * var(--sheet-pad, 0px));
+    padding-bottom: var(--sheet-pad, 0px);
+  }
   .bottom-safe { bottom: env(safe-area-inset-bottom); }
 
   /* 터치 디바이스에서만 시각 사이즈는 그대로 두고 hit area 를 모든 방향 6px 확장.

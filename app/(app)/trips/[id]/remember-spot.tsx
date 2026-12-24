@@ -2,6 +2,7 @@
 
 // 지금 여기 기억하기 — 자전거 세운 곳·짐 맡긴 로커(찾으면 지움)와 지나가다 본 가게(장소로 저장).
 // 지도 검색 없이 GPS 로만 남겨서 인터넷이 없어도 됨.
+import { guessPlaceKind } from "@/lib/place-guess";
 import { useEffect, useRef, useState } from "react";
 import { Bike, Luggage, MapPinPlus } from "lucide-react";
 import { Button, chipClass, DraggableSheet, Input, Label } from "@/components/ui";
@@ -164,7 +165,9 @@ function ShopSheet({ tripId, open, onOpenChange }: { tripId: number; open: boole
   const { show } = useToast();
   const [name, setName] = useState("");
   const [memo, setMemo] = useState("");
-  const [cat, setCat] = useState<(typeof CATS)[number]["value"]>("food");
+  const [picked, setCat] = useState<(typeof CATS)[number]["value"] | null>(null);
+  // 직접 고르기 전엔 이름을 보고 ('…커피' 면 카페)
+  const cat = picked ?? CATS.find((c) => c.value === guessPlaceKind(name))?.value ?? "food";
   const [here, setHere] = useState<Here | null | "wait">("wait");
   const nameRef = useRef<HTMLInputElement>(null);
 
@@ -174,7 +177,7 @@ function ShopSheet({ tripId, open, onOpenChange }: { tripId: number; open: boole
     if (open) {
       setName("");
       setMemo("");
-      setCat("food");
+      setCat(null);
       setHere("wait");
     }
   }

@@ -527,7 +527,7 @@ export function DayItemDialog({
         </div>
 
         {/* 저장은 시트 아래에 붙여 둠 — 메모·종류·링크 아래까지 스크롤하지 않아도 */}
-        <div className="sticky bottom-[calc(-2rem-env(safe-area-inset-bottom))] -mb-[calc(2rem+env(safe-area-inset-bottom))] z-10 -mx-5 px-5 pt-2 pb-[calc(2.75rem+env(safe-area-inset-bottom))] bg-[var(--color-overlay)] flex gap-2">
+        <div className="sheet-footer z-10 -mx-5 px-5 pt-2 bg-[var(--color-overlay)] flex gap-2">
           {/* 옮기는 달력은 한참 아래라 있는 줄 몰랐음 */}
           {item && days && days.length > 1 && onMoveToDay && (
             <Button type="button" variant="tonal" size="md" onClick={() => document.getElementById("di-move")?.scrollIntoView({ block: "start", behavior: "smooth" })}>

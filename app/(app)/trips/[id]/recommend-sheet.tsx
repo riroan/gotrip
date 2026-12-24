@@ -66,7 +66,7 @@ function Body({ trip, onDone }: { trip: TripDetail; onDone: () => void }) {
           );
         })}
       </ul>
-      <div className="sticky bottom-[calc(-2rem-env(safe-area-inset-bottom))] -mb-[calc(2rem+env(safe-area-inset-bottom))] z-10 -mx-5 px-5 mt-3 pt-2 pb-[calc(2.75rem+env(safe-area-inset-bottom))] bg-[var(--color-overlay)]">
+      <div className="sheet-footer z-10 -mx-5 px-5 mt-3 pt-2 bg-[var(--color-overlay)]">
         {/* 메모엔 혼자 보려고 적은 게 있을 수 있어서 기본은 안 보냄 */}
         {hasMemo && (
           <label className="mb-2 min-h-9 flex items-center gap-2 text-caption text-[var(--color-text-2)]">

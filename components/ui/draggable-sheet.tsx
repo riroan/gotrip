@@ -166,11 +166,13 @@ export function DraggableSheet({
                     const form = (e.target as HTMLElement).closest<HTMLFormElement>("form[data-keep]");
                     if (form) typedForm.current = form;
                   }}
-                  style={{
-                    // 키보드가 떠 있으면 홈 인디케이터 여백 불필요
-                    paddingBottom:
-                      keyboardInset > 0 ? "1rem" : "calc(env(safe-area-inset-bottom) + 2rem)",
-                  }}
+                  style={
+                    {
+                      // 아래 여백 — 홈 막대 바로 위까지. 키보드가 떠 있으면 홈 막대 여백 불필요. 바닥에 붙는 버튼 줄(.sheet-footer)도 이 값을 씀
+                      "--sheet-pad": keyboardInset > 0 ? "0.75rem" : "max(calc(env(safe-area-inset-bottom) + 0.5rem), 1.25rem)",
+                      paddingBottom: "var(--sheet-pad)",
+                    } as React.CSSProperties
+                  }
                   className="px-5 overflow-y-auto flex-1"
                   // 입력칸 포커스 시 시트 스크롤 안에서 보이게 (키보드가 올라오는 애니메이션 후)
                   onFocus={(e) => {

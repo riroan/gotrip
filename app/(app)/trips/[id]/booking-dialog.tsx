@@ -325,8 +325,8 @@ export function BookingDialog({
         )}
         <div>
           <Label>종류</Label>
-          {/* 4종류 — 좁은 폰에선 한 줄에 안 들어가 2×2 */}
-          <div className="grid grid-cols-2 gap-2 sm:flex">
+          {/* 4종류 한 줄 — 폰에선 아이콘을 글자 위로 */}
+          <div className="grid grid-cols-4 gap-2 max-[339px]:gap-1.5">
             {KIND_OPTIONS.map(({ key, label, Icon }) => {
               const active = kind === key;
               return (
@@ -342,7 +342,7 @@ export function BookingDialog({
                     }
                   }}
                   className={cn(
-                    "pressable tap-target flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-[var(--radius-md)] border transition-colors text-body-s",
+                    "pressable tap-target min-w-0 inline-flex flex-col md:flex-row items-center justify-center gap-1 md:gap-1.5 py-2 md:py-2.5 rounded-[var(--radius-md)] border transition-colors text-caption md:text-body-s whitespace-nowrap",
                     active
                       ? "border-[var(--color-cyan)] text-[var(--color-cyan)] bg-[color-mix(in_oklab,var(--color-cyan)_18%,transparent)]"
                       : "border-[var(--color-line-2)] text-[var(--color-text-3)] hover:text-[var(--color-text-2)]",
@@ -416,7 +416,9 @@ export function BookingDialog({
           <p className="text-micro text-[var(--color-text-4)] -mt-3">
             {kind === "stay"
               ? "바우처에 적힌 현지 시각 그대로 입력"
-              : "티켓에 적힌 현지 시각 그대로 입력 (출발은 출발지, 도착은 도착지 시각)"}
+              : kind === "activity"
+                ? "예약한 현지 시각 그대로"
+                : "티켓에 적힌 현지 시각 그대로 입력 (출발은 출발지, 도착은 도착지 시각)"}
           </p>
           {kind === "stay" && startLocal && (
             // 체크아웃을 달력으로 한 번 더 고르지 않게 — 체크인 날짜 + N박, 오전 10시 (일본 숙소 흔한 시각)
@@ -496,7 +498,7 @@ export function BookingDialog({
           />
         </div>
 
-        <div className="sticky bottom-[calc(-2rem-env(safe-area-inset-bottom))] -mb-[calc(2rem+env(safe-area-inset-bottom))] z-10 -mx-5 px-5 pt-2 pb-[calc(2.75rem+env(safe-area-inset-bottom))] bg-[var(--color-overlay)] flex gap-2 pt-2">
+        <div className="sheet-footer z-10 -mx-5 px-5 pt-2 bg-[var(--color-overlay)] flex gap-2 pt-2">
           {isEdit && (
             <Button
               type="button"

@@ -185,7 +185,7 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
           날짜 미정으로 남는 곳 {left.length} — {left.map(placeLabel).join(" · ")}
         </p>
       )}
-      <div className="sticky bottom-[calc(-2rem-env(safe-area-inset-bottom))] -mb-[calc(2rem+env(safe-area-inset-bottom))] z-10 -mx-5 px-5 mt-3 pt-2 pb-[calc(2.75rem+env(safe-area-inset-bottom))] bg-[var(--color-overlay)]">
+      <div className="sheet-footer z-10 -mx-5 px-5 mt-3 pt-2 bg-[var(--color-overlay)]">
         <button
           type="button"
           disabled={list.length === 0}
