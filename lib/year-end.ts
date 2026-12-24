@@ -20,11 +20,13 @@ export type YearEndClosure = {
   more?: string;
   /** 이름으로만 알아봄 — 미술관이 붙어 있거나(나카노시마) 넓어서 좌표로는 옆 가게와 헷갈리는 곳 */
   match?: RegExp;
+  /** match 를 볼 반경(km) — 기본 2. 체인점은 도시 전체 */
+  within?: number;
 };
 
 const KANSAI = ["오사카", "교토", "고베", "나라"];
 const iso = (md: string) => (md < "02" ? `2027-${md}` : `2026-${md}`);
-const c = (cities: string[], name: string, ja: string, lat: number, lng: number, from: string, to: string, extra: Pick<YearEndClosure, "part" | "more" | "match"> = {}): YearEndClosure => ({ cities, name, ja, lat, lng, from: iso(from), to: iso(to), ...extra });
+const c = (cities: string[], name: string, ja: string, lat: number, lng: number, from: string, to: string, extra: Pick<YearEndClosure, "part" | "more" | "match" | "within"> = {}): YearEndClosure => ({ cities, name, ja, lat, lng, from: iso(from), to: iso(to), ...extra });
 
 export const YEAR_END: YearEndClosure[] = [
   c(["오사카", "고베", "나라"], "오사카성", "大阪城", 34.6873, 135.5262, "12-28", "01-01", { part: "천수각", more: "공원은 열려 있어" }),
@@ -55,6 +57,12 @@ export const YEAR_END: YearEndClosure[] = [
   c(["나고야"], "리니어·철도관", "リニア・鉄道館", 35.0487, 136.8506, "12-28", "01-01"),
 ];
 
+// 장보기 체인 — 지점들이 같은 날 쉼. 오사카 시내 지점 안내로 확인 (2026.12)
+const CHAINS: YearEndClosure[] = [
+  c([], "라이프", "ライフ", 34.67, 135.51, "01-01", "01-03", { within: 15, more: "12/31은 20시까지, 1/4는 10시부터", match: /라이프 .*점|\blife\b.*(?:店|점|store|central square)|(?:^|\s)ライフ(?!スタイル|デザイン|サポート).*店|セントラル ?スクエア|센트럴 ?스퀘어/i }),
+  c([], "간사이 슈퍼", "関西スーパー", 34.67, 135.51, "01-01", "01-01", { within: 25, match: /[간칸]사이 ?슈퍼|関西スーパー|kansai super/i }),
+];
+
 const inside = (x: YearEndClosure, iso: string) => iso >= x.from && iso <= x.to;
 const md = (iso: string) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
 
@@ -67,12 +75,12 @@ export const yearEndIn = (city: string | null, isos: string[]): YearEndClosure[]
 
 /** 담아 둔 장소가 그날 쉬는 명소인지 — 이름이 같거나 바로 그 자리(120m) */
 export const yearEndOf = (p: { name: string; alias?: string | null; lat: number | null; lng: number | null }, iso: string, near = 0.12): YearEndClosure | null =>
-  YEAR_END.find((x) => {
+  [...YEAR_END, ...CHAINS].find((x) => {
     if (!inside(x, iso)) return false;
     if (p.name === x.name || p.name === x.ja) return true;
     const km = haversineKm(x, p);
     // 이름이 같아도 다른 도시(컵누들 뮤지엄 요코하마)면 아님. 위치를 모르면 이름만으로는 말하지 않음
-    return x.match ? km != null && km < 2 && [p.name, p.alias].some((n) => !!n && x.match!.test(n)) : (km ?? 9) < near;
+    return x.match ? km != null && km < (x.within ?? 2) && [p.name, p.alias].some((n) => !!n && x.match!.test(n)) : (km ?? 9) < near;
   }) ?? null;
 
 // 일부만 쉬는 곳(오사카성)의 그 부분을 부르는 말
@@ -92,7 +100,7 @@ export const shutOnDay = (p: Parameters<typeof shutOn>[0] | undefined, iso: stri
 /** 휴무 경고 한 줄 — 메모에 안 적은 연말연시 휴관이면 언제까지 쉬는지도 */
 export function shutLabel(p: Parameters<typeof shutOn>[0], iso: string): string {
   const x = closedOn(p.notes, iso) ? null : yearEndOf(p, iso, SAME_SPOT);
-  return x ? `${/^(?:12|01)/.test(x.from.slice(5, 7)) ? "연말연시 " : ""}휴관 ${closureRange(x)}` : "이 날은 휴무";
+  return x ? `${/^(?:12|01)/.test(x.from.slice(5, 7)) ? "연말연시 " : ""}${x.within ? "휴무" : "휴관"} ${closureRange(x)}` : "이 날은 휴무";
 }
 
 /** 점검·공사로 길게 쉬는 명소 — 발표된 날짜만 */

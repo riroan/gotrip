@@ -9,7 +9,7 @@ import { climateCityOf } from "@/lib/climate";
 import { cityOf } from "@/lib/day-title";
 import { stayHomeOn } from "@/lib/day-hops";
 import { haptic } from "@/lib/haptic";
-import { closedMark, eveNight, newYearDays, newYearTips, openSpots, shrinesFor, toggleClosedDate, YEAR_PHRASES, YEAR_SIGNS, type OpenSpot, type Shrine, type YearTip } from "@/lib/new-year";
+import { closedMark, eveNight, newYearDays, newYearTips, openSpots, shrinesFor, stockUp, toggleClosedDate, YEAR_PHRASES, YEAR_SIGNS, type OpenSpot, type Shrine, type YearTip } from "@/lib/new-year";
 import { placeLabel } from "@/lib/place-label";
 import { speak, useCanSpeak } from "@/lib/speak";
 import { useToast } from "@/lib/toast";
@@ -37,6 +37,7 @@ export function NewYearCard({ trip, today, className }: { trip: TripDetail; toda
   if (days.length === 0 || Date.parse(days[0]) - Date.parse(today) > 14 * 86_400_000) return null;
   const visits = visitsOn(trip, days);
   const eve = eveNight(today, cityIn(trip, today));
+  const stock = stockUp(today, days, cityIn(trip, today));
   const Lead = eve ? TrainFront : Sparkles;
   const range = days.length > 1 ? `${formatDayMarker(days[0])}–${formatDayMarker(days.at(-1)!)}` : formatDayMarker(days[0]);
   return (
@@ -50,6 +51,7 @@ export function NewYearCard({ trip, today, className }: { trip: TripDetail; toda
         <span className="flex-1 min-w-0 text-body-s">
           {eve ? <b>오늘 밤 돌아오는 전철</b> : <><b>연말연시</b>는 평소와 달라</>}
           {eve && <span className="block text-caption text-[var(--color-text-2)]">{eve}</span>}
+          {stock && <span className="block text-caption text-[var(--color-text-2)]">{stock}</span>}
           <span className="block text-micro text-[var(--color-text-3)]">
             {range} · 밤 전철·장보기·휴무{visits.length > 0 && ` · 문 여는지 볼 곳 ${visits.length}곳`}
           </span>

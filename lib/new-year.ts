@@ -38,6 +38,14 @@ export const eveNight = (iso: string, city: string | null): string | null =>
     ? null
     : ((iso.startsWith("2026") && NIGHT_2026.find((n) => city && n.cities.includes(city))?.short) || "밤에 다니는 전철은 노선마다 달라 — 나가기 전에 막차부터 확인");
 
+/** (라이프: 오사카 시내 지점 안내로 확인, 2026.12) 12/30·31 카드에 바로 보일 한 줄 — 새해 첫날까지 있을 때만. days: 남은 newYearDays */
+export const stockUp = (iso: string, days: string[], city: string | null): string | null =>
+  /-12-3[01]$/.test(iso) && days.some((d) => d.endsWith("-01-01"))
+    ? iso.startsWith("2026") && city === "오사카"
+      ? `장보기는 ${iso.endsWith("31") ? "오늘" : "내일"} 20시 전에 — 라이프는 1/1–3에 쉬어`
+      : `장보기는 ${iso.endsWith("31") ? "오늘 일찍" : "오늘내일"} — 1/1은 문 닫는 슈퍼가 많아`
+    : null;
+
 /** days: newYearDays 결과. city: 묵는 도시 (모르면 null) */
 export function newYearTips(days: string[], city: string | null): YearTip[] {
   if (days.length === 0) return [];
@@ -60,7 +68,7 @@ export function newYearTips(days: string[], city: string | null): YearTip[] {
     has("01-01") && {
       key: "shop",
       title: "장보기는 12/30까지",
-      body: `1/1은 문 닫는 슈퍼가 많아. 백화점은 ${
+      body: `${s27 && city === "오사카" ? "라이프는 12/31 20시까지 열고 1/1–3은 쭉 쉬어 — 1/4 10시부터. 간사이 슈퍼도 1/1에 다 쉬어." : "1/1은 문 닫는 슈퍼가 많아."} 백화점은 ${
         s27 ? "1/2까지 쉬는 곳이 늘었어 — 다카시마야·다이마루·한큐 우메다는 1/3, 미쓰코시이세탄·덴노지 긴테쓰(하루카스)는 1/2에 열어." : "1/1–2에 쉬는 곳이 많아."
       } 편의점은 대부분 열어.${s27 && city === "오사카" ? " 난바 옆 기즈 시장은 12/28–30 아침 9–12시에 누구나 살 수 있고, 구로몬 시장은 가게마다 다르지만 1/1–3에 쉬는 곳이 많아. 난바 시티는 12/31–1/1에 쉬고, 우메다 루쿠아는 12/31 18시까지 열고 1/1에 쉬어." : ""}`,
     },

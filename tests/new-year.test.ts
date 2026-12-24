@@ -1,5 +1,5 @@
 import { describe, it } from "node:test";
-import { airportRush, closedMark, eveNight, newYearDays, newYearTips, openSpots, shrinesFor, toggleClosedDate } from "@/lib/new-year";
+import { airportRush, closedMark, eveNight, newYearDays, newYearTips, stockUp, openSpots, shrinesFor, toggleClosedDate } from "@/lib/new-year";
 import { openHours } from "@/lib/weekday-notes";
 import { shutLabel, shutOn } from "@/lib/year-end";
 import { expect } from "./expect";
@@ -74,4 +74,12 @@ describe("1/1에도 여는 곳", () => {
     expect(list.filter((x) => openHours(x.note).length > 0 || shutOn({ ...x, notes: x.note }, "2027-01-01")).map((x) => x.name)).toEqual([]);
     expect([openSpots(["2027-01-02"], "오사카"), openSpots(["2028-01-01"], "오사카"), openSpots(["2027-01-01"], null)]).toEqual([[], [], []]);
   });
+});
+
+it("장보기 한 줄은 12/30·31, 새해까지 있을 때만", () => {
+  const days = ["2026-12-30", "2026-12-31", "2027-01-01"];
+  expect(stockUp("2026-12-29", days, "오사카")).toBeNull();
+  expect(stockUp("2026-12-31", ["2026-12-31"], "오사카")).toBeNull();
+  expect(stockUp("2026-12-30", days, "오사카")).toBe("장보기는 내일 20시 전에 — 라이프는 1/1–3에 쉬어");
+  expect(stockUp("2026-12-31", days, "교토")).toBe("장보기는 오늘 일찍 — 1/1은 문 닫는 슈퍼가 많아");
 });
