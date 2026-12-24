@@ -30,7 +30,7 @@ import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
 import type { ExpenseCreateInput } from "@/lib/schemas/expense";
-import { addDaysUtc } from "@/lib/schemas/trip";
+import { addDaysUtc } from "@/lib/day-count";
 import { placeLabel } from "@/lib/place-label";
 import { cashOnly } from "@/lib/weekday-notes";
 import { revealWhenReady } from "@/lib/reveal";

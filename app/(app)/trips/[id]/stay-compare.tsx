@@ -8,9 +8,9 @@ import { useUpdateStayOptions, type TripDetail } from "@/lib/hooks/use-trip-data
 import { useKrwRates } from "@/lib/hooks/use-fx";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { defaultCurrency, formatMoney } from "@/lib/money";
-import { MAX_STAY_OPTIONS, type StayOption } from "@/lib/schemas/stay-option";
+import type { StayOption } from "@/lib/schemas/stay-option";
 import { lodgingTax } from "@/lib/lodging-tax";
-import { rankStays, staysText, stayTotal } from "@/lib/stay-options";
+import { MAX_STAY_OPTIONS, rankStays, staysText, stayTotal } from "@/lib/stay-options";
 import { stayGaps } from "@/lib/stay-gaps";
 import { rankStayAreas, stayAreaIn, stayCityOf, usualKm } from "@/lib/stay-areas";
 import { landingOf } from "@/lib/airport-access";

@@ -12,7 +12,7 @@ import {
 } from "../../actions";
 import { dayCountInclusive } from "@/lib/day-count";
 import { dayMoves, defaultDateMode, overlapDays, type DateMode } from "@/lib/trip-dates";
-import { addDaysUtc } from "@/lib/schemas/trip";
+import { addDaysUtc } from "@/lib/day-count";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { Button, Input, Label, DateRangePreview, useConfirm } from "@/components/ui";
 import { CoverColorPicker, TimezoneField } from "../../trip-form-fields";

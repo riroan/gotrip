@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_STAY_OPTIONS } from "@/lib/stay-options";
 
 const money = z.number().finite().min(0).max(1e10);
 
@@ -21,6 +22,5 @@ export const stayOptionSchema = z.object({
   notes: z.string().trim().max(300).nullable().optional(),
 });
 
-export const MAX_STAY_OPTIONS = 20;
 export const stayOptionsSchema = z.array(stayOptionSchema).max(MAX_STAY_OPTIONS);
 export type StayOption = z.infer<typeof stayOptionSchema>;

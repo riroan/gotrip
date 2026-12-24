@@ -2,6 +2,8 @@
 import type { StayOption } from "@/lib/schemas/stay-option";
 import { formatMoney } from "@/lib/money";
 
+export const MAX_STAY_OPTIONS = 20;
+
 /** 여행 전체 숙박비 (보증금 빼고). '한 달' 은 30박 기준 */
 export function stayTotal(o: StayOption, nights: number): number {
   const units = o.per === "night" ? nights : o.per === "month" ? nights / 30 : 1;

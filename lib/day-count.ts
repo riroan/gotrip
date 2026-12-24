@@ -19,3 +19,10 @@ export function isRealDate(iso: string): boolean {
   const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso.slice(0, 10) && iso >= "1900";
 }
+
+// YYYY-MM-DD + n일 → UTC 자정 Date (Day.date 계산용)
+export function addDaysUtc(startISO: string, n: number): Date {
+  const d = parseDateUtc(startISO);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d;
+}
