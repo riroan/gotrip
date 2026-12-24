@@ -618,7 +618,7 @@ export function ExpenseTab({
             value={dayIdx}
             onChange={(e) => setDayIdx(Number(e.target.value))}
             aria-label="날짜"
-            className="shrink-0 max-[359px]:flex-1 h-11 md:h-9 px-2 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-caption"
+            className="shrink-0 max-[359px]:flex-1 h-11 md:h-9 pl-3 pr-8 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-caption"
           >
             <option value={PRE}>
               {preDate < startIso ? "출발 전" : "여행 뒤"} · {formatDayMarker(`${preDate}T00:00:00Z`)}
