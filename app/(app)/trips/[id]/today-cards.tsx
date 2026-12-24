@@ -254,7 +254,7 @@ export function NextUp({
   const km = userLocation ? haversineKm(userLocation, place) : null;
   const walk = km != null ? walkMinutes(km) : null;
   const linkClass =
-    "pressable flex-1 h-10 inline-flex items-center justify-center rounded-[var(--radius-md)] text-caption font-semibold";
+    "pressable shrink-0 px-3 h-11 inline-flex items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] text-caption font-semibold";
   // 휴무(메모)·휴관일 듯(미술관 월요일)일 때 — 문 여는 가장 가까운 뒷날로 미루기 (헛걸음하기 전에)
   const openIdx = trip.days.findIndex((d, i) => {
     const iso = d.date.slice(0, 10);
@@ -417,43 +417,54 @@ export function NextUp({
       >
         <Check aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />다녀왔어 — 다음으로
       </button>
-      {canNavigate(place) && (
-        <div className="mt-2 flex gap-2">
+      {/* 한 줄에 — 전엔 세 줄로 쌓여 카드가 화면 절반을 차지했음 */}
+      <div className="mt-2 flex flex-wrap gap-2">
+        {canNavigate(place) && (
+          <>
+            <a
+              href={googleDirectionsUrl(place, "transit")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${linkClass} grow-[2] bg-[var(--color-cyan)] text-[var(--color-app)]`}
+            >
+              <TrainFront aria-hidden className="w-4 h-4 mr-1" />Google 지도
+            </a>
+            <a
+              href={appleDirectionsUrl(place, "transit")}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Apple 지도로 길찾기"
+              className={`${linkClass} grow bg-[var(--color-elevated)] border border-[var(--color-line)]`}
+            >
+              Apple
+            </a>
+          </>
+        )}
+        {/* 택시·길 물어볼 때 — 현지어 이름·주소를 화면 가득 */}
+        <ShowAddressButton
+          name={place.name}
+          address={place.address}
+          label={
+            <>
+              <CarTaxiFront aria-hidden className="w-4 h-4 mr-1 shrink-0" />
+              <span aria-hidden>{canNavigate(place) ? "주소" : "주소 크게 보기"}</span>
+              <span className="sr-only">주소 크게 보기</span>
+            </>
+          }
+          className={`${linkClass} grow border border-[var(--color-line)] text-[var(--color-text-2)]`}
+        />
+        {/* 저장해 둔 링크(메뉴·예약·블로그) — 현장에서 바로 */}
+        {safeHttpUrl(place.link) && (
           <a
-            href={googleDirectionsUrl(place, "transit")}
+            href={safeHttpUrl(place.link)!}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${linkClass} bg-[var(--color-cyan)] text-[var(--color-app)]`}
+            className={`${linkClass} grow border border-[var(--color-line)] text-[var(--color-text-2)]`}
           >
-            <TrainFront aria-hidden className="w-4 h-4 mr-1" />Google 지도
+            <Link2 aria-hidden className="w-4 h-4 mr-1 shrink-0" />저장한 링크
           </a>
-          <a
-            href={appleDirectionsUrl(place, "transit")}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${linkClass} bg-[var(--color-elevated)] border border-[var(--color-line)]`}
-          >
-            Apple 지도
-          </a>
-        </div>
-      )}
-      {/* 저장해 둔 링크(메뉴·예약·블로그) — 현장에서 바로 */}
-      {safeHttpUrl(place.link) && (
-        <a
-          href={safeHttpUrl(place.link)!}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="pressable mt-2 w-full h-10 inline-flex items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-line)] text-caption font-semibold text-[var(--color-text-2)]"
-        >
-          <Link2 aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />저장한 링크 열기
-        </a>
-      )}
-      {/* 택시·길 물어볼 때 — 현지어 이름·주소를 화면 가득 */}
-      <ShowAddressButton
-        name={place.name}
-        address={place.address}
-        className="pressable mt-2 w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-line)] text-caption font-semibold text-[var(--color-text-2)]"
-      />
+        )}
+      </div>
     </section>
   );
 }
@@ -1273,7 +1284,7 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
   const [open, setOpen] = useState(false);
   const h = tripHour(trip.timezone, now);
   const tomorrow = h >= 17;
-  if (!tomorrow && h >= 12) return null;
+  if (!tomorrow && h >= 10) return null; // 8시 마감이 한참 지나면 자리만 차지
   const day = trip.days[todayIdx + (tomorrow ? 1 : 0)];
   if (!day) return null;
   const rules = parseGarbage(trip.notes);

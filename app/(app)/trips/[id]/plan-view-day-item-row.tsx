@@ -289,12 +289,12 @@ function DayItemRowImpl({
           </div>
 
           {/* 좁은 화면에선 아이콘을 세로로 — 가로로 셋이면 120px 라 이름 칸이 320px 폭에서 44px 까지 줄었음.
-              셋 다 있는 줄(Today 의 링크 달린 곳)은 보통 폰(375px)에서도 이름이 한 단어만 남아서 같이. */}
+              셋 다 있는 줄(Today 의 링크 달린 곳)은 보통 폰(375px)에서도 이름이 한 단어만 남아서 두 칸씩 두 줄로. */}
           <div
             className={cn(
               "shrink-0 flex items-center gap-2",
               recordMode && hasCoord && safeHttpUrl(place.link)
-                ? "max-[399px]:flex-col max-[399px]:gap-1"
+                ? "max-[399px]:grid max-[399px]:grid-cols-2 max-[399px]:gap-1 max-[399px]:[&>:last-child]:col-start-2 max-[359px]:grid-cols-1 max-[359px]:[&>:last-child]:col-start-1"
                 : "max-[359px]:flex-col max-[359px]:gap-1",
             )}
           >
