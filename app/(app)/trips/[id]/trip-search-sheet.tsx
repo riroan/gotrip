@@ -140,9 +140,8 @@ export default function TripSearchSheet({
 
   const typed = dq.trim().length > 0;
   return (
-    <DraggableSheet open={open} onOpenChange={onOpenChange} title="찾기" srDescription="이 여행의 장소·예약·경비·메모와 현지 가이드에서 찾기">
-      {/* 결과 수에 따라 시트가 오르내리며 입력칸이 움직이지 않게 높이를 넉넉히 */}
-      <div className="min-h-[calc(92dvh-6rem)] pb-4">
+    <DraggableSheet open={open} onOpenChange={onOpenChange} tall title="찾기" srDescription="이 여행의 장소·예약·경비·메모와 현지 가이드에서 찾기">
+      <div className="pb-4">
         <div className="sticky top-0 z-10 -mx-5 px-5 pt-3 pb-3 bg-[var(--color-overlay)]">
           <div className="relative">
             <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-3)]" />

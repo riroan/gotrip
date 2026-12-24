@@ -23,6 +23,8 @@ type Props = {
   srDescription?: string;
   // dvh 단위. 짧은 폼은 80, 기본 92.
   maxHeightDvh?: number;
+  /** 내용이 짧아도 끝까지 채움 — 찾기처럼 결과 수가 바뀌는 시트에서 입력칸이 오르내리지 않게 */
+  tall?: boolean;
   /** 지금 칸에 적힌 것 (JSON.stringify([...])). 열 때와 달라진 채 ✕·끌어내리기로 닫으면 저장할지 물어봄.
    *  시트 안 폼을 그대로 제출하므로 폼의 저장이 곧 저장. 부모가 직접 닫는 건(저장 뒤) 묻지 않음. */
   draft?: string;
@@ -42,6 +44,7 @@ export function DraggableSheet({
   description,
   srDescription,
   maxHeightDvh = 92,
+  tall,
   draft,
   draftKey,
   unsaved,
@@ -129,6 +132,7 @@ export function DraggableSheet({
                     visibleHeight != null
                       ? `${Math.max(200, visibleHeight - 16)}px`
                       : `${maxHeightDvh}dvh`,
+                  height: tall ? `${maxHeightDvh}dvh` : undefined,
                   bottom: keyboardInset,
                   y,
                   boxShadow: "var(--shadow-float)",

@@ -541,6 +541,7 @@ export function PlaceDialog({
     <DraggableSheet
       open={open}
       onOpenChange={onOpenChange}
+      tall
       title={dayId == null ? "가고 싶은 곳 모아두기" : `${targetDayLabel} 에 장소 추가`}
       description={
         dayId == null
@@ -548,8 +549,7 @@ export function PlaceDialog({
           : "검색 결과를 탭하면 즉시 추가됨"
       }
     >
-      {/* 결과 수에 따라 시트가 오르내리며 입력칸이 도망가지 않게 */}
-      <div className="mt-4 min-h-[72dvh]">
+      <div className="mt-4">
         <div className="relative">
           <Input
             ref={searchInputRef}
