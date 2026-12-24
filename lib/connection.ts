@@ -3,7 +3,12 @@
 import { onlineManager } from "@tanstack/react-query";
 
 /** 요청이 서버에 닿지 않음 (끊김·배포 중) — 내용이 틀린 게 아니라서 그대로 다시 보내면 됨 */
-export class UnreachableError extends TypeError {}
+export class UnreachableError extends TypeError {
+  /** timedOut: 기다릴 만큼 기다림 — 한 번 더 해 볼 것 없이 바로 오프라인으로 */
+  constructor(message: string, readonly timedOut = false) {
+    super(message);
+  }
+}
 
 const PROBE_MS = [3_000, 5_000, 10_000, 20_000, 30_000];
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -14,7 +19,7 @@ async function probe(step: number): Promise<void> {
   let ok = false;
   try {
     // HEAD — 서비스워커가 GET 은 저장해 둔 옛 응답으로 답함
-    if (navigator.onLine) ok = (await fetch("/api/health", { method: "HEAD", cache: "no-store" })).ok;
+    if (navigator.onLine) ok = (await fetch("/api/health", { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout?.(8_000) })).ok;
   } catch {
     /* 아직 안 닿음 */
   }

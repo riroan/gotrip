@@ -63,7 +63,13 @@ self.addEventListener("fetch", (event) => {
   // (앱 안 Link 이동은 RSC fetch 라 여기 안 옴. 오프라인이면 Next 가 RSC 실패 시
   //  브라우저 이동으로 fallback 하므로 결국 이 경로로 들어온다.)
   if (req.mode === "navigate") {
-    event.respondWith(networkFirstPage(req));
+    event.respondWith(networkFirstPage(event));
+    return;
+  }
+
+  // 앱 안 이동(RSC) — 응답이 안 오면 끊긴 것으로 답해서 위의 브라우저 이동(저장해 둔 화면)으로 넘어가게.
+  if (req.headers.has("rsc") && CACHEABLE_PAGE.test(url.pathname)) {
+    event.respondWith(rscOrPage(req));
   }
 });
 
@@ -97,21 +103,56 @@ function isCacheablePage(href, res) {
   return (res.headers.get("content-type") || "").includes("text/html");
 }
 
-async function networkFirstPage(req) {
+// 지하철처럼 신호는 있는데 응답이 안 오는 곳 — 끊긴 게 아니라 fetch 가 1분 가까이 안 끝나서 흰 화면이었음.
+// 4초 기다려 보고 저장해 둔 화면으로. 한 번 그랬으면 30초 동안은 덜 기다림 (화면 옮길 때마다 4초씩 멈추지 않게).
+const SLOW_MS = 4000;
+const STILL_SLOW_MS = 600;
+let slowAt = 0;
+/** 제때 온 응답, 늦으면 undefined. 네트워크 오류는 그대로 throw */
+async function inTime(live) {
+  const wait = Date.now() - slowAt < 30_000 ? STILL_SLOW_MS : SLOW_MS;
+  let timer;
+  const late = new Promise((done) => (timer = setTimeout(done, wait)));
+  live.then(() => (slowAt = 0), () => undefined);
+  try {
+    const res = await Promise.race([live, late]);
+    if (!res) slowAt = Date.now();
+    return res;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function networkFirstPage(event) {
+  const req = event.request;
   const cache = await caches.open(PAGE_CACHE);
   const key = pageKey(req.url);
-  try {
-    const res = await fetch(req);
+  const live = fetch(req).then((res) => {
     if (isCacheablePage(req.url, res)) {
       warmedAt.set(key, Date.now());
       cache.put(key, res.clone()).catch(() => undefined);
     }
     return res;
+  });
+  // 저장해 둔 화면을 먼저 보여 줘도 받던 건 끝까지 받아 다음에 쓰게
+  event.waitUntil(live.catch(() => undefined));
+  try {
+    const first = await inTime(live);
+    // 같은 주소로 저장해 둔 화면이 있을 때만 — 없으면 끝까지 기다림
+    return first ?? (await cache.match(key)) ?? (await live);
   } catch {
     const cached =
       (await cache.match(key)) ?? (await cache.match(pageKey("/")));
     return cached ?? offlinePage();
   }
+}
+
+async function rscOrPage(req) {
+  const live = fetch(req);
+  const first = await inTime(live);
+  if (first) return first;
+  const cache = await caches.open(PAGE_CACHE);
+  return (await cache.match(pageKey(req.url))) ? Response.error() : live;
 }
 
 async function warmPage(path) {

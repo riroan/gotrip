@@ -118,13 +118,16 @@ export async function apiJson<T>(
   options: { method?: string; body?: unknown; onceKey?: string } = {},
 ): Promise<T> {
   const { method = "GET", body, onceKey } = options;
-  const init: RequestInit = { method };
+  // 저장은 20초 안에 답이 없으면 끊긴 걸로 — 브라우저는 1분 가까이 기다림. 두 번 가도 서버가 한 번만 만듦(onceKey)
+  const init: RequestInit = { method, signal: method === "GET" ? undefined : AbortSignal.timeout?.(20_000) };
   if (body !== undefined) {
     init.headers = { "content-type": "application/json", ...(onceKey && { "idempotency-key": onceKey }) };
     init.body = JSON.stringify(body);
   }
   const res = await fetch(url, init).catch((e: unknown) => {
-    throw e instanceof TypeError ? new UnreachableError(e.message) : e;
+    if (e instanceof DOMException && e.name === "TimeoutError") throw new UnreachableError(e.message, true);
+    if (e instanceof TypeError) throw new UnreachableError(e.message);
+    throw e;
   });
   // 앞단(프록시)이 서버 대신 답함 — 배포 중이거나 서버가 잠깐 죽음
   if (method !== "GET" && [502, 503, 504].includes(res.status)) throw new UnreachableError("server unreachable");
@@ -338,7 +341,7 @@ export type MutData<K extends MutName> = Awaited<ReturnType<MutFns[K]>>;
 export function retryMutation(count: number, err: Error): boolean {
   if (err.message === "unauthenticated") return true; // 로그인 화면으로 가는 중 — 버리지 않고 남겨 다시 로그인하면 보냄
   if (!(err instanceof UnreachableError)) return count < 1;
-  if (count >= 1) markUnreachable();
+  if (count >= 1 || err.timedOut) markUnreachable();
   return true;
 }
 
@@ -412,9 +415,12 @@ export function registerTripMutationDefaults(client: QueryClient) {
 export async function settleUnlessOffline<T>(p: Promise<T>): Promise<void> {
   p.catch(() => undefined);
   if (!onlineManager.isOnline()) return;
-  // 저장하는 사이 끊긴 게 드러나면(지하철) 거기서 그만 기다림 — 대기열이 이어받음
+  // 저장하는 사이 끊긴 게 드러나거나 응답이 5초 넘게 없으면(지하철) 거기서 그만 기다림 —
+  // 화면엔 이미 반영됐고 대기열이 이어받음. 나중에 거절되면 토스트로 알림
   let stop = () => {};
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const cut = new Promise<void>((done) => {
+    timer = setTimeout(done, 5_000);
     stop = onlineManager.subscribe((online) => {
       if (!online) done();
     });
@@ -423,6 +429,7 @@ export async function settleUnlessOffline<T>(p: Promise<T>): Promise<void> {
     await Promise.race([p, cut]);
   } finally {
     stop();
+    clearTimeout(timer);
   }
 }
 
