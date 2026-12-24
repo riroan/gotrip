@@ -6,6 +6,9 @@ import { useEffect, useState, type ComponentType } from "react";
 import { idleLoad } from "@/lib/idle-load";
 import { useToast } from "@/lib/toast";
 
+/** 만들어 둔 시트들을 받는 함수 — 홈에서도 미리 받게 (warm-trip) */
+export const sheetLoads: (() => Promise<unknown>)[] = [];
+
 export function lazySheet<P extends object>(
   load: () => Promise<ComponentType<P>>,
   isOpen: (props: P) => boolean,
@@ -16,6 +19,7 @@ export function lazySheet<P extends object>(
     load().then((c) => {
       cache.sheet = c;
     });
+  sheetLoads.push(get);
   return function LazySheet(props: P) {
     const open = isOpen(props);
     const [seen, setSeen] = useState(open);

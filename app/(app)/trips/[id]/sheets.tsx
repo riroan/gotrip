@@ -19,4 +19,5 @@ export const OutlineSheet = lazySheet(() => import("./outline-sheet").then((m) =
 export const DaySwapSheet = lazySheet(() => import("./day-swap-sheet").then((m) => m.DaySwapSheet), (p) => p.dayId != null, close as never);
 export const StayCompareSheet = lazySheet(() => import("./stay-compare-sheet").then((m) => m.StayCompareSheet), (p) => p.open, (p) => p.onClose());
 export const CalendarSheet = lazySheet(() => import("./calendar-sheet").then((m) => m.CalendarSheet), isOpen, close);
+export const LocalGuideSheet = lazySheet(() => import("./local-guide-sheet").then((m) => m.default), isOpen, close);
 export const RecommendSheet = lazySheet(() => import("./recommend-sheet").then((m) => m.RecommendSheet), isOpen, close);

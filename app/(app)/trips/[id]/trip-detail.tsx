@@ -6,8 +6,9 @@ import { climateCityOn } from "@/lib/climate";
 import { garbageCity } from "@/lib/garbage";
 import { MapFullscreenDialog, TripSearchSheet } from "./sheets";
 import { LocalGuideCard } from "./local-guide";
-import { ArrowDown, ArrowUp, Search } from "lucide-react";
-import { useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { ArrowDown, ArrowUp, CloudOff, Search } from "lucide-react";
+import { sheetLoads } from "@/components/ui/lazy-sheet";
+import { type ComponentType, useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { useTripData, useUpdateTripTimezone, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { PlanView } from "./plan-view";
@@ -24,7 +25,7 @@ import { TripShareMenu } from "./trip-share-menu";
 import { idleLoad } from "@/lib/idle-load";
 import { primeKeyboard } from "@/lib/prime-keyboard";
 import type { SearchPick } from "./trip-search-sheet";
-import { iconButtonClass } from "@/components/ui";
+import { Button, EmptyState, iconButtonClass } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { formatDayMarker, parseRecord, parseTripTab, timezoneCity, todayDayIndex } from "@/lib/trip-helpers";
@@ -46,9 +47,29 @@ const loadBooking = () => import("./booking-tab").then((m) => m.BookingTab);
 const loadChecklist = () => import("./checklist-tab").then((m) => m.ChecklistTab);
 const loadExpense = () => import("./expense-tab").then((m) => m.ExpenseTab);
 const TabLoading = () => <div className="flex-1 min-h-[60vh]" aria-busy="true" />;
-const BookingTab = dynamic(loadBooking, { loading: TabLoading });
-const ChecklistTab = dynamic(loadChecklist, { loading: TabLoading });
-const ExpenseTab = dynamic(loadExpense, { loading: TabLoading });
+// 신호가 없어 탭 코드를 못 받으면 그 탭만 — 여행 화면 전체가 오류 화면으로 바뀌어 다른 탭도 못 썼음
+const TabMissing = () => (
+  <EmptyState
+    aboveTabBar
+    icon={<CloudOff aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
+    title="이 탭은 아직 저장되지 않았어"
+    description="신호가 잡히면 다시 열어 줘. 다른 탭은 그대로 볼 수 있어."
+    action={<Button onClick={() => window.location.reload()}>다시 열기</Button>}
+  />
+);
+const orMissing =
+  <P extends object>(load: () => Promise<ComponentType<P>>) =>
+  () =>
+    load().catch((e: unknown) => {
+      if (typeof navigator === "undefined" || navigator.onLine) throw e; // 새 버전이 올라온 것 — error.tsx 가 앱을 새로 엶
+      return TabMissing as ComponentType<P>;
+    });
+const BookingTab = dynamic(orMissing(loadBooking), { loading: TabLoading });
+const ChecklistTab = dynamic(orMissing(loadChecklist), { loading: TabLoading });
+const ExpenseTab = dynamic(orMissing(loadExpense), { loading: TabLoading });
+
+/** 홈에 있는 동안 받아 둘 나머지 — 홈만 보고 지하철에 타도 탭·시트가 열리게 */
+export const REST = [loadExpense, loadChecklist, loadBooking, ...sheetLoads];
 
 export function TripDetailClient({ initial, renderedAt, flash, initialTab = "plan", record = null }: Props) {
   const { data: trip } = useTripData(initial.id, initial, renderedAt);

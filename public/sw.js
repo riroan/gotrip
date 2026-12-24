@@ -78,12 +78,16 @@ self.addEventListener("fetch", (event) => {
 
 // 클라이언트(lib/sw-register.tsx)가 라우트 변경마다 보내는 메시지.
 // - cache-page: 앱 안 이동으로 들어온 페이지도 오프라인용 HTML 을 확보.
+// - cache-assets: 서비스워커가 붙기 전에 받은 코드·글꼴 (첫 방문).
 // - clear-user-data: 로그인 화면 진입(로그아웃·세션 만료) 시 사용자 데이터 캐시 삭제.
 self.addEventListener("message", (event) => {
   const data = event.data;
   if (!data || typeof data !== "object") return;
   if (data.type === "cache-page" && typeof data.path === "string") {
     event.waitUntil(Promise.all([warmPage(data.path), learnLaunch()]));
+  } else if (data.type === "cache-assets" && Array.isArray(data.urls)) {
+    const own = data.urls.filter((u) => typeof u === "string" && u.startsWith(`${self.location.origin}/_next/static/`));
+    event.waitUntil(saveAssets(own));
   } else if (data.type === "clear-user-data") {
     warmedAt.clear();
     event.waitUntil(
@@ -187,8 +191,10 @@ async function learnLaunch(now = false) {
     if (!res.ok && res.status !== 401) return;
     const trip = res.ok && !res.redirected ? await res.json() : null;
     const cache = await caches.open(PAGE_CACHE);
-    if (trip) await cache.put(LAUNCH_KEY, Response.json(trip));
-    else await cache.delete(LAUNCH_KEY);
+    if (!trip) return void (await cache.delete(LAUNCH_KEY));
+    await cache.put(LAUNCH_KEY, Response.json(trip));
+    // 홈만 보고 지하철에 타도 여행이 열리게
+    await warmPage(trip.path);
   } catch {
     warmedAt.delete(LAUNCH_KEY); // 오프라인 — 다음 기회에
   }
@@ -224,12 +230,26 @@ async function warmPage(path) {
     });
     if (isCacheablePage(key, res)) {
       const cache = await caches.open(PAGE_CACHE);
+      const html = await res.clone().text();
       await cache.put(key, res);
+      await warmAssets(html);
     }
   } catch {
     // 오프라인 — 다음 기회에.
     warmedAt.delete(key);
   }
+}
+
+/** 화면이 쓰는 코드·글꼴도 같이 — 화면만 있고 코드가 없으면 신호 없는 곳에서 눌러도 반응이 없음 */
+const warmAssets = (html) => saveAssets(html.match(/\/_next\/static\/[\w./~-]+\.(?:js|css|woff2)/g) ?? []);
+
+async function saveAssets(urls) {
+  const cache = await caches.open(STATIC_CACHE);
+  await Promise.all([...new Set(urls)].map(async (url) => {
+    if (await cache.match(url)) return;
+    const res = await fetch(url).catch(() => null);
+    if (res?.ok) await cache.put(url, res);
+  }));
 }
 
 function offlinePage() {

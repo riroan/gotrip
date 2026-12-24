@@ -18,9 +18,18 @@ export function ServiceWorkerRegister() {
         // 실패해도 앱 기능엔 지장 없음. IndexedDB 캐시만으로도 오프라인 일부 동작.
       });
     };
+    // 첫 방문은 서비스워커가 붙기 전에 코드를 다 받아 버려서 저장이 안 됐음 — 붙는 순간 이미 받은 것들을 알려 줌
+    const onControl = () => {
+      const urls = performance.getEntriesByType("resource").map((e) => e.name).filter((u) => u.includes("/_next/static/"));
+      navigator.serviceWorker.controller?.postMessage({ type: "cache-assets", urls });
+    };
+    if (!navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener("controllerchange", onControl, { once: true });
     if (document.readyState === "complete") onLoad();
     else window.addEventListener("load", onLoad, { once: true });
-    return () => window.removeEventListener("load", onLoad);
+    return () => {
+      window.removeEventListener("load", onLoad);
+      navigator.serviceWorker.removeEventListener("controllerchange", onControl);
+    };
   }, []);
 
   // 라우트 변경 알림. 앱 안 Link 이동은 RSC fetch 라 SW 의 navigate 캐시를 안 거치므로,

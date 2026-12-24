@@ -29,8 +29,7 @@ export default async function HomePage({
   if (trips.length === 0) {
     return (
       <>
-        <WarmTrip />
-      <RefreshOnNewDay renderedAt={serverNow()} />
+        <RefreshOnNewDay renderedAt={serverNow()} />
         <EmptyState
           icon={<Luggage aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
           title="아직 여행이 없어"
@@ -69,6 +68,7 @@ export default async function HomePage({
   return (
     <div className="flex-1 px-5 pt-8 pb-28 max-w-md lg:max-w-4xl mx-auto w-full">
       <InstallHint />
+      <WarmTrip />
       <RefreshOnNewDay renderedAt={serverNow()} />
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-display font-bold tracking-tight">

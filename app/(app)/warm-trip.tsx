@@ -4,7 +4,7 @@
 import { useEffect } from "react";
 import { idleLoad } from "@/lib/idle-load";
 
-const load = () => import("./trips/[id]/trip-detail");
+const load = () => import("./trips/[id]/trip-detail").then((m) => idleLoad(...m.REST));
 
 export function WarmTrip() {
   useEffect(() => idleLoad(load), []);
