@@ -13,6 +13,7 @@ import { ChevronUp } from "lucide-react";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { bookingEventsOn, bookingSoon, tripHour, wallClockNow } from "@/lib/booking-time";
 import { climateCityOn } from "@/lib/climate";
+import { garbageCity } from "@/lib/garbage";
 import { AirportAccess } from "./airport-access";
 import { LocalGuideCard } from "./local-guide";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
@@ -193,7 +194,7 @@ export function TodayView({
           <PollenDay trip={trip} todayIdx={todayIdx} />
         </MoreCards>
         {/* 회화·환율·긴급 번호 — 헤더 버튼으로도 열리니 Today 에선 일정 아래 */}
-        <LocalGuideCard timezone={trip.timezone} city={climateCityOn(trip, trip.days[todayIdx]?.date.slice(0, 10))} notes={trip.notes} className="mt-4" dayIdx={todayIdx} date={trip.days[todayIdx]?.date.slice(0, 10)} last={todayIdx === trip.days.length - 1} months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
+        <LocalGuideCard timezone={trip.timezone} city={climateCityOn(trip, trip.days[todayIdx]?.date.slice(0, 10))} notes={trip.notes} trash={garbageCity(trip, trip.days[todayIdx]?.date.slice(0, 10))} className="mt-4" dayIdx={todayIdx} date={trip.days[todayIdx]?.date.slice(0, 10)} last={todayIdx === trip.days.length - 1} months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
       </div>
     </div>
   );

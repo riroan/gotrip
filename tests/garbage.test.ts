@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { findGarbage, garbageHits, GARBAGE_ITEMS, lastPickups, nextPickup } from "@/lib/garbage";
+import { findGarbage, garbageCity, garbageHits, garbageIn, GARBAGE_ITEMS, lastPickups, nextPickup } from "@/lib/garbage";
 import { parseGarbage } from "@/lib/weekday-notes";
 
 describe("findGarbage", () => {
@@ -46,5 +46,29 @@ describe("lastPickups", () => {
     expect(lastPickups(rules, "2026-12-28", "2027-01-03")).toEqual(["타는 쓰레기", "캔·병·페트"]);
     expect(lastPickups(rules, "2026-12-21", "2026-12-25")).toEqual(["캔·병·페트"]);
     expect(lastPickups(rules, "2026-12-21", "2026-12-28")).toEqual([]);
+  });
+});
+
+describe("오사카시 분류", () => {
+  const of = (q: string) => garbageIn(findGarbage(q)[0], "오사카");
+  it("안 타는 쓰레기가 없고, 냄비·호일은 자원, 플라스틱 물건은 플라스틱", () => {
+    expect(GARBAGE_ITEMS.some((it) => garbageIn(it, "오사카").kind === "nonburn")).toBe(false);
+    expect(GARBAGE_ITEMS.filter((it) => /타는/.test(garbageIn(it, "오사카").how ?? "")).map((it) => it.name)).toEqual([]);
+    expect([of("프라이팬").kind, of("알루미늄 호일").kind, of("칫솔").kind, of("우산").ko, of("우산").ja]).toEqual(["can", "can", "plastic", "보통 쓰레기", "普通ごみ"]);
+    expect(garbageIn(findGarbage("우산")[0], null).ko).toBe("안 타는 쓰레기");
+  });
+  it("12/31에도 걷고, '보통 쓰레기' 로 적은 요일도 이어짐", () => {
+    const rules = parseGarbage("쓰레기 — 보통 쓰레기: 월·목");
+    expect(nextPickup(rules, "burn", "2026-12-29", "오사카")).toBe("2026-12-31");
+    expect(nextPickup(rules, "burn", "2026-12-29")).toBe("2027-01-04");
+    expect(lastPickups(rules, "2026-12-28", "2027-01-03", "오사카")).toEqual([]);
+    expect(lastPickups(rules, "2026-12-31", "2027-01-03", "오사카")).toEqual(["보통 쓰레기"]);
+  });
+  it("숙소가 시내일 때만 — 고베·사카이는 아님", () => {
+    const trip = (lat: number, lng: number) => ({ title: "오사카 한 달", timezone: "Asia/Tokyo", days: [], bookings: [], places: [{ id: 1, name: "집", category: "stay", lat, lng }] });
+    expect(garbageCity(trip(34.6687, 135.5013))).toBe("오사카");
+    expect(garbageCity(trip(34.6913, 135.183))).toBe(null);
+    expect(garbageCity(trip(34.5733, 135.483))).toBe(null);
+    expect(garbageCity({ ...trip(0, 0), places: [] })).toBe("오사카");
   });
 });

@@ -23,12 +23,15 @@ export function LocalGuideCard({
   date,
   last = false,
   notes = null,
+  trash = null,
 }: {
   timezone: string;
   /** 기온을 볼 도시 (lib/climate) */
   city?: string | null;
   /** 여행 메모 — 쓰레기 수거 요일 */
   notes?: string | null;
+  /** 쓰레기 분류를 볼 도시 (lib/garbage) */
+  trash?: string | null;
   className?: string;
   /** 여행이 걸친 달 (1–12) — 생활 정보 맨 위 '여행 시기' 팁 */
   months?: number[];
@@ -100,7 +103,7 @@ export function LocalGuideCard({
           <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
         </button>
       )}
-      {loaded && <LocalGuideSheet timezone={timezone} city={city} notes={notes} months={months} open={open} onOpenChange={setOpen} />}
+      {loaded && <LocalGuideSheet timezone={timezone} city={city} notes={notes} trash={trash} months={months} open={open} onOpenChange={setOpen} />}
     </>
   );
 }

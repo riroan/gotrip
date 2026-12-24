@@ -45,7 +45,7 @@ import { CopyCode, LocationLink } from "./copy-code";
 import { ShowAddressButton } from "./show-address";
 import { computeItemTimeState, stayMinutes } from "./plan-view-helpers";
 import { appleDirectionsUrl, canNavigate, googleDirectionsUrl } from "./directions-menu";
-import { lastPickups, noPickup } from "@/lib/garbage";
+import { garbageCity, isOsaka, lastPickups, noPickup } from "@/lib/garbage";
 import { GarbageSheet } from "./garbage-lookup";
 import { departAt, leaveHint } from "@/lib/day-plan";
 import { placeLabel } from "@/lib/place-label";
@@ -1283,6 +1283,7 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
   // 지금 묵는 숙소 예약 — 호텔(일주일 미만)에선 쓰레기를 내놓을 일이 없으니 숨기고,
   // 안내는 긴 숙소(에어비앤비)에 들어간 첫 사흘에. 숙소 예약이 없는 여행은 예전처럼 여행 첫 사흘.
   const iso = day.date.slice(0, 10);
+  const city = garbageCity(trip, trip.days[todayIdx].date.slice(0, 10));
   const dayN = (v: string) => Date.parse(`${v.slice(0, 10)}T00:00:00Z`) / 86_400_000;
   const stays = trip.bookings
     .filter((b) => b.kind === "stay" && b.endAt)
@@ -1299,7 +1300,7 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
       <p className="mb-4 flex items-start gap-2 text-micro text-[var(--color-text-3)]">
         <Trash2 aria-hidden className="w-3.5 h-3.5 mt-px shrink-0" />
         <span>
-          쓰레기 내놓는 요일을 여행 메모에 <b className="text-[var(--color-text-2)]">쓰레기 — 타는 쓰레기: 월·목</b> 처럼 적어 두면
+          쓰레기 내놓는 요일을 여행 메모에 <b className="text-[var(--color-text-2)]">쓰레기 — {isOsaka(city) ? "보통" : "타는"} 쓰레기: 월·목</b> 처럼 적어 두면
           전날 저녁·당일 아침에 알려 줄게
         </span>
       </p>
@@ -1309,7 +1310,7 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
   if (kinds.length === 0) return null;
   // 떠나기 전 마지막 수거 — 놓치면 쓰레기를 안고 나가야 함
   // 연말연시라 안 걷을 수 있는 날엔 '마지막 수거'라고 하지 않음 (그 앞 수거 때 이미 알려 줬음)
-  const last = trip.timezone === "Asia/Tokyo" && noPickup(iso) ? [] : lastPickups(rules, iso, (stay?.e ?? trip.endDate).slice(0, 10));
+  const last = trip.timezone === "Asia/Tokyo" && noPickup(iso, city) ? [] : lastPickups(rules, iso, (stay?.e ?? trip.endDate).slice(0, 10), city);
   return (
     <div
       role="status"
@@ -1318,7 +1319,7 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
       <Trash2 aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-ok)]" />
       <span className="flex-1 min-w-0 text-body-s">
         {tomorrow ? "내일 아침" : "오늘 아침"} <b>{kinds.join(" · ")}</b> 내놓는 날
-        {trip.timezone === "Asia/Tokyo" && noPickup(iso) ? (
+        {trip.timezone === "Asia/Tokyo" && noPickup(iso, city) ? (
           <span className="block text-micro text-[var(--color-amber)]">연말연시엔 안 걷는 동네가 많아 — 안내문 확인</span>
         ) : (
           <span className="block text-micro text-[var(--color-text-3)]">보통 8시까지 · 정해진 봉투·장소에</span>
@@ -1334,7 +1335,7 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
           <button type="button" onClick={() => setOpen(true)} className="pressable tap-target shrink-0 px-1 text-caption text-[var(--color-cyan)]">
             분류 찾기
           </button>
-          <GarbageSheet open={open} onOpenChange={setOpen} notes={trip.notes} timezone={trip.timezone} />
+          <GarbageSheet open={open} onOpenChange={setOpen} notes={trip.notes} timezone={trip.timezone} city={city} />
         </>
       )}
     </div>

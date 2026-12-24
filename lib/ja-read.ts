@@ -112,7 +112,7 @@ export const JA_READ: ReadGroup[] = [
       { local: "出力", reading: "슈츠료쿠", ko: "세기(W) — 도시락 라벨의 500W·600W 에 맞추기" },
       { local: "取消", reading: "토리케시", ko: "취소" },
       { local: "炊飯", reading: "스이한", ko: "취사" },
-      { local: "早炊き", reading: "하야타키", ko: "빨리 취사" },
+      { local: "早炊き", reading: "하야다키", ko: "빨리 취사" },
       { local: "保温", reading: "호온", ko: "보온" },
       { local: "無洗米", reading: "무센마이", ko: "씻지 않아도 되는 쌀" },
       { local: "強火 · 中火 · 弱火", reading: "츠요비 · 츄비 · 요와비", ko: "센 불 · 중불 · 약불" },

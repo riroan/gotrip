@@ -30,7 +30,7 @@ import { searchTrip } from "@/lib/trip-search";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 import { askFor, buyHits } from "@/lib/buy-words";
-import { garbageHits } from "@/lib/garbage";
+import { garbageCity, garbageHits } from "@/lib/garbage";
 import { speak, useCanSpeak } from "@/lib/speak";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import { GarbageRows } from "./garbage-lookup";
@@ -351,7 +351,7 @@ export default function TripSearchSheet({
               <section aria-label="버리는 법">
                 <h3 className="mb-1.5 text-caption font-semibold text-[var(--color-text-3)]">버리는 법 — 동네마다 달라, 안내문이 먼저</h3>
                 <div className="px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
-                  <GarbageRows list={garbage} notes={trip.notes} timezone={trip.timezone} />
+                  <GarbageRows list={garbage} notes={trip.notes} timezone={trip.timezone} city={garbageCity(trip)} />
                 </div>
               </section>
             )}

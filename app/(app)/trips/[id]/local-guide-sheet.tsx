@@ -75,6 +75,7 @@ export default function LocalGuideSheetFor({
   timezone,
   city,
   notes,
+  trash,
   months,
   open,
   onOpenChange,
@@ -82,6 +83,7 @@ export default function LocalGuideSheetFor({
   timezone: string;
   city: string | null;
   notes: string | null;
+  trash: string | null;
   months: number[];
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -89,7 +91,7 @@ export default function LocalGuideSheetFor({
   const guide = localGuideFor(timezone);
   const today = useTripLocalDate(timezone);
   if (!guide) return null;
-  return <LocalGuideSheet guide={guide} timezone={timezone} city={city} notes={notes} today={today} open={open} onOpenChange={onOpenChange} months={months} seasons={seasonTipsFor(timezone, months, city)} />;
+  return <LocalGuideSheet guide={guide} timezone={timezone} city={city} notes={notes} trash={trash} today={today} open={open} onOpenChange={onOpenChange} months={months} seasons={seasonTipsFor(timezone, months, city)} />;
 }
 
 function LocalGuideSheet({
@@ -97,6 +99,7 @@ function LocalGuideSheet({
   timezone,
   city,
   notes,
+  trash,
   today,
   open,
   onOpenChange,
@@ -107,6 +110,7 @@ function LocalGuideSheet({
   timezone: string;
   city: string | null;
   notes: string | null;
+  trash: string | null;
   /** 여행지 기준 오늘 */
   today: string;
   open: boolean;
@@ -291,7 +295,7 @@ function LocalGuideSheet({
             <ChevronLeft aria-hidden className="w-4 h-4" />
             생활 정보
           </button>
-          <GarbageLookup notes={notes} timezone={timezone} />
+          <GarbageLookup notes={notes} timezone={timezone} city={trash} />
         </div>
       ) : view === "fx" ? (
         <FxCalculator currency={guide.currency} onSpeak={canSpeak ? (local) => speak({ local }) : undefined} />

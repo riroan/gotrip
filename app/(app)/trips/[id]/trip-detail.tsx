@@ -2,6 +2,7 @@
 
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { climateCityOn } from "@/lib/climate";
+import { garbageCity } from "@/lib/garbage";
 import { LocalGuideCard } from "./local-guide";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -286,7 +287,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             <Search aria-hidden className="w-5 h-5" />
           </button>
           {/* 현지 가이드 · 더보기(여행 정보 수정·공유) */}
-          <LocalGuideCard timezone={effective.timezone} city={climateCityOn(effective, effective.days[todayIdx]?.date.slice(0, 10))} notes={effective.notes} variant="icon" className={iconButtonClass("md")} months={[...new Set(effective.days.map((d) => Number(d.date.slice(5, 7))))]} />
+          <LocalGuideCard timezone={effective.timezone} city={climateCityOn(effective, effective.days[todayIdx]?.date.slice(0, 10))} notes={effective.notes} trash={garbageCity(effective, effective.days[todayIdx]?.date.slice(0, 10))} variant="icon" className={iconButtonClass("md")} months={[...new Set(effective.days.map((d) => Number(d.date.slice(5, 7))))]} />
           <TripShareMenu trip={effective} />
         </div>
 
@@ -321,7 +322,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
           />
         </div>
         <TzNudge tripId={effective.id} title={effective.title} timezone={effective.timezone} />
-        <TripNotes tripId={effective.id} notes={effective.notes} longStay={effective.days.length >= 14} timezone={effective.timezone} />
+        <TripNotes tripId={effective.id} notes={effective.notes} longStay={effective.days.length >= 14} timezone={effective.timezone} city={garbageCity(effective)} />
         </div>
       </div>
 

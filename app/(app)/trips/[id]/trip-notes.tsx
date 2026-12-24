@@ -4,6 +4,7 @@
 // 헤더에 첫 줄만, 탭하면 펼쳐서 읽기/편집. 링크·전화번호는 iOS 가 자동 인식하도록 텍스트 그대로.
 import { StickyNote } from "lucide-react";
 import { useRef, useState } from "react";
+import { isOsaka } from "@/lib/garbage";
 import { useUpdateTripNotes } from "@/lib/hooks/use-trip-data";
 import { cn } from "@/lib/utils";
 import { chipClass } from "@/components/ui";
@@ -66,7 +67,7 @@ const TEMPLATES: { label: string; text: string }[] = [
 ];
 
 // 한 달 살기 틀의 쓰레기 줄은 나라마다 — 일본은 요일별 분류, 대만은 쓰레기차 시간, 동남아는 대개 건물 수거
-export function longStayTemplate(timezone?: string): string {
+export function longStayTemplate(timezone?: string, city?: string | null): string {
   const base = TEMPLATES[1].text.split("\n");
   const garbageIdx = base.findIndex((l) => l.startsWith("쓰레기 — "));
   const withoutGarbage = base.filter((l) => !l.startsWith("쓰레기 — "));
@@ -75,7 +76,9 @@ export function longStayTemplate(timezone?: string): string {
       ? ["쓰레기차 — 시간·장소: ", "쓰레기 — 재활용: "]
       : timezone === "Asia/Bangkok" || timezone === "Asia/Ho_Chi_Minh"
         ? ["쓰레기 버리는 곳: ", "그랩 집 주소(영문): ", "생수 배달·정수기: "]
-        : base.filter((l) => l.startsWith("쓰레기 — "));
+        : isOsaka(city)
+          ? ["쓰레기 — 보통 쓰레기: ", "쓰레기 — 캔·병·페트: ", "쓰레기 — 플라스틱: ", "쓰레기 — 종이·옷: "]
+          : base.filter((l) => l.startsWith("쓰레기 — "));
   withoutGarbage.splice(garbageIdx, 0, ...local);
   return withoutGarbage.join("\n");
 }
@@ -92,11 +95,13 @@ export function TripNotes({
   notes,
   longStay = false,
   timezone,
+  city,
 }: {
   tripId: number;
   notes: string | null;
   longStay?: boolean;
   timezone?: string;
+  city?: string | null;
 }) {
   const mut = useUpdateTripNotes(tripId);
   const [open, setOpen] = useState(false);
@@ -112,7 +117,7 @@ export function TripNotes({
     blankSlots > 0 && filled.length <= 1 ? `여행 메모 · 빈 칸 ${blankSlots}개 채우기` : filled[0];
 
   const areaRef = useRef<HTMLTextAreaElement>(null);
-  const missing = editing && longStay && draft.trim() ? missingSlots(draft, longStayTemplate(timezone)) : [];
+  const missing = editing && longStay && draft.trim() ? missingSlots(draft, longStayTemplate(timezone, city)) : [];
 
   const { show } = useToast();
   async function copyLine(line: string) {
@@ -163,7 +168,7 @@ export function TripNotes({
       show({ variant: "info", title: "저장 안 한 메모를 되살렸어", description: "필요 없으면 취소를 눌러" });
     } else if (!notes && longStay) {
       // 한 달 살기 — 빈 메모면 틀부터 (쓰레기 요일·도어락 줄을 채우면 Today 가 그날 알려 줌)
-      setDraft(longStayTemplate(timezone));
+      setDraft(longStayTemplate(timezone, city));
     } else {
       setDraft(notes ?? "");
     }
@@ -336,7 +341,7 @@ export function TripNotes({
                   <button
                     key={t.label}
                     type="button"
-                    onClick={() => editDraft(t.label === "한 달 살기" ? longStayTemplate(timezone) : t.text)}
+                    onClick={() => editDraft(t.label === "한 달 살기" ? longStayTemplate(timezone, city) : t.text)}
                     className="pressable tap-target px-2.5 h-8 rounded-full border border-[var(--color-line-2)] text-caption text-[var(--color-text-2)]"
                   >
                     {t.label}
