@@ -52,10 +52,8 @@ function parseRules(notes: string | null, prefix: string): GarbageRule[] {
   for (const line of notes?.split("\n") ?? []) {
     const m = re.exec(line);
     if (!m) continue;
-    const days = weekdaysIn(m[2]);
     // "第1" 의 숫자·"첫째" 는 요일이 아님 — 몇 번째 주인지만 따로 읽음
-    const nth = nthWeeks(m[2]);
-    if (days.length) rules.push({ kind: m[1].trim(), days, ...(nth.length ? { nth } : {}) });
+    for (const { days, nth } of nthDays(m[2])) rules.push({ kind: m[1].trim(), days, ...(nth.length ? { nth } : {}) });
   }
   return rules;
 }
@@ -68,7 +66,7 @@ export const parseRoutines = (notes: string | null) => parseRules(notes, "매주
 export function garbageOn(rules: GarbageRule[], date: string): string[] {
   const wd = weekdayOf(date);
   const week = Math.ceil(+date.slice(8, 10) / 7);
-  return rules.filter((r) => r.days.includes(wd) && (!r.nth || r.nth.includes(week))).map((r) => r.kind);
+  return [...new Set(rules.filter((r) => r.days.includes(wd) && (!r.nth || r.nth.includes(week))).map((r) => r.kind))];
 }
 
 // 2) 장소 메모의 "휴무: 화" / "월요일 휴무" / "정기휴일: 월·화" / "定休日: 水" — 일본 식당·가게는 요일 휴무가 흔함.
@@ -81,12 +79,19 @@ const isJpHoliday = (date: string) => holidayOn("Asia/Tokyo", date)?.kind === "h
 // 메모의 휴무 줄에서 쉬는 요일 (0=일)
 // 휴무 줄에서 휴무를 말하는 부분만 — 괄호 속 단서("(祝日の場合は翌日)")와 다른 얘기 토막("월~금 영업, 토·일 휴무"의 앞)은 뺌.
 // 예전엔 휴무 키워드가 든 토막만 읽어서 "휴무: 월, 화" 의 화요일을 놓쳤음.
+// "월~토 11:00-21:00 일요일 휴무" 처럼 여는 요일이 한 토막에 같이 있으면 그 요일은 먼저 뗌 ("휴무: 월 11:00-21:00" 의 월은 남김)
+const DAY_CHARS = "일월화수목금토日月火水木金土요曜평주말祝";
+const OPEN_DAYS = new RegExp(
+  `(?<!(?:${CLOSED_KEY.source})[\\s:：${DAY_CHARS}·・,、~〜～\\-–]*)(?<![가-힣一-龥])[${DAY_CHARS}][\\s${DAY_CHARS}·・~〜～\\-–]*[:：]?\\s*(?:(?:오전|오후|午前|午後)?\\s*\\d{1,2}(?:[:：]\\d{2}|[시時])?\\s*(?:[ap]m)?\\s*[~〜～\\-–][^\\s,、(（]*(?:\\s*\\d[\\d:：시時분分]*)?|영업(?!\\s*(?:안|x))|営業(?!し))`,
+  "gi",
+);
 function closedPart(line: string): string {
   return line
+    .replace(OPEN_DAYS, " , ")
     .replace(/[(（][^)）]*[)）]/g, (g) => (CLOSED_KEY.test(g) ? g : " "))
     .split(/[,，、/|]/)
     // 키워드 없는 토막은 요일만 나열한 것일 때만 ("휴무: 월, 화" 의 "화") — "수요일은 오후만" 같은 문장은 휴무로 안 읽음
-    .filter((seg) => CLOSED_KEY.test(seg) || /^\s*(?:매주|毎週)?[\s일월화수목금토日月火水木金土요曜祝공휴·・~〜\-]*$/.test(seg))
+    .filter((seg) => CLOSED_KEY.test(seg) || /^\s*(?:매주|毎週)?[\s일월화수목금토日月火水木金土요曜祝공휴·・~〜\-]*$/.test(seg.replace(NTH_TOKEN, " ")))
     .join(" ");
 }
 // 구글 지도 요일표를 옮겨 적으면 "월요일 휴무일" / "화요일 휴무일" 처럼 줄이 나뉨 — 휴무 줄을 모두 읽음
@@ -119,19 +124,48 @@ function closedDateRanges(line: string): { from: number; to: number }[] {
 export function closedDays(notes: string | null): number[] {
   const line = closedLine(notes);
   if (!line) return [];
-  return weekdaysIn(closedPart(line.replace(CLOSED_DATE, " ").replace(/\d{1,2}\s*[일日월月](?![曜요])/g, " ")).replace(new RegExp(CLOSED_KEY, "g"), ""));
+  return weekdaysIn(closedText(line).replace(/[월月]\s*[1-5]\s*[회回]/g, " "));
 }
+const closedText = (line: string) =>
+  closedPart(line.replace(CLOSED_DATE, " ").replace(/\d{1,2}\s*[일日월月](?![曜요])/g, " ")).replace(new RegExp(CLOSED_KEY, "g"), "");
+// "월요일 휴무 (공휴일은 영업)" / "月曜定休（祝日の場合は営業）"
+const OPEN_ON_HOLIDAY = /(?:祝日?|공휴일)[^,、/)）休휴]*(?:営業|開館|開園|영업|열어|오픈)/;
 
 // "第2・第4火曜 定休" / "둘째·넷째 화요일 휴무" / "2·4째 주 화 휴무" — 그 달의 몇 번째 요일만 쉬는 가게. 없으면 매주.
-const NTH: Record<string, number> = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 첫: 1, 둘: 2, 셋: 3, 넷: 4, 다섯: 5 };
-export function nthWeeks(line: string): number[] {
-  const out: number[] = [];
-  const N = "[1-5１-５一二三四五]";
-  for (const m of line.matchAll(new RegExp(`第\\s*(${N}(?:\\s*[・·,、]\\s*第?\\s*${N})*)`, "g")))
-    for (const c of m[1].match(new RegExp(N, "g"))!) out.push(NTH[c] ?? +c.normalize("NFKC"));
-  for (const m of line.matchAll(/(첫|둘|셋|넷|다섯)\s*째/g)) out.push(NTH[m[1]]);
-  for (const m of line.matchAll(/([1-5](?:\s*[·・,]\s*[1-5])*)\s*(?:번)?째/g)) for (const c of m[1].match(/[1-5]/g)!) out.push(+c);
-  return [...new Set(out)].sort();
+const NTH: Record<string, number> = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 첫: 1, 둘: 2, 두: 2, 셋: 3, 세: 3, 넷: 4, 네: 4, 다섯: 5 };
+const N = "[1-5１-５一二三四五]";
+// "第1・第3" / "첫째"·"두 번째" / "2·4째"·"2번째" (뒤의 '주' 까지)
+const NTH_TOKEN = new RegExp(`第\\s*${N}(?:\\s*[・·,、]\\s*第?\\s*${N}(?!\\d))*|(?:첫|둘|두|셋|세|넷|네|다섯)\\s*(?:번\\s*)?째(?:\\s*주)?|[1-5](?:\\s*[·・,]\\s*[1-5])*\\s*(?:번\\s*)?째(?:\\s*주)?`, "g");
+const nthOf = (token: string) => [...token.matchAll(/다섯|[첫둘두셋세넷네1-5１-５一二三四五]/g)].map((m) => NTH[m[0]] ?? +m[0].normalize("NFKC"));
+const uniq = (a: number[]) => [...new Set(a)].sort();
+export const nthWeeks = (line: string): number[] => uniq([...line.matchAll(NTH_TOKEN)].flatMap((m) => nthOf(m[0])));
+
+/** 요일마다 몇 번째 주인지 — "毎週月曜・第3火曜" 는 월=매주, 화=셋째 주. nth 가 비면 매주 */
+function nthDays(input: string): { days: number[]; nth: number[] }[] {
+  const line = input.replace(/[월月]\s*[1-5]\s*[회回]/g, " "); // "월 2회" 의 월
+  const out = new Map<string, { days: number[]; nth: number[] }>();
+  let nth: number[] = [];
+  let fresh = false; // 순서만 나오고 아직 요일이 안 나옴 ("첫째·셋째 …")
+  let last = 0;
+  const take = (text: string) => {
+    const days = weekdaysIn(text);
+    if (days.length === 0) return;
+    const key = uniq(nth).join();
+    out.set(key, { days: uniq([...(out.get(key)?.days ?? []), ...days]), nth: uniq(nth) });
+    fresh = false;
+  };
+  for (const m of line.matchAll(new RegExp(`${NTH_TOKEN.source}|매주|毎週`, "g"))) {
+    take(line.slice(last, m.index));
+    last = m.index + m[0].length;
+    const n = nthOf(m[0]);
+    nth = fresh ? [...nth, ...n] : n;
+    fresh = n.length > 0;
+  }
+  take(line.slice(last));
+  // "수요일 (첫째·셋째)" — 순서가 요일 뒤에 온 것
+  const every = out.get("");
+  if (fresh && every) every.nth = uniq(nth);
+  return [...out.values()];
 }
 
 export function closedOn(notes: string | null, date: string): boolean {
@@ -140,9 +174,16 @@ export function closedOn(notes: string | null, date: string): boolean {
   const md = +date.slice(5, 7) * 100 + +date.slice(8, 10);
   // 해를 넘기는 구간(12/29-1/3)은 from > to
   if (closedDateRanges(line).some((r) => (r.from <= r.to ? md >= r.from && md <= r.to : md >= r.from || md <= r.to))) return true;
-  const nth = nthWeeks(line);
-  const onDay = (d: string) => closedDays(line).includes(weekdayOf(d)) && (nth.length === 0 || nth.includes(Math.ceil(+d.slice(8, 10) / 7)));
+  const groups = nthDays(closedText(line));
+  // 순서만 괄호 속에 따로 적은 것 — "화요일 휴무 (둘째·넷째)"
+  const loose = groups.some((g) => g.nth.length > 0) ? [] : nthWeeks(line);
+  const onDay = (d: string) =>
+    groups.some(({ days, nth }) => {
+      const weeks = nth.length > 0 ? nth : loose;
+      return days.includes(weekdayOf(d)) && (weeks.length === 0 || weeks.includes(Math.ceil(+d.slice(8, 10) / 7)));
+    });
   // "日・祝 定休" / "일·공휴일 휴무" — 공휴일에도 쉼 (일본 공휴일 기준; 다른 나라 여행은 요일만)
+  if (!hasHolidayShift(line) && OPEN_ON_HOLIDAY.test(line) && isJpHoliday(date)) return false;
   if (!hasHolidayShift(line)) return onDay(date) || (/祝|공휴일/.test(closedPart(line)) && isJpHoliday(date));
   if (isJpHoliday(date)) return false;
   // 쉬는 요일이 공휴일이었으면 다음 날로 (연휴면 연휴 끝난 다음 날)
@@ -219,40 +260,81 @@ export function toggleHolidayShift(notes: string): string {
 // 미술관·정원·절은 営業 대신 開館·開園·拝観 時間 이라고 씀
 const HOURS_KEY = /영업|営業|오픈|open|운영|관람|開館|開園|拝観|ランチ|ディナー|런치|디너/i;
 // 앞뒤로 숫자가 이어지면 시각이 아님 ("관람료 500-1000엔")
-const RANGE_RE = /(?<!\d)(\d{1,2})(?:[:：](\d{2})|[시時])?\s*[~〜～\-–]\s*(\d{1,2})(?!\d)(?:[:：](\d{2})|[시時])?/g;
+// 뒤에 단위가 붙으면 시각이 아님 ("관람 1~2시간", "런치 1~2만원", "오픈 10-20분 전")
+const RANGE_RE = /(?<!\d)(\d{1,2})(?:[:：](\d{2})|[시時])?\s*[~〜～\-–]\s*(\d{1,2})(?!\d)(?:[:：](\d{2})(?!\d)|[시時])?(?![간間:：]|\s?(?:시간|時間)|분(?!위)|分|[만천백]|원|엔|[万千円人名]|명|%)/g;
 const LAST_RE = /(?:最終(?:入[館場園]|受付)|入[館場園]は|입장\s*마감|마지막\s*입장|라스트\s*오더|ラストオーダー|\bL\.?O\.?(?![a-z]))[^\d\n]{0,3}(\d{1,2})(?:[:：](\d{2})|[시時])/i;
 // 구글 지도식 "오전 11:00~오후 9:00" / "11:00 AM – 9:00 PM" / "午後9時" → 24시간 표기
 const pm = (ap: string, h: string) => {
   const p = /오후|午後|p/i.test(ap);
   return String(p && +h < 12 ? +h + 12 : !p && +h === 12 ? 0 : +h);
 };
+// "오후 5:30~10:00" / "5:30–10 PM" — 같은 반나절이면 한쪽에만 적음. 안 적힌 쪽은 순서가 맞는 반나절로
+const HALF_RANGE =
+  /(?<!\d)(오전|오후|午前|午後)?\s*(\d{1,2})((?:[:：]\d{2})?[시時]?)\s*([ap]\.?m\b\.?)?\s*[~〜～\-–]\s*(오전|오후|午前|午後)?\s*(\d{1,2})(?!\d)((?:[:：]\d{2})?[시時]?)\s*([ap]\.?m\b\.?)?/gi;
+const halfRange = (all: string, k1: string | undefined, h1: string, m1: string, e1: string | undefined, k2: string | undefined, h2: string, m2: string, e2: string | undefined) => {
+  const a = k1 ?? e1;
+  const b = k2 ?? e2;
+  if (!!a === !!b || +h1 > 12 || +h2 > 12) return all;
+  const min = (h: string, mm: string) => +h * 60 + +(mm.match(/\d{2}/)?.[0] ?? 0);
+  if (a) {
+    const from = pm(a, h1);
+    const same = pm(a, h2);
+    const to = min(same, m2) > min(from, m1) ? same : pm(/오후|午後|p/i.test(a) ? "am" : "pm", h2);
+    return ` ${from}${m1}~${to}${m2} `;
+  }
+  const to = pm(b!, h2);
+  const same = pm(b!, h1);
+  const from = min(same, m1) < min(to, m2) ? same : pm(/오후|午後|p/i.test(b!) ? "am" : "pm", h1);
+  return ` ${from}${m1}~${to}${m2} `;
+};
 export const to24h = (line: string) =>
   line
-    .replace(/(\d{1,2})\s*[시時]\s*(\d{2})\s*분?分?/g, "$1:$2") // "11時30分" / "11시 30분" → 11:30
+    .replace(/([~〜～\-–]\s*)(?:翌日?|다음\s*날|익일)\s*/g, "$1") // "17:00〜翌1:00" — 닫는 시각이 더 이르면 다음 날로 봄
+    .replace(/(\d{1,2})\s*[시時]\s*(\d{2})\s*[분分]?/g, "$1:$2") // "11時30分" / "11시 30분" → 11:30
+    .replace(HALF_RANGE, halfRange)
     .replace(/(오전|오후|午前|午後)\s*(\d{1,2})/g, (_, ap: string, h: string) => pm(ap, h))
     .replace(/(\d{1,2})((?:[:：]\d{2})?)\s*([ap])\.?m\b\.?/gi, (_, h: string, mm: string, ap: string) => pm(ap, h) + mm);
 // 구글 지도 요일표 줄 — "수요일 오전 11:00~오후 9:00" / "水曜日 11:00～21:00" (영업 키워드 없이 요일로 시작)
 const WD_HOURS = /^\s*(?:[일월화수목금토]요일|[日月火水木金土]曜日?)[\s:：]*(?:오전|오후|午前|午後)?\s*\d{1,2}[:：시時]/;
 // "휴무: 月·祝" 이 아니라 시간이 같이 적힌 것만
+// 시간만 적힌 줄 — 요일표를 복사하면 저녁 구간이 다음 줄로 떨어짐
+const ONLY_HOURS = /^(?=.*\d[:：시時])(?=.*[~〜～\-–])(?:[\d:：시時분分\s~〜～\-–,、.]|오전|오후|午前|午後|[ap]\.?m)+$/i;
+const joinHourRows = (lines: string[]) =>
+  lines.reduce<string[]>((out, l) => {
+    const prev = out.at(-1);
+    if (prev && ONLY_HOURS.test(l) && /\d/.test(prev) && (HOURS_KEY.test(prev) || WD_HOURS.test(prev))) out[out.length - 1] = `${prev}, ${l.trim()}`;
+    else out.push(l);
+    return out;
+  }, []);
 const HOLIDAY_HOURS = /(?:祝|공휴일)[^休휴]*\d/;
 /** date(YYYY-MM-DD)를 주면 요일이 적힌 토막("토·일 10-22", "수요일 11:00~21:00")은 그 요일 것만 */
 export function openHours(notes: string | null, date?: string): { open: number; close: number }[] {
   // 구글 지도에서 옮겨 적으면 "ランチ 11:30-14:00" / "ディナー 17:30-22:00" 처럼 줄이 나뉨 — 영업 줄을 모두 읽음
   // (예전엔 첫 줄만 읽어 저녁 일정을 영업시간 밖으로 봤음)
-  const lines = joinWeekdayRows(notes).split("\n").filter((l) => HOURS_KEY.test(l) || WD_HOURS.test(l));
+  const lines = joinHourRows(joinWeekdayRows(notes).split("\n")).filter((l) => HOURS_KEY.test(l) || WD_HOURS.test(l));
   if (lines.length === 0) return [];
   // "(L.O.21:30)" 같은 라스트 오더 괄호는 구간이 아님
-  const segs = lines.flatMap((l) => to24h(l.replace(/[(（][^)）]*[)）]/g, "")).split(/[,，、/]/));
+  const rows = lines.map((l) => to24h(l.replace(/[(（][^)）]*[)）]/g, "")).split(/[,，、/]/));
+  const segs = rows.flat();
   const wd = date ? weekdayOf(date) : null;
   // "平日 11-21, 土日祝 10-22" — 월요일이어도 공휴일이면 祝 쪽 시간. 祝 를 안 적은 가게는 요일대로
   const holiday = !!date && segs.some((s) => HOLIDAY_HOURS.test(s)) && isJpHoliday(date);
   const out: { open: number; close: number }[] = [];
-  for (const seg of segs) {
+  // "화~일 11:30-14:30, 17:30-22:00" — 요일은 첫 구간에만 적음. 뒤 구간은 앞 구간의 요일을 이어받음
+  let carry: number[] = [];
+  let carryHoliday = false;
+  // "월, 화, 수 11-21" — 시간 앞에 쉼표로 늘어놓은 요일
+  let listed: number[] = [];
+  for (const [seg, first] of rows.flatMap((row) => row.map((x, i) => [x, i === 0] as const))) {
+    if (first) [carry, carryHoliday, listed] = [[], false, []];
+    const timed = new RegExp(RANGE_RE.source).test(seg);
     if (holiday) {
-      if (!HOLIDAY_HOURS.test(seg)) continue;
+      if (HOLIDAY_HOURS.test(seg)) carryHoliday = true;
+      else if (weekdaysIn(seg).length > 0 || /평일|平日|매일|毎日/.test(seg)) carryHoliday = false;
+      if (!carryHoliday) continue;
     } else if (wd != null) {
       // "平日 11-21, 土日祝 10-22" / "평일·주말" — 平日의 日 을 일요일로 읽지 않게 먼저 떼어 냄
-      const days = [
+      const own = [
         ...(/平日|평일/.test(seg) ? [1, 2, 3, 4, 5] : []),
         ...(/週末|주말/.test(seg) ? [0, 6] : []),
         // "휴무: 일 · 영업: 9:00-18:00" 처럼 한 줄에 같이 적으면 휴무 요일(일)을 영업 요일로 읽어
@@ -263,7 +345,15 @@ export function openHours(notes: string | null, date?: string): { open: number; 
             .replace(/平日|평일|週末|주말|営業日|本日|毎日|매일/g, " "),
         ),
       ];
-      if (days.length > 0 && !days.includes(wd)) continue;
+      if (!timed) {
+        if (CLOSED_KEY.test(seg)) listed = [];
+        else listed.push(...own);
+        continue;
+      }
+      if (own.length > 0) carry = [...own, ...listed];
+      else if (/매일|毎日/.test(seg)) carry = [];
+      listed = [];
+      if (carry.length > 0 && !carry.includes(wd)) continue;
     }
     for (const m of seg.matchAll(RANGE_RE)) {
       const open = +m[1] * 60 + +(m[2] ?? 0);
@@ -343,7 +433,7 @@ export function fitHours(notes: string | null, startTime: string | null, duratio
 
 // 5) "예약 필요" 메모 — 인기 식당·전망대·팀랩은 며칠 전에 차서, 일정이 가까워지면 Today 가 물어봄.
 // "예약 완료"·"予約済" 줄이 있으면 끝난 것.
-const NEEDS_RESERVATION = /예약\s*(?:필요|필수|해야)|要予約|予約(?:必須|制|が必要)/;
+const NEEDS_RESERVATION = /예약\s*(?:필요|필수|해야)(?!\s*(?:없|하지\s*않|안))|要予約|予約(?:必須|制|が必要)/;
 const RESERVED = /예약\s*(?:완료|했|함|됨)|予約済/;
 export const needsReservation = (notes: string | null) => !!notes && NEEDS_RESERVATION.test(notes) && !RESERVED.test(notes);
 export const markedReservation = (notes: string) => NEEDS_RESERVATION.test(notes);

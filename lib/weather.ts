@@ -87,9 +87,12 @@ export async function fetchForecast(
 
 // 비 오면 미룰 만한 야외 — 이름(별명 포함)으로 추정: 공원·정원·강변 등 (꽃구경 명소 대부분)
 // 벚꽃 명소 카드(lib/sakura)로 담는 곳도 — 교엔(御苑)·○○의 길·아라시야마·치도리가후치
-const OUTDOOR = /공원|정원|강변|강(?:\s|$)|산책로|의 길|가든|교엔|벚꽃|아라시야마|치도리가후치|公園|庭園|御苑|川|緑道|の道|桜|嵐山|千鳥ヶ淵|park|garden/i;
+const OUTDOOR = /공원|정원|강변|강(?:\s|$)|산책로|의 길|가든|교엔|벚꽃|아라시야마|치도리가후치|公園|庭園|御苑|川(?:沿い|\s|$)|緑道|の道|桜(?!井|木町|田|坂|新町)|嵐山|千鳥ヶ淵|\bpark\b|garden/i;
+// 이름에 공원·강이 들어가도 건물 안인 곳 ("○○파크 호텔", "공원 앞 카페")
+const UNDER_ROOF = /호텔|카페|식당|레스토랑|ホテル|旅館|カフェ|食堂|hotel|\binn\b|cafe|restaurant/i;
 export function isOutdoor(p: { name: string; alias?: string | null }): boolean {
-  return OUTDOOR.test(`${p.name} ${p.alias ?? ""}`);
+  const text = `${p.name} ${p.alias ?? ""}`;
+  return OUTDOOR.test(text) && !UNDER_ROOF.test(text);
 }
 
 // 비 오는 날 갈 만한 실내 — 미술관·박물관·수족관·백화점 등

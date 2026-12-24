@@ -412,7 +412,7 @@ export function splitPastedList(raw: string): string[] {
       l
         .trim()
         // - • · * ☐ ☑ ✓ [ ] [x] 1. 2) 같은 머리 떼기
-        .replace(/^(?:[-•·*▪◦☐☑✓✔]|\[[ xX]?\]|\d{1,2}[.)])\s*/, "")
+        .replace(/^(?:[-•·*▪◦☐☑✓✔]|\[[ xX]?\]|\d{1,2}[.)](?!\d))\s*/, "")
         .replace(/^(?:\[[ xX]?\])\s*/, "")
         .trim()
         .slice(0, 200),

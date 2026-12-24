@@ -35,7 +35,8 @@ const WORDS: Word[] = [
   { shop: "drug", keys: ["염색약"], ja: "白髪染め・ヘアカラー", reading: "시라가조메 · 헤아카라" },
   // 생활용품
   { shop: "home", keys: ["섬유유연제"], ja: "柔軟剤", reading: "쥬난자이" },
-  { shop: "home", keys: ["주방 세제", "주방세제", "설거지"], ja: "食器用洗剤", reading: "숏키요 센자이" },
+  { shop: "home", keys: ["주방 세제", "주방세제", "식기 세제", "식기세제", "설거지"], ja: "食器用洗剤", reading: "숏키요 센자이" },
+  { shop: "home", keys: ["식기세척기 세제", "식기세척기세제", "식세기 세제", "식세기세제"], ja: "食洗機用洗剤", reading: "쇼쿠센키요 센자이" },
   { shop: "home", keys: ["세탁 세제", "빨래 세제", "세탁세제", "세제"], ja: "洗濯洗剤", reading: "센타쿠 센자이" },
   { shop: "home", keys: ["세탁망", "빨래망"], ja: "洗濯ネット", reading: "센타쿠 넷토" },
   { shop: "home", keys: ["빨래집게"], ja: "洗濯ばさみ", reading: "센타쿠바사미" },
@@ -251,7 +252,10 @@ export const SHOPS: { id: Shop | null; label: string }[] = [
 
 // 우리말은 물건 이름이 끝에 옴 — '감자칩'은 감자가, '우유식빵'은 우유가 아님. 그래서 낱말의 끝이 맞을 때만.
 // 한 글자(물·쌀·랩·귤)는 낱말이 딱 그것일 때만 — '선물'·'스크랩' 에 걸리지 않게
-function find(text: string) {
+// "귤 1박스"·"라면 한 봉지" 의 세는 말은 물건이 아님 ('박스 2개' 의 박스는 물건)
+const COUNT = /(?:\d+|(?<![가-힣])(?:한|두|세|네))\s*(?:박스|봉지?|팩|병|캔|통|개|줄)(?![가-힣])/g;
+function find(raw: string) {
+  const text = raw.replace(COUNT, " ").trim() || raw;
   const words = text.split(/[\s·,/()0-9a-zA-Z]+/).map((w) => w.replace(/(?<=..)(?:리필|세트|묶음)$/, ""));
   return FLAT.find(({ k }) => (k.includes(" ") ? text.includes(k) : words.some((w) => (k.length === 1 ? w === k : w.endsWith(k)))))?.w;
 }

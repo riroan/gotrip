@@ -11,7 +11,7 @@ const BASE: PrepStep[] = [
   { before: 21, text: "eSIM·유심 준비", keywords: ["esim", "이심", "유심"] },
   { before: 7, text: "환전·트래블카드 충전, 카드 해외결제 확인", keywords: ["환전", "트래블카드", "해외결제"] },
   { before: 3, text: "숙소 체크인 방법·주소 저장", keywords: ["체크인"] },
-  { before: 1, text: "짐 싸기 — 여권·충전기·상비약", keywords: ["짐"] },
+  { before: 1, text: "짐 싸기 — 여권·충전기·상비약", keywords: ["짐 싸", "짐싸", "짐 챙", "짐챙"] },
 ];
 
 const BY_TIMEZONE: Record<string, PrepStep[]> = {

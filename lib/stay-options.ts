@@ -6,7 +6,7 @@ export const MAX_STAY_OPTIONS = 20;
 
 /** 여행 전체 숙박비 (보증금 빼고). '한 달' 은 30박 기준 */
 export function stayTotal(o: StayOption, nights: number): number {
-  const units = o.per === "night" ? nights : o.per === "month" ? nights / 30 : 1;
+  const units = o.per === "night" ? nights : o.per === "month" ? nights / 30 : o.nights ? nights / o.nights : 1;
   const unitCost = o.rent + (o.per === "total" ? 0 : (o.utility ?? 0));
   return Math.round(unitCost * units + (o.once ?? 0));
 }

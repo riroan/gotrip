@@ -23,10 +23,15 @@ export function footprint(trip: Trip): { visitedOnly: boolean; days: FootprintDa
     const items = d.items.filter((it) => (!visitedOnly || it.visitedAt) && byId.has(it.placeId));
     if (items.length === 0) return [];
     let km = 0;
-    items.forEach((it, i) => {
+    // 위치를 모르는 곳은 건너뛰고 앞뒤를 바로 이음
+    let prev: Trip["places"][number] | null = null;
+    for (const it of items) {
       seen.add(it.placeId);
-      if (i > 0) km += haversineKm(byId.get(items[i - 1].placeId)!, byId.get(it.placeId)!) ?? 0;
-    });
+      const p = byId.get(it.placeId)!;
+      if (p.lat == null || p.lng == null) continue;
+      if (prev) km += haversineKm(prev, p) ?? 0;
+      prev = p;
+    }
     const stops = items.map((it) => {
       const p = byId.get(it.placeId)!;
       return { placeId: it.placeId, label: p.alias?.trim() || p.name, rating: it.rating };

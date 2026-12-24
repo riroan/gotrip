@@ -12,6 +12,8 @@ export const stayOptionSchema = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/),
   per: z.enum(["night", "month", "total"]),
   rent: money,
+  // per=total 일 때 몇 박 값인지 — 남은 밤이 줄면 그만큼만 셈
+  nights: z.number().int().min(1).max(400).nullable().optional(),
   // 관리비·수도광열비 — 집세와 같은 단위로
   utility: money.nullable().optional(),
   // 청소비·계약금·수수료 — 한 번만

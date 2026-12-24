@@ -194,6 +194,9 @@ function OptionList({ trip, nights, onEdit, onAsk, onPick }: { trip: TripDetail;
                   {krw != null && ` · ≈ ${formatMoney(Math.round(krw / 1000) * 1000, "KRW")}`}
                 </span>
               </div>
+              {o.per === "total" && !!o.nights && o.nights !== nights && (
+                <p className="text-caption text-[var(--color-amber)]">{o.nights}박 값을 나눠 어림한 것 — {nights}박 가격을 다시 확인해</p>
+              )}
               {(!!o.deposit || over != null) && (
                 <p className="text-caption tabular-nums text-[var(--color-text-3)]">
                   {!!o.deposit && `보증금 ${formatMoney(o.deposit, o.currency)} 따로`}
@@ -388,6 +391,8 @@ function OptionForm({ trip, nights, initial, area, onDone }: { trip: TripDetail;
   const num = (v: string) => Number(v.replace(/,/g, "")) || 0;
   // 앱에서 '공유 → 복사' 하면 앞에 설명이 붙어 옴 → 주소만
   const link = /https?:\/\/\S+/i.exec(f.link)?.[0] ?? null;
+  // '전체' 값은 적을 때의 박수에 묶임 — 나중에 남은 밤만 비교해도 그만큼만 셈
+  const wholeNights = initial?.per === "total" ? (initial.nights ?? nights) : nights;
   const option: StayOption = {
     id: initial?.id ?? "",
     name: f.name.trim(),
@@ -397,6 +402,7 @@ function OptionForm({ trip, nights, initial, area, onDone }: { trip: TripDetail;
     currency: cur,
     per,
     rent: num(f.rent),
+    nights: per === "total" ? wholeNights : null,
     utility: per === "total" ? null : num(f.utility) || null,
     once: num(f.once) || null,
     deposit: num(f.deposit) || null,
@@ -455,7 +461,7 @@ function OptionForm({ trip, nights, initial, area, onDone }: { trip: TripDetail;
         </span>
       </div>
       <div className="flex flex-col gap-2">
-        {money("rent", `집세 (${unit})`, per === "month" ? "30박 기준" : per === "night" ? "하룻밤 가격" : `${nights}박 전부`)}
+        {money("rent", `집세 (${unit})`, per === "month" ? "30박 기준" : per === "night" ? "하룻밤 가격" : `${wholeNights}박 전부`)}
         {per !== "total" && money("utility", `관리비·광열비 (${unit})`, "집세와 따로 적혀 있으면")}
         {money("once", "한 번만 내는 돈", "청소비·계약금·수수료")}
         {money("deposit", "보증금", "돌려받는 돈 — 총액엔 안 넣음")}

@@ -12,14 +12,22 @@ function addDay(iso: string, n: number) {
 
 /** 비어 있는 밤들을 이어진 구간으로: [{ from, to(마지막 밤), nights }] */
 export function stayGaps(tripStart: string, tripEnd: string, bookings: B[]): { from: string; to: string; nights: number }[] {
+  const day = (iso: string, local: boolean) => bookingIsoToInput(iso, local).slice(0, 10);
+  const checkins = bookings.filter((b) => b.kind === "stay").map((b) => day(b.startAt, b.localTime)).sort();
+  // 체크아웃을 안 적은 숙소는 다음 숙소에 들어갈 때까지(없으면 끝까지) — 잡아 둔 밤을 '숙소 없음'이라 하지 않게
   const stays = bookings
-    .filter((b) => b.kind === "stay" && b.endAt)
-    .map((b) => [bookingIsoToInput(b.startAt, b.localTime).slice(0, 10), bookingIsoToInput(b.endAt!, b.localTime).slice(0, 10)] as const);
+    .filter((b) => b.kind === "stay")
+    .map((b) => {
+      const from = day(b.startAt, b.localTime);
+      return [from, b.endAt ? day(b.endAt, b.localTime) : (checkins.find((d) => d > from) ?? tripEnd.slice(0, 10))] as const;
+    });
   if (stays.length === 0) return [];
   // 야간버스·밤 비행기에서 자는 밤 — 새벽 4시 넘어 내릴 때만 (0시 35분 도착이면 그날 밤 잘 곳이 필요)
   const rides = bookings
     .filter((b) => (b.kind === "transport" || b.kind === "flight") && b.endAt)
-    .map((b) => [bookingIsoToInput(b.startAt, b.localTime), bookingIsoToInput(b.endAt!, b.localTime)] as const);
+    .map((b) => [bookingIsoToInput(b.startAt, b.localTime), bookingIsoToInput(b.endAt!, b.localTime)] as const)
+    // 며칠짜리 렌터카·교통 패스는 타고 자는 게 아님
+    .filter(([a, b]) => Date.parse(`${b}Z`) - Date.parse(`${a}Z`) < 30 * 3_600_000);
   const start = tripStart.slice(0, 10);
   const end = tripEnd.slice(0, 10);
   const gaps: { from: string; to: string; nights: number }[] = [];
