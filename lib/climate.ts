@@ -1,5 +1,6 @@
 // 도시별 월 평년 기온과 옷차림 — 짐 싸기 전에 "그때 얼마나 추워?".
 // 일본 기상청 1991–2020 평년, 반올림. [낮 최고 12달], [아침 최저 12달]
+import { stayHomeOn } from "@/lib/day-hops";
 import { haversineKm } from "@/lib/geo";
 
 type City = { name: string; lat: number; lng: number; max: number[]; min: number[]; also?: RegExp };
@@ -33,6 +34,12 @@ export function climateCityOf(trip: { title: string; timezone: string; places: (
     if (near.km <= REACH_KM) count.set(near.c.name, (count.get(near.c.name) ?? 0) + 1);
   }
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+/** 그날 있는 도시 — 도중에 도시를 옮긴 여행은 그 밤 숙소 쪽 (교토로 옮겼는데 '도쿄에서 먹어 볼 것' 이 나오던 것). 그날을 모르면 여행 전체로 */
+export function climateCityOn(trip: Parameters<typeof stayHomeOn>[0] & { title: string; timezone: string }, iso: string | undefined): string | null {
+  const home = iso ? stayHomeOn(trip, iso) : undefined;
+  return climateCityOf(home ? { ...trip, places: [home] } : trip);
 }
 
 function wearFor(max: number, min: number): string {

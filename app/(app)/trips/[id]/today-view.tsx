@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { ChevronUp } from "lucide-react";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
-import { climateCityOf } from "@/lib/climate";
+import { climateCityOn } from "@/lib/climate";
 import { AirportAccess } from "./airport-access";
 import { LocalGuideCard } from "./local-guide";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
@@ -173,7 +173,7 @@ export function TodayView({
           <TaxRefundReminder trip={trip} todayIdx={todayIdx} />
         </MoreCards>
         {/* 회화·환율·긴급 번호 — 헤더 버튼으로도 열리니 Today 에선 일정 아래 */}
-        <LocalGuideCard timezone={trip.timezone} city={climateCityOf(trip)} notes={trip.notes} className="mt-4" dayIdx={todayIdx} date={trip.days[todayIdx]?.date.slice(0, 10)} last={todayIdx === trip.days.length - 1} months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
+        <LocalGuideCard timezone={trip.timezone} city={climateCityOn(trip, trip.days[todayIdx]?.date.slice(0, 10))} notes={trip.notes} className="mt-4" dayIdx={todayIdx} date={trip.days[todayIdx]?.date.slice(0, 10)} last={todayIdx === trip.days.length - 1} months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />
       </div>
     </div>
   );
