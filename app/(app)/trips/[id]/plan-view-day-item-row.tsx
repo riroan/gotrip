@@ -43,26 +43,7 @@ export function GripIcon({ className }: { className?: string }) {
   );
 }
 
-function DayItemRowImpl({
-  item,
-  index,
-  legKm,
-  timeWarning,
-  closed,
-  closedGuess,
-  accent,
-  place,
-  selected,
-  timeState,
-  recordMode,
-  canCheck = !!recordMode,
-  onRegisterRef,
-  onEdit,
-  onFocusMap,
-  onDelete,
-  onToggleVisited,
-  onSetRating,
-}: {
+type RowProps = {
   item: TripDetail["days"][number]["items"][number];
   index: number;
   // 이전 장소에서 이 장소까지 직선거리(km). 첫 항목·좌표 없음 = null/undefined.
@@ -90,11 +71,28 @@ function DayItemRowImpl({
   // recordMode === true 일 때만 호출됨. visitedAt 토글 (null ↔ NOW), rating 1-5 set.
   onToggleVisited?: (itemId: number) => void;
   onSetRating?: (itemId: number, rating: number | null) => void;
-}) {
-  const droppable = useDroppable({ id: `item-${item.id}` });
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `item-${item.id}`,
-  });
+};
+
+function DayItemRowImpl({
+  item,
+  index,
+  legKm,
+  timeWarning,
+  closed,
+  closedGuess,
+  accent,
+  place,
+  selected,
+  timeState,
+  recordMode,
+  canCheck = !!recordMode,
+  onRegisterRef,
+  onEdit,
+  onFocusMap,
+  onDelete,
+  onToggleVisited,
+  onSetRating,
+}: RowProps) {
   const hasCoord = place.lat != null && place.lng != null;
   const label = placeLabel(place);
   // 메모: 편집 시트가 저장하는 place.notes 가 주, 예전 데이터의 DayItem.memo 도 표시.
@@ -105,78 +103,17 @@ function DayItemRowImpl({
   const memoHasMore = memoLines.length > 1;
   const subLabel = placeSubLabel(place);
   return (
-    <li
-      ref={(el) => {
-        droppable.setNodeRef(el);
-        onRegisterRef(place.id, el);
-      }}
-      data-place-id={place.id}
+    <DragShell
+      item={item}
+      place={place}
+      label={label}
+      legKm={legKm}
+      lit={selected || timeState === "now"}
+      past={timeState === "past"}
+      onRegisterRef={onRegisterRef}
+      onEdit={onEdit}
+      onDelete={onDelete}
     >
-      {legKm != null && legKm >= 0.01 && <LegConnector km={legKm} />}
-      {/* SwipeRow: 좌로 swipe → 우측 trash 아이콘. Place 자체 삭제 (danger confirm).
-          후보풀 개념이 없으므로 swipe = destructive delete.
-          grip / 메뉴 트리거는 data-no-swipe 로 dnd-kit 드래그·메뉴 탭 제스처와 분리. */}
-      <SwipeRow
-        className="rounded-[var(--radius-md)]"
-        overlap={12}
-        actions={
-          <button
-            type="button"
-            onClick={() => onDelete(place.id, label, item.id)}
-            aria-label={`${label} 삭제`}
-            className="pressable w-full h-full flex items-center justify-center bg-[var(--color-danger)] text-[var(--color-app)] cursor-pointer"
-          >
-            <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
-              <path
-                d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-        }
-      >
-        <div
-          ref={setNodeRef}
-          // 행 본체 click → 통합 편집 dialog (장소 + DayItem). 우측 지도 아이콘·좌측 grip 은
-          // stopPropagation 으로 본체 click 과 분리.
-          // 드래그 listeners 는 좌측 grip 에만, touch-action: none 도 grip 에만 →
-          // 모바일에서 행 위로 페이지 스크롤이 자연스럽게 동작.
-          // hover 강조는 CSS 만으로 처리 (selectedPlaceId 변경 X, 자동 scroll 부작용 없음).
-          // 행 전체 탭 = 편집 (터치용). 키보드·스크린리더는 안쪽 시간 칩 버튼("… 편집")으로 —
-          // 행에 role=button 을 주면 안에 든 버튼들과 "버튼 안의 버튼" 이 되어 접근성 오류.
-          onClick={() => onEdit(item.id, place.id)}
-          data-row-label={label}
-          className={cn(
-            "group flex items-center gap-2 max-[359px]:gap-1.5 pl-1 pr-1 py-2 rounded-[var(--radius-md)] cursor-pointer",
-            "bg-[var(--color-app)] border transition-[border-color,box-shadow]",
-            selected || timeState === "now"
-              ? "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]"
-              : "border-[var(--color-line)] hover:border-[var(--color-line-2)]",
-            isDragging && "opacity-30",
-            droppable.isOver &&
-              "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]",
-            // Today 탭 시각 상태: past 는 흐림, now 는 cyan border (위에서 처리됨).
-            // 행 자체 opacity 는 뒤의 SwipeRow 빨간 삭제 패널을 비치게 함 → 내용만 흐림.
-            timeState === "past" && "[&>*]:opacity-90",
-          )}
-        >
-          {/* 좌측 grip 핸들 — 드래그 전용. click bubble 막아 본체 dialog 가 열리지 않게.
-              data-no-swipe: SwipeRow 의 가로 swipe 와 dnd-kit 드래그 제스처 충돌 방지. */}
-          <button
-            {...attributes}
-            {...listeners}
-            type="button"
-            data-no-swipe
-            aria-label={`${label} 드래그로 이동`}
-            onClick={(e) => e.stopPropagation()}
-            className="grip-warming tap-target shrink-0 w-6 h-9 flex items-center justify-center rounded-[var(--radius-xs)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] cursor-grab active:cursor-grabbing transition"
-            style={{ touchAction: "none" }}
-          >
-            <GripIcon className="w-3.5 h-3.5" />
-          </button>
           <span
             className="font-mono font-bold text-body-s tabular-nums select-none w-5 text-center shrink-0 self-start mt-0.5"
             style={{ color: accent }}
@@ -346,6 +283,113 @@ function DayItemRowImpl({
             </button>
           )}
           </div>
+    </DragShell>
+  );
+}
+
+// 끌기에 얽힌 껍데기 — dnd-kit 은 끌기 시작·이동·놓기마다 이 훅을 쓰는 곳을 다 다시 그림. 속(children)은 그대로 둠.
+function DragShell({
+  item,
+  place,
+  label,
+  legKm,
+  lit,
+  past,
+  onRegisterRef,
+  onEdit,
+  onDelete,
+  children,
+}: {
+  item: RowProps["item"];
+  place: RowProps["place"];
+  label: string;
+  legKm: RowProps["legKm"];
+  /** 고른 곳·지금 갈 곳 — 청록 테두리 */
+  lit: boolean;
+  past: boolean;
+  onRegisterRef: RowProps["onRegisterRef"];
+  onEdit: RowProps["onEdit"];
+  onDelete: RowProps["onDelete"];
+  children: React.ReactNode;
+}) {
+  const droppable = useDroppable({ id: `item-${item.id}` });
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `item-${item.id}`,
+  });
+  return (
+    <li
+      ref={(el) => {
+        droppable.setNodeRef(el);
+        onRegisterRef(place.id, el);
+      }}
+      data-place-id={place.id}
+    >
+      {legKm != null && legKm >= 0.01 && <LegConnector km={legKm} />}
+      {/* SwipeRow: 좌로 swipe → 우측 trash 아이콘. Place 자체 삭제 (danger confirm).
+          후보풀 개념이 없으므로 swipe = destructive delete.
+          grip / 메뉴 트리거는 data-no-swipe 로 dnd-kit 드래그·메뉴 탭 제스처와 분리. */}
+      <SwipeRow
+        className="rounded-[var(--radius-md)]"
+        overlap={12}
+        actions={
+          <button
+            type="button"
+            onClick={() => onDelete(place.id, label, item.id)}
+            aria-label={`${label} 삭제`}
+            className="pressable w-full h-full flex items-center justify-center bg-[var(--color-danger)] text-[var(--color-app)] cursor-pointer"
+          >
+            <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
+              <path
+                d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        }
+      >
+        <div
+          ref={setNodeRef}
+          // 행 본체 click → 통합 편집 dialog (장소 + DayItem). 우측 지도 아이콘·좌측 grip 은
+          // stopPropagation 으로 본체 click 과 분리.
+          // 드래그 listeners 는 좌측 grip 에만, touch-action: none 도 grip 에만 →
+          // 모바일에서 행 위로 페이지 스크롤이 자연스럽게 동작.
+          // hover 강조는 CSS 만으로 처리 (selectedPlaceId 변경 X, 자동 scroll 부작용 없음).
+          // 행 전체 탭 = 편집 (터치용). 키보드·스크린리더는 안쪽 시간 칩 버튼("… 편집")으로 —
+          // 행에 role=button 을 주면 안에 든 버튼들과 "버튼 안의 버튼" 이 되어 접근성 오류.
+          onClick={() => onEdit(item.id, place.id)}
+          data-row-label={label}
+          className={cn(
+            "group flex items-center gap-2 max-[359px]:gap-1.5 pl-1 pr-1 py-2 rounded-[var(--radius-md)] cursor-pointer",
+            "bg-[var(--color-app)] border transition-[border-color,box-shadow]",
+            lit
+              ? "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]"
+              : "border-[var(--color-line)] hover:border-[var(--color-line-2)]",
+            isDragging && "opacity-30",
+            droppable.isOver &&
+              "border-[var(--color-cyan)] shadow-[0_0_0_1px_var(--color-cyan)]",
+            // Today 탭 시각 상태: past 는 흐림, now 는 cyan border (위에서 처리됨).
+            // 행 자체 opacity 는 뒤의 SwipeRow 빨간 삭제 패널을 비치게 함 → 내용만 흐림.
+            past && "[&>*]:opacity-90",
+          )}
+        >
+          {/* 좌측 grip 핸들 — 드래그 전용. click bubble 막아 본체 dialog 가 열리지 않게.
+              data-no-swipe: SwipeRow 의 가로 swipe 와 dnd-kit 드래그 제스처 충돌 방지. */}
+          <button
+            {...attributes}
+            {...listeners}
+            type="button"
+            data-no-swipe
+            aria-label={`${label} 드래그로 이동`}
+            onClick={(e) => e.stopPropagation()}
+            className="grip-warming tap-target shrink-0 w-6 h-9 flex items-center justify-center rounded-[var(--radius-xs)] text-[var(--color-text-4)] hover:text-[var(--color-text-2)] hover:bg-[var(--color-elevated)] cursor-grab active:cursor-grabbing transition"
+            style={{ touchAction: "none" }}
+          >
+            <GripIcon className="w-3.5 h-3.5" />
+          </button>
+          {children}
         </div>
       </SwipeRow>
     </li>

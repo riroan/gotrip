@@ -168,7 +168,6 @@ function DayBoxImpl({
   const shareText = useShareText();
   // "교통편 예약 없음" 을 누르면 그날 날짜로 교통 예약 창
   const [moveOpen, setMoveOpen] = useState(false);
-  const { isOver, setNodeRef } = useDroppable({ id: `day-${day.id}` });
   // 이전 장소 → 이 장소 직선거리 (index i 의 leg = items[i-1] → items[i]). 좌표 없으면 null.
   const legs = day.items.map((it, i) => {
     if (i === 0) return null;
@@ -285,24 +284,7 @@ function DayBoxImpl({
   const plusClass =
     "pressable tap-target shrink-0 -mr-1 w-9 h-9 inline-flex items-center justify-center rounded-full text-[var(--color-text-3)] hover:text-[var(--color-text)] hover:bg-[var(--color-elevated)]";
   return (
-    <section
-      ref={setNodeRef}
-      className={cn(
-        "rounded-[var(--radius-xl)] border transition-[background-color,border-color,box-shadow] duration-200",
-        slim ? "px-3 py-1.5" : "p-3",
-        isOver
-          ? "border-[var(--color-cyan)]"
-          : isToday
-            ? "border-[color-mix(in_oklab,var(--color-cyan)_38%,var(--color-line))]"
-            : "border-[var(--color-line)]",
-      )}
-      style={{
-        background: isOver
-          ? `color-mix(in oklab, ${accent} 6%, var(--color-surface))`
-          : `color-mix(in oklab, ${accent} 3%, var(--color-surface))`,
-        boxShadow: isOver ? "var(--shadow-glow-cyan)" : undefined,
-      }}
-    >
+    <DropSection id={`day-${day.id}`} accent={accent} isToday={isToday} slim={slim}>
       {slim && (
         <header className="flex items-center gap-1 px-1">
           <button
@@ -787,7 +769,7 @@ function DayBoxImpl({
           mode={{ kind: "create", preset: { kind: "transport", title: moveTo, date: day.date.slice(0, 10), time: "10:00" } }}
         />
       )}
-    </section>
+    </DropSection>
   );
 }
 
@@ -845,6 +827,34 @@ function GapRow({
         </MenuContent>
       </Menu>
     </li>
+  );
+}
+
+// 끌어다 놓을 자리 — dnd-kit 은 끌기 시작·이동·놓기마다 useDroppable 을 쓰는 곳을 다 다시 그림.
+// 껍데기만 따로 둬서 서른 날의 속(children)은 그대로 둠.
+function DropSection({ id, accent, isToday, slim, children }: { id: string; accent: string; isToday: boolean; slim: boolean; children: React.ReactNode }) {
+  const { isOver, setNodeRef } = useDroppable({ id });
+  return (
+    <section
+      ref={setNodeRef}
+      className={cn(
+        "rounded-[var(--radius-xl)] border transition-[background-color,border-color,box-shadow] duration-200",
+        slim ? "px-3 py-1.5" : "p-3",
+        isOver
+          ? "border-[var(--color-cyan)]"
+          : isToday
+            ? "border-[color-mix(in_oklab,var(--color-cyan)_38%,var(--color-line))]"
+            : "border-[var(--color-line)]",
+      )}
+      style={{
+        background: isOver
+          ? `color-mix(in oklab, ${accent} 6%, var(--color-surface))`
+          : `color-mix(in oklab, ${accent} 3%, var(--color-surface))`,
+        boxShadow: isOver ? "var(--shadow-glow-cyan)" : undefined,
+      }}
+    >
+      {children}
+    </section>
   );
 }
 
