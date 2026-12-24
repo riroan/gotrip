@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueries } from "@tanstack/react-query";
+import { useHydrated } from "./use-hydrated";
 import { weatherRegions } from "@/lib/weather-regions";
 import type { DayWeather } from "@/lib/weather";
 
@@ -21,10 +22,11 @@ export function useTripWeather(trip: Parameters<typeof weatherRegions>[0]): Reco
       },
     })),
   });
+  const hydrated = useHydrated(); // 서버 화면엔 날씨가 없음 — 저장본이 먼저 읽혀도 첫 그림은 같게
   const out: Record<string, DayWeather> = {};
   regions.forEach((r, i) => {
     const data = results[i]?.data;
-    if (data) for (const d of r.dates) if (data[d]) out[d] = data[d];
+    if (data && hydrated) for (const d of r.dates) if (data[d]) out[d] = data[d];
   });
   return out;
 }

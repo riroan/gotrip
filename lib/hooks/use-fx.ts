@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useHydrated } from "./use-hydrated";
 import { lastRates, type KrwRates } from "@/lib/fx";
 
 // 원화 이외 통화가 있을 때만 요청. 실패하면 {} → 환산 표시 생략.
@@ -29,5 +30,5 @@ export function useKrwRates(currencies: string[]): KrwRates | null {
       }
     },
   });
-  return data ?? null;
+  return (useHydrated() && data) || null; // 첫 그림은 서버와 같게 (use-weather 와 같은 까닭)
 }

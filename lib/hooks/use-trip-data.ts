@@ -4,6 +4,7 @@
 // 기존 import 경로(@/lib/hooks/use-trip-data)를 그대로 쓰도록 여기서 다시 내보냄.
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useHydrated } from "./use-hydrated";
 import { adoptRendered, fetchTrip, tripKey, type TripDetail } from "./trip-data/core";
 
 export {
@@ -30,7 +31,9 @@ export function useTripData(tripId: number, initial: TripDetail, renderedAt?: nu
   const client = useQueryClient();
   // 이미 기기에 있던 여행은 initialData 를 무시함 — 방금 제목·날짜를 바꾸고 돌아왔는데 옛 화면이 남던 것
   useEffect(() => adoptRendered(client, tripId, initial, renderedAt), [client, tripId, initial, renderedAt]);
-  return useQuery({
+  // 위 effect 다음에 — 살아나자마자 다시 그릴 땐 이미 새 내용이라 옛 내용이 비치지 않음
+  const hydrated = useHydrated();
+  const { data } = useQuery({
     queryKey: tripKey(tripId),
     queryFn: ({ client }) => fetchTrip(client, tripId),
     initialData: initial,
@@ -40,4 +43,6 @@ export function useTripData(tripId: number, initial: TripDetail, renderedAt?: nu
     initialDataUpdatedAt: renderedAt,
     staleTime: 1000 * 30,
   });
+  // 느린 폰에선 화면이 살아나기 전에 기기 저장본이 먼저 읽힘 — 서버가 그린 것과 다르면 React 가 전부 버리고 다시 그렸음
+  return { data: hydrated ? data : initial };
 }
