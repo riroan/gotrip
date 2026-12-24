@@ -3,8 +3,8 @@
 // 여행 결산 화면 — 숫자 카드 + 단골·가장 큰 지출·분류·여행별. 원화 환산만 클라이언트(환율 훅).
 import { UpLink } from "@/lib/up-link";
 import Link from "next/link";
-import { ArrowLeft, ChartNoAxesColumn } from "lucide-react";
-import { EmptyState } from "@/components/ui";
+import { ChevronLeft, ChartNoAxesColumn } from "lucide-react";
+import { EmptyState, iconButtonClass } from "@/components/ui";
 import { totalInKrw } from "@/lib/fx";
 import { useKrwRates } from "@/lib/hooks/use-fx";
 import { formatMoney } from "@/lib/money";
@@ -38,13 +38,12 @@ export function StatsView({ stats }: { stats: TripStats }) {
   const catSum = stats.byCat.reduce((a, [, v]) => a + v, 0);
 
   return (
-    <div className="flex-1 px-5 pt-8 pb-28 max-w-md lg:max-w-2xl mx-auto w-full flex flex-col gap-3">
-      <div className="flex items-baseline justify-between mb-3">
-        <h1 className="text-display font-bold tracking-tight">여행 결산</h1>
-        <UpLink href="/" className="tap-target tap-text text-caption font-semibold text-[var(--color-text-3)]">
-          <ArrowLeft aria-hidden className="inline w-3.5 h-3.5 mr-0.5 align-[-0.15em]" />
-          내 여행
+    <div className="flex-1 px-5 pt-6 pb-28 max-w-md lg:max-w-2xl mx-auto w-full flex flex-col gap-3">
+      <div className="flex items-center gap-2 mb-3">
+        <UpLink href="/" aria-label="뒤로" className={iconButtonClass("md", "-ml-2")}>
+          <ChevronLeft aria-hidden className="w-5 h-5" />
         </UpLink>
+        <h1 className="text-heading font-bold tracking-tight">여행 결산</h1>
       </div>
 
       <div className="grid grid-cols-2 gap-3">

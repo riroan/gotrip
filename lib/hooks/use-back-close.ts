@@ -14,6 +14,7 @@ let leaving = false; // 우리가 부른 history.back() 을 기다리는 중
 let lastUrl = ""; // 얹은 동안 바뀐 주소(?tab=) — 돌아온 뒤 옮겨 적음
 let listening = false;
 let timer = 0;
+let leftover = false; // 앞서 열었던 화면이 얹어 둔 기록을 물려받음
 
 const FLAG = "gtOverlay";
 const flagged = (s: unknown) => !!(s as Record<string, unknown> | null)?.[FLAG];
@@ -63,7 +64,12 @@ function onPop(e: PopStateEvent) {
     restoreAuto();
     if (window.location.href !== lastUrl) history.replaceState(null, "", lastUrl);
     if (leaving) leaving = false;
-    else stack[stack.length - 1]?.close();
+    else if (leftover && stack.length === 0) {
+      leftover = false;
+      history.back(); // 연 창이 없는데 남은 기록만 빠짐 — 하려던 뒤로를 마저
+      return;
+    } else stack[stack.length - 1]?.close();
+    leftover = false;
     // 닫혔는지는 렌더가 끝나야 알 수 있음 (저장할지 묻는 창이 새로 떴을 수도)
     schedule(50);
     return;
@@ -91,6 +97,13 @@ export function useBackClose(open: boolean, close: () => void, sheet = true) {
     listening = true;
     // capture — Next 라우터보다 먼저 봄
     window.addEventListener("popstate", onPop, true);
+    // 창을 연 채 새로고침됨(아이폰이 뒤에 둔 앱을 비웠다가 다시 열 때도) — 얹은 기록은 남아 있음.
+    // 모르고 하나 더 얹으면 다음 뒤로가 헛돌다가 여행 밖으로 나갔음 → 있던 걸 그대로 씀
+    if (flagged(history.state) && guardPath === null) {
+      guardPath = window.location.pathname;
+      lastUrl = window.location.href;
+      leftover = true;
+    }
   }, []);
   useEffect(() => {
     if (!open) return;
