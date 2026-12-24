@@ -149,7 +149,7 @@ export function useStoreSearch(trip: TripDetail, dayIdx: number | "all", top: st
                   address: sel.address,
                   lat: sel.lat,
                   lng: sel.lng,
-                  category: inferCategory(sel.types),
+                  category: inferCategory(sel.types, sel.name),
                   link: null,
                   googlePlaceId: sel.placeId,
                 });

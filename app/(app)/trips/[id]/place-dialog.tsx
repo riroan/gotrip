@@ -3,6 +3,7 @@
 // 새 장소를 target Day 에 추가하는 시트.
 // 검색 결과 탭 → 즉시 저장 (단일 경로). 카테고리/메모 등 세부 편집은 추가된 row 를
 // 다시 탭해 통합 편집 시트(DayItemDialog) 로 진입.
+import { guessPlaceKind } from "@/lib/place-guess";
 import { nearestWithin, regionOn } from "@/lib/weather-regions";
 import { stayHomeOn } from "@/lib/day-hops";
 import { nearbyKeywordsFor } from "@/lib/nearby-keywords";
@@ -162,7 +163,7 @@ export function PlaceDialog({
             null,
           lat: details.lat ?? null,
           lng: details.lng ?? null,
-          category: inferCategory(details.types),
+          category: inferCategory(details.types, details.name),
           link: null,
           notes: null,
           googlePlaceId: details.placeId,
@@ -271,7 +272,7 @@ export function PlaceDialog({
         address: r.address,
         lat: r.lat,
         lng: r.lng,
-        category: inferCategory(r.types),
+        category: inferCategory(r.types, r.name),
         link: null,
         notes: null,
         googlePlaceId: r.placeId,
@@ -389,7 +390,7 @@ export function PlaceDialog({
         address: null,
         lat: here?.lat ?? null,
         lng: here?.lng ?? null,
-        category: null,
+        category: guessPlaceKind(name),
         link: null,
         notes: null,
         googlePlaceId: null,
@@ -440,7 +441,7 @@ export function PlaceDialog({
           address: data.address ?? null,
           lat: data.lat,
           lng: data.lng,
-          category: null,
+          category: guessPlaceKind(data.name ?? ""),
           link: data.url,
           notes: null,
           googlePlaceId: null,
@@ -493,7 +494,7 @@ export function PlaceDialog({
         address: data.address ?? null,
         lat: data.lat,
         lng: data.lng,
-        category: null,
+        category: guessPlaceKind(name),
         link: data.url,
         notes: null,
         googlePlaceId: null,
@@ -549,7 +550,7 @@ export function PlaceDialog({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
-              ready ? "장소·주소 검색, 구글 지도 링크" : (error ?? "Places 로딩 중…")
+              ready ? "장소·주소 검색, 구글 지도 링크" : (error ?? "장소 이름, 구글 지도 링크")
             }
             // Places 가 안 떠도(키·쿼터 문제) 구글 지도 링크 붙여넣기는 가능하게 입력은 열어 둠
             autoComplete="off"

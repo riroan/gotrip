@@ -4,6 +4,7 @@
 // 이전엔 @googlemaps/js-api-loader 를 별도로 썼지만 APIProvider 와 두 개의 loader 가
 // google.maps 네임스페이스를 동시에 건드려 "Cannot read properties of undefined
 // (reading 'getInstance')" 가 발생. 이제 APIProvider 가 단일 진입점.
+import { guessPlaceKind } from "@/lib/place-guess";
 import { useMapsLibrary } from "@vis.gl/react-google-maps";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 
@@ -218,8 +219,9 @@ export function usePlacesAutocomplete(_options?: {
 
 // Autocomplete 결과 types 배열을 우리 카테고리로 휴리스틱 매핑.
 // 100% 정확할 필요 없음. 사용자가 Dialog 에서 조정 가능.
-export function inferCategory(types: string[] | null | undefined): "food" | "sight" | "cafe" | "stay" | "etc" {
-  if (!types || types.length === 0) return "etc";
+export function inferCategory(types: string[] | null | undefined, name = ""): "food" | "sight" | "cafe" | "stay" | "etc" {
+  const byName = guessPlaceKind(name) ?? "etc"; // 구글이 종류를 안 주거나 가게(store)로만 알려 줄 때
+  if (!types || types.length === 0) return byName;
   const t = new Set(types);
   if (t.has("cafe")) return "cafe";
   if (t.has("lodging")) return "stay";
@@ -239,5 +241,5 @@ export function inferCategory(types: string[] | null | undefined): "food" | "sig
     t.has("natural_feature")
   )
     return "sight";
-  return "etc";
+  return byName;
 }
