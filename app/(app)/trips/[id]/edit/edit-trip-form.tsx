@@ -339,7 +339,7 @@ export function EditTripForm({ trip }: Props) {
             ? "삭제 중…"
             : `여행 전체 삭제${
                 trip.assignedDayItemCount > 0
-                  ? ` — 일정에 넣은 ${trip.assignedDayItemCount}곳도 같이`
+                  ? ` (일정 ${trip.assignedDayItemCount}곳 포함)`
                   : ""
               }`}
         </Button>
