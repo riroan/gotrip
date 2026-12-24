@@ -1,3 +1,4 @@
+import { dateFormat } from "@/lib/intl";
 // 예약 시각 = "벽시계 시각" — 항공권·숙소 바우처에 적힌 그 현지 시각.
 // 인천 출발 10:00 / 파리 도착 15:00 을 각각 적힌 그대로 입력·표시 (TripIt 처럼).
 // 저장은 그 시각을 UTC 표기 ISO 에 그대로 담음 ("…T10:00:00.000Z") → 기기 시간대가 바뀌어도
@@ -13,7 +14,8 @@ export function wallClockToIso(local: string): string {
 
 // 저장값 → datetime-local 입력값
 export function bookingIsoToInput(iso: string, localTime: boolean): string {
-  if (localTime) return new Date(iso).toISOString().slice(0, 16);
+  // 저장값은 이미 그 모양(…T10:00:00.000Z)이라 자르기만
+  if (localTime) return iso.length === 24 && iso.endsWith("Z") ? iso.slice(0, 16) : new Date(iso).toISOString().slice(0, 16);
   const d = new Date(iso);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
@@ -97,7 +99,7 @@ export function isBookingPast(b: BookingLike, tripTimeZone: string, now: Date = 
 // 여행지 시간대의 현재 벽시계 "YYYY-MM-DDTHH:mm" (잘못된 시간대면 null)
 export function wallClockNow(timeZone: string, now: Date): string | null {
   try {
-    const parts = new Intl.DateTimeFormat("en-CA", {
+    const parts = dateFormat("en-CA", {
       timeZone,
       hourCycle: "h23",
       year: "numeric",

@@ -1,15 +1,17 @@
 "use client";
 
 // 하단에서 올라오는 시트형 Dialog. 모든 편집 시트(place/booking/checklist/day-item)의 공통 scaffold.
-// - 내용 영역은 네이티브 스크롤. 드래그(스와이프-닫기)는 상단 손잡이·제목에서만 시작.
+// - 내용 영역은 네이티브 스크롤. 끌어내려 닫기는 상단 손잡이·제목, 그리고 내용이 맨 위일 때 아무 데서나 (usePullToClose).
 // - safe-area-inset-bottom 가산해 홈 인디케이터에 버튼이 안 가려지게.
 // - onOpenAutoFocus 차단 — 각 시트가 직접 focus 제어.
 import * as Dialog from "@radix-ui/react-dialog";
-import { motion, AnimatePresence, useDragControls } from "motion/react";
+import { motion, AnimatePresence, useDragControls, useMotionValue } from "motion/react";
 import { X } from "lucide-react";
 import { keepOpenOnToast } from "@/lib/toast";
 import { useEffect, useRef, useState } from "react";
 import { useConfirm } from "./confirm";
+import { useBackClose } from "@/lib/hooks/use-back-close";
+import { usePullToClose } from "@/lib/hooks/use-pull-to-close";
 import { useKeyboardInset, useVisualViewportHeight } from "@/lib/hooks/use-keyboard-inset";
 
 type Props = {
@@ -55,7 +57,7 @@ export function DraggableSheet({
     setPrevKey(draftKey);
     setBase(draft);
   }
-  const bodyRef = useRef<HTMLDivElement>(null);
+  const [body, setBody] = useState<HTMLDivElement | null>(null);
   // draft 를 못 주는 폼(시트 안에서 바뀌는 화면) — form 에 data-keep 을 달면 글자를 친 뒤로는 물어봄
   const typedForm = useRef<HTMLFormElement | null>(null);
   const asking = useRef(false);
@@ -71,14 +73,17 @@ export function DraggableSheet({
       typedForm.current = null;
       return onOpenChange(false);
     }
-    (typedForm.current?.isConnected ? typedForm.current : bodyRef.current?.querySelector("form"))?.requestSubmit();
+    (typedForm.current?.isConnected ? typedForm.current : body?.querySelector("form"))?.requestSubmit();
   };
+  useBackClose(open, () => void requestClose());
   const closeRef = useRef(requestClose);
   useEffect(() => {
     closeRef.current = requestClose;
   });
 
   const dragControls = useDragControls();
+  const y = useMotionValue<number | string>(0);
+  usePullToClose(body, y, () => void requestClose());
   // 키보드가 떠 있으면 시트를 키보드 위로 올리고 높이도 보이는 영역에 맞춤 (iOS).
   const keyboardInset = useKeyboardInset();
   const visibleHeight = useVisualViewportHeight();
@@ -122,6 +127,7 @@ export function DraggableSheet({
                       ? `${Math.max(200, visibleHeight - 16)}px`
                       : `${maxHeightDvh}dvh`,
                   bottom: keyboardInset,
+                  y,
                   boxShadow: "var(--shadow-float)",
                 }}
                 initial={{ y: "100%" }}
@@ -155,7 +161,7 @@ export function DraggableSheet({
                 </Dialog.Close>
 
                 <div
-                  ref={bodyRef}
+                  ref={setBody}
                   onInput={(e) => {
                     const form = (e.target as HTMLElement).closest<HTMLFormElement>("form[data-keep]");
                     if (form) typedForm.current = form;

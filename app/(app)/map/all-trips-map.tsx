@@ -1,6 +1,7 @@
 "use client";
 
 // 모든 여행을 한 지도에 — 여행별 색 점 + Day 동선. 위 칩으로 한 여행만 골라 보기.
+import { UpLink } from "@/lib/up-link";
 import { APIProvider, AdvancedMarker, Map as GMap, useMap } from "@vis.gl/react-google-maps";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -76,10 +77,10 @@ export function AllTripsMap({ trips }: { trips: Trip[] }) {
 
         {/* 여행 칩 — 전체 / 한 여행만 */}
         <div className="absolute top-3 inset-x-0 px-3 flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
-          <Link href="/" className={chipClass(false, "shrink-0 backdrop-blur inline-flex items-center gap-1")} aria-label="내 여행으로 돌아가기">
+          <UpLink href="/" className={chipClass(false, "shrink-0 backdrop-blur inline-flex items-center gap-1")} aria-label="내 여행으로 돌아가기">
             <ArrowLeft aria-hidden className="w-3.5 h-3.5" />
             목록
-          </Link>
+          </UpLink>
           <button type="button" onClick={() => setTripId(null)} aria-pressed={tripId == null} className={chipClass(tripId == null, "shrink-0 backdrop-blur")}>
             전체 {colored.length}
           </button>

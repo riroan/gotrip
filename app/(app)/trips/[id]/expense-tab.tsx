@@ -2,6 +2,7 @@
 
 // 경비 탭 — 현장에서 바로 기록 (Trabee Pocket 류). 통화별 합계, 날짜별 목록, 밀어서 삭제(되돌리기).
 // 오프라인에서도 기록 → 대기열 → 연결되면 전송.
+import { dateFormat } from "@/lib/intl";
 import { useToast } from "@/lib/toast";
 import { Banknote, Ellipsis, Minus, Plus } from "lucide-react";
 import { CATEGORIES } from "./expense-categories";
@@ -140,7 +141,7 @@ export function ExpenseTab({
   const beforeTrip = today < startIso;
   let lateNight = false;
   try {
-    lateNight = !!nowMin && Number(new Intl.DateTimeFormat("en-GB", { timeZone: trip.timezone, hour: "2-digit", hourCycle: "h23" }).format(nowMin)) < 4;
+    lateNight = !!nowMin && Number(dateFormat("en-GB", { timeZone: trip.timezone, hour: "2-digit", hourCycle: "h23" }).format(nowMin)) < 4;
   } catch {
     /* 잘못된 시간대 */
   }

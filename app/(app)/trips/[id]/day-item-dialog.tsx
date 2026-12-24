@@ -3,6 +3,7 @@
 // Place + DayItem 통합 편집 시트.
 // 한 row 의 정보를 한 곳에서 편집 — 이름·주소는 검색 결과에서 자동 채워지므로 read-only.
 // 대신 별명(alias)으로 목록에 보일 이름을 직접 정할 수 있음.
+import { AfterOpen } from "@/components/ui/after-open";
 import { shortTitle } from "@/lib/day-title";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -537,6 +538,7 @@ export function DayItemDialog({
       {/* 다른 날로 옮기기 — 긴 일정에서 드래그 대신 (Wanderlog "Move to day"). 적던 시간·메모도 같이 저장. */}
       {item && days && (onMoveToDay || onRemoveFromDay) && (
         <section id="di-move" className="mt-6 pt-5 border-t border-[var(--color-line)] scroll-mt-2">
+          <AfterOpen minHeight={days.length >= 8 ? 340 : 120}>
           {onMoveToDay && days.length > 1 && (
           <>
           {onAddToDay && place ? (
@@ -649,6 +651,7 @@ export function DayItemDialog({
               일정에서 빼기 (장소는 &ldquo;날짜 미정&rdquo;으로)
             </button>
           )}
+          </AfterOpen>
         </section>
       )}
     </DraggableSheet>

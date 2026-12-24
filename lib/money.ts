@@ -1,3 +1,5 @@
+import { numberFormat } from "@/lib/intl";
+
 // 경비 표시·합산 헬퍼. 통화끼리 섞어 더하지 않음 (환율 API 없이 통화별 합계만).
 
 // 여행지 시간대 → 현지 통화 기본값
@@ -31,7 +33,7 @@ export function defaultCurrency(timezone: string): string {
 
 export function formatMoney(amount: number, currency: string): string {
   try {
-    return new Intl.NumberFormat("ko-KR", {
+    return numberFormat("ko-KR", {
       style: "currency",
       currency,
       maximumFractionDigits: ["KRW", "JPY", "VND", "TWD"].includes(currency) ? 0 : 2,
@@ -42,7 +44,7 @@ export function formatMoney(amount: number, currency: string): string {
       // 한국어 표기는 엔화에 "JP¥" 를 붙임(위안과 구분) — 엔화 여행에선 금액마다 군더더기라 "¥" 만
       .replace("JP¥", "¥");
   } catch {
-    return `${amount.toLocaleString("ko-KR")} ${currency}`;
+    return `${numberFormat("ko-KR").format(amount)} ${currency}`;
   }
 }
 
@@ -222,7 +224,7 @@ export function cashPerDay(
 /** 좁은 칸용 짧은 숫자 — 12,300 → "1.2만", 980 → "980" */
 export function compactAmount(v: number): string {
   if (v >= 10000) return `${(v / 10000).toFixed(v >= 100000 ? 0 : 1).replace(/\.0$/, "")}만`;
-  return Math.round(v).toLocaleString("ko-KR");
+  return numberFormat("ko-KR").format(Math.round(v));
 }
 
 /** 날마다 쓴 돈 → 진하기 0–4. 숙소비 낸 하루가 나머지를 다 옅게 만들지 않게 쓴 날들의 순위(사분위)로 */

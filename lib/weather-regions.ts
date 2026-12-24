@@ -2,6 +2,7 @@
 // 위도·경도 중앙값이 따로 뽑혀 엉뚱한 중간 지점 날씨가 나옴. 날마다 그날 장소의 중심을 잡고
 // (장소 없는 날은 앞날 — 한 달 살기의 빈 날은 보통 숙소 근처), 80km 안쪽 날끼리 한 지역으로 묶음.
 // ponytail: 지역 수 제한 없음 (지역마다 요청 1번 — 여행에서 5곳 넘는 일은 드묾).
+import { perTrip } from "@/lib/trip-cache";
 import { haversineKm } from "./geo";
 import { stayHomeOn } from "./day-hops";
 
@@ -33,12 +34,20 @@ const TZ_CITY: Record<string, { lat: number; lng: number }> = {
   "Asia/Ho_Chi_Minh": { lat: 10.8, lng: 106.7 },
 };
 
-export function weatherRegions(trip: {
+type RegionTrip = {
   places: (Pt & { id: number; name?: string; category?: string | null })[];
   days: { date: string; items: { placeId: number }[] }[];
   timezone?: string;
   bookings?: Parameters<typeof stayHomeOn>[0]["bookings"];
-}): WeatherRegion[] {
+};
+
+const found = perTrip<string, WeatherRegion[]>();
+
+export function weatherRegions(trip: RegionTrip): WeatherRegion[] {
+  return found(trip, trip.timezone ?? "", () => findRegions(trip));
+}
+
+function findRegions(trip: RegionTrip): WeatherRegion[] {
   const byId = new Map(trip.places.map((p) => [p.id, p]));
   const centers = trip.days.map((d) => medoid(d.items.map((it) => byId.get(it.placeId) ?? { lat: null, lng: null })));
   const fallback = centers.find((c) => c) ?? medoid(trip.places) ?? (trip.timezone ? TZ_CITY[trip.timezone] : undefined);

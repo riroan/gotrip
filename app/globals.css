@@ -390,12 +390,13 @@ button,
   animation: gtToastOut var(--duration-micro) var(--ease-out);
 }
 
-/* 시트가 열려 있으면 토스트를 위로, 마지막 것만 — 방금 연 시트의 제목·저장 버튼을 덮었음 */
-body:has([role="dialog"][data-state="open"]) [data-gt-toast-viewport] {
+/* 시트가 열려 있으면 토스트를 위로, 마지막 것만 — 방금 연 시트의 제목·저장 버튼을 덮었음.
+   표시는 use-back-close 가 붙임 — body:has(…) 로 하면 시트를 열 때마다 화면 전체 스타일을 다시 계산함 */
+[data-sheet-open] [data-gt-toast-viewport] {
   bottom: auto;
   top: calc(env(safe-area-inset-top) + 8px);
 }
-body:has([role="dialog"][data-state="open"]) [data-gt-toast-viewport] > :not(:last-child) {
+[data-sheet-open] .gt-toast:not(:last-child) {
   display: none;
 }
 
@@ -511,4 +512,25 @@ input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+/* 한 달 일정에서 화면 밖 Day 는 그리기·배치를 건너뜀 (plan-view.tsx).
+   높이를 아직 모르는 날이 위쪽에 있으면 올려다볼 때 화면이 튀므로, 처음엔 오늘보다 한참 뒤의 날(data-far)만
+   건너뛰고, 전부 한 번씩 그려 높이를 기억한(auto) 다음 나머지도 켬(data-settled). */
+.day-list > [data-far],
+.day-list[data-settled] > * {
+  content-visibility: auto;
+}
+.day-list[data-dragging] > * {
+  content-visibility: visible;
+}
+
+/* 창(Radix)이 열리면 body 에 pointer-events:none 과 스크롤바 폭 변수를 거는데, 둘 다 물려받는 값이라 화면의
+   모든 요소를 다시 계산함(한 달 일정이면 폰에서 60ms+). 바깥 터치는 창마다 깔린 배경(메뉴는 menu.tsx)이 막으니 필요 없음. */
+body {
+  pointer-events: auto !important;
+}
+@property --removed-body-scroll-bar-size {
+  syntax: "*";
+  inherits: false;
 }

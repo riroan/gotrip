@@ -1,5 +1,6 @@
 // Trip 도메인 공용 헬퍼.
 // 날짜 포맷·요일 라벨·"오늘이 어느 Day 인지" 등 trip 단위 화면에서 반복되는 함수들.
+import { dateFormat } from "@/lib/intl";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { TZ_REGION } from "@/lib/timezone";
 
@@ -19,7 +20,7 @@ export function todayDayIndex(
   timezone: string,
 ): number {
   try {
-    const fmt = new Intl.DateTimeFormat("en-CA", {
+    const fmt = dateFormat("en-CA", {
       timeZone: timezone,
       year: "numeric",
       month: "2-digit",
@@ -63,7 +64,7 @@ const DAY_MS = 86_400_000;
 function localTodayUtcMs(timezone: string, now: Date): number {
   let iso: string;
   try {
-    iso = new Intl.DateTimeFormat("en-CA", {
+    iso = dateFormat("en-CA", {
       timeZone: timezone,
       year: "numeric",
       month: "2-digit",

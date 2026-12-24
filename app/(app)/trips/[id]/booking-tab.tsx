@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormat } from "@/lib/intl";
 import { CalendarPlus, CarTaxiFront, TicketsPlane } from "lucide-react";
 import { useEffect, useState } from "react";
 import { revealWhenReady } from "@/lib/reveal";
@@ -112,7 +113,7 @@ export function BookingTab({
   const nowMin = useNowMinute();
   let todayISO: string | null = null;
   try {
-    todayISO = nowMin ? new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(nowMin) : null;
+    todayISO = nowMin ? dateFormat("en-CA", { timeZone: timezone }).format(nowMin) : null;
   } catch {
     /* 잘못된 시간대 */
   }

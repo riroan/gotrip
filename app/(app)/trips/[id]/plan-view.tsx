@@ -69,6 +69,7 @@ import { weatherRegions } from "@/lib/weather-regions";
 import { nearCity, sakuraOn } from "@/lib/sakura";
 import { moveInfo, stayHomeOn, withinReach } from "@/lib/day-hops";
 import { stayGaps } from "@/lib/stay-gaps";
+import { useDayListSkipping } from "./use-day-list-skipping";
 import { DragPreview, GripIcon } from "./plan-view-day-item-row";
 
 type Props = {
@@ -85,6 +86,8 @@ type Props = {
   // Today 탭에서 사용: 단일 Day 만 렌더 (다른 Day 안 그림).
   // undefined 면 모든 Day 렌더 (Plan 탭 기본).
   singleDayIdx?: number;
+  /** 처음 열 때 오늘로 스크롤할지 — 보던 자리로 돌아온 것이면 false */
+  startAtToday?: boolean;
   // 끝난 여행 — 교통편 경고·경로 링크·'숙소 ?' 같은 '앞으로 할 일' 표시를 끔
   over?: boolean;
   // Today 탭에서 사용: 현재 시각 기준으로 item 시각 상태 계산 (past/now/upcoming).
@@ -98,6 +101,7 @@ export const PlanView = memo(function PlanView({
   trip,
   todayIdx,
   over,
+  startAtToday = true,
   selectedPlaceId,
   onFocusMap,
   focusPlace,
@@ -134,6 +138,9 @@ export const PlanView = memo(function PlanView({
   }, []);
 
   const { hintOpen, dismissHint } = usePlanHint();
+  // 찾기에서 고른 곳으로 바로 갈 땐 처음부터 다 그림 — 어림한 높이로 굴러가면 옆자리에 섬
+  const [allAtOnce] = useState(singleDayIdx !== undefined || !!focusPlace);
+  const [dayListRef, settled, allDays] = useDayListSkipping(allAtOnce);
   // 긴 여행(7일+) 중이면 지난 날은 기본으로 접어 둠 — 한 달 살기 중반에 지난 2주를 매번 스크롤하지 않게.
   // 한 번 펼치거나 접으면 그 선택이 저장돼 우선.
   const collapseDefaults = useMemo(() => {
@@ -179,7 +186,7 @@ export const PlanView = memo(function PlanView({
   // 마운트 1회만 — 이후 사용자의 스크롤을 빼앗지 않음. 첫 Day 면 이미 위라 생략.
   const scrolledToToday = useRef(false);
   useEffect(() => {
-    if (scrolledToToday.current || singleDayIdx !== undefined || todayIdx <= 0) return;
+    if (!startAtToday || scrolledToToday.current || singleDayIdx !== undefined || todayIdx <= 0) return;
     scrolledToToday.current = true;
     const day = trip.days[todayIdx];
     const el = day ? dayRefs.current.get(day.id) : null;
@@ -637,15 +644,24 @@ export const PlanView = memo(function PlanView({
         )}
 
         {/* Day 박스들 — singleDayIdx 면 그 Day 만 렌더 (Today 탭). */}
-        <div className="space-y-3">
+        <div
+          ref={dayListRef}
+          className="day-list space-y-3"
+          data-settled={(settled && singleDayIdx === undefined) || undefined}
+          // 끄는 동안엔 어느 날에나 놓을 수 있게 전부 그림
+          data-dragging={!!dragging || undefined}
+        >
           {trip.days.map((d, idx) => {
             if (singleDayIdx !== undefined && idx !== singleDayIdx) return null;
             const accent = DAY_ACCENTS[idx % DAY_ACCENTS.length];
+            // 아직 안 그린 날의 높이 어림값 (접힘·빈 날 108, 한 곳에 약 75)
+            const roughHeight = collapsed[d.id] || d.items.length === 0 ? 108 : 106 + d.items.length * 75;
             return (
               <div
                 key={d.id}
                 // scrollIntoView 시 스티키 헤더·탭·지도 아래에 오도록 (지도 높이는 화면 폭에 따라 다름)
-                style={{ scrollMarginTop: "var(--day-scroll-margin)" }}
+                style={{ scrollMarginTop: "var(--day-scroll-margin)", containIntrinsicHeight: `auto ${roughHeight}px` }}
+                data-far={(!allAtOnce && idx > Math.max(todayIdx, 0) + 3) || undefined}
                 // 지도의 Day 칩을 누르면 trip-detail 이 이 표시로 찾아 스크롤
                 data-day-idx={idx}
                 ref={(el) => {
@@ -694,6 +710,9 @@ export const PlanView = memo(function PlanView({
                     </button>
                   );
                 })()}
+                {!allDays && idx > Math.max(todayIdx, 0) + 3 ? (
+                  <div style={{ height: roughHeight }} className="rounded-[var(--radius-xl)] border border-[var(--color-line)]" />
+                ) : (
                 <DayBox
                   day={d}
                   tripTitle={trip.title}
@@ -770,6 +789,7 @@ export const PlanView = memo(function PlanView({
                   tripId={trip.id}
                   spent={singleDayIdx === undefined ? spentByDate.get(d.date.slice(0, 10)) : undefined}
                 />
+                )}
               </div>
             );
           })}

@@ -3,11 +3,12 @@
 // 여행지 시간대가 기기와 다르면 현지 시각 칩 ("현지 14:20 · -7h") — 트리플의 현지 시간 표시.
 // 한국에서 계획할 때 "지금 거기 몇 시?" 를, 현지에선 폰 시간대가 안 바뀐 경우를 보정.
 // 서버 렌더에선 숨김 (기기 시간대를 모름) → hydration 불일치 없음.
+import { dateFormat } from "@/lib/intl";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
 
 // 해당 시간대의 UTC 오프셋(분)
 export function offsetMinutes(timeZone: string, at: Date): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = dateFormat("en-US", {
     timeZone,
     hourCycle: "h23",
     year: "numeric",
@@ -39,7 +40,7 @@ export function LocalClock({
   const deviceOffset = -now.getTimezoneOffset();
   const diff = tripOffset - deviceOffset;
   if (diff === 0) return null;
-  const time = new Intl.DateTimeFormat("ko-KR", {
+  const time = dateFormat("ko-KR", {
     timeZone,
     hour: "2-digit",
     minute: "2-digit",

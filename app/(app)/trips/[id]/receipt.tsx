@@ -2,6 +2,7 @@
 
 // 경비 영수증 — 여행 경비를 종이 영수증처럼 한 장으로. 재미 + 이미지로 저장·공유.
 // 테마와 무관하게 늘 흰 종이. 화면과 이미지가 같은 줄 목록(lines)을 그림.
+import { useBackClose } from "@/lib/hooks/use-back-close";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useRef, useState } from "react";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
@@ -213,6 +214,8 @@ export function ReceiptDialog({
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+
+  useBackClose(open, () => onOpenChange(false));
 
   const btn = "pressable tap-target h-9 px-3.5 rounded-full bg-white/15 text-white text-caption font-semibold whitespace-nowrap";
   return (

@@ -4,6 +4,7 @@
 // - 모바일 (`< md`): bottom nav (fixed bottom, 아이콘만 — 라벨은 스크린리더용, pb-safe)
 // - 데스크탑 (`>= md`): top underline tabs (현재 디자인 그대로)
 // 같은 데이터를 두 분기에서 렌더 (CSS-only 분기, SSR-safe).
+import { startTransition, useOptimistic } from "react";
 import { cn } from "@/lib/utils";
 
 import type { TripTabValue } from "@/lib/trip-helpers";
@@ -29,7 +30,14 @@ type Props = {
   options?: ReadonlyArray<TripTabOption>;
 };
 
-export function TripTabBar({ value, onChange, options = TRIP_TAB_OPTIONS }: Props) {
+export function TripTabBar({ value: shown, onChange, options = TRIP_TAB_OPTIONS }: Props) {
+  // 누르자마자 아이콘부터 바뀌고, 화면은 준비되는 대로 (그동안 다른 탭을 눌러도 막히지 않음)
+  const [value, setValue] = useOptimistic(shown);
+  const go = (v: TripTabValue) =>
+    startTransition(() => {
+      setValue(v);
+      onChange(v);
+    });
   return (
     <>
       {/* 데스크탑: top underline tabs — 글로벌 헤더 바로 아래에 고정 (예전 top-0 은 헤더 뒤로 숨었음).
@@ -45,7 +53,7 @@ export function TripTabBar({ value, onChange, options = TRIP_TAB_OPTIONS }: Prop
               key={o.value}
               role="tab"
               aria-selected={active}
-              onClick={() => onChange(o.value)}
+              onClick={() => go(o.value)}
               className={cn(
                 "pressable tap-target flex-1 min-w-0 h-11 text-caption font-semibold transition-colors relative",
                 active
@@ -79,7 +87,7 @@ export function TripTabBar({ value, onChange, options = TRIP_TAB_OPTIONS }: Prop
               key={o.value}
               role="tab"
               aria-selected={active}
-              onClick={() => onChange(o.value)}
+              onClick={() => go(o.value)}
               className={cn(
                 "pressable flex-1 min-w-0 flex items-center justify-center h-14 transition-colors",
                 active

@@ -1,12 +1,12 @@
 "use client";
 
+import { UpLink } from "@/lib/up-link";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { climateCityOn } from "@/lib/climate";
 import { garbageCity } from "@/lib/garbage";
 import { LocalGuideCard } from "./local-guide";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import Link from "next/link";
+import { useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { useTripData, useUpdateTripTimezone, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { PlanView } from "./plan-view";
@@ -18,7 +18,7 @@ import { MapFullscreenDialog } from "./map-fullscreen";
 import { LazyMapView } from "./map-view-lazy";
 import { LocalClock } from "./local-clock";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
-import { useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
+import { localDateIn, useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
 import { TripShareMenu } from "./trip-share-menu";
 import { primeKeyboard } from "./place-dialog";
 import type { SearchPick } from "./trip-search-sheet";
@@ -55,6 +55,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   const { data: trip } = useTripData(initial.id, initial, renderedAt);
   const [tab, setTabState] = useState<TripTabValue>(initialTab);
   const tabRef = useRef(tab);
+  const timezone = trip?.timezone ?? initial.timezone;
   // 탭을 URL(?tab=) 에 기록 — iOS 가 백그라운드 앱을 종료했다 다시 열어도 보던 탭 유지.
   // replaceState 는 Next app router 가 지원(서버 왕복 없음). 생성/수정 flash 파라미터는
   // 함께 제거해 새로고침 시 토스트가 다시 뜨지 않게.
@@ -66,8 +67,15 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchLoaded, setSearchLoaded] = useState(false);
   const [found, setFound] = useState<{ pick: SearchPick; key: number } | null>(null);
+  // 탭마다 보던 자리 — 전엔 Plan 아래쪽을 보다가 경비를 누르면 경비 목록 한가운데가 나왔음.
+  // 날짜가 바뀌면 잊음 (어제 보던 자리보다 오늘이 먼저)
+  const scrolls = useRef<Partial<Record<TripTabValue, { y: number; day: string }>>>({});
+  const [planSeenOn, setPlanSeenOn] = useState<string | null>(null);
   const openTab = useCallback((next: TripTabValue) => {
     if (next === tabRef.current) return;
+    const day = localDateIn(timezone);
+    scrolls.current[tabRef.current] = { y: window.scrollY, day };
+    if (tabRef.current === "plan") setPlanSeenOn(day);
     tabRef.current = next;
     setTabState(next);
     if (next !== "expense") setExpensePrefill(null);
@@ -77,7 +85,17 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
     url.searchParams.delete("updated");
     for (const k of ["record", "amount", "memo", "cash"]) url.searchParams.delete(k);
     window.history.replaceState(null, "", url);
-  }, []);
+  }, [timezone]);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const shownTab = useRef(tab);
+  useLayoutEffect(() => {
+    if (shownTab.current === tab) return;
+    shownTab.current = tab;
+    const at = scrolls.current[tab];
+    // 처음 여는 탭은 맨 앞부터 (여행 이름 줄이 보이던 만큼은 그대로)
+    const top = contentRef.current ? contentRef.current.getBoundingClientRect().top + window.scrollY : 0;
+    window.scrollTo({ top: at && at.day === localDateIn(timezone) ? at.y : Math.min(window.scrollY, top) });
+  }, [tab, timezone]);
   const setTab = useCallback(
     (next: TripTabValue) => {
       setFound(null); // 탭을 직접 바꾸면 찾기 강조는 끝 — 돌아왔을 때 다시 끌려가지 않게
@@ -217,7 +235,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
         <div className="md:max-w-3xl md:mx-auto md:px-5">
         <div className="flex items-center gap-2 max-[359px]:gap-0.5 mb-3">
           {/* 홈도 미리 받아 둠 — 그새 바뀐 건 홈이 열리면서 새로 받음 (RefreshOnNewDay) */}
-          <Link href="/" prefetch aria-label="뒤로" className={iconButtonClass("md", "-ml-2")}>
+          <UpLink href="/" prefetch aria-label="뒤로" className={iconButtonClass("md", "-ml-2")}>
             <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
               <path
                 d="M15 18l-6-6 6-6"
@@ -227,7 +245,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
                 strokeLinejoin="round"
               />
             </svg>
-          </Link>
+          </UpLink>
 
           <div className="flex-1 min-w-0">
             {/* 320px 에선 한 줄에 6자뿐이라 두 줄까지 */}
@@ -329,7 +347,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
       {/* 탭 바 — 데스크탑 top underline / 모바일 bottom nav. responsive Tailwind 분기. */}
       <TripTabBar value={tab} onChange={setTab} />
 
-      <div className="flex-1 flex flex-col">
+      <div ref={contentRef} className="flex-1 flex flex-col">
         {tab === "plan" && (
           // 넓은 화면(1024px+)은 지도(왼쪽, 화면 높이만큼 고정) + 일정(오른쪽) 2단
           <div
@@ -433,6 +451,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
                 selectedPlaceId={selectedPlaceId}
                 onFocusMap={focusMap}
                 focusPlace={focusPlace}
+                startAtToday={planSeenOn !== localDate}
                 onActiveDayChange={onSpyDay}
               />
             </div>
@@ -471,6 +490,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             onGoBooking={() => setTab("booking")}
             onRecordExpense={(memo, category, dayIdx) => {
               setExpensePrefill({ memo, category, dayIdx, key: Date.now() });
+              delete scrolls.current.expense; // 기록 칸부터 보이게
               setTab("expense");
             }}
           />
@@ -492,6 +512,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
               // 생필품·장보기류는 '생활', 나머지는 '쇼핑'
               const living = /생필품|세제|장보기|휴지|샴푸|치약|수건|식재료|마트|슈퍼/.test(memo);
               setExpensePrefill({ memo, category: living ? "living" : "shopping", key: Date.now() });
+              delete scrolls.current.expense;
               setTab("expense");
             }}
           />

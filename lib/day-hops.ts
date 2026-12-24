@@ -3,10 +3,12 @@
 // (후쿠오카 숙박 중 히로시마 당일치기 → 다음 날 오카야마: 히로시마→오카야마가 아니라 후쿠오카 숙소→오카야마)
 import { bookingIsoToInput } from "@/lib/booking-time";
 import { haversineKm } from "@/lib/geo";
+import { perTrip } from "@/lib/trip-cache";
 import { nearCity } from "@/lib/sakura";
 import { regionChangesOn, regionOn } from "@/lib/weather-regions";
 
 type Pt = { lat: number; lng: number };
+type Move = { label: string; from?: Pt; to?: Pt };
 type Trip = {
   timezone?: string;
   days: Array<{ date: string; items: Array<{ placeId: number }> }>;
@@ -14,8 +16,15 @@ type Trip = {
   places: Array<{ id: number; name: string; category: string | null; lat: number | null; lng: number | null }>;
 };
 
+const homes = perTrip<string, Trip["places"][number] | undefined>();
+const moves = perTrip<string, Move | null>();
+
 /** iso(YYYY-MM-DD) 밤에 묵는 숙소 장소 — 그 밤을 덮는 숙소 예약과 이름이 같은 숙소, 없으면 체크인 날 일정에 넣은 숙소 */
 export function stayHomeOn<T extends Trip>(trip: T, iso: string): T["places"][number] | undefined {
+  return homes(trip, iso, () => findStayHome(trip, iso)) as T["places"][number] | undefined;
+}
+
+function findStayHome(trip: Trip, iso: string): Trip["places"][number] | undefined {
   const d10 = (v: string, local: boolean) => bookingIsoToInput(v, local).slice(0, 10);
   const b = trip.bookings.find((b) => b.kind === "stay" && b.endAt && d10(b.startAt, b.localTime) <= iso && iso < d10(b.endAt, b.localTime));
   if (!b) return undefined;
@@ -72,7 +81,11 @@ export function moveOn(trip: Trip, iso: string): string | null {
 }
 
 /** moveOn 의 라벨 + 어디서 어디로 (숙소 기준일 때만 — 교통 경로 검색 링크용) */
-export function moveInfo(trip: Trip, iso: string): { label: string; from?: Pt; to?: Pt } | null {
+export function moveInfo(trip: Trip, iso: string): Move | null {
+  return moves(trip, iso, () => findMove(trip, iso));
+}
+
+function findMove(trip: Trip, iso: string): Move | null {
   const i = trip.days.findIndex((d) => d.date.slice(0, 10) === iso);
   if (i <= 0) return null;
   const to = (pt: { lat: number | null; lng: number | null } | null | undefined) => {

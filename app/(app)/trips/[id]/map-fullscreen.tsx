@@ -5,6 +5,7 @@
 // 모두 이 Dialog 를 띄움. selectedPlaceId 는 부모(trip-detail.tsx) 가 소유.
 import * as Dialog from "@radix-ui/react-dialog";
 import { keepOpenOnToast } from "@/lib/toast";
+import { useBackClose } from "@/lib/hooks/use-back-close";
 import { motion, AnimatePresence, useMotionValue, useTransform } from "motion/react";
 import { IconButton } from "@/components/ui";
 import { LazyMapView } from "./map-view-lazy";
@@ -27,6 +28,7 @@ export function MapFullscreenDialog({
   onSelectPlace,
   initialDayIdx,
 }: Props) {
+  useBackClose(open, () => onOpenChange(false));
   // swipe-down to dismiss — 지도 자체는 panning 이 필요하므로 dialog 전체를 draggable
   // 하게 만들 수 없음. 상단 drag handle 영역에서만 drag y 를 받아 닫기 트리거.
   // y motion value 를 dialog 컨테이너에 적용해 drag 따라 시각적으로 내려감.

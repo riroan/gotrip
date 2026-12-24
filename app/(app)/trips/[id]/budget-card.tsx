@@ -2,6 +2,7 @@
 
 // 여행 예산 — 한 달 살기 같은 긴 여행에서 "이 페이스면 괜찮나?" 를 바로.
 // 사용률 막대 + 남은 날 하루 평균 쓸 수 있는 금액 + 지금 페이스면 총액(초과 경고).
+import { dateFormat } from "@/lib/intl";
 import { formToTop } from "@/lib/reveal";
 import { memo, useState } from "react";
 import { useUpdateTripBudget, type TripDetail } from "@/lib/hooks/use-trip-data";
@@ -19,7 +20,7 @@ import { cn } from "@/lib/utils";
 
 function localDate(tz: string, at: Date): string {
   try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(at);
+    return dateFormat("en-CA", { timeZone: tz }).format(at);
   } catch {
     return at.toISOString().slice(0, 10);
   }

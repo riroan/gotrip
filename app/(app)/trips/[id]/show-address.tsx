@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackClose } from "@/lib/hooks/use-back-close";
 import { CarTaxiFront, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -26,6 +27,7 @@ export function AddressScreen({
   /** 제목 텍스트의 언어 (일본어 등) — 스크린리더 발음 */
   lang?: string;
 }) {
+  useBackClose(open, () => onOpenChange(false));
   // 기사님이 읽는 동안 화면이 꺼지지 않게 (Wake Lock 지원 브라우저만, 실패는 무시)
   useEffect(() => {
     if (!open || !("wakeLock" in navigator)) return;

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { requireUserIdOrLogin } from "@/lib/auth-server";
 import { TRIP_DETAIL_INCLUDE } from "@/lib/serialize-trip";
 import { paidSteps, nextSteps, prepTimeline, stepDate } from "@/lib/pretrip-timeline";
@@ -49,14 +49,14 @@ export async function createTripAction(
   }
   // 저장은 됐는데 응답만 끊겨 "다시 눌러줘" 대로 또 누른 것 — 방금 만든 똑같은 여행으로
   const again = await justMade(userId, parsed.data.title, new Date(`${parsed.data.startDate}T00:00:00Z`), new Date(`${parsed.data.endDate}T00:00:00Z`));
-  if (again) redirect(`/trips/${again.id}?created=1`);
+  if (again) redirect(`/trips/${again.id}?created=1`, RedirectType.replace);
   const result = await createTripWithDays(userId, parsed.data);
   if (!result.ok) return { error: result.error };
   const { trip } = result;
 
   revalidatePath("/");
   // ?created=1 — 상세 페이지 진입 시 성공 토스트 트리거 (Flash 메시지 대용)
-  redirect(`/trips/${trip.id}?created=1`);
+  redirect(`/trips/${trip.id}?created=1`, RedirectType.replace);
 }
 
 export async function listTripsForUser() {
@@ -191,7 +191,7 @@ export async function deleteTripAction(id: number) {
   const userId = await requireUserId();
   await prisma.trip.deleteMany({ where: { id, userId } });
   revalidatePath("/");
-  redirect("/");
+  redirect("/", RedirectType.replace);
 }
 
 // 여행 복제 — 같은 도시 재방문용. 장소(별명·메모 포함)·Day 별 일정(시간·소요·메모)·
@@ -210,7 +210,7 @@ export async function duplicateTripAction(id: number) {
   if (!src) redirect("/");
   const title = `${src.title} (복사)`.slice(0, 100);
   const again = await justMade(userId, title, src.startDate, src.endDate);
-  if (again) redirect(`/trips/${again.id}/edit?duplicated=1`);
+  if (again) redirect(`/trips/${again.id}/edit?duplicated=1`, RedirectType.replace);
 
   const copy = await prisma.$transaction(async (tx) => {
     const t = await tx.trip.create({
@@ -270,7 +270,7 @@ export async function duplicateTripAction(id: number) {
   });
 
   revalidatePath("/");
-  redirect(`/trips/${copy.id}/edit?duplicated=1`);
+  redirect(`/trips/${copy.id}/edit?duplicated=1`, RedirectType.replace);
 }
 
 // edit-trip-form 에서 호출. deleteTripAction 과 동일 로직이지만 이름 중복 회피.
@@ -393,5 +393,5 @@ export async function updateTripAction(
 
   revalidatePath("/");
   revalidatePath(`/trips/${current.id}`);
-  redirect(`/trips/${current.id}?updated=1`);
+  redirect(`/trips/${current.id}?updated=1`, RedirectType.replace);
 }

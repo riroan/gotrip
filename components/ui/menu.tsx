@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { useBackClose } from "@/lib/hooks/use-back-close";
 import { cn } from "@/lib/utils";
 
 export const Menu = DropdownMenu.Root;
@@ -36,10 +38,28 @@ export function MenuContent({
           className,
         )}
       >
+        <BackCloses />
         {children}
       </DropdownMenu.Content>
     </DropdownMenu.Portal>
   );
+}
+
+/** 메뉴가 떠 있는 동안만 그려짐 — 뒤로 가기로 메뉴만 닫고(Radix 는 Esc 로 닫음), 바깥 터치를 막음 */
+function BackCloses() {
+  const ref = useRef<HTMLSpanElement>(null);
+  // 바깥을 누르면 메뉴만 닫히고 밑의 버튼은 안 눌리게 덮는 투명 막 (globals.css 의 pointer-events).
+  // React 로 그리면 누름이 메뉴를 연 카드까지 올라가 카드가 열리므로 직접 붙임.
+  useEffect(() => {
+    const menu = ref.current?.closest("[data-radix-popper-content-wrapper]");
+    const cover = document.createElement("div");
+    cover.setAttribute("aria-hidden", "true");
+    cover.style.cssText = "position:fixed;inset:0;z-index:50;cursor:pointer"; // cursor — iOS 가 누름으로 쳐 주게
+    menu?.before(cover);
+    return () => cover.remove();
+  }, []);
+  useBackClose(true, () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })), false);
+  return <span ref={ref} hidden />;
 }
 
 type MenuItemProps = {

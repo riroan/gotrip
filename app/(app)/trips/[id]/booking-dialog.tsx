@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormat } from "@/lib/intl";
 import { Check, ClipboardPaste } from "lucide-react";
 import { useState } from "react";
 import { parseBookings, type ParsedBooking } from "@/lib/booking-parse";
@@ -57,7 +58,7 @@ function defaultStartLocal(trip?: { startDate: string; endDate: string; timezone
   let today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   if (trip) {
     try {
-      today = new Intl.DateTimeFormat("en-CA", { timeZone: trip.timezone }).format(d);
+      today = dateFormat("en-CA", { timeZone: trip.timezone }).format(d);
     } catch {
       /* 기기 날짜 사용 */
     }

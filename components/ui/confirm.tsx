@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useBackClose } from "@/lib/hooks/use-back-close";
 import { Button } from "./button";
 
 type Tone = "danger" | "warn" | "neutral";
@@ -56,6 +57,8 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     // 애니메이션 끝난 뒤 resolve (overlay exit 안 끊기게)
     setTimeout(() => r?.(result), 50);
   };
+
+  useBackClose(open, () => close(null));
 
   const tone = req?.tone ?? "neutral";
 
