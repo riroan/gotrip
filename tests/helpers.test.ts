@@ -352,6 +352,9 @@ describe("maps url parsing", () => {
     const wrapped = "https://consent.google.com/m?continue=" + encodeURIComponent("https://www.google.com/maps/place/Senso-ji/@35.7148,139.7967,17z");
     expect(parseMapsUrl(wrapped)!.name).toBe("Senso-ji");
     expect(parseMapsUrl("https://example.com/maps/place/x")).toBeNull();
+    // 폰 앱 공유 링크가 풀린 모양 — /maps 없이 이름, 주소가 한 칸에
+    expect(parseMapsUrl("https://maps.google.com?q=Ichiran+Dotonbori,+7-18+Soemoncho,+Osaka&ftid=0x6000:0x1")).toEqual({ name: "Ichiran Dotonbori", lat: null, lng: null, address: "7-18 Soemoncho, Osaka" });
+    expect(parseMapsUrl("https://www.google.co.jp/maps/place/100%果汁/@34.6,135.5,17z")).toEqual({ name: "100%果汁", lat: 34.6, lng: 135.5 });
   });
   it("only allows google maps hosts over https", () => {
     expect(isAllowedMapsUrl("https://maps.app.goo.gl/abc")).toBe(true);

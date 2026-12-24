@@ -434,7 +434,7 @@ export function PlaceDialog({
         }).catch(() => null);
         if (res?.status === 429) break;
         const data = res?.ok
-          ? ((await res.json().catch(() => null)) as { name: string | null; lat: number | null; lng: number | null; url: string } | null)
+          ? ((await res.json().catch(() => null)) as { name: string | null; address?: string; lat: number | null; lng: number | null; url: string } | null)
           : null;
         if (!data) {
           failed++;
@@ -443,7 +443,7 @@ export function PlaceDialog({
         createMut.mutate({
           dayId: dayId ?? null,
           name: data.name ?? "지도에서 가져온 장소",
-          address: null,
+          address: data.address ?? null,
           lat: data.lat,
           lng: data.lng,
           category: null,
@@ -478,7 +478,7 @@ export function PlaceDialog({
         body: JSON.stringify({ url: query }),
       });
       const data = (await res.json().catch(() => null)) as
-        | { name: string | null; lat: number | null; lng: number | null; url: string; error?: string }
+        | { name: string | null; address?: string; lat: number | null; lng: number | null; url: string; error?: string }
         | null;
       if (!res.ok || !data || data.error) {
         show(
@@ -494,7 +494,7 @@ export function PlaceDialog({
         createMut.mutate({
           dayId: dayId ?? null,
         name,
-        address: null,
+        address: data.address ?? null,
         lat: data.lat,
         lng: data.lng,
         category: null,
