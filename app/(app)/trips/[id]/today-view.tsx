@@ -23,6 +23,7 @@ import { CarryOver, DayDone, GarbageDay, HomeBase, LocationNotice, NearbySaved, 
   WrapUp, Arrival, NoStayTonight, CancelDue, TodayBookings, ReservationDue, TodayRoutines, SakuraSeason,
   PollenDay, TodaySpend, EmptyDaySuggest, TomorrowPreview, WeekPlan, WeekRecap } from "./today-cards";
 import { PickNow } from "./pick-now";
+import { NotYetCard } from "./not-yet-card";
 import { RememberHere, SpotCards } from "./remember-spot";
 import { LazyMapView } from "./map-view-lazy";
 import { useGeolocation } from "@/lib/hooks/use-geolocation";
@@ -193,6 +194,7 @@ export function TodayView({
         <CancelDue trip={trip} withinDays={7} onGoBooking={onGoBooking} />
         <FestivalLine trip={trip} iso={trip.days[todayIdx].date.slice(0, 10)} className="mt-4 text-caption" />
         <TomorrowPreview trip={trip} todayIdx={todayIdx} onGoPlan={onGoPlan} />
+        <NotYetCard trip={trip} todayIdx={todayIdx} />
         {/* 급하지 않은 참고 카드 — 접어 두고 펼쳐서 보기 */}
         <MoreCards>
           {now && <WeekRecap trip={trip} todayIdx={todayIdx} now={now} />}

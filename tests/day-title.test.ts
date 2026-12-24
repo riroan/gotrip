@@ -9,6 +9,7 @@ describe("하루 이름", () => {
     expect(keepFree("하코네 당일치기")).toBe(true);
     expect(keepFree("아사쿠사 쪽")).toBe(false);
     expect(keepFree(null)).toBe(false);
+    expect(["USJ", "디즈니랜드", "디즈니 스토어·긴자"].map(keepFree)).toEqual([true, true, false]);
   });
   it("묵는 도시, 없으면 여행 이름의 도시로 당일치기 추천", () => {
     expect(dayTripsFrom("오사카")[0].name).toBe("교토");

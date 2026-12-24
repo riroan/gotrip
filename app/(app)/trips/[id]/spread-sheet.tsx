@@ -10,7 +10,7 @@ import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { bookingEventsOn, bookingIsoToInput, isMovingDay, reservedFor } from "@/lib/booking-time";
 import { areasIn, inAreas } from "@/lib/areas";
 import { withinReach } from "@/lib/day-hops";
-import { keepFree } from "@/lib/day-title";
+import { keepFree, themePark } from "@/lib/day-title";
 import { formatKm } from "@/lib/geo";
 import { placeLabel } from "@/lib/place-label";
 import { routeLengthKm } from "@/lib/route-order";
@@ -74,7 +74,7 @@ function SpreadBody({ trip, places, from, weather, onApply, onDone }: Props & { 
             i < from ||
             // 긴 여행의 도착한 날·떠나는 날은 비워 둠 (항공권을 아직 안 넣었어도)
             (long && (i === 0 || i === trip.days.length - 1)) ||
-            keepFree(d.title) || isMovingDay(events) || events.some((e) => e.booking.kind === "flight"),
+            keepFree(d.title) || d.items.some((it) => [byId.get(it.placeId)?.name, byId.get(it.placeId)?.alias].some(themePark)) || isMovingDay(events) || events.some((e) => e.booking.kind === "flight"),
         };
       }),
       {

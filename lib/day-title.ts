@@ -3,9 +3,12 @@ import { nearCity } from "@/lib/sakura";
 
 export const DAY_TITLE_MAX = 60;
 
-/** 장소 추천·나눠 넣기에서 비워 둘 날 — 쉬기로 했거나 멀리 가는 날 */
+/** 하루 종일 있는 놀이공원 — 하루 이름이든 장소 이름이든 */
+export const themePark = (name: string | null | undefined) => !!name && /유니버[설셜] ?스튜디오|유니버[설셜]$|\bUSJ\b|디즈니(?!\s?스토어)|후지큐|레고랜드|에버랜드|롯데월드(?!\s?몰)|Universal Studios|Disney ?(?:land|sea)|ユニバーサル・?スタジオ|ディズニー(?:ランド|シー)/i.test(name);
+
+/** 장소 추천·나눠 넣기에서 비워 둘 날 — 쉬기로 했거나 멀리 가거나 놀이공원 가는 날 */
 export function keepFree(title: string | null | undefined): boolean {
-  return !!title && /쉬는|쉬기|휴식|당일치기|이동하는/.test(title);
+  return !!title && (/쉬는|쉬기|휴식|당일치기|이동하는/.test(title) || themePark(title));
 }
 
 const BASIC = ["쉬는 날", "동네 산책·카페", "쇼핑", "미술관·박물관", "장보기·빨래", "이동하는 날"];

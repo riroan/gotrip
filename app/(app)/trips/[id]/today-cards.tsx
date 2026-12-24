@@ -1626,7 +1626,8 @@ export function NearbySaved({
 // 새 주 아침 — 2주+ 여행에서 WEEK 블록 첫날 오전. 이번 주 빈 날이 많고 날짜 미정 장소가 있으면 나눠 넣자고.
 export function WeekPlan({ trip, todayIdx, now, onGoPlan }: { trip: TripDetail; todayIdx: number; now: Date; onGoPlan?: () => void }) {
   const weather = useTripWeather(trip);
-  if (!onGoPlan || trip.days.length < 14 || todayIdx === 0 || todayIdx % 7 !== 0 || tripHour(trip.timezone, now) >= 12) return null;
+  // 마지막 열흘은 '아직 못 가 본 곳' 카드가 대신
+  if (!onGoPlan || trip.days.length < 14 || trip.days.length - 1 - todayIdx <= 10 || todayIdx === 0 || todayIdx % 7 !== 0 || tripHour(trip.timezone, now) >= 12) return null;
   const week = trip.days.slice(todayIdx, todayIdx + 7);
   const empty = week.filter((d) => d.items.length === 0 && !keepFree(d.title)).length;
   const assigned = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
