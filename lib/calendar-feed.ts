@@ -1,6 +1,6 @@
 // 캘린더 구독(webcal) 피드 — 아이폰 캘린더·위젯·워치에 일정이 따라오게. .ics 를 한 번 넣는 것(lib/ics.ts)과
 // 달리 캘린더 앱이 스스로 다시 받아 감. 예약번호·메모·경비는 안 실음 (주소가 새어도 일정만 보이게).
-import { noPickup } from "@/lib/garbage";
+import { noPickup, osakaStays } from "@/lib/garbage";
 import { alarmFor, checkoutAlarm, escapeIcs, foldLine, KIND_LABEL } from "@/lib/ics";
 import { placeLabel } from "@/lib/place-label";
 import { garbageOn, parseGarbage } from "@/lib/weekday-notes";
@@ -9,6 +9,8 @@ export type FeedTrip = {
   id: number;
   title: string;
   notes: string | null;
+  /** 담은 숙소 — 쓰레기 분류 도시 */
+  places?: { lat: number | null; lng: number | null; address: string | null }[];
   days: {
     id: number;
     date: Date;
@@ -51,6 +53,11 @@ const plus = (d: Date, ms: number) => new Date(d.getTime() + ms);
 function tripEvents(trip: FeedTrip): FeedEvent[] {
   const out: FeedEvent[] = [];
   const garbage = parseGarbage(trip.notes);
+  const city = osakaStays(trip.title, trip.places ?? []);
+  // 전날 밤 잔 곳이 일주일 미만(호텔)이면 쓰레기를 내놓을 일이 없음 — Today 카드와 같은 기준
+  const day10 = (d: Date) => d.toISOString().slice(0, 10);
+  const inHotel = (iso: string) =>
+    trip.bookings.some((b) => b.kind === "stay" && b.endAt && day10(b.startAt) < iso && iso <= day10(b.endAt) && +b.endAt - +b.startAt < 6.5 * 24 * HOUR);
   trip.days.forEach((day, i) => {
     const iso = day.date.toISOString().slice(0, 10);
     const where = `${trip.title} · Day ${i + 1}`;
@@ -82,9 +89,9 @@ function tripEvents(trip: FeedTrip): FeedEvent[] {
       });
     }
 
-    const kinds = garbage.length > 0 ? [...new Set(garbageOn(garbage, iso))] : [];
+    const kinds = garbage.length > 0 && !inHotel(iso) ? [...new Set(garbageOn(garbage, iso))] : [];
     // 아침 8시까지 내놓는 곳이 많아 7시에
-    if (kinds.length > 0) out.push({ uid: `garbage-${day.id}`, ...allDay, summary: `🗑️ ${kinds.join(" · ")}${noPickup(iso) ? " (연말연시 — 걷는지 확인)" : ""}`, description: where, alarm: "PT7H" });
+    if (kinds.length > 0) out.push({ uid: `garbage-${day.id}`, ...allDay, summary: `🗑️ ${kinds.join(" · ")}${noPickup(iso, city) ? " (연말연시 — 걷는지 확인)" : ""}`, description: where, alarm: "PT7H" });
   });
 
   for (const b of trip.bookings) {

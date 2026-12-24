@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { findGarbage, garbageCity, garbageHits, garbageIn, GARBAGE_ITEMS, lastPickups, nextPickup } from "@/lib/garbage";
+import { findGarbage, garbageCity, garbageHits, garbageIn, GARBAGE_ITEMS, lastPickups, nextPickup, osakaStays } from "@/lib/garbage";
 import { parseGarbage } from "@/lib/weekday-notes";
 
 describe("findGarbage", () => {
@@ -70,5 +70,9 @@ describe("오사카시 분류", () => {
     expect(garbageCity(trip(34.6913, 135.183))).toBe(null);
     expect(garbageCity(trip(34.5733, 135.483))).toBe(null);
     expect(garbageCity({ ...trip(0, 0), places: [] })).toBe("오사카");
+    for (const [lat, lng] of [[34.7588, 135.4972], [34.6641, 135.5636], [34.7358, 135.5636], [34.7497, 135.4755], [34.7326, 135.4246]]) expect(garbageCity(trip(lat, lng))).toBe(null);
+    const by = (address: string) => osakaStays("한 달", [{ lat: null, lng: null, address }]);
+    expect(["大阪府大阪市浪速区難波中1-1", "일본 오사카부 오사카시 주오구 난바", "1-2 Namba, Chuo Ward, Osaka, 542-0076"].map(by)).toEqual(["오사카", "오사카", "오사카"]);
+    expect(["大阪府東大阪市足代1-1", "일본 오사카부 히가시오사카시 후세", "大阪府吹田市江坂町", "Esaka, Suita, Osaka 564-0063"].map(by)).toEqual([null, null, null, null]);
   });
 });

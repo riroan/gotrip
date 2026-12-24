@@ -62,16 +62,24 @@ export const GARBAGE_ITEMS: GarbageItem[] = [
 /** 오사카시는 '안 타는 쓰레기' 가 따로 없음 — 자원·플라스틱·종이·옷이 아니면 다 보통 쓰레기(普通ごみ) */
 export const isOsaka = (city?: string | null) => city === "오사카";
 
-// 오사카시 대략의 네모 — 사카이·아마가사키·히가시오사카는 분류가 또 달라
-const inOsakaCity = (p: { lat: number | null; lng: number | null }) =>
-  p.lat != null && p.lng != null && p.lat > 34.595 && p.lat < 34.765 && p.lng > 135.42 && p.lng < 135.585;
+type Spot = { lat: number | null; lng: number | null; address?: string | null };
+/** 오사카시 안인지 — 히가시오사카·스이타·사카이는 분류가 또 달라. 주소에 시 이름이 있으면 그걸로, 없으면 시내 가운데 네모 */
+const inOsakaCity = (p: Spot) => {
+  const a = p.address ?? "";
+  if (/(?<!東)大阪市|(?<!히가시\s?|동)오사카시|(?:Ward|-ku), Osaka/.test(a)) return true;
+  if (/市|[가-힣]시(?:\s|$)|, Osaka/.test(a)) return false;
+  return p.lat != null && p.lng != null && p.lat > 34.6 && p.lat < 34.745 && p.lng > 135.43 && p.lng < 135.555;
+};
+/** 숙소들이 모두 오사카 시내인지 — 숙소를 모르면 여행 이름으로 */
+export const osakaStays = (title: string, stays: Spot[]): string | null =>
+  (stays.length > 0 ? stays.every(inOsakaCity) : title.includes("오사카")) ? "오사카" : null;
 
 /** 그 밤 묵는 곳의 분류 도시 — 숙소 위치를 모르면 여행 이름으로. 날을 안 주면 담은 숙소로 */
 export function garbageCity(trip: Parameters<typeof stayHomeOn>[0] & { title: string; timezone: string }, iso?: string): string | null {
   if (trip.timezone !== "Asia/Tokyo") return null;
   const home = iso ? stayHomeOn(trip, iso) : undefined;
   const stays = home ? [home] : trip.places.filter((p) => p.category === "stay" && p.lat != null);
-  return (stays.length > 0 ? stays.every(inOsakaCity) : trip.title.includes("오사카")) ? "오사카" : null;
+  return osakaStays(trip.title, stays);
 }
 
 /** 그 도시의 분류 */

@@ -274,7 +274,7 @@ const pm = (ap: string, h: string) => {
 // "오후 5:30~10:00" / "5:30–10 PM" — 같은 반나절이면 한쪽에만 적음. 안 적힌 쪽은 순서가 맞는 반나절로
 const HALF_RANGE =
   /(?<!\d)(오전|오후|午前|午後)?\s*(\d{1,2})((?:[:：]\d{2})?[시時]?)\s*([ap]\.?m\b\.?)?\s*[~〜～\-–]\s*(오전|오후|午前|午後)?\s*(\d{1,2})(?!\d)((?:[:：]\d{2})?[시時]?)\s*([ap]\.?m\b\.?)?/gi;
-const halfRange = (all: string, k1: string | undefined, h1: string, m1: string, e1: string | undefined, k2: string | undefined, h2: string, m2: string, e2: string | undefined) => {
+const halfRange = (all: string, k1: string | undefined, h1: string, m1: string, e1: string | undefined, k2: string | undefined, h2: string, m2: string, e2: string | undefined, at: number, line: string) => {
   const a = k1 ?? e1;
   const b = k2 ?? e2;
   if (!!a === !!b || +h1 > 12 || +h2 > 12) return all;
@@ -287,9 +287,9 @@ const halfRange = (all: string, k1: string | undefined, h1: string, m1: string, 
     return ` ${from}${m1}~${to}${m2} `;
   }
   const to = pm(b!, h2);
-  // 뒤에만 적음 — "9:00~오후 10:00"·"9:00 - 10:00 PM" 은 아침 9시부터. "5:30–10 PM"·"5:30~오후 10:00" 처럼 이른 숫자면 저녁 ("7:00~오후 9:00" 은 아침 7시)
+  // 뒤에만 적음 — "9:00~오후 10:00"·"9:00 - 10:00 PM" 은 아침 9시부터. "5:30–10 PM"·"5:30~오후 10:00" 처럼 이른 숫자면 저녁. 오후를 앞에 적은 말은 "디너"가 없으면 아침일 수 있음 ("5:00~오후 9:00" 시장)
   const late = `${+h1 + 12}`;
-  const evening = +h1 <= (k2 ? 5 : 7) && (/오후|午後|p/i.test(b!) ? min(late, m1) < min(to, m2) : min(h1, m1) >= min(to, m2));
+  const evening = +h1 <= (k2 && !/(?:디너|저녁|ディナー|夜)[^,，、/]*$/.test(line.slice(0, at)) ? 4 : 7) && (/오후|午後|p/i.test(b!) ? min(late, m1) < min(to, m2) : min(h1, m1) >= min(to, m2));
   const from = evening ? late : h1;
   return ` ${from}${m1}~${to}${m2} `;
 };
@@ -364,6 +364,8 @@ export function openHours(notes: string | null, date?: string): { open: number; 
         seen.push(...carry);
         mealFirst = new RegExp(`^(?:\\s|${HOURS_KEY.source}|시간|時間|[:：])*(?:${MEAL.source})`, "i").test(seg) || (mealFirst && !MEAL.test(seg));
       } else if (/매일|毎日/.test(seg) || (mealFirst && MEAL.test(seg))) carry = [];
+      // "런치 11-14, 주말 11-15, 디너 17-22" — 요일은 런치에만 걸린 말
+      else if (carry.length === 0 && MEAL.test(seg)) mealFirst = true;
       else if (/나머지|그\s?외|その他|それ以外|他の日/.test(seg)) carry = [0, 1, 2, 3, 4, 5, 6].filter((d) => !seen.includes(d));
       listed = [];
       if (carry.length > 0 && !carry.includes(wd)) continue;

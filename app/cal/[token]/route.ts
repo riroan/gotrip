@@ -17,6 +17,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
       id: true,
       title: true,
       notes: true,
+      places: { where: { category: "stay" }, select: { lat: true, lng: true, address: true } },
       days: {
         orderBy: { order: "asc" },
         select: {

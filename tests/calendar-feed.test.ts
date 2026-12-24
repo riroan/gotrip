@@ -51,7 +51,10 @@ describe("calendar feed", () => {
   });
   it("marks pickup days, asks to check over New Year, and never leaks notes", () => {
     expect(event("garbage-10").includes("타는 쓰레기")).toBe(true); // 목
-    expect(event("garbage-12").includes("걷는지 확인")).toBe(true); // 12/31 목 — 동네마다 다름
+    // 12/31 목 — 오사카시는 걷고, 다른 동네는 저마다 다름
+    expect(event("garbage-12").includes("걷는지 확인")).toBe(false);
+    const kobe = calendarFeed([{ ...trip, places: [{ lat: 34.6913, lng: 135.183, address: null }] }], new Date("2026-12-24T00:00:00Z")).replace(/\r\n /g, "");
+    expect(kobe.split("BEGIN:VEVENT").find((e) => e.includes("UID:gotrip-garbage-12@"))!.includes("걷는지 확인")).toBe(true);
     expect(text.includes("secret-pass")).toBe(false);
   });
 });

@@ -92,12 +92,21 @@ function timeTokens(text: string): Tok[] {
   return found.map((f, i) => ({ at: f.at, time: f.time, rangeEnd: i > 0 && /^\s*[-–~〜～]\s*$/.test(text.slice(found[i - 1].end, f.at)) }));
 }
 
+const USE_DAY =
+  /(?:이용|방문|투어|참가|숙박|체험|관람|입장|출발|승차|사용|탑승)\s?일(?!정)|체크인|(?:이용|사용)\s?기간|check[- ]?in|チェックイン|(?:利用|来店|宿泊|入場|体験|乗車|参加)日(?!程)|date of visit|travel date|visit date/i;
 const hasDate = (t: string) => dateTokens(t, 2000).length > 0;
 /** 예약한 날·결제한 날·취소 조건 줄은 이용 날짜가 아님 — 다른 날짜가 남을 때만 뺌 (여행 중에 한 예약은 날짜만으론 못 가림) */
 function withoutNoise(t: string): string {
   const coupon = t.replace(/^.*(?:쿠폰|포인트|coupon|クーポン|ポイント).*$/gim, (l) => (hasDate(l) ? "" : l));
   if (hasDate(coupon)) t = coupon;
-  const used = /(?:이용|방문|투어|참가|숙박|체험|관람|입장|출발|승차|사용|탑승)\s?일|체크인|(?:유효|이용|사용)\s?기간|check[- ]?in|チェックイン|(?:利用|来店|宿泊|入場|体験|乗車|参加)日|有効期[限間]|date of visit|travel date|visit date/i.test(t);
+  // 가는 날이 따로 적혀 있으면(그 줄이나 바로 아래에 날짜) 예약일·유효기간은 다른 날짜
+  const ls = t.split("\n");
+  const own = ls.some((l, i) => USE_DAY.test(l) && !/변경|취소|까지|変更|まで/.test(l) && hasDate(ls.slice(i, i + 3).join("\n")));
+  // 유효기간은 "A ~ B" 만 남아야 쓰는 기간 — 하루만 적힌 건 만료일
+  const drop = (l: string) => (own ? hasDate(l) : dateTokens(l, 2000).length === 1);
+  const open = t.replace(/^.*(?:유효\s?기간|有効期[限間]).*$/gim, (l) => (drop(l) ? "" : l));
+  if (hasDate(open)) t = open;
+  const used = own || /(?:유효\s?기간|有効期[限間]).*\d/.test(t);
   const line = (words: string) => new RegExp(`(?:${words})[ \\t]*[:：]?[ \\t]*\\n?.*`, "gi");
   const paid = line("예약한\\s?날|예약\\s?접수|결제\\s?일시?|구매\\s?일시?|주문\\s?일시?|발행\\s?일|발권\\s?일|予約受付日?時?|申込日時?|支払日|発行日|booked on|booking date|payment date|issued?(?: on| date)|date of issue");
   // 식당 메일의 '예약일'·'予約日' 은 가는 날일 때가 많음 — 이용일·체크인이 따로 있을 때만 예약한 날로 봄
