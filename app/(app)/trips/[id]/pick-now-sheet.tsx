@@ -182,7 +182,7 @@ function Body({ trip, todayIdx, now, userLocation, onDone }: Props & { onDone: (
       )}
       {visible.length === 0 ? (
         <p className="py-8 text-center text-body-s text-[var(--color-text-3)]">
-          {fresh && list.length > 0 ? "안 가 본 곳은 다 가 봤어" : "근처에 저장해 둔 곳이 없어. 가고 싶은 곳을 Plan 에 모아 두면 여기서 골라 줄게"}
+          {fresh && list.length > 0 ? "안 가 본 곳은 다 가 봤어" : "근처에 저장해 둔 곳이 없어. 가고 싶은 곳을 일정 탭에 모아 두면 여기서 골라 줄게"}
         </p>
       ) : (
         <ul className="mt-2 divide-y divide-[var(--color-line)]">

@@ -130,7 +130,8 @@ function DayItemRowImpl({
             <div
               className={cn(
                 "text-body-s font-medium line-clamp-2 leading-tight",
-                timeState === "past" && "line-through",
+                // 다녀온 곳만 — 시각이 지났다고 그으면 못 간 곳도 다녀온 것처럼 보였음
+                timeState && item.visitedAt && "line-through",
               )}
             >
               {label}

@@ -41,7 +41,7 @@ export function StayToMap({
       }
       const hit = byAddress[0] ?? (await findByKeyword(`${booking.title} ${booking.location}`, {}))?.[0];
       if (!hit) {
-        show({ variant: "error", title: "위치를 못 찾았어", description: "예약의 주소를 확인하거나 Plan 에서 직접 검색해 넣어줘" });
+        show({ variant: "error", title: "위치를 못 찾았어", description: "예약의 주소를 확인하거나 일정 탭에서 직접 검색해 넣어줘" });
         return;
       }
       const checkIn = bookingIsoToInput(booking.startAt, booking.localTime).slice(0, 10);

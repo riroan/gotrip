@@ -155,7 +155,7 @@ export function BookingTab({
     <div className="flex-1 flex flex-col">
       <div className="px-5 pt-3 pb-3 border-b border-[var(--color-line)] flex items-center justify-between gap-3 md:max-w-3xl md:mx-auto md:w-full">
         <span className="text-micro font-mono tracking-wider uppercase text-[var(--color-text-3)]">
-          {bookings.length} {bookings.length === 1 ? "ITEM" : "ITEMS"}
+          예약 {bookings.length}개
         </span>
         <div className="flex items-center gap-2">
           <button

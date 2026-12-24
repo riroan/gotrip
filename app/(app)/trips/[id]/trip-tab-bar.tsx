@@ -20,11 +20,11 @@ export type TripTabOption = {
 const tabIcon = "w-full h-full";
 
 export const TRIP_TAB_OPTIONS: ReadonlyArray<TripTabOption> = [
-  { value: "plan", label: "Plan", icon: <List className={tabIcon} strokeWidth={1.75} /> },
-  { value: "today", label: "Today", icon: <Clock className={tabIcon} strokeWidth={1.75} /> },
-  { value: "booking", label: "Booking", icon: <Ticket className={tabIcon} strokeWidth={1.75} /> },
-  { value: "checklist", label: "Checklist", icon: <ListChecks className={tabIcon} strokeWidth={1.75} /> },
-  { value: "expense", label: "Expense", icon: <Wallet className={tabIcon} strokeWidth={1.75} /> },
+  { value: "plan", label: "일정", icon: <List className={tabIcon} strokeWidth={1.75} /> },
+  { value: "today", label: "오늘", icon: <Clock className={tabIcon} strokeWidth={1.75} /> },
+  { value: "booking", label: "예약", icon: <Ticket className={tabIcon} strokeWidth={1.75} /> },
+  { value: "checklist", label: "체크리스트", icon: <ListChecks className={tabIcon} strokeWidth={1.75} /> },
+  { value: "expense", label: "경비", icon: <Wallet className={tabIcon} strokeWidth={1.75} /> },
 ];
 
 type Props = {
@@ -80,7 +80,7 @@ export function TripTabBar({ value: shown, onChange, options = TRIP_TAB_OPTIONS 
       {/* 모바일: bottom nav (fixed) */}
       <nav
         role="tablist"
-        aria-label="Trip 탭"
+        aria-label="여행 탭"
         className="md:hidden fixed left-0 right-0 bottom-0 z-30 flex items-stretch border-t border-[var(--color-line)] bg-[var(--color-app)]/95 backdrop-blur pb-safe pl-safe pr-safe"
       >
         {options.map((o) => {

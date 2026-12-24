@@ -94,8 +94,8 @@ export function OutOfRangeView({
       aboveTabBar
         icon={<CalendarX2 aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
       title="오늘은 일정 없어"
-      description="Plan 탭에서 전체 일정 확인."
-      action={onGoPlan && <Button onClick={onGoPlan}>Plan 보기</Button>}
+      description="전체 일정은 일정 탭에 있어."
+      action={onGoPlan && <Button onClick={onGoPlan}>전체 일정 보기</Button>}
     />
   );
 }

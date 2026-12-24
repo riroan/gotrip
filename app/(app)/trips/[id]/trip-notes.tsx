@@ -344,7 +344,7 @@ export function TripNotes({
           )}
           {/* 이 형식의 줄은 Today 탭이 읽어서 알려 줌 (lib/weekday-notes, today-cards) */}
           <details className="mt-1 text-micro text-[var(--color-text-3)]">
-            <summary className="cursor-pointer select-none py-1">Today 에서 알려 주는 줄</summary>
+            <summary className="cursor-pointer select-none py-1">오늘 탭에서 알려 주는 줄</summary>
             <ul className="pl-1 pb-1 space-y-0.5 leading-relaxed">
               <li><b className="text-[var(--color-text-2)]">쓰레기 — 타는 쓰레기: 월·목</b> → 전날 저녁·당일 아침 (월 2회면 &lsquo;첫째·셋째 수&rsquo;)</li>
               <li><b className="text-[var(--color-text-2)]">매주 — 빨래: 수·일</b> → 그 요일 &lsquo;오늘 할 일&rsquo;</li>

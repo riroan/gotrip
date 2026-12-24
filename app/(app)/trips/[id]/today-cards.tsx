@@ -708,7 +708,7 @@ export function TomorrowPreview({
             onClick={onGoPlan}
             className="pressable tap-target tap-text float-right ml-2 whitespace-nowrap text-micro text-[var(--color-cyan)] px-1"
           >
-            Plan 에서 보기
+            일정에서 보기
           </button>
         )}
         <h2 className="text-caption font-semibold text-[var(--color-text-3)]">

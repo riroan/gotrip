@@ -537,7 +537,7 @@ export function PlaceDialog({
       title={dayId == null ? "가고 싶은 곳 모아두기" : `${targetDayLabel} 에 장소 추가`}
       description={
         dayId == null
-          ? "날짜는 나중에 — Plan 위쪽 목록에서 Day 로 보내기"
+          ? "날짜는 나중에 — 일정 탭 위쪽 목록에서 Day 로 보내기"
           : "검색 결과를 탭하면 즉시 추가됨"
       }
     >
