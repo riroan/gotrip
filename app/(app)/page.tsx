@@ -6,6 +6,7 @@ import { buttonClass, EmptyState, Fab } from "@/components/ui";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { tripStatus } from "@/lib/trip-helpers";
+import { WarmTrip } from "./warm-trip";
 import { InstallHint } from "@/components/install-hint";
 
 export default async function HomePage({
@@ -28,7 +29,8 @@ export default async function HomePage({
   if (trips.length === 0) {
     return (
       <>
-        <RefreshOnNewDay renderedAt={serverNow()} />
+        <WarmTrip />
+      <RefreshOnNewDay renderedAt={serverNow()} />
         <EmptyState
           icon={<Luggage aria-hidden className="w-5 h-5 text-[var(--color-text-3)]" />}
           title="아직 여행이 없어"
