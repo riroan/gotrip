@@ -2,7 +2,7 @@
 
 // 연말연시(12/29–1/3) 챙기기 — 밤 전철·장보기·휴무처럼 평소와 다른 것과, 그 기간 일정이 문을 여는지 하나씩 확인.
 import { Fragment, useState } from "react";
-import { Banknote, Bell, CalendarX2, Check, ChevronRight, DoorOpen, ExternalLink, HeartPulse, Plus, ShoppingBasket, Sparkles, TrainFront, Trash2, Utensils, Volume2, type LucideIcon } from "lucide-react";
+import { Banknote, Bell, CalendarX2, Check, ChevronRight, DoorOpen, ExternalLink, HeartPulse, Plus, ShoppingBag, ShoppingBasket, Sparkles, TrainFront, Trash2, Utensils, Volume2, type LucideIcon } from "lucide-react";
 import { DraggableSheet } from "@/components/ui";
 import { useCreatePlace, useUpdatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { climateCityOf } from "@/lib/climate";
@@ -22,6 +22,7 @@ import { useAssignMany } from "./use-assign-many";
 const ICONS: Record<YearTip["key"], LucideIcon> = {
   train: TrainFront,
   shop: ShoppingBasket,
+  sale: ShoppingBag,
   food: Utensils,
   cash: Banknote,
   garbage: Trash2,

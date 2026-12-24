@@ -60,6 +60,17 @@ export const YEAR_END: YearEndClosure[] = [
 // '굿라이프 카페'·'Life Coffee' 는 아님 — 이름 맨 앞이 라이프이고 지점·슈퍼라고 적힌 것만
 const LIFE = /^라이프(?:$| (?!스타일|카페|커피|스토리)(?:.*\S점(?=$|[\s(])|.*(?:슈퍼|마트)|센트럴))|^life (?!style|coffee|cafe|drug|book|goods)(?:\S+ ?店|\S+ store$|supermarket|central square)|^(?:ライフ)?セントラルスクエア.*店|^ライフ(?!スタイル|デザイン|サポート|ブック|カフェ)\S*店/i;
 
+// 오사카 백화점·쇼핑몰 — 각 점포 안내로 확인 (2026.12). 안에 든 식당도 같이 쉬어서 이름에 백화점이 들어가면 알려 줌
+const STORES: YearEndClosure[] = [
+  c([], "한큐 우메다 본점", "阪急うめだ本店", 34.7028, 135.4985, "01-01", "01-02", { within: 1.5, more: "1/3 10시부터", match: /한큐 ?(?:백화점|우메다 ?(?:본점|백화점))|阪急(?:うめだ|百貨店)|hankyu (?:department|umeda (?:main|store))/i }),
+  c([], "한신 우메다 본점", "阪神梅田本店", 34.7012, 135.4975, "01-01", "01-02", { within: 1.5, more: "1/3 9시 30분부터", match: /한신 ?(?:백화점|우메다 ?(?:본점|백화점))|阪神(?:梅田本店|百貨店)|hanshin (?:department|umeda (?:main|store))/i }),
+  c([], "다이마루 우메다점", "大丸梅田店", 34.7017, 135.496, "01-01", "01-02", { within: 1.5, match: /다이마루 ?우메다|大丸 ?梅田|daimaru umeda/i }),
+  c([], "다카시마야 오사카점", "大阪高島屋", 34.6645, 135.5015, "01-01", "01-02", { within: 1.5, match: /[다타]카시마야|高島屋|タカシマヤ|takashimaya/i }),
+  c([], "다이마루 신사이바시점", "大丸心斎橋店", 34.6735, 135.5011, "01-01", "01-01", { within: 1.5, more: "1/2 9시 30분부터", match: /다이마루 ?(?:신사이바시|백화점 ?신사이바시)|大丸 ?心斎橋|daimaru shinsaibashi/i }),
+  c([], "난바 시티", "なんばCITY", 34.6634, 135.5021, "12-31", "01-01", { within: 1.5, more: "1/2 10시부터", match: /난바 ?시티|なんば ?city|namba city/i }),
+  c([], "루쿠아 오사카", "ルクア大阪", 34.7034, 135.4958, "01-01", "01-01", { within: 1.5, match: /루쿠아|ルクア|lucua/i }),
+];
+
 // 장보기 체인 — 지점들이 같은 날 쉼. 오사카 시내 지점 안내로 확인 (2026.12)
 const CHAINS: YearEndClosure[] = [
   c([], "라이프", "ライフ", 34.67, 135.51, "01-01", "01-03", { within: 15, more: "12/31은 20시까지, 1/4는 10시부터", match: LIFE }),
@@ -78,7 +89,7 @@ export const yearEndIn = (city: string | null, isos: string[]): YearEndClosure[]
 
 /** 담아 둔 장소가 그날 쉬는 명소인지 — 이름이 같거나 바로 그 자리(120m) */
 export const yearEndOf = (p: { name: string; alias?: string | null; lat: number | null; lng: number | null }, iso: string, near = 0.12): YearEndClosure | null =>
-  [...YEAR_END, ...CHAINS].find((x) => {
+  [...YEAR_END, ...STORES, ...CHAINS].find((x) => {
     if (!inside(x, iso)) return false;
     if (!x.within && (p.name === x.name || p.name === x.ja)) return true;
     const km = haversineKm(x, p);

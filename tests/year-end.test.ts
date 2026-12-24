@@ -11,6 +11,15 @@ describe("연말연시에 쉬는 명소", () => {
     expect(YEAR_END.filter((x) => (!x.match || all.some((s) => s.ja === x.ja)) && !all.some((s) => s.ja === x.ja && s.name === x.name && s.lat === x.lat && s.lng === x.lng)).map((x) => x.name)).toEqual([]);
     expect(YEAR_END.every((x) => x.from <= x.to)).toBe(true);
   });
+  it("백화점 — 담아 둔 이름으로 알아보고, 역이나 다른 도시 지점은 아님", () => {
+    const p = (name: string, lat = 34.7028, lng = 135.4985) => ({ name, lat, lng, notes: null });
+    expect(shutPlace(p("한큐백화점 우메다본점"), "2027-01-02")).toBe(true);
+    expect(shutPlace(p("한큐백화점 우메다본점"), "2027-01-03")).toBe(false);
+    expect(shutPlace(p("한큐 우메다역"), "2027-01-02")).toBe(false);
+    expect(shutPlace(p("다이마루 신사이바시점", 34.6735, 135.5011), "2027-01-02")).toBe(false);
+    expect(shutPlace(p("교토 다카시마야", 35.0035, 135.7692), "2027-01-02")).toBe(false);
+    expect(shutLabel(p("大阪高島屋", 34.6645, 135.5015), "2027-01-01")).toBe("연말연시 휴무 1/1–1/2");
+  });
   it("여행 날짜와 겹치는 것만, 확인한 해만", () => {
     expect(yearEndIn("오사카", ["2026-12-31"]).map((x) => x.name)).toEqual([
       "오사카성",
