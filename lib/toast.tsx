@@ -15,6 +15,8 @@ type ToastAction = {
 
 type ToastMessage = {
   id: string;
+  /** 같은 slot 의 알림은 쌓이지 않고 새것이 자리를 이어받음 */
+  slot?: string;
   title: string;
   description?: string;
   variant: Variant;
@@ -44,7 +46,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const show = useCallback<ToastContextValue["show"]>(
     (msg) => {
       const id = `${counter}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setItems((cur) => [...cur, { ...msg, id }]);
+      // 누를 것도 없는 지난 알림은 비켜 줌 — 연달아 저장하면 쌓여서 아래 목록을 가렸음
+      setItems((cur) => [...cur.filter((t) => (t.action || t.onClose || t.variant === "error") && !(msg.slot && t.slot === msg.slot)), { ...msg, id }]);
     },
     [counter],
   );

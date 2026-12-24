@@ -3,7 +3,8 @@
 import { bringHomeRule, packRule } from "@/lib/pack-rules";
 import { ChevronRight, ListChecks, MessageCircleQuestion, Pencil, Plus, ShoppingBasket } from "lucide-react";
 import { useToast } from "@/lib/toast";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { listNames } from "@/lib/list-names";
 import { revealWhenReady } from "@/lib/reveal";
 import {
   useUpdateChecklist, useImportChecklist, useCreateChecklist, useDeleteChecklistWithUndo,
@@ -53,6 +54,7 @@ export function ChecklistTab({
   focus?: { id: number; key: number } | null;
 }) {
   const { show } = useToast();
+  const bought = useRef<{ at: number; texts: string[] }>({ at: 0, texts: [] });
   const suggestions = over ? [] : suggestedChecklistGroups(timezone, days, months);
   const buySuggestions = over ? [] : [{ label: "", items: suggestedBuyList(timezone, months) }];
   // 목록 두 개: 출발 전 챙길 것(준비물) / 현지에서 살 것 — 한 달 살기면 장보기·드럭스토어·기념품 메모가 많음.
@@ -258,10 +260,16 @@ export function ChecklistTab({
                   haptic();
                   updateMut.mutate({ id: item.id, done: !item.done });
                   if (list === "buy" && !item.done && onRecordExpense) {
+                    // 장바구니를 비우듯 연달아 체크하면 한 번의 계산으로 묶음
+                    const now = Date.now();
+                    const texts = now - bought.current.at < 8000 ? [...bought.current.texts.filter((t) => t !== item.text), item.text] : [item.text];
+                    bought.current = { at: now, texts };
                     show({
+                      slot: "bought",
                       variant: "success",
-                      title: `'${item.text}' 샀어`,
-                      action: { label: "경비 기록", onClick: () => onRecordExpense(item.text) },
+                      title: texts.length === 1 ? `'${item.text}' 샀어` : `${texts.length}개 샀어`,
+                      description: texts.length === 1 ? undefined : listNames(texts, 4),
+                      action: { label: "경비 기록", onClick: () => onRecordExpense(listNames(texts, 4)) },
                     });
                   }
                 }}
