@@ -9,8 +9,6 @@
 import { cn } from "@/lib/utils";
 import { ChevronDown, Landmark, ListPlus, Plus } from "lucide-react";
 import { busyAreas } from "@/lib/areas";
-import { CitySpotsSheet } from "./city-spots-sheet";
-import { OutlineSheet, type OutlineOpen } from "./outline-sheet";
 import { holidayOn } from "@/lib/holidays";
 import { closedOn } from "@/lib/weekday-notes";
 import { formatDayMarker } from "@/lib/trip-helpers";
@@ -42,9 +40,10 @@ import {
   useDayCollapse,
 } from "@/lib/hooks/use-plan-view-state";
 import { toLayout } from "@/lib/trip-layout";
+import { CitySpotsSheet, DayItemDialog, DaySwapSheet, OutlineSheet, PlaceDialog, SpreadSheet } from "./sheets";
+import type { OutlineOpen } from "./outline-sheet";
+import { primeKeyboard } from "@/lib/prime-keyboard";
 import { usePlanActions } from "./plan-view-actions";
-import { PlaceDialog, primeKeyboard } from "./place-dialog";
-import { DayItemDialog } from "./day-item-dialog";
 import {
   DAY_ACCENTS,
   DROP_ANIMATION,
@@ -57,8 +56,6 @@ import {
 import { DayBox } from "./plan-view-day-box";
 import { UnassignedPlaces } from "./unassigned-places";
 import { revealElement } from "@/lib/reveal";
-import { DaySwapSheet } from "./day-swap-sheet";
-import { SpreadSheet } from "./spread-sheet";
 import { MonthCalendar } from "./plan-view-calendar";
 import { haptic } from "@/lib/haptic";
 import { useTripWeather } from "@/lib/hooks/use-weather";

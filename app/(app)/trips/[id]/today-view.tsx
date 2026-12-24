@@ -22,7 +22,7 @@ import { OutOfRangeView } from "./today-out-of-range";
 import { CarryOver, DayDone, GarbageDay, HomeBase, LocationNotice, NearbySaved, NextUp, TaxRefundReminder,
   WrapUp, Arrival, NoStayTonight, CancelDue, TodayBookings, ReservationDue, TodayRoutines, SakuraSeason,
   PollenDay, TodaySpend, EmptyDaySuggest, TomorrowPreview, WeekPlan, WeekRecap } from "./today-cards";
-import { PickNow } from "./pick-now-sheet";
+import { PickNow } from "./pick-now";
 import { RememberHere, SpotCards } from "./remember-spot";
 import { LazyMapView } from "./map-view-lazy";
 import { useGeolocation } from "@/lib/hooks/use-geolocation";

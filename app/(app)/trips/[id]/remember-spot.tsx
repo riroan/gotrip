@@ -14,7 +14,7 @@ import { agoLabel, nightsSince, parseSpots, putSpot, type Spot, type SpotKind } 
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { googleDirectionsUrl } from "./directions-menu";
-import { primeKeyboard } from "./place-dialog";
+import { primeKeyboard } from "@/lib/prime-keyboard";
 
 const KIND: Record<SpotKind, { Icon: typeof Bike; title: string; button: string; found: string; memo: string }> = {
   bike: { Icon: Bike, title: "자전거 세운 곳", button: "자전거", found: "찾았어", memo: "메모 (예: 지하 2층 A열)" },

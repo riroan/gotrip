@@ -11,7 +11,7 @@ import { stayHomeOn } from "@/lib/day-hops";
 import { baseCity, cityOf, dayTripsFrom } from "@/lib/day-title";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
-import { CourseCard } from "./city-spots-sheet";
+import { CourseCard } from "./course-card";
 import { usePlanActions } from "./plan-view-actions";
 
 const SHOW = 3;

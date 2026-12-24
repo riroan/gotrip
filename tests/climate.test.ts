@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
 import { climateCityOf, climateCityIn, climateCityOn, climateFor } from "@/lib/climate";
-import { seasonTipsFor } from "@/lib/local-guide";
+import { seasonTipsFor } from "@/lib/season-tips";
 
 const trip = (title: string, places: { lat: number; lng: number; category: string | null }[] = [], timezone = "Asia/Tokyo") => ({ title, timezone, places });
 

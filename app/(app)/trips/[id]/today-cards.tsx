@@ -1,13 +1,13 @@
 "use client";
 
 // Today 탭 카드들 — 다음 일정·오늘 예약·위치 안내·하루 마무리·내일 미리보기·오늘 지출.
+import { BookingDialog } from "./sheets";
 import { CourseSuggest } from "./course-suggest";
 import { courseFor } from "@/lib/day-courses";
 import { FestivalLine } from "./festival-card";
 import { areasIn, inAreas } from "@/lib/areas";
 import { keepFree } from "@/lib/day-title";
 import { useState } from "react";
-import { BookingDialog } from "./booking-dialog";
 import { shinkansenTip } from "@/lib/shinkansen";
 import { arrivalItems, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
 import { hasStayTonight } from "@/lib/stay-gaps";

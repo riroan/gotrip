@@ -9,7 +9,8 @@ import { bookingIsoToInput, formatBookingEnd, formatBookingTime, wallClockToIso 
 import { guessNights, guessTimeZone } from "@/lib/timezone";
 import { nextSteps, prepTimeline } from "@/lib/pretrip-timeline";
 import { holidayOn, holidaysIn } from "@/lib/holidays";
-import { localGuideFor, seasonTipsFor } from "@/lib/local-guide";
+import { localGuideFor } from "@/lib/local-guide";
+import { seasonTipsFor } from "@/lib/season-tips";
 import { rateLimitHit, rateLimitReset, rateLimitStatus } from "@/lib/rate-limit";
 
 describe("tripStatus", () => {

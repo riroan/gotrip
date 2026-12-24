@@ -3,7 +3,7 @@
 // Toast: info / success / error + 선택적 action 버튼 (재시도용).
 // 모바일 우선 — viewport 는 화면 하단(고정), 인디케이터는 8px 원형 dot + halo glow.
 import * as Toast from "@radix-ui/react-toast";
-import { createContext, useContext, useState, useCallback, useId, useEffect, useRef } from "react";
+import { createContext, useContext, useState, useCallback, useId, useMemo, useEffect, useRef } from "react";
 import { cn } from "./utils";
 
 type Variant = "info" | "success" | "error";
@@ -53,10 +53,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setItems((cur) => cur.filter((t) => t.id !== id));
   }, []);
 
+  // 토스트가 뜰 때마다 useToast 를 쓰는 화면이 다시 그려지지 않게
+  const value = useMemo(() => ({ show }), [show]);
+
   return (
-    <ToastContext.Provider value={{ show }}>
+    <ToastContext.Provider value={value}>
+      {children}
+      {/* children 은 밖에 — Radix 가 붙자마자 상태를 바꿔서, 안에 두면 React 가 여행 화면 전체를 한 번에
+          (손가락에 반응 못 하고) 그렸음 */}
       <Toast.Provider swipeDirection="down" duration={4200}>
-        {children}
         {items.map((t) => (
           <ToastItem key={t.id} t={t} onRemove={() => remove(t.id)} />
         ))}

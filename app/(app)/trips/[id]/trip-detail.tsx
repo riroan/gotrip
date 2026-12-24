@@ -4,6 +4,7 @@ import { UpLink } from "@/lib/up-link";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { climateCityOn } from "@/lib/climate";
 import { garbageCity } from "@/lib/garbage";
+import { MapFullscreenDialog, TripSearchSheet } from "./sheets";
 import { LocalGuideCard } from "./local-guide";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import { useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef } from "react";
@@ -14,13 +15,13 @@ import dynamic from "next/dynamic";
 import { TripNotes } from "./trip-notes";
 import { TodayView } from "./today-view";
 import { TripTabBar, type TripTabValue } from "./trip-tab-bar";
-import { MapFullscreenDialog } from "./map-fullscreen";
 import { LazyMapView } from "./map-view-lazy";
 import { LocalClock } from "./local-clock";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { localDateIn, useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
 import { TripShareMenu } from "./trip-share-menu";
-import { primeKeyboard } from "./place-dialog";
+import { idleLoad } from "@/lib/idle-load";
+import { primeKeyboard } from "@/lib/prime-keyboard";
 import type { SearchPick } from "./trip-search-sheet";
 import { iconButtonClass } from "@/components/ui";
 import { useToast } from "@/lib/toast";
@@ -43,13 +44,10 @@ type Props = {
 const loadBooking = () => import("./booking-tab").then((m) => m.BookingTab);
 const loadChecklist = () => import("./checklist-tab").then((m) => m.ChecklistTab);
 const loadExpense = () => import("./expense-tab").then((m) => m.ExpenseTab);
-const loadSearch = () => import("./trip-search-sheet");
 const TabLoading = () => <div className="flex-1 min-h-[60vh]" aria-busy="true" />;
 const BookingTab = dynamic(loadBooking, { loading: TabLoading });
 const ChecklistTab = dynamic(loadChecklist, { loading: TabLoading });
 const ExpenseTab = dynamic(loadExpense, { loading: TabLoading });
-
-const TripSearchSheet = dynamic(loadSearch, { ssr: false });
 
 export function TripDetailClient({ initial, renderedAt, flash, initialTab = "plan", record = null }: Props) {
   const { data: trip } = useTripData(initial.id, initial, renderedAt);
@@ -65,7 +63,6 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   );
   // 찾기 — 고른 항목을 그 탭에 넘겨 스크롤·강조. key 는 같은 걸 다시 골라도 움직이게.
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchLoaded, setSearchLoaded] = useState(false);
   const [found, setFound] = useState<{ pick: SearchPick; key: number } | null>(null);
   // 탭마다 보던 자리 — 전엔 Plan 아래쪽을 보다가 경비를 누르면 경비 목록 한가운데가 나왔음.
   // 날짜가 바뀌면 잊음 (어제 보던 자리보다 오늘이 먼저)
@@ -118,13 +115,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   const foundFor = <K extends SearchPick["kind"]>(kind: K) =>
     found?.pick.kind === kind ? { ...(found.pick as Extract<SearchPick, { kind: K }>), key: found.key } : null;
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      void loadExpense();
-      void loadChecklist();
-      void loadBooking();
-      void loadSearch();
-    }, 1500);
-    return () => window.clearTimeout(t);
+    idleLoad(loadExpense, loadChecklist, loadBooking);
   }, []);
   const [selectedPlaceId, setSelectedPlaceId] = useState<number | null>(null);
   // Plan 탭 상단의 작은 지도 strip 접기/펼치기. 기본 펼침. 사용자 토글로만 변경 —
@@ -296,7 +287,6 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
             type="button"
             onClick={() => {
               primeKeyboard(); // 탭 이벤트 안에서 — iOS 키보드
-              setSearchLoaded(true);
               setSearchOpen(true);
             }}
             aria-label="여행에서 찾기"
@@ -520,9 +510,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
         {tab === "expense" && <ExpenseTab key={expensePrefill?.key} trip={effective} prefill={expensePrefill} focus={foundFor("expense")} />}
       </div>
 
-      {searchLoaded && (
-        <TripSearchSheet trip={effective} open={searchOpen} onOpenChange={setSearchOpen} onPick={onSearchPick} />
-      )}
+      <TripSearchSheet trip={effective} open={searchOpen} onOpenChange={setSearchOpen} onPick={onSearchPick} />
 
       {/* 전체 지도 Dialog — Map 탭 대체. mapDialogOpen 으로 통제. */}
       <MapFullscreenDialog

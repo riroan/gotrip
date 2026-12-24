@@ -25,29 +25,16 @@ const KINDS: { value: PickKind; label: string }[] = [
 
 type Props = { trip: TripDetail; todayIdx: number; now: Date; userLocation: { lat: number; lng: number } | null };
 
-/** 저장한 곳이 있을 때만 — Today 일정 아래 */
-export function PickNow(props: Props) {
-  const [open, setOpen] = useState(false);
-  if (!props.trip.places.some((p) => p.category !== "stay")) return null;
+export function PickNowSheet({ open, onOpenChange, ...props }: Props & { open: boolean; onOpenChange: (v: boolean) => void }) {
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="pressable mt-4 w-full h-12 inline-flex items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-line-2)] bg-[var(--color-surface)] text-body-s font-semibold"
-      >
-        <Dices aria-hidden className="w-4 h-4 text-[var(--color-cyan)]" />
-        지금 어디 갈까
-      </button>
-      <DraggableSheet
-        open={open}
-        onOpenChange={setOpen}
-        title="지금 어디 갈까"
-        description={props.userLocation ? "저장한 곳 중 지금 열려 있고 가까운 순" : "내 위치를 몰라서 숙소에서 가까운 순"}
-      >
-        <Body {...props} onDone={() => setOpen(false)} />
-      </DraggableSheet>
-    </>
+    <DraggableSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="지금 어디 갈까"
+      description={props.userLocation ? "저장한 곳 중 지금 열려 있고 가까운 순" : "내 위치를 몰라서 숙소에서 가까운 순"}
+    >
+      <Body {...props} onDone={() => onOpenChange(false)} />
+    </DraggableSheet>
   );
 }
 

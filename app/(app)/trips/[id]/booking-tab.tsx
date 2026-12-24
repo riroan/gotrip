@@ -6,8 +6,7 @@ import { useEffect, useState } from "react";
 import { revealWhenReady } from "@/lib/reveal";
 import { type TripDetail, useDeleteBookingWithUndo } from "@/lib/hooks/use-trip-data";
 import { Button, EmptyState, SwipeRow } from "@/components/ui";
-import { CalendarSheet } from "./calendar-sheet";
-import { BookingDialog } from "./booking-dialog";
+import { BookingDialog, CalendarSheet } from "./sheets";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import {
   formatBookingEnd, formatBookingTime,

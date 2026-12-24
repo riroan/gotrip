@@ -1,9 +1,9 @@
 "use client";
 
 // Today 탭: 오늘이 여행 기간 밖일 때 — 출발 전(할 일 카드)·여행 후(회고)·그 외 안내.
+import { BookingDialog } from "./sheets";
 import { AirportAccess } from "./airport-access";
 import { useState } from "react";
-import { BookingDialog } from "./booking-dialog";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { useShareText } from "@/lib/hooks/use-share-text";
 import { cn } from "@/lib/utils";
@@ -40,7 +40,7 @@ import { localDateIn } from "@/lib/hooks/use-trip-local-date";
 import { SeasonLines } from "@/components/season-lines";
 import { garbageCity } from "@/lib/garbage";
 import { climateCityIn, climateCityOf, climateFor } from "@/lib/climate";
-import { seasonTipsFor } from "@/lib/local-guide";
+import { seasonTipsFor } from "@/lib/season-tips";
 
 // 탭하면 해당 탭으로 가는 요약 카드
 const card =

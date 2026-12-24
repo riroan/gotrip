@@ -1,6 +1,7 @@
 "use client";
 
 // 여행 더보기 메뉴 — 여행 정보 수정 / 텍스트(카톡 등) / 읽기 전용 링크(로그인 없이 일정만) / 링크 끄기.
+import { CalendarSheet, RecommendSheet } from "./sheets";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarPlus, EllipsisVertical, Link2, Link2Off, Pencil, Share, Star } from "lucide-react";
@@ -11,8 +12,6 @@ import { useShareText } from "@/lib/hooks/use-share-text";
 import { useToast } from "@/lib/toast";
 import { tripToText } from "@/lib/trip-share";
 import { favorites } from "@/lib/recommend";
-import { CalendarSheet } from "./calendar-sheet";
-import { RecommendSheet } from "./recommend-sheet";
 
 const icon = "w-4 h-4 shrink-0 text-[var(--color-text-3)]";
 

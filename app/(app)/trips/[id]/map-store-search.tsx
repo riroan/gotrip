@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { RotateCw, Search, X } from "lucide-react";
 import { inferCategory, usePlacesAutocomplete, type KeywordResult } from "@/lib/hooks/use-places-autocomplete";
 import { useCreatePlace } from "@/lib/hooks/trip-data/places";
-import { nearbyKeywordsFor } from "@/lib/local-guide";
+import { nearbyKeywordsFor } from "@/lib/nearby-keywords";
 import { useToast } from "@/lib/toast";
 import { chipClass } from "@/components/ui";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
