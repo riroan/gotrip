@@ -305,6 +305,20 @@ const WD_HOURS = /^\s*(?:[일월화수목금토]요일|[日月火水木金土]�
 // "휴무: 月·祝" 이 아니라 시간이 같이 적힌 것만
 // 시간만 적힌 줄 — 요일표를 복사하면 저녁 구간이 다음 줄로 떨어짐
 const ONLY_HOURS = /^(?=.*\d[:：시時])(?=.*[~〜～\-–])(?:[\d:：시時분分\s~〜～\-–,、.]|오전|오후|午前|午後|[ap]\.?m)+$/i;
+// "09:30-21:30 · 치즈케이크 965엔" — '영업' 없이 시간부터 적은 줄. 약속·예약 시각일 수도 있어서
+// 다른 영업 줄이 없고, 네 시간 넘게 열거나 두 구간(점심·저녁)일 때만 영업시간으로 봄
+const BARE_HOURS = /^\s*(?:[-•·*]\s*)?(\d{1,2})[:：](\d{2})\s*[~〜～\-–]\s*(\d{1,2})[:：](\d{2})/;
+const NOT_HOURS = /예약|약속|만나|미팅|투어|할인|세일|행사|공연|체크인|체크아웃|입실|수업|대여|퍼레이드|불꽃|점등|라이트업|야경|줄\s*서|予約|集合|出発|도착|출발/;
+function bareHours(lines: string[]): string[] {
+  // "네기야키. 17:00-24:00 줄 40분" — 마침표·가운뎃점 뒤부터 적은 것도
+  const bare = lines.filter((l) => !NOT_HOURS.test(l)).flatMap((l) => l.split(/[.·|]\s+|\s\/\s/)).filter((l) => BARE_HOURS.test(l));
+  const long = bare.some((l) => {
+    const [, h1, m1, h2, m2] = l.match(BARE_HOURS)!.map(Number);
+    const span = h2 * 60 + m2 - (h1 * 60 + m1);
+    return (span > 0 ? span : span + 24 * 60) >= 4 * 60 || [...l.matchAll(RANGE_RE)].length > 1;
+  });
+  return long || bare.length > 1 ? bare : [];
+}
 const joinHourRows = (lines: string[]) =>
   lines.reduce<string[]>((out, l) => {
     const prev = out.at(-1);
@@ -318,7 +332,9 @@ const HOLIDAY_HOURS = /(?:祝|공휴일)[^休휴]*\d/;
 export function openHours(notes: string | null, date?: string): { open: number; close: number }[] {
   // 구글 지도에서 옮겨 적으면 "ランチ 11:30-14:00" / "ディナー 17:30-22:00" 처럼 줄이 나뉨 — 영업 줄을 모두 읽음
   // (예전엔 첫 줄만 읽어 저녁 일정을 영업시간 밖으로 봤음)
-  const lines = joinHourRows(joinWeekdayRows(notes).split("\n")).filter((l) => HOURS_KEY.test(l) || WD_HOURS.test(l));
+  const all = joinHourRows(joinWeekdayRows(notes).split("\n"));
+  const named = all.filter((l) => HOURS_KEY.test(l) || WD_HOURS.test(l));
+  const lines = named.length > 0 ? named : bareHours(all);
   if (lines.length === 0) return [];
   // "(L.O.21:30)" 같은 라스트 오더 괄호는 구간이 아님
   const rows = lines.map((l) => to24h(l.replace(/[(（][^)）]*[)）]/g, "")).split(/[,，、/]/));

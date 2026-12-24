@@ -99,9 +99,9 @@ function DayItemRowImpl({
   const memo = (place.notes ?? item.memo ?? "").trim();
   // 바로 위 경고와 같은 말, 이미 예약한 곳의 '예약 필요' 는 빼고
   const memoLines = memo ? memo.split(/\n+/).filter((l) => l.trim() !== closed && !(l.trim() === "예약 필요" && !needsReservation(memo))) : [];
-  const memoPreview = memoLines[0] ?? null;
-  const memoHasMore = memoLines.length > 1;
-  const subLabel = placeSubLabel(place);
+  const memoPreview = memoLines.map((l) => l.trim()).join(" · ");
+  // 메모가 있으면 주소 줄은 뺌 (시트에 있음) — 줄이 좁아 둘 다 잘렸는데, 가서 볼 건 적어 둔 메모. 별명의 원래 이름은 간판과 맞춰 봐야 해서 남김
+  const subLabel = memoPreview && !place.alias?.trim() ? null : placeSubLabel(place);
   return (
     <DragShell
       item={item}
@@ -155,7 +155,7 @@ function DayItemRowImpl({
               </div>
             )}
             {memoPreview && (
-              <div className="text-micro text-[var(--color-text-2)] truncate mt-0.5 leading-tight">
+              <div className="text-micro text-[var(--color-text-2)] line-clamp-2 mt-0.5 leading-tight [overflow-wrap:anywhere]">
                 {memoPreview}
               </div>
             )}
@@ -194,22 +194,6 @@ function DayItemRowImpl({
                   </span>
                 )}
               </button>
-              {/* 첫 줄 외에 더 있는 메모 표시 (편집 시트에서 전체 확인) */}
-              {memoHasMore && (
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  className="w-3 h-3 text-[var(--color-amber)] shrink-0"
-                  aria-label="메모 있음"
-                >
-                  <path
-                    d="M8 6h12M8 12h12M8 18h8M4 6h.01M4 12h.01M4 18h.01"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              )}
               {/* 방문 기록 — canCheck 면 인터랙티브, 아니면 read-only 표시.
                   미방문 + 앞날 = 아무것도 안 보임. */}
               {canCheck && (

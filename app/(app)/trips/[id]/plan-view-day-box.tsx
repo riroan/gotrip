@@ -505,7 +505,8 @@ function DayBoxImpl({
             <>
               {/* 줄이 꺾이면 '·' 이 다음 줄 앞에 — 줄 끝에 '·' 만 남았음 */}
               {weather && " ·\u00A0"}
-              {span ? <>{span} · </> : null}
+              {/* 지난 날엔 몇 시부터 몇 시였는지보다 다녀온 곳·쓴 돈 */}
+              {span && !past ? <>{span} · </> : null}
               {day.items.length}곳
               {past && (() => {
                 const n = day.items.filter((it) => it.visitedAt).length;
@@ -658,7 +659,7 @@ function DayBoxImpl({
                               // 영업시간에 이 요일이 없음 ("화~일 11-21" 의 월요일) — 쉬는 날일 듯
                               if (!it.visitedAt && noHoursThatDay(place.notes, day.date.slice(0, 10))) return "이 요일엔 영업시간이 없어 — 쉬는 날일 수 있어, 확인";
                               const h = outsideHours(place.notes, it.startTime, day.date.slice(0, 10));
-                              if (h) return `${it.startTime} 은 영업시간 밖 — 메모의 ${h}`;
+                              if (h) return `${it.startTime} 엔 닫혀 있어 — ${h}`;
                               const left = closesBeforeEnd(place.notes, it.startTime, it.durationMin, day.date.slice(0, 10));
                               if (left != null && !it.visitedAt) return `${left}분 뒤 닫아 — 머무는 ${it.durationMin}분보다 짧아`;
                               // 앞 일정이 안 끝났거나 이동 시간이 모자람
@@ -676,7 +677,7 @@ function DayBoxImpl({
                                 // 뒤 순서 일정(저녁 식당)은 아침부터 경고하지 않음 — 지금 갈 차례인 첫 일정만
                                 if (out && early && i === day.items.findIndex((x) => !x.visitedAt))
                                   return `아직 안 열었어 — ${String(Math.floor(first / 60)).padStart(2, "0")}:${String(first % 60).padStart(2, "0")} 에 열어`;
-                                if (out && !early) return `지금은 영업시간 밖 — 메모의 ${out}`;
+                                if (out && !early) return `지금은 닫혀 있어 — ${out}`;
                                 const m = minutesToClose(place.notes, wall, day.date.slice(0, 10));
                                 if (m != null && m <= 60) return `곧 닫아 — ${m}분 남음`;
                               }

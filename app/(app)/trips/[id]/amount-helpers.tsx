@@ -17,26 +17,31 @@ export function AmountHelpers({
   currency,
   onChange,
   inputRef,
+  keepRow = false,
 }: {
   amount: string;
   currency: string;
   onChange: (v: string) => void;
   /** 누른 뒤에도 키패드가 그대로 떠 있게 */
   inputRef: React.RefObject<HTMLInputElement | null>;
+  /** 금액이 없어도 자리를 지킴 — 첫 숫자를 치는 순간 줄이 끼어들어 아래 분류 버튼들이 밀렸음 */
+  keepRow?: boolean;
 }) {
   // 방금 얹은 세금 — 같은 칩을 다시 누르면 원래 금액으로, 다른 세율은 원래 금액에서 다시 계산
   const [taxed, setTaxed] = useState<{ rate: number; base: string; result: string } | null>(null);
   const value = parseAmount(amount);
-  if (!(value > 0)) return null;
+  const idle = !(value > 0);
+  if (idle && !keepRow) return null;
   const active = taxed && taxed.result === amount ? taxed : null;
   const set = (v: string) => {
     onChange(v);
     inputRef.current?.focus({ preventScroll: true });
   };
   return (
-    <div className="flex items-center gap-1.5" role="group" aria-label="금액 계산">
+    <div className={cn("flex items-center gap-1.5 transition-opacity", idle && "opacity-45")} role="group" aria-label="금액 계산">
       <button
         type="button"
+        disabled={idle}
         // 이미 '1200+' 로 끝나면 그대로
         onClick={() => set(/[+\-×÷]$/.test(amount) ? amount : `${amount}+`)}
         className={cn(chipClass(false), "shrink-0 inline-flex items-center gap-1")}
@@ -51,6 +56,7 @@ export function AmountHelpers({
             <button
               key={t.rate}
               type="button"
+              disabled={idle}
               aria-pressed={on}
               aria-label={`소비세 ${t.rate}% 얹기 (${t.hint})`}
               onClick={() => {

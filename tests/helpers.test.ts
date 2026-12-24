@@ -72,7 +72,7 @@ describe("place labels", () => {
   it("prefers alias and avoids repeating address", () => {
     const addr = "東京都新宿区新宿3丁目";
     expect(placeLabel({ name: addr, alias: "우리 숙소", address: addr })).toBe("우리 숙소");
-    expect(placeSubLabel({ name: addr, alias: "우리 숙소", address: addr })).toBe(addr);
+    expect(placeSubLabel({ name: addr, alias: "우리 숙소", address: addr })).toBe("新宿区新宿3丁目");
     expect(placeSubLabel({ name: "Hotel X", alias: "숙소", address: addr })).toBe("Hotel X");
     expect(placeSubLabel({ name: addr, alias: null, address: addr })).toBeNull();
     expect(placeLabel({ name: "Ichiran", alias: "  ", address: null })).toBe("Ichiran");

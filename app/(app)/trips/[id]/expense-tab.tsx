@@ -202,6 +202,7 @@ export function ExpenseTab({
   // 고치는 기록이 여행 기간 밖이면 그 날짜 그대로 (예전엔 저장하면 첫날로 바뀌었음)
   const [outsideDate, setOutsideDate] = useState<string | null>(null);
   // 고치기 전의 새 기록 칸 — 고치고 나면 그대로 되돌림 (안 그러면 다음 기록이 고친 기록의 옛 날짜·통화로 들어감)
+  const [writing, setWriting] = useState(false); // 금액 칸을 한 번이라도 누름 — 계산 줄 자리를 미리 잡아 둠
   const [draft, setDraft] = useState<Pick<ExpenseCreateInput, "currency"> & { amount: string; category: string | null; memo: string; cash: boolean; dayIdx: number } | null>(null);
   // 앱을 켜 둔 채 자정을 넘기면 '오늘'이던 날짜 칸도 새 날로 (직접 고른 다른 날은 그대로)
   const [seenToday, setSeenToday] = useState(today);
@@ -495,6 +496,7 @@ export function ExpenseTab({
             placeholder="금액"
             aria-label="금액"
             data-quick-input
+            onFocus={() => setWriting(true)}
             autoFocus={!!prefill}
             className={cn(
               "flex-1 min-w-0 h-11 px-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)] text-title font-bold tabular-nums outline-none focus:border-[var(--color-cyan)]",
@@ -529,7 +531,7 @@ export function ExpenseTab({
             </button>
           )}
         </div>
-        <AmountHelpers amount={amount} currency={currency} onChange={setAmount} inputRef={amountRef} />
+        <AmountHelpers amount={amount} currency={currency} onChange={setAmount} inputRef={amountRef} keepRow={writing} />
         <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
           <div className="flex gap-1.5" role="group" aria-label="통화">
             {currencies.map((c) => (

@@ -360,7 +360,7 @@ export function DayItemDialog({
           return (
             <div className="-mt-2 flex items-center gap-2">
               <p className="flex-1 min-w-0 text-micro font-semibold text-[var(--color-amber)]">
-                {h ? `${startTime} 은 영업시간 밖 — 메모의 ${h}` : `${left}분 뒤 닫아 — 머무는 ${durationMin}분보다 짧아`}
+                {h ? `${startTime} 엔 닫혀 있어 — ${h}` : `${left}분 뒤 닫아 — 머무는 ${durationMin}분보다 짧아`}
               </p>
               {fit && (
                 <button

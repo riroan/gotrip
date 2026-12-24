@@ -350,7 +350,7 @@ export function NextUp({
         return (
           <div role="status" className="mt-0.5 flex items-center gap-2 text-caption font-semibold text-[var(--color-amber)]">
             <span className="flex-1 min-w-0">
-            {out && at === wall && beforeOpen != null ? `아직 안 열었어 — ${beforeOpen} 에 열어` : out ? `${at === wall ? "지금은" : `${at} 은`} 영업시간 밖 — ${out}` : left! > 60 ? `닫기까지 ${left}분 — 머무는 ${stay}분보다 짧아` : `${at === wall ? "곧 닫아" : `${at} 도착이면 곧 닫아`} — ${left}분 남음`}
+            {out && at === wall && beforeOpen != null ? `아직 안 열었어 — ${beforeOpen} 에 열어` : out ? `${at === wall ? "지금은" : `${at} 엔`} 닫혀 있어 — ${out}` : left! > 60 ? `닫기까지 ${left}분 — 머무는 ${stay}분보다 짧아` : `${at === wall ? "곧 닫아" : `${at} 도착이면 곧 닫아`} — ${left}분 남음`}
             </span>
             {fit && st && fit > wall && (
               <button
