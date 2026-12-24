@@ -17,6 +17,7 @@ export function Fab({
   return (
     <Link
       href={href as Route}
+      prefetch
       aria-label={label}
       // 홈 인디케이터·노치 회피: right/bottom 에 env(safe-area-inset-*) 가산.
       style={{

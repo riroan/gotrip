@@ -11,7 +11,7 @@ const today = () => new Date().toDateString();
 export function RefreshOnNewDay({ renderedAt }: { renderedAt: number }) {
   const router = useRouter();
   useEffect(() => {
-    if (Math.abs(Date.now() - renderedAt) < 10_000) return;
+    if (Math.abs(Date.now() - renderedAt) < 2_000) return;
     let left = false;
     // 닿는지부터 — 끊긴 채 refresh 하면 화면이 통째로 다시 열리고, 열릴 때마다 되풀이됨
     fetch("/api/health", { method: "HEAD", cache: "no-store" }).then(

@@ -71,12 +71,12 @@ export default async function HomePage({
         </h1>
         <div className="flex items-center gap-3">
           {/* 모든 여행의 장소·동선을 한 지도에 */}
-          <Link href="/map" className="tap-target inline-flex items-center gap-1 text-caption font-semibold text-[var(--color-cyan)]">
+          <Link href="/map" prefetch className="tap-target inline-flex items-center gap-1 text-caption font-semibold text-[var(--color-cyan)]">
             <MapIcon aria-hidden className="w-3.5 h-3.5" />
             전체 지도
           </Link>
           {/* 모든 여행을 합친 숫자 — 날 수·쓴 돈·단골 */}
-          <Link href="/stats" className="tap-target inline-flex items-center gap-1 text-caption font-semibold text-[var(--color-cyan)]">
+          <Link href="/stats" prefetch className="tap-target inline-flex items-center gap-1 text-caption font-semibold text-[var(--color-cyan)]">
             <ChartNoAxesColumn aria-hidden className="w-3.5 h-3.5" />
             결산
           </Link>
