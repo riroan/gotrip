@@ -323,14 +323,18 @@ export default function TripSearchSheet({
                 />
               ))}
             </Group>
-            <Group title="생활 정보" show={res.infos.length > 0}>
+            <Group title={res.infos.every((x) => x.spot) ? "명소·행사" : res.infos.some((x) => x.spot) ? "생활 정보·명소" : "생활 정보"} show={res.infos.length > 0}>
               {res.infos.map((it) => (
-                <li key={it.title}>
+                // 하나만 나왔으면 펼친 채로 — 어차피 그걸 찾은 것
+                <li key={`${it.title}|${found === 1}`}>
                   {/* 가이드로 넘어가지 않고 그 자리에서 읽기 */}
-                  <details className="group rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
+                  <details open={found === 1 || undefined} className="group rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]">
                     <summary className="pressable cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center gap-3 px-3 py-2.5 min-h-12">
-                      <BookOpen aria-hidden className={iconClass} />
-                      <span className="flex-1 min-w-0 text-body-s">{it.title}</span>
+                      {it.spot ? <MapPin aria-hidden className={iconClass} /> : <BookOpen aria-hidden className={iconClass} />}
+                      <span className="flex-1 min-w-0 text-body-s">
+                        {it.title}
+                        {it.spot && <span className="block truncate text-caption text-[var(--color-text-3)] group-open:hidden">{it.body}</span>}
+                      </span>
                       <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)] transition-transform group-open:rotate-90" />
                     </summary>
                     <p className="px-3 pb-3 text-caption text-[var(--color-text-2)] leading-relaxed whitespace-pre-line">{it.body}</p>
