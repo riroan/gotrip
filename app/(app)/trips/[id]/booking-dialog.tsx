@@ -3,7 +3,8 @@
 import { enterToNext } from "@/lib/enter-to-next";
 import { dateFormat } from "@/lib/intl";
 import { Check, ClipboardPaste } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { keepBookingDraft, readBookingDraft } from "@/lib/booking-draft";
 import { parseBookings, type ParsedBooking } from "@/lib/booking-parse";
 import { useToast } from "@/lib/toast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -85,7 +86,7 @@ function defaultKind(trip?: TripDetail): BookingKind {
 export function BookingDialog({
   tripId,
   open,
-  onOpenChange,
+  onOpenChange: setOpen,
   mode,
 }: {
   tripId: number;
@@ -119,11 +120,23 @@ export function BookingDialog({
   // 시트가 열리는 순간에만 폼을 초기화 (React 권장 "prop 변화 시 state 조정" 패턴 — 렌더 중
   // 이전 값과 비교). effect 로 하면 렌더가 한 번 더 돌고, 열린 동안 백그라운드 refetch 로
   // item 이 바뀔 때마다 입력 중인 값이 덮어써졌음.
+  // 적다가 앱이 꺼진 새 예약 — 빈 칸으로 연 새 예약에서만 (빈 밤 채우기·'예약했어?' 는 이미 칸이 정해져 있음)
+  const plain = mode.kind === "create" && !mode.gap && !mode.preset;
+  const [resumed, setResumed] = useState(false);
+  useEffect(() => {
+    if (open && plain) keepBookingDraft(tripId, { kind, title, start: startLocal, end: endLocal, location, code, notes });
+  }, [open, plain, tripId, kind, title, startLocal, endLocal, location, code, notes]);
+  function onOpenChange(v: boolean) {
+    if (!v && plain) keepBookingDraft(tripId, null);
+    setOpen(v);
+  }
+
   const [prevOpen, setPrevOpen] = useState(false);
   if (open !== prevOpen) {
     setPrevOpen(open);
     setAsCopy(false);
     setReturnLeg(null);
+    setResumed(false);
     if (!open) {
       // 닫힘 — 아무것도 안 함
     } else if (mode.kind === "create") {
@@ -150,6 +163,17 @@ export function BookingDialog({
         setLocation(mode.preset.location ?? "");
         setNotes(mode.preset.notes ?? "");
         if (mode.preset.date) setStartLocal(`${mode.preset.date}T${mode.preset.time ?? "12:00"}`);
+      }
+      const left = plain ? readBookingDraft(tripId) : null;
+      if (left) {
+        setResumed(true);
+        setKind(left.kind);
+        setTitle(left.title);
+        setStartLocal(left.start);
+        setEndLocal(left.end);
+        setLocation(left.location);
+        setCode(left.code);
+        setNotes(left.notes);
       }
     } else {
       const b = mode.item;
@@ -282,11 +306,27 @@ export function BookingDialog({
       onOpenChange={onOpenChange}
       draft={JSON.stringify([title, location, code, notes, ...(mode.kind === "edit" || mode.preset || mode.gap ? [kind, startLocal, endLocal] : [])])}
       draftKey={String(asCopy)}
+      unsaved={resumed}
       busy={pending}
       title={isEdit ? "예약 편집" : asCopy ? "복제해서 새 예약" : "새 예약"}
       srDescription={isEdit ? "예약 정보 수정" : "새 예약 추가"}
     >
       <form onSubmit={submit} onKeyDown={enterToNext} className="space-y-5 mt-4">
+        {resumed && (
+          <p role="status" className="flex items-center justify-between gap-3 text-caption text-[var(--color-text-2)]">
+            적다 만 예약을 이어서 열었어
+            <button
+              type="button"
+              className="tap-target shrink-0 font-semibold text-[var(--color-cyan)]"
+              onClick={() => {
+                setResumed(false);
+                for (const set of [setTitle, setLocation, setCode, setNotes, setEndLocal]) set("");
+              }}
+            >
+              비우기
+            </button>
+          </p>
+        )}
         {mode.kind === "create" && (
           <PasteFill
             onFill={([first, second]) => {

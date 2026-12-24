@@ -28,6 +28,8 @@ type Props = {
   draft?: string;
   /** 바뀌면 지금 칸을 새 기준으로 — 앱이 칸을 채운 것(복제)을 고친 걸로 세지 않게 */
   draftKey?: string;
+  /** 연 순간부터 저장 안 된 게 들어 있음 (적다 만 걸 이어서 염) */
+  unsaved?: boolean;
   /** 저장이 나가는 중 — 묻지 않고 닫음 (또 저장하면 두 개가 됨) */
   busy?: boolean;
   children: React.ReactNode;
@@ -42,6 +44,7 @@ export function DraggableSheet({
   maxHeightDvh = 92,
   draft,
   draftKey,
+  unsaved,
   busy,
   children,
 }: Props) {
@@ -63,7 +66,7 @@ export function DraggableSheet({
   const asking = useRef(false);
   const requestClose = async () => {
     if (asking.current) return;
-    const dirty = (draft !== undefined && draft !== base) || !!typedForm.current?.isConnected;
+    const dirty = unsaved || (draft !== undefined && draft !== base) || !!typedForm.current?.isConnected;
     if (!dirty || busy) return onOpenChange(false);
     asking.current = true;
     const ok = await confirm({ title: "적은 걸 저장할까?", description: "아직 저장 안 한 게 있어.", confirmLabel: "저장", cancelLabel: "저장 안 함" });
