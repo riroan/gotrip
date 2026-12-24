@@ -2,6 +2,7 @@
 
 import { actionErrorMessage, safeAction } from "@/lib/safe-action";
 import { ThemePicker } from "@/components/theme-picker";
+import { CalendarLink } from "@/components/calendar-link";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, buttonClass, Input, Label, useConfirm } from "@/components/ui";
@@ -25,10 +26,12 @@ export function SettingsForms({
   email,
   sharedTrips,
   totpEnabled,
+  calendarToken,
 }: {
   email: string;
   sharedTrips: { id: number; title: string }[];
   totpEnabled: boolean;
+  calendarToken: string | null;
 }) {
   const { show } = useToast();
   const confirm = useConfirm();
@@ -119,6 +122,11 @@ export function SettingsForms({
       </section>
 
       <Shortcuts />
+
+      <section>
+        <h2 className="text-title font-semibold mb-1.5">캘린더 구독</h2>
+        <CalendarLink initial={calendarToken} />
+      </section>
 
       {sharedTrips.length > 0 && <SharedLinks trips={sharedTrips} />}
 

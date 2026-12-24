@@ -380,7 +380,9 @@ describe("money", () => {
     ).toEqual([["JPY", 2000], ["KRW", 10000]]); // 기록이 많은 통화 먼저
   });
   it("formats", () => {
-    expect(formatMoney(1200, "JPY")).toContain("1,200");
+    expect(formatMoney(1200, "JPY")).toBe("¥1,200");
+    expect(formatMoney(-1200, "JPY")).toBe("\u2212¥1,200"); // 줄바꿈 안 되는 빼기 기호
+    expect(formatMoney(1200, "CNY")).toBe("CN¥1,200.00");
     expect(formatMoney(12.5, "USD")).toContain("12.5");
   });
 });

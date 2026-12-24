@@ -26,6 +26,8 @@ model User {
   // 2단계 인증(TOTP) 비밀키(base32). null 이면 꺼짐. pending 은 켜는 중(첫 코드 확인 전) 임시 키.
   totpSecret        String? @db.VarChar(64)
   totpPendingSecret String? @db.VarChar(64)
+  // 캘린더 구독 주소(/cal/<token>) — 추측 불가능한 랜덤 값, null 이면 꺼짐
+  calendarToken     String? @unique @db.VarChar(64)
   trips     Trip[]
   createdAt DateTime @default(now())
 }

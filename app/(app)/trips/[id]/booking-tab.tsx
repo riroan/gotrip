@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { revealWhenReady } from "@/lib/reveal";
 import { type TripDetail, useDeleteBookingWithUndo } from "@/lib/hooks/use-trip-data";
 import { Button, EmptyState, SwipeRow } from "@/components/ui";
+import { CalendarSheet } from "./calendar-sheet";
 import { BookingDialog } from "./booking-dialog";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import {
@@ -83,6 +84,7 @@ export function BookingTab({
     bookingIsoToInput(a.startAt, a.localTime).localeCompare(bookingIsoToInput(b.startAt, b.localTime)),
   );
   // 지난 예약이 3개 이상이면 접어 둠 — 한 달 여행에서 끝난 항공·교통이 위를 다 차지하던 것
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [showPast, setShowPast] = useState(false);
   const [seenFocus, setSeenFocus] = useState<number | null>(null);
   if (focus && focus.key !== seenFocus) {
@@ -151,13 +153,13 @@ export function BookingTab({
           {bookings.length} {bookings.length === 1 ? "ITEM" : "ITEMS"}
         </span>
         <div className="flex items-center gap-2">
-          {/* iPhone: 열면 캘린더 "모든 이벤트 추가" — 비행기 2시간 전 알림 포함 */}
-          <a
-            href={`/api/trips/${tripId}/calendar`}
+          <button
+            type="button"
+            onClick={() => setCalendarOpen(true)}
             className="pressable tap-target inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--color-line-2)] text-[var(--color-text-2)] text-micro"
           >
             <CalendarPlus aria-hidden className="w-4 h-4" /> 캘린더에 넣기
-          </a>
+          </button>
           <button
             type="button"
             onClick={() => setMode({ kind: "create" })}
@@ -257,6 +259,7 @@ export function BookingTab({
         {stayDone && <StayCompareCard trip={trip} />}
       </div>
 
+      <CalendarSheet tripId={tripId} open={calendarOpen} onOpenChange={setCalendarOpen} />
       <BookingDialog
         tripId={tripId}
         open={mode != null}

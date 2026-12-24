@@ -5,6 +5,7 @@
 // - PlanView(singleDayIdx={todayIdx}, now=...) 로 오늘 Day 1개만 렌더 + 시간 상태
 // - todayIdx<0 → EmptyState (여행 전/후)
 // 설계: ~/.gstack/projects/gotrip/riroan-main-design-20260426-202305.md
+import { NewYearCard } from "./new-year-card";
 import { FestivalLine } from "./festival-card";
 import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
@@ -157,6 +158,7 @@ export function TodayView({
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} onRecordExpense={onRecordExpense} />
         <RememberHere trip={trip} />
         <WrapUp trip={trip} todayIdx={todayIdx} />
+        <NewYearCard trip={trip} today={trip.days[todayIdx].date.slice(0, 10)} className="mb-4" />
         <ReservationDue trip={trip} todayIdx={todayIdx} />
         <CancelDue trip={trip} withinDays={7} onGoBooking={onGoBooking} />
         <FestivalLine trip={trip} iso={trip.days[todayIdx].date.slice(0, 10)} className="mt-4 text-caption" />

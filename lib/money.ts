@@ -34,7 +34,9 @@ export function formatMoney(amount: number, currency: string): string {
     })
       .format(amount)
       // 하이픈은 줄바꿈 자리라 "-" 와 "¥1,200" 이 다른 줄로 갈라졌음 — 빼기 기호(U+2212)는 안 갈라짐
-      .replace("-", "\u2212");
+      .replace("-", "\u2212")
+      // 한국어 표기는 엔화에 "JP¥" 를 붙임(위안과 구분) — 엔화 여행에선 금액마다 군더더기라 "¥" 만
+      .replace("JP¥", "¥");
   } catch {
     return `${amount.toLocaleString("ko-KR")} ${currency}`;
   }

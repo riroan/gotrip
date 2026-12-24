@@ -33,6 +33,8 @@ import { holidaysIn } from "@/lib/holidays";
 import { nearestWithin, weatherRegions } from "@/lib/weather-regions";
 import { useCreatePlace } from "@/lib/hooks/trip-data/places";
 import { useToast } from "@/lib/toast";
+import { NewYearCard } from "./new-year-card";
+import { localDateIn } from "@/lib/hooks/use-trip-local-date";
 import { SeasonLines } from "@/components/season-lines";
 import { climateCityOf, climateFor } from "@/lib/climate";
 import { seasonTipsFor } from "@/lib/local-guide";
@@ -180,6 +182,7 @@ function PreTrip({
       {/* 몇 달 전에 여는 이유는 '지금 뭐 해야 하지' — 맨 위. 숫자가 기기 날짜라 붙기 전엔 자리만 */}
       {hydrated ? <PrepTimeline trip={trip} daysUntil={daysUntil} /> : <div aria-hidden className="h-[236px] rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)]" />}
       <CancelDue trip={trip} withinDays={14} onGoBooking={onGoBooking} className="" />
+      {hydrated && <NewYearCard trip={trip} today={localDateIn(trip.timezone)} />}
       <ReservationDue trip={trip} todayIdx={-1} className="" />
       {/* 숙소를 정하기 전 — 몇 달 전엔 이게 제일 큰 일 */}
       {!trip.bookings.some((b) => b.kind === "stay") && <StayCompareCard trip={trip} />}

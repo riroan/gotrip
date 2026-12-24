@@ -46,7 +46,7 @@ export function foldLine(line: string): string {
   return out.join("\r\n ");
 }
 
-const KIND_LABEL: Record<string, string> = { flight: "✈️", stay: "🏨", transport: "🚆", activity: "🎟️" };
+export const KIND_LABEL: Record<string, string> = { flight: "✈️", stay: "🏨", transport: "🚆", activity: "🎟️" };
 
 /** opens: 메모의 '예약 오픈: 2/10' — 종일 일정 + 그날 09:00 알림 (앱을 안 열어도 캘린더가 알려 줌) */
 export function bookingsToIcs(

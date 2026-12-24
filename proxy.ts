@@ -52,8 +52,8 @@ function pass(req: NextRequest): NextResponse {
 export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
-  // 로그인 화면과 읽기 전용 공유 페이지(/s/<token>, 페이지가 토큰을 직접 확인)는 세션 없이
-  if (pathname === "/login" || pathname.startsWith("/s/")) return pass(req);
+  // 로그인 화면과 읽기 전용 공유 페이지(/s/<token>)·캘린더 구독(/cal/<token>)은 세션 없이 — 토큰은 각자 직접 확인
+  if (pathname === "/login" || pathname.startsWith("/s/") || pathname.startsWith("/cal/")) return pass(req);
 
   // CSRF 2중 방어 — 쿠키는 SameSite=Lax 라 다른 사이트의 POST 에 안 실리지만, 혹시 몰라
   // 다른 출처(Origin)에서 온 API 쓰기 요청은 거절. 네이티브(Bearer)는 Origin 을 안 보내서 영향 없음.
