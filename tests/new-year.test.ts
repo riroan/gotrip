@@ -1,5 +1,5 @@
 import { describe, it } from "node:test";
-import { closedMark, newYearDays, newYearTips, toggleClosedDate } from "@/lib/new-year";
+import { closedMark, newYearDays, newYearTips, shrinesFor, toggleClosedDate } from "@/lib/new-year";
 import { expect } from "./expect";
 
 const DAYS = ["2026-12-28", "2026-12-29", "2026-12-31", "2027-01-01", "2027-01-03", "2027-01-04"];
@@ -16,6 +16,11 @@ describe("new year in Japan", () => {
     expect(body(["2026-12-31"], "도쿄", "train").includes("야마노테선")).toBe(true);
     expect(body(["2027-12-31"], "오사카", "train").includes("오사카 메트로")).toBe(false);
     expect(body(["2026-12-31"], null, "train").includes("해마다 달라")).toBe(true);
+  });
+  it("suggests first-visit shrines only when the trip has 1/1–3", () => {
+    expect(shrinesFor(["2026-12-31", "2027-01-01"], "오사카").length).toBe(3);
+    expect(shrinesFor(["2026-12-30", "2026-12-31"], "오사카")).toEqual([]);
+    expect(shrinesFor(["2027-01-01"], "가고시마")).toEqual([]);
   });
   it("marks a closed day in the notes and takes only its own mark back", () => {
     const one = toggleClosedDate("현금만\n휴무: 화", "2027-01-01");

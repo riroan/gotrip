@@ -2,15 +2,16 @@
 
 // 연말연시(12/29–1/3) 챙기기 — 밤 전철·장보기·휴무처럼 평소와 다른 것과, 그 기간 일정이 문을 여는지 하나씩 확인.
 import { useState } from "react";
-import { Banknote, Bell, CalendarX2, ChevronRight, ExternalLink, HeartPulse, ShoppingBasket, Sparkles, TrainFront, Trash2, Utensils, type LucideIcon } from "lucide-react";
+import { Banknote, Bell, CalendarX2, Check, ChevronRight, ExternalLink, HeartPulse, Plus, ShoppingBasket, Sparkles, TrainFront, Trash2, Utensils, type LucideIcon } from "lucide-react";
 import { DraggableSheet } from "@/components/ui";
-import { useUpdatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
+import { useCreatePlace, useUpdatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { climateCityOf } from "@/lib/climate";
 import { cityOf } from "@/lib/day-title";
 import { stayHomeOn } from "@/lib/day-hops";
 import { haptic } from "@/lib/haptic";
-import { closedMark, newYearDays, newYearTips, toggleClosedDate, type YearTip } from "@/lib/new-year";
+import { closedMark, newYearDays, newYearTips, shrinesFor, toggleClosedDate, type Shrine, type YearTip } from "@/lib/new-year";
 import { placeLabel } from "@/lib/place-label";
+import { useToast } from "@/lib/toast";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 
@@ -70,6 +71,42 @@ function visitsOn(trip: TripDetail, days: string[]) {
   });
 }
 
+/** 첫 참배 갈 곳 — 누르면 1/1(여행에 있는 첫 새해 날)에 넣음 */
+function Shrines({ trip, list }: { trip: TripDetail; list: Shrine[] }) {
+  const create = useCreatePlace(trip.id);
+  const { show } = useToast();
+  const day = trip.days.find((d) => /-01-0[1-3]$/.test(d.date.slice(0, 10)));
+  if (list.length === 0 || !day) return null;
+  return (
+    <ul className="mt-1.5">
+      {list.map((x) => {
+        const has = trip.places.some((p) => p.name === x.name || p.name === x.ja);
+        return (
+          <li key={x.name} className="py-1 flex items-center gap-3">
+            <span className="flex-1 min-w-0">
+              <span className="block text-body-s">{x.name}</span>
+              <span className="block text-caption text-[var(--color-text-3)]">{x.note}</span>
+            </span>
+            <button
+              type="button"
+              disabled={has}
+              aria-label={has ? `${x.name} 담았어` : `${x.name} ${formatDayMarker(day.date)}에 넣기`}
+              onClick={() => {
+                haptic();
+                create.mutate({ name: x.name, address: x.ja, lat: x.lat, lng: x.lng, category: "sight", notes: x.note, dayId: day.id });
+                show({ variant: "success", title: `${formatDayMarker(day.date)}에 넣었어`, description: x.name });
+              }}
+              className={cn("pressable tap-target shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-full", has ? "text-[var(--color-success)]" : "border border-[var(--color-line-2)] text-[var(--color-cyan)]")}
+            >
+              {has ? <Check aria-hidden className="w-4 h-4" /> : <Plus aria-hidden className="w-4 h-4" />}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function Body({ trip, days }: { trip: TripDetail; days: string[] }) {
   const update = useUpdatePlace(trip.id);
   const visits = visitsOn(trip, days);
@@ -82,9 +119,10 @@ function Body({ trip, days }: { trip: TripDetail; days: string[] }) {
           return (
             <li key={t.key} className="py-3 flex gap-3">
               <Icon aria-hidden className="mt-0.5 w-4 h-4 shrink-0 text-[var(--color-cyan)]" />
-              <div className="min-w-0">
+              <div className="flex-1 min-w-0">
                 <h3 className="text-body-s font-semibold">{t.title}</h3>
                 <p className="mt-0.5 text-caption leading-relaxed text-[var(--color-text-2)]">{t.body}</p>
+                {t.key === "shrine" && <Shrines trip={trip} list={shrinesFor(days, city)} />}
               </div>
             </li>
           );
