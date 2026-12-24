@@ -25,6 +25,8 @@ type TripCardProps = {
     total: number;
     left: number;
     next: { label: string; startTime: string | null; now?: boolean } | null;
+    /** 오늘 남은 첫 예약. soon: 코앞이라 '다음' 보다 위에 */
+    booking: { time: string; label: string; title: string; soon: boolean } | null;
   } | null;
   // 다가오는 여행: 다음에 할 준비 (date 없으면 지금 할 차례)
   prep?: { text: string; date: string | null } | null;
@@ -69,6 +71,14 @@ export function TripCard({ trip, status, today, prep }: TripCardProps) {
       }
     });
   }
+
+  const bookingLine = today?.booking && (
+    <div className="flex items-baseline gap-1.5 min-w-0">
+      <span className={cn("shrink-0 font-bold", today.booking.soon ? "text-[var(--color-amber)]" : "text-[var(--color-text-2)]")}>{today.booking.label}</span>
+      <span className="shrink-0 font-mono tabular-nums">{today.booking.time}</span>
+      <span className="truncate text-[var(--color-text)] font-medium">{today.booking.title}</span>
+    </div>
+  );
 
   return (
     <li>
@@ -155,9 +165,10 @@ export function TripCard({ trip, status, today, prep }: TripCardProps) {
                 <span className="min-w-0 line-clamp-2 text-[var(--color-text-2)]">{prep.text}</span>
               </div>
             )}
-            {today && today.total > 0 && (
+            {today && (today.total > 0 || today.booking) && (
               <div className="mt-2.5 pt-2.5 border-t border-[var(--color-line)] text-caption">
-                {today.next ? (
+                {today.booking?.soon && bookingLine}
+                {today.total === 0 ? null : today.next ? (
                   <div className="flex items-baseline gap-1.5 min-w-0">
                     <span className="shrink-0 font-bold text-[var(--color-cyan)]">{today.next.now ? "지금" : "다음"}</span>
                     {today.next.startTime && (
@@ -171,9 +182,12 @@ export function TripCard({ trip, status, today, prep }: TripCardProps) {
                 ) : (
                   <div className="font-semibold text-[var(--color-ok)]">오늘 일정 다 다녀왔어 <Check aria-hidden className="inline w-4 h-4 align-[-0.15em]" /></div>
                 )}
-                <div className="mt-0.5 text-[var(--color-text-3)] font-mono tabular-nums">
-                  오늘 {today.total}곳 · 남은 {today.left}곳
-                </div>
+                {today.booking && !today.booking.soon && bookingLine}
+                {today.total > 0 && (
+                  <div className="mt-0.5 text-[var(--color-text-3)] font-mono tabular-nums">
+                    오늘 {today.total}곳 · 남은 {today.left}곳
+                  </div>
+                )}
               </div>
             )}
           </div>

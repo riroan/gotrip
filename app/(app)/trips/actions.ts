@@ -6,6 +6,7 @@ import { requireUserIdOrLogin } from "@/lib/auth-server";
 import { TRIP_DETAIL_INCLUDE } from "@/lib/serialize-trip";
 import { paidSteps, nextSteps, prepTimeline, stepDate } from "@/lib/pretrip-timeline";
 import { createTripWithDays, TOO_MANY_DAYS } from "@/lib/trip-create";
+import { bookingEventsOn, bookingSoon } from "@/lib/booking-time";
 import { prisma } from "@/lib/db";
 import { dayMoves, defaultDateMode } from "@/lib/trip-dates";
 import {
@@ -131,6 +132,14 @@ export async function getTodaySummary(tripId: number, timezone: string) {
     },
   });
   if (!day) return null;
+  const near = { gte: new Date(Date.parse(iso) - 86_400_000), lt: new Date(Date.parse(iso) + 2 * 86_400_000) };
+  const rows = await prisma.booking.findMany({
+    where: { tripId, trip: { userId }, OR: [{ startAt: near }, { endAt: near }] },
+    select: { kind: true, title: true, startAt: true, endAt: true, localTime: true },
+  });
+  const events = bookingEventsOn(rows.map((b) => ({ ...b, startAt: b.startAt.toISOString(), endAt: b.endAt?.toISOString() ?? null })), iso);
+  const wall = `${String(Math.floor(nowMin / 60)).padStart(2, "0")}:${String(nowMin % 60).padStart(2, "0")}`;
+  const booking = events.find((e) => e.time >= wall);
   const left = day.items.filter((it) => !it.visitedAt);
   // Today 탭의 '지금/다음' 과 같은 기준 — 시간이 이미 지난(끝난) 일정은 건너뜀.
   // 예전엔 첫 미방문 일정이라, 오후에 홈을 열면 아침 10시 일정이 '다음' 으로 보였음.
@@ -155,6 +164,8 @@ export async function getTodaySummary(tripId: number, timezone: string) {
           now: Number.isFinite(endMin(next)) && nowMin >= toMin(next.startTime),
         }
       : null,
+    // 오늘 남은 첫 예약 — soon 이면 '다음' 보다 위 (Today 탭과 같은 기준)
+    booking: booking ? { time: booking.time, label: booking.label, title: booking.booking.title, soon: bookingSoon(events, wall, day.items) } : null,
   };
 }
 
