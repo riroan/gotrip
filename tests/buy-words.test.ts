@@ -15,7 +15,7 @@ describe("buyWord", () => {
   });
   it("앞말이 아니라 물건 이름(끝말)으로", () => {
     expect(["보조배터리", "감자칩", "소금빵", "우유식빵", "커피 필터", "사과주스", "버터쿠키"].map((t) => buyWord(t)?.ja ?? null)).toEqual([
-      "モバイルバッテリー", "ポテトチップス", null, "食パン", "コーヒーフィルター", null, null,
+      "モバイルバッテリー", "ポテトチップス", null, "食パン", "コーヒーフィルター", "ジュース", null,
     ]);
     expect(["비타민C", "샴푸 리필", "샴푸리필", "저지방우유 2개", "AA건전지"].map((t) => buyWord(t)?.ja ?? null)).toEqual([
       "ビタミン剤", "シャンプー", "シャンプー", "牛乳", "乾電池",
@@ -24,6 +24,12 @@ describe("buyWord", () => {
   it("keeps Japanese that is already written", () => {
     expect(buyWord("キットカット 말차")!.ja).toBe("キットカット");
     expect(askFor(buyWord("안약")!).local).toBe("目薬はありますか？");
+  });
+  it("한 달 장보기 낱말 — 고기 부위·채소·세제까지, 한 글자는 딱 그것일 때만", () => {
+    expect(["삼겹살 300g", "국산 닭가슴살", "무 반 개", "고무장갑", "욕실 세제", "컵라면", "라면", "전자모기향", "김", "튀김"].map((t) => buyWord(t)?.ja ?? null)).toEqual([
+      "豚バラ肉", "鶏むね肉", "大根", "ゴム手袋", "お風呂用洗剤", "カップ麺", "袋麺", "蚊取り線香", "海苔", null,
+    ]);
+    expect([shopOf("돼지고기"), shopOf("연고"), shopOf("프라이팬")]).toEqual(["super", "drug", "home"]);
   });
   it("knows most of our own suggestions", () => {
     const known = suggestedBuyList("Asia/Tokyo").filter((t) => buyWord(t));
