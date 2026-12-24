@@ -10,10 +10,12 @@ import {
   Check,
   ChevronRight,
   Copy,
+  ExternalLink,
   History,
   ListChecks,
   MapPin,
   MessageCircle,
+  Navigation,
   Phone,
   Plus,
   Search,
@@ -34,6 +36,7 @@ import { searchTrip } from "@/lib/trip-search";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 import { askFor, buyHits } from "@/lib/buy-words";
+import { nearbyUrl, shopKinds } from "@/lib/shop-kinds";
 import { garbageCity, garbageHits } from "@/lib/garbage";
 import { speak, useCanSpeak } from "@/lib/speak";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
@@ -85,7 +88,8 @@ export default function TripSearchSheet({
   const buy = useMemo(() =>
       // 회화에 같은 말("감기약 있나요?")이 이미 나왔으면 빼고
       trip.timezone === "Asia/Tokyo" ? buyHits(dq).filter((w) => !res.phrases.some((p) => p.local === askFor(w).local)) : [], [trip.timezone, dq, res.phrases]);
-  const found = res.total + garbage.length + buy.length;
+  const kinds = useMemo(() => (trip.timezone === "Asia/Tokyo" ? shopKinds(dq) : []), [trip.timezone, dq]);
+  const found = res.total + garbage.length + buy.length + kinds.length;
   const canSpeak = useCanSpeak();
   const [shown, setShown] = useState<{ local: string; reading: string } | null>(null);
   const [recentRaw, setRecentRaw] = useLocalStorageString(`gotrip:search-recent:${trip.id}`);
@@ -198,7 +202,7 @@ export default function TripSearchSheet({
               </section>
             )}
             <p className="text-caption text-[var(--color-text-3)] leading-relaxed">
-              장소 이름·주소·메모, 예약 번호, 살 것, 경비, 여행 메모{guide ? ", 회화·생활 정보" : ""}{trip.timezone === "Asia/Tokyo" && ", 살 물건의 일본어 이름"}까지 한 번에 찾아.
+              장소 이름·주소·메모, 예약 번호, 살 것, 경비, 여행 메모{guide ? ", 회화·생활 정보" : ""}{trip.timezone === "Asia/Tokyo" && ", 살 물건의 일본어 이름, 근처 가게(미용실·치과·노래방)"}까지 한 번에 찾아.
             </p>
           </div>
         ) : found === 0 ? (
@@ -289,6 +293,22 @@ export default function TripSearchSheet({
                   sub={e.count > 1 ? `${e.count}번 · 마지막 ${formatDayMarker(`${e.lastDate}T00:00:00Z`)}` : formatDayMarker(`${e.lastDate}T00:00:00Z`)}
                   right={<span className="font-semibold text-[var(--color-text)]">{e.totals.map(([c, s]) => formatMoney(s, c)).join(" · ")}</span>}
                 />
+              ))}
+            </Group>
+            <Group title="근처에서 찾기 — 구글 지도에 일본어로" show={kinds.length > 0}>
+              {kinds.map((k) => (
+                <li key={k.ja}>
+                  <a href={nearbyUrl(k.ja)} target="_blank" rel="noopener noreferrer" onClick={remember} className={rowClass("w-full")}>
+                    <Navigation aria-hidden className={iconClass} />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-body-s">{k.ko}</span>
+                      <span className="block text-caption text-[var(--color-text-3)]">
+                        <span lang="ja">{k.ja}</span> · {k.reading}
+                      </span>
+                    </span>
+                    <ExternalLink aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
+                  </a>
+                </li>
               ))}
             </Group>
             <Group title={`${guide?.country ?? "현지"} 회화·글자`} show={res.phrases.length > 0}>
