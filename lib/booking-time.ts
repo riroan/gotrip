@@ -1,3 +1,4 @@
+import { soundsLike } from "@/lib/sound-match";
 import { dateFormat } from "@/lib/intl";
 // 예약 시각 = "벽시계 시각" — 항공권·숙소 바우처에 적힌 그 현지 시각.
 // 인천 출발 10:00 / 파리 도착 15:00 을 각각 적힌 그대로 입력·표시 (TripIt 처럼).
@@ -77,8 +78,22 @@ export function reservedFor(bookings: { kind: string; title: string }[], names: 
   return bookings.some((b) => {
     if (b.kind !== "activity") return false;
     const t = norm(b.title);
-    return t.length >= 2 && ns.some((n) => t.includes(n) || n.includes(t));
+    if (t.length >= 2 && ns.some((n) => t.includes(n) || n.includes(t))) return true;
+    // 제목은 한글, 장소는 영어·일본어 이름 ("규카츠 모토무라" = "Gyukatsu Motomura") — 낱말이 전부 맞을 때만
+    const words = b.title.split(/\s+/).filter((w) => w && !/^(?:예약|점심|저녁|식사|런치|디너)$/.test(w));
+    return words.length > 0 && names.some((n) => words.every((w) => soundsLike(w, n)));
   });
+}
+
+/** 그날 이 장소의 식당·체험 예약 */
+export function placeBooking<B extends BookingLike & { title: string }>(bookings: B[], date: string, names: (string | null | undefined)[]): BookingEvent<B> | undefined {
+  return bookingEventsOn(bookings, date).find((e) => reservedFor([e.booking], names));
+}
+
+/** 늦지 않으려면 맞춰야 할 시각 — 일정에 적은 시각보다 예약이 이르면 예약 (09:00 일정·08:30 예약 → 08:30). 이미 지난 예약(after 앞)은 빼고 */
+export function dueTime(start: string | null, booked: string | undefined, after = ""): string | null {
+  if (!booked || booked < after) return start;
+  return !start || booked < start ? booked : start;
 }
 
 export function isMovingDay(events: { booking: { kind: string }; label: string }[]): boolean {

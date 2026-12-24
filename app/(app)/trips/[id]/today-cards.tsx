@@ -38,7 +38,7 @@ import { isIndoor, isOutdoor, isSunny, isWet, dryDay, tempChange } from "@/lib/w
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
-import { bookingEventsOn, bookingIsoToInput, formatCountdown, freeCancelDaysLeft, isMovingDay, reservedFor, tripHour, wallClockNow } from "@/lib/booking-time";
+import { bookingEventsOn, bookingIsoToInput, formatCountdown, freeCancelDaysLeft, dueTime, isMovingDay, placeBooking, reservedFor, tripHour, wallClockNow } from "@/lib/booking-time";
 import { localDateIn } from "@/lib/hooks/use-trip-local-date";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
@@ -254,6 +254,8 @@ export function NextUp({
   const foundItem = found.item;
   const place = trip.places.find((p) => p.id === foundItem.placeId);
   if (!place) return null;
+  const ev = placeBooking(trip.bookings, day.date.slice(0, 10), [place.name, place.alias]);
+  const nowHHmm = wallClockNow(trip.timezone, now)?.slice(11, 16) ?? "";
   const km = userLocation ? haversineKm(userLocation, place) : null;
   const walk = km != null ? walkMinutes(km) : null;
   const linkClass =
@@ -285,15 +287,38 @@ export function NextUp({
       <div className="mt-1 text-title font-bold line-clamp-2 leading-snug">{placeLabel(place)}</div>
       {/* 오늘 이 장소의 식당·체험 예약 — 도착해서 말할 예약 시각·번호를 바로 */}
       {(() => {
-        const ev = bookingEventsOn(trip.bookings, day.date.slice(0, 10)).find(
-          (e) => e.booking.kind === "activity" && reservedFor([e.booking], [place.name, place.alias]),
-        );
-        return ev ? (
-          <div className="mt-0.5 text-caption font-semibold text-[var(--color-cyan)]">
-            예약 {ev.time}
-            {ev.booking.code ? ` · 예약번호 ${ev.booking.code}` : ""}
+        if (!ev) return null;
+        const st = foundItem.startTime;
+        return (
+          <div className="mt-0.5 flex items-center gap-2 text-caption font-semibold text-[var(--color-cyan)]">
+            <span className="flex-1 min-w-0">
+              예약 {ev.time}
+              {ev.booking.code && (
+                <>
+                  {" · "}
+                  <span className="inline-block">예약번호 {ev.booking.code}</span>
+                </>
+              )}
+            </span>
+            {found.state === "upcoming" && st !== ev.time && ev.time > nowHHmm && (
+              <button
+                type="button"
+                onClick={() => {
+                  haptic();
+                  updateItem.mutate({ id: foundItem.id, startTime: ev.time });
+                  show({
+                    variant: "success",
+                    title: `${placeLabel(place)} — ${ev.time} 로 맞췄어`,
+                    action: { label: "되돌리기", onClick: () => updateItem.mutate({ id: foundItem.id, startTime: st }) },
+                  });
+                }}
+                className="pressable tap-target shrink-0 px-1 tabular-nums underline decoration-dotted underline-offset-2"
+              >
+                {ev.time} 로 맞추기
+              </button>
+            )}
           </div>
-        ) : null;
+        );
       })()}
       {closedOn(place.notes, day.date.slice(0, 10)) ? (
         <div role="status" className="mt-0.5 flex items-center gap-2 text-caption font-semibold text-[var(--color-danger)]">
@@ -392,8 +417,7 @@ export function NextUp({
         </div>
       )}
       {found.state === "upcoming" && (() => {
-        const wall = wallClockNow(trip.timezone, now)?.slice(11, 16);
-        const h = wall ? leaveHint(foundItem.startTime, wall, km) : null;
+        const h = nowHHmm ? leaveHint(dueTime(foundItem.startTime, ev?.time, nowHHmm), nowHHmm, km) : null;
         if (!h) return null;
         return (
           <div role="status" className={cn("mt-1 flex items-center gap-1.5 text-caption font-semibold", h.kind === "at" ? "text-[var(--color-text-2)]" : "text-[var(--color-amber)]")}>
@@ -785,8 +809,9 @@ export function TomorrowPreview({
         const first = firstItem && placeById.get(firstItem.placeId);
         const km = home && first ? haversineKm(home, first) : null;
         // 앞에 자리 모르는 일정·예약이 있으면 숙소에서 바로 가는 게 아닐 수 있음
-        const direct = !!firstItem && rest[0] === firstItem && !events.some((e) => firstItem.startTime && e.time < firstItem.startTime);
-        const leave = direct ? departAt(firstItem.startTime, km) : null;
+        const booked = first && placeBooking(trip.bookings, date, [first.name, first.alias]);
+        const direct = !!firstItem && rest[0] === firstItem && !events.some((e) => e.booking.id !== booked?.booking.id && firstItem.startTime && e.time < firstItem.startTime);
+        const leave = direct ? departAt(dueTime(firstItem.startTime, booked?.time), km) : null;
         if (!home || !first || km == null || (km < 15 && !leave)) return null;
         return (
           <div className="mb-2 text-micro text-[var(--color-text-2)]">

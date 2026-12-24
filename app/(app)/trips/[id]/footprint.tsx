@@ -74,13 +74,14 @@ export function Footprint({ trip }: { trip: TripDetail }) {
           공유
         </button>
       </div>
-      <div className="relative h-60">
+      <div className="relative h-60 has-[[data-map-down]]:h-9">
         {flat.length >= 2 && (
           <button
+            // 지도를 못 불러왔으면 재생할 것도 없음
             type="button"
             onClick={() => setStep(step == null ? 0 : null)}
             aria-label={step == null ? "발자취 재생" : "재생 멈춤"}
-            className="pressable tap-target absolute z-[1] left-3 top-3 h-9 px-3 rounded-[var(--radius-pill)] inline-flex items-center gap-1.5 border border-[var(--color-line-2)] backdrop-blur text-caption font-semibold"
+            className="pressable tap-target [:has([data-map-down])>&]:hidden absolute z-[1] left-3 top-3 h-9 px-3 rounded-[var(--radius-pill)] inline-flex items-center gap-1.5 border border-[var(--color-line-2)] backdrop-blur text-caption font-semibold"
             style={{ background: "color-mix(in oklab, var(--color-app) 90%, transparent)", boxShadow: "var(--shadow-2)" }}
           >
             {step == null ? <Play aria-hidden className="w-3.5 h-3.5" /> : <Square aria-hidden className="w-3.5 h-3.5" />}
