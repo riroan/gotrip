@@ -6,6 +6,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useRef, useState } from "react";
 import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { cashSpent, formatMoney, totalsByCurrency } from "@/lib/money";
+import { useTripLocalDate } from "@/lib/hooks/use-trip-local-date";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +32,12 @@ function receiptLines(
   krwTotal: number | null,
   people: number,
   detail: boolean,
+  today: string,
 ): Line[] {
+  // 여행 중이면 오늘까지만 나눔 — 30일로 나누면 하루 평균이 실제보다 훨씬 적게 나옴
+  const ended = today > trip.endDate.slice(0, 10);
+  const passed = trip.days.filter((d) => d.date.slice(0, 10) <= today).length;
+  const span = ended || passed === 0 ? trip.days.length : passed;
   const out: Line[] = [
     { k: "text", text: "G O T R I P", bold: true, center: true, title: true },
     { k: "text", text: trip.title, bold: true, center: true },
@@ -72,14 +78,14 @@ function receiptLines(
       out.push({ k: "row", left: "현금", right: formatMoney(cash, main) });
       out.push({ k: "row", left: "카드", right: formatMoney(totals[0][1] - cash, main) });
     }
-    out.push({ k: "row", left: "하루 평균", right: formatMoney(Math.round(totals[0][1] / trip.days.length), main) });
+    out.push({ k: "row", left: "하루 평균", right: formatMoney(Math.round(totals[0][1] / span), main) });
     if (people > 1) out.push({ k: "row", left: `1인당 (${people}명)`, right: formatMoney(Math.round(totals[0][1] / people), main) });
     const biggest = mainList.reduce<Expense | null>((m, e) => (!m || e.amount > m.amount ? e : m), null);
     if (biggest) out.push({ k: "row", left: `가장 큰 지출 · ${name(biggest)}`, right: formatMoney(biggest.amount, main) });
   }
   out.push({ k: "rule" });
   out.push({ k: "text", text: `총 ${trip.expenses.length}건 · ${byDate.size}일 기록`, center: true });
-  out.push({ k: "text", text: "잘 다녀왔어. 또 가자!", center: true });
+  out.push({ k: "text", text: ended ? "잘 다녀왔어. 또 가자!" : "여기까지. 남은 여행도 잘 놀자!", center: true });
   return out;
 }
 
@@ -179,8 +185,9 @@ export function ReceiptDialog({
   people: number;
 }) {
   const [detail, setDetail] = useState(trip.expenses.length <= LONG);
+  const today = useTripLocalDate(trip.timezone);
   const paper = useRef<HTMLDivElement>(null);
-  const lines = receiptLines(trip, catLabel, krwTotal, people, detail);
+  const lines = receiptLines(trip, catLabel, krwTotal, people, detail, today);
 
   async function saveImage() {
     const family = paper.current ? getComputedStyle(paper.current).fontFamily : "monospace";

@@ -62,10 +62,11 @@ function StayCompareSheet({ trip, open, onClose }: { trip: TripDetail; open: boo
   const [area, setArea] = useState("");
   const [picked, setPicked] = useState<StayOption | null>(null);
   const [asking, setAsking] = useState<StayOption | null>(null);
-  const nights = trip.days.length - 1;
   // 이미 숙소를 일부 정했으면 비어 있는 첫 구간을, 아니면 여행 전체를 채움
   const start = trip.startDate.slice(0, 10);
-  const gap = stayGaps(trip.startDate, trip.endDate, trip.bookings)[0] ?? { from: start, to: trip.days.at(-2)?.date.slice(0, 10) ?? start };
+  const empty = stayGaps(trip.startDate, trip.endDate, trip.bookings)[0];
+  const nights = empty?.nights ?? trip.days.length - 1;
+  const gap = empty ?? { from: start, to: trip.days.at(-2)?.date.slice(0, 10) ?? start };
   return (
     <>
       <DraggableSheet
@@ -137,7 +138,9 @@ function OptionList({ trip, nights, onEdit, onAsk, onPick }: { trip: TripDetail;
   // 차이는 현지 통화로 (모두 원화로 적었으면 원화)
   const base = options.length > 0 && options.every((o) => o.currency === "KRW") ? "KRW" : local;
   const rows = rankStays(options, nights, convertTo(base));
-  const stayBudget = trip.budgetPlan?.stay;
+  // 숙소를 일부만 정했으면 남은 밤만 계산하는 중 — 전체 숙소 예산과 견주면 늘 '예산 안'
+  const partial = nights < trip.days.length - 1;
+  const stayBudget = partial ? undefined : trip.budgetPlan?.stay;
   const pins = trip.places.filter((p) => p.category !== "stay");
   const city = stayCityOf(trip.title, pins);
   return (
@@ -147,6 +150,7 @@ function OptionList({ trip, nights, onEdit, onAsk, onPick }: { trip: TripDetail;
           집세가 싸 보여도 관리비·광열비·청소비를 더하면 순서가 바뀌어. 마음에 드는 곳을 적어 두면 {nights}박 총액으로 줄 세워 줄게.
         </p>
       )}
+      {partial && rows.length > 0 && <p className="text-caption text-[var(--color-text-2)]">아직 숙소가 없는 {nights}박만 계산했어</p>}
       <ol className="flex flex-col gap-2.5">
         {rows.map(({ option: o, total, perNight, more }, i) => {
           const krw = o.currency !== "KRW" && krwOf(o.currency) ? total * krwOf(o.currency)! : null;

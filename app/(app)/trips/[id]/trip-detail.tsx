@@ -33,8 +33,8 @@ type Props = {
   renderedAt?: number;
   flash?: "created" | "updated" | null;
   initialTab?: TripTabValue;
-  /** 홈 '경비 기록' 바로가기로 열림 — 금액 칸에 커서 */
-  record?: boolean;
+  /** 홈 '경비 기록' 바로가기로 열림 — 금액 칸에 커서. 단축어가 금액·메모를 붙였으면 채워 둠 */
+  record?: { amount?: string; memo?: string; cash?: boolean } | null;
 };
 
 // 예약·준비물·경비 탭은 처음 화면(대개 Today·Plan)엔 필요 없으니 따로 — 첫 로딩 JS 를 줄이고,
@@ -50,7 +50,7 @@ const ExpenseTab = dynamic(loadExpense, { loading: TabLoading });
 
 const TripSearchSheet = dynamic(loadSearch, { ssr: false });
 
-export function TripDetailClient({ initial, renderedAt, flash, initialTab = "plan", record = false }: Props) {
+export function TripDetailClient({ initial, renderedAt, flash, initialTab = "plan", record = null }: Props) {
   const { data: trip } = useTripData(initial.id, initial, renderedAt);
   const [tab, setTabState] = useState<TripTabValue>(initialTab);
   const tabRef = useRef(tab);
@@ -58,8 +58,8 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   // replaceState 는 Next app router 가 지원(서버 왕복 없음). 생성/수정 flash 파라미터는
   // 함께 제거해 새로고침 시 토스트가 다시 뜨지 않게.
   // 체크리스트 '살 것' → 경비 탭으로 넘길 메모
-  const [expensePrefill, setExpensePrefill] = useState<{ memo: string; category: string; key: number; dayIdx?: number } | null>(
-    () => (record ? { memo: "", category: "food", key: 1 } : null),
+  const [expensePrefill, setExpensePrefill] = useState<{ memo: string; category?: string; amount?: string; cash?: boolean; key: number; dayIdx?: number } | null>(
+    () => (record ? { ...record, memo: record.memo ?? "", key: 1 } : null),
   );
   // 찾기 — 고른 항목을 그 탭에 넘겨 스크롤·강조. key 는 같은 걸 다시 골라도 움직이게.
   const [searchOpen, setSearchOpen] = useState(false);
@@ -74,7 +74,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
     url.searchParams.set("tab", next);
     url.searchParams.delete("created");
     url.searchParams.delete("updated");
-    url.searchParams.delete("record");
+    for (const k of ["record", "amount", "memo", "cash"]) url.searchParams.delete(k);
     window.history.replaceState(null, "", url);
   }, []);
   const setTab = useCallback(
@@ -162,7 +162,7 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
   useEffect(() => {
     if (!record) return;
     const url = new URL(window.location.href);
-    url.searchParams.delete("record");
+    for (const k of ["record", "amount", "memo", "cash"]) url.searchParams.delete(k);
     url.searchParams.set("tab", "expense");
     window.history.replaceState(null, "", url);
   }, [record]);

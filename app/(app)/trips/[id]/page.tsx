@@ -9,7 +9,7 @@ export default async function TripPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string; updated?: string; tab?: string; record?: string }>;
+  searchParams: Promise<{ created?: string; updated?: string; tab?: string; record?: string; amount?: string | string[]; memo?: string | string[]; cash?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -26,7 +26,9 @@ export default async function TripPage({
   // 시작 탭: URL ?tab= (탭 전환 시 replaceState 로 기록) > 여행 기간이면 Today > Plan.
   // TripIt·Wanderlog 처럼 여행 중에는 앱을 열자마자 "오늘" 이 보이게.
   // 홈 카드의 '경비 기록' 바로가기 (?record=1) — 경비 탭 금액 칸에 바로 커서
-  const record = sp.record === "1";
+  // 단축어가 붙인 금액·메모(?amount=540&memo=로손)는 채워만 두고, 저장은 직접 눌러야 함
+  const text = (v: string | string[] | undefined, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
+  const record = sp.record === "1" ? { amount: text(sp.amount, 30), memo: text(sp.memo, 200), cash: sp.cash === "1" } : null;
   const initialTab =
     (record ? "expense" : null) ??
     parseTripTab(sp.tab) ??

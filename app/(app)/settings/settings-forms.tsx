@@ -449,6 +449,9 @@ function Shortcuts() {
           </li>
         ))}
       </ul>
+      <p className="mt-2 text-micro text-[var(--color-text-3)] break-words">
+        경비 기록은 뒤에 금액·메모를 붙이면 채워진 채로 열려 — <span className="font-mono">/go/record?amount=540&amp;memo=로손</span> (현금은 <span className="font-mono">&amp;cash=1</span>)
+      </p>
     </section>
   );
 }

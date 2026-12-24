@@ -35,6 +35,7 @@ import { placeLabel } from "@/lib/place-label";
 import { cashOnly } from "@/lib/weekday-notes";
 import { revealWhenReady } from "@/lib/reveal";
 import { cleanAmount, isExpression, parseAmount } from "@/lib/amount-input";
+import { guessExpenseCategory } from "@/lib/expense-guess";
 import { AmountHelpers } from "./amount-helpers";
 
 type Expense = TripDetail["expenses"][number];
@@ -111,7 +112,7 @@ export function ExpenseTab({
 }: {
   trip: TripDetail;
   /** 다른 탭에서 넘어온 기록 (예: '살 것' 체크 → 메모·분류 채움, 금액 칸 포커스) */
-  prefill?: { memo: string; category: string; key: number; dayIdx?: number } | null;
+  prefill?: { memo: string; category?: string; amount?: string; cash?: boolean; key: number; dayIdx?: number } | null;
   /** 찾기에서 고른 경비 — 그 메모(또는 금액)로 거른 목록으로 */
   focus?: { query: string; key: number } | null;
 }) {
@@ -143,17 +144,23 @@ export function ExpenseTab({
   } catch {
     /* 잘못된 시간대 */
   }
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(() => cleanAmount(prefill?.amount ?? ""));
   // '자주' 칩이 채워 넣은 금액
   const [autoAmount, setAutoAmount] = useState("");
   const amountRef = useRef<HTMLInputElement>(null);
   const [currency, setCurrency] = useState(beforeTrip && !prefill ? "KRW" : localCur);
-  const [category, setCategory] = useState<string | null>(prefill?.category ?? (beforeTrip ? "etc" : "food"));
+  const [category, setCategory] = useState<string | null>(
+    () => prefill?.category ?? guessExpenseCategory(prefill?.memo ?? "", trip.expenses) ?? (beforeTrip ? "etc" : "food"),
+  );
+  // 메모를 적으면 분류를 짐작 — 직접 고른 분류는 안 건드림. auto: 짐작하기 전 분류 (메모를 지우면 되돌림)
+  const [picked, setPicked] = useState(!!prefill?.category);
+  const [auto, setAuto] = useState<string | null>(null);
   const [memo, setMemo] = useState(prefill?.memo ?? "");
   // 현금 결제 — 직전 기록을 따라감 (현금 위주로 쓰는 사람은 매번 안 눌러도 되게)
   // 메모에 '현금만' 인 장소에서 넘어온 기록('다녀왔어 → 쓴 돈 기록')이면 현금으로 — 지갑 잔액이 맞게
   const [cash, setCash] = useState(
-    (!!prefill && trip.places.some((p) => placeLabel(p) === prefill.memo && cashOnly(p.notes))) ||
+    !!prefill?.cash ||
+      (!!prefill && trip.places.some((p) => placeLabel(p) === prefill.memo && cashOnly(p.notes))) ||
       !!trip.expenses[trip.expenses.length - 1]?.cash,
   );
   // 분류 필터 — 한 달 치 기록에서 '식비만', '생활만' 골라 보기
@@ -384,6 +391,20 @@ export function ExpenseTab({
     else {
       setAmount("");
       setMemo("");
+      setPicked(false);
+      setAuto(null);
+    }
+  }
+  function typeMemo(v: string) {
+    setMemo(v);
+    if (picked || editing != null) return;
+    const guess = guessExpenseCategory(v, trip.expenses);
+    if (guess) {
+      if (auto == null) setAuto(category);
+      setCategory(guess);
+    } else if (auto != null) {
+      setCategory(auto);
+      setAuto(null);
     }
   }
   // 고치기를 마치면 적던 새 기록으로
@@ -516,7 +537,10 @@ export function ExpenseTab({
             <button
               key={c.value}
               type="button"
-              onClick={() => setCategory(c.value)}
+              onClick={() => {
+                setCategory(c.value);
+                setPicked(true);
+              }}
               aria-pressed={category === c.value}
               className={cn(chip(category === c.value), "inline-flex items-center")}
             >
@@ -566,7 +590,7 @@ export function ExpenseTab({
         <div className="flex gap-2 max-[359px]:flex-wrap">
           <input
             value={memo}
-            onChange={(e) => setMemo(e.target.value)}
+            onChange={(e) => typeMemo(e.target.value)}
             maxLength={200}
             placeholder="메모 (선택)"
             aria-label="메모"
