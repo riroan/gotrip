@@ -48,6 +48,7 @@ import { lastPickups, noPickup } from "@/lib/garbage";
 import { GarbageSheet } from "./garbage-lookup";
 import { departAt, leaveHint } from "@/lib/day-plan";
 import { placeLabel } from "@/lib/place-label";
+import { mergeByTime } from "@/lib/time-order";
 import { formatKm, haversineKm, walkMinutes } from "@/lib/geo";
 
 // 오늘의 예약 이벤트 (TripIt 처럼 "오늘" 화면에 항공·숙소를 함께). Booking 탭에 따로 가지
@@ -997,14 +998,22 @@ export function TodaySpend({
 }
 
 // 저녁인데 못 간 곳이 남았으면 "내일로 옮기기" — 여행 중 계획이 밀리는 건 흔함.
-// 다녀왔어 표시가 없는 항목을 내일 맨 앞으로 (시간·메모는 유지), 되돌리기 제공.
+// 다녀왔어 표시가 없는 항목을 내일로 — 시각이 있으면 그 자리에, 없으면 맨 앞 (시간·메모는 유지), 되돌리기 제공.
 export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx: number; now: Date }) {
   const qc = useQueryClient();
   const layoutMut = useLayoutMutation(trip.id);
   const { show } = useToast();
-  const today = trip.days[todayIdx];
-  const tomorrow = trip.days[todayIdx + 1];
+  const updateItem = useUpdateDayItem(trip.id);
   const placeById = new Map(trip.places.map((p) => [p.id, p]));
+  // 자정이 지나면 카드가 사라져 어제 못 간 곳이 그대로 묻혔음 — 낮 12시까지는 어제 것을 오늘로.
+  // 어제 하나라도 다녀왔어를 누른 날만 (안 누르는 사람에게 아침마다 다 못 갔다고 하지 않게)
+  const hour = tripHour(trip.timezone, now);
+  const y = trip.days[todayIdx - 1];
+  const morning = hour < 12 && !!y?.items.some((it) => it.visitedAt);
+  const fromIdx = morning ? todayIdx - 1 : todayIdx;
+  const [fromWord, toWord] = morning ? ["어제", "오늘"] : ["오늘", "내일"];
+  const today = trip.days[fromIdx];
+  const tomorrow = trip.days[fromIdx + 1];
   // 숙소는 "못 간 곳" 이 아니라 돌아가 자는 곳 → 제외. 아직 시각이 안 됐거나 지금 가 있을 일정(18:30 저녁)도 못 간 게 아님
   const left =
     today?.items.filter(
@@ -1013,7 +1022,7 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
         placeById.get(it.placeId)?.category !== "stay" &&
         !(it.startTime && computeItemTimeState(it.startTime, stayMinutes(today.items, i), today.date, now, trip.timezone) !== "past"),
     ) ?? [];
-  if (!today || !tomorrow || left.length === 0 || tripHour(trip.timezone, now) < 17) return null;
+  if (!today || !tomorrow || left.length === 0 || (!morning && hour < 17)) return null;
 
   function apply(next: TripDetail) {
     qc.setQueryData(tripKey(trip.id), next);
@@ -1022,37 +1031,49 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
   function carry() {
     const prev = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
     const ids = new Set(left.map((it) => it.id));
-    const moving = prev.days[todayIdx].items.filter((it) => ids.has(it.id));
+    const moving = prev.days[fromIdx].items.filter((it) => ids.has(it.id));
     apply({
       ...prev,
       days: prev.days.map((d, i) =>
-        i === todayIdx
+        i === fromIdx
           ? { ...d, items: d.items.filter((it) => !ids.has(it.id)).map((it, j) => ({ ...it, order: j })) }
-          : i === todayIdx + 1
-            ? { ...d, items: [...moving, ...d.items].map((it, j) => ({ ...it, order: j })) }
+          : i === fromIdx + 1
+            ? { ...d, items: mergeByTime(moving, d.items).map((it, j) => ({ ...it, order: j })) }
             : d,
       ),
     });
     haptic();
     show({
       variant: "success",
-      title: `${moving.length}곳을 내일로 옮겼어`,
+      title: `${moving.length}곳을 ${toWord}로 옮겼어`,
       action: {
         label: "되돌리기",
         onClick: () => {
           const cur = qc.getQueryData<TripDetail>(tripKey(trip.id)) ?? trip;
-          apply({ ...cur, days: restoreItems(cur.days, [prev.days[todayIdx], prev.days[todayIdx + 1]], ids) });
+          apply({ ...cur, days: restoreItems(cur.days, [prev.days[fromIdx], prev.days[fromIdx + 1]], ids) });
         },
       },
     });
   }
 
+  function wentAll() {
+    const at = new Date().toISOString();
+    const ids = left.map((it) => it.id);
+    ids.forEach((id) => updateItem.mutate({ id, visitedAt: at }));
+    haptic();
+    show({
+      variant: "success",
+      title: `${ids.length}곳 다녀온 걸로 했어`,
+      action: { label: "되돌리기", onClick: () => ids.forEach((id) => updateItem.mutate({ id, visitedAt: null })) },
+    });
+  }
+
   return (
     <section
-      aria-label="못 간 곳 내일로"
+      aria-label={`못 간 곳 ${toWord}로`}
       className="mb-4 rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5"
     >
-      <div className="text-caption font-semibold text-[var(--color-text-2)]">오늘 못 간 곳 {left.length}곳</div>
+      <div className="text-caption font-semibold text-[var(--color-text-2)]">{fromWord} 못 간 곳 {left.length}곳</div>
       <div className="mt-0.5 text-micro text-[var(--color-text-3)] truncate">
         {left
           .map((it) => placeById.get(it.placeId))
@@ -1060,13 +1081,18 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
           .map((p) => placeLabel(p!))
           .join(" · ")}
       </div>
-      <button
-        type="button"
-        onClick={carry}
-        className="pressable mt-2.5 w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption font-semibold"
-      >
-        내일 맨 앞으로 옮기기
-      </button>
+      <div className="mt-2.5 flex gap-2">
+        <button
+          type="button"
+          onClick={carry}
+          className="pressable flex-[2] min-w-0 h-11 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption font-semibold"
+        >
+          {toWord}로 옮기기
+        </button>
+        <button type="button" onClick={wentAll} className="pressable flex-1 min-w-0 h-11 rounded-[var(--radius-md)] text-caption text-[var(--color-text-2)]">
+          다녀왔어
+        </button>
+      </div>
     </section>
   );
 }

@@ -599,9 +599,9 @@ function DayBoxImpl({
           {timeWarnIds.size > 0 && timeOrderSig !== timeOrderOk && (
             <div
               role="status"
-              className="mb-2 flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] text-caption bg-[color-mix(in_oklab,var(--color-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--color-amber)_35%,var(--color-line))]"
+              className="mb-2 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 px-3 py-2 rounded-[var(--radius-md)] text-caption bg-[color-mix(in_oklab,var(--color-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--color-amber)_35%,var(--color-line))]"
             >
-              <span className="flex-1 text-[var(--color-text-2)]">시간 순서가 뒤바뀐 일정이 있어</span>
+              <span className="flex-[1_1_11rem] text-[var(--color-text-2)]">시간 순서가 뒤바뀐 일정이 있어</span>
               {onSortByTime && (
                 <button
                   type="button"

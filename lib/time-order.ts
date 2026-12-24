@@ -21,6 +21,17 @@ export function sortByTime<T extends Timed>(items: T[]): T[] {
   return items.map((it) => (it.startTime ? timed[k++] : it));
 }
 
+// 다른 날에서 옮겨 온 것 끼워 넣기 — 시각이 있으면 그 시각 자리에, 없으면 맨 앞에. 원래 있던 것끼리의 순서는 그대로.
+export function mergeByTime<T extends { startTime: string | null }>(moving: T[], items: T[]): T[] {
+  const out = [...moving.filter((it) => !it.startTime), ...items];
+  for (const m of moving) {
+    if (!m.startTime) continue;
+    const at = out.findIndex((it) => it.startTime && it.startTime > m.startTime!);
+    out.splice(at < 0 ? out.length : at, 0, m);
+  }
+  return out;
+}
+
 // "HH:mm" + 분 → "HH:mm" (자정 넘으면 24h 로 감음). 형식이 아니면 null.
 export function addMinutes(hhmm: string, minutes: number): string | null {
   const m = /^(\d{2}):(\d{2})$/.exec(hhmm);

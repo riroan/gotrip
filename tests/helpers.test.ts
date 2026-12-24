@@ -252,9 +252,14 @@ describe("tripToText", () => {
   });
 });
 
-import { outOfOrderIds, sortByTime } from "@/lib/time-order";
+import { mergeByTime, outOfOrderIds, sortByTime } from "@/lib/time-order";
 
 describe("time order", () => {
+  it("옮겨 온 것은 시각 자리에, 시각이 없으면 맨 앞에 — 있던 순서는 그대로", () => {
+    const at = (id: number, startTime: string | null) => ({ id, startTime });
+    const got = mergeByTime([at(1, "13:00"), at(2, null), at(3, "16:00")], [at(4, "10:00"), at(5, null), at(6, "14:00")]);
+    expect(got.map((x) => x.id)).toEqual([2, 4, 5, 1, 6, 3]);
+  });
   const items = [
     { id: 1, startTime: "09:00" },
     { id: 2, startTime: null },

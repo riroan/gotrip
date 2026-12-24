@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { ChevronUp } from "lucide-react";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
+import { tripHour } from "@/lib/booking-time";
 import { climateCityOn } from "@/lib/climate";
 import { AirportAccess } from "./airport-access";
 import { LocalGuideCard } from "./local-guide";
@@ -78,6 +79,10 @@ export function TodayView({
     );
   }
 
+  const hour = now ? tripHour(trip.timezone, now) : 12;
+  const night = hour < 4 ? "late" : hour >= 21 ? "evening" : null;
+  const homeBase = <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />;
+
   return (
     // 넓은 화면(1024px+)은 Plan 탭처럼 지도(왼쪽 고정) + 오늘 카드·일정(오른쪽) 2단
     <div className="flex-1 flex flex-col lg:grid lg:grid-cols-2 lg:items-start">
@@ -131,7 +136,10 @@ export function TodayView({
         {/* 순서: 지금 할 일(다음 일정·오늘 예약·이동) → 오늘 일정 → 오늘 안에 챙길 것 → 내일.
             예전엔 상황 카드가 최대 19개 일정 위에 쌓여 정작 오늘 일정이 몇 화면 아래로 밀렸음. */}
         <LocationNotice status={geo.status} onRetry={geo.refresh} />
+        {/* 자정부터 4시까지는 돌아가는 길이 먼저, 밤 9시부터는 다음 일정 바로 아래 */}
+        {night === "late" && homeBase}
         {now && <NextUp trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} onRecordExpense={onRecordExpense} />}
+        {night === "evening" && homeBase}
         {now && <SpotCards trip={trip} now={now} userLocation={userLocation} />}
         <DayDone trip={trip} todayIdx={todayIdx} />
         <TodayBookings trip={trip} todayIdx={todayIdx} />
@@ -154,7 +162,7 @@ export function TodayView({
         {/* 빈 오늘(한 달 살기엔 흔함) — 날씨에 맞는 날짜 미정 장소 하나를 한 번에 넣기 */}
         {now && <EmptyDaySuggest trip={trip} dayIdx={todayIdx} word="오늘" className="mt-2 mb-1 px-1" />}
         {now && <PickNow trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />}
-        <HomeBase trip={trip} todayIdx={todayIdx} now={now} userLocation={userLocation} />
+        {!night && homeBase}
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} onRecordExpense={onRecordExpense} />
         <RememberHere trip={trip} />
         <WrapUp trip={trip} todayIdx={todayIdx} />
