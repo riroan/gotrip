@@ -212,7 +212,8 @@ export function TripDetailClient({ initial, renderedAt, flash, initialTab = "pla
         {/* 데스크탑: 아래 탭 내용과 같은 폭으로 가운데 정렬 */}
         <div className="md:max-w-3xl md:mx-auto md:px-5">
         <div className="flex items-center gap-2 max-[359px]:gap-0.5 mb-3">
-          <Link href="/" aria-label="뒤로" className={iconButtonClass("md", "-ml-2")}>
+          {/* 홈도 미리 받아 둠 — 그새 바뀐 건 홈이 열리면서 새로 받음 (RefreshOnNewDay) */}
+          <Link href="/" prefetch aria-label="뒤로" className={iconButtonClass("md", "-ml-2")}>
             <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" aria-hidden>
               <path
                 d="M15 18l-6-6 6-6"

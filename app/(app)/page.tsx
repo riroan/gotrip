@@ -64,7 +64,7 @@ export default async function HomePage({
   return (
     <div className="flex-1 px-5 pt-8 pb-28 max-w-md lg:max-w-4xl mx-auto w-full">
       <InstallHint />
-      <RefreshOnNewDay />
+      <RefreshOnNewDay renderedAt={serverNow()} />
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-display font-bold tracking-tight">
           내 여행
@@ -149,6 +149,11 @@ export default async function HomePage({
       </Fab>
     </div>
   );
+}
+
+// 서버 컴포넌트는 요청마다 한 번 그려짐
+function serverNow() {
+  return Date.now();
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {

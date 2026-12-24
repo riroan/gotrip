@@ -140,8 +140,8 @@ async function networkFirstPage(event) {
   // 저장해 둔 화면을 먼저 보여 줘도 받던 건 끝까지 받아 다음에 쓰게
   event.waitUntil(live.catch(() => undefined));
   try {
-    // 여행 화면은 열리자마자 데이터를 따로 새로 받으니 일찍 보여 줘도 됨. 홈은 서버가 그린 그대로라 더 기다림.
-    const first = await inTime(live, /^\/trips\//.test(new URL(req.url).pathname) ? STILL_SLOW_MS : SLOW_MS);
+    // 저장해 둔 화면(홈·여행)은 열리면 스스로 새로 받으니 조금만 기다림
+    const first = await inTime(live, STILL_SLOW_MS);
     // 같은 주소로 저장해 둔 화면이 있을 때만 — 없으면 끝까지 기다림
     return first ?? (await cache.match(key)) ?? (await live);
   } catch {
