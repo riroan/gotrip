@@ -38,7 +38,7 @@ import { isIndoor, isOutdoor, isSunny, isWet, dryDay, tempChange } from "@/lib/w
 import { haptic } from "@/lib/haptic";
 import { budgetStatus, cashSpent, defaultCurrency, formatMoney, isTaxFreeCandidate, totalsByCurrency } from "@/lib/money";
 import { useKrwRates } from "@/lib/hooks/use-fx";
-import { bookingEventsOn, bookingIsoToInput, freeCancelDaysLeft, isMovingDay, reservedFor, tripHour, wallClockNow } from "@/lib/booking-time";
+import { bookingEventsOn, bookingIsoToInput, formatCountdown, freeCancelDaysLeft, isMovingDay, reservedFor, tripHour, wallClockNow } from "@/lib/booking-time";
 import { localDateIn } from "@/lib/hooks/use-trip-local-date";
 import { HotelIcon, PlaneIcon, ReserveIcon, TrainIcon } from "./booking-icons";
 import { CopyCode, LocationLink } from "./copy-code";
@@ -62,12 +62,16 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
   if (events.length === 0) return null;
   const moving = isMovingDay(events);
   const wall = now && wallClockNow(trip.timezone, now);
-  // 두 시간 지나면 끝난 것으로. 체크인은 늦게 가도 되니 빼고
-  const over = (time: string, label: string) =>
-    !!wall && label !== "체크인" && Date.parse(`${wall.slice(0, 16)}:00Z`) - Date.parse(`${date}T${time}:00Z`) > 2 * 3_600_000;
+  const left = (time: string) => (wall ? (Date.parse(`${date}T${time}:00Z`) - Date.parse(`${wall.slice(0, 16)}:00Z`)) / 60_000 : null);
   return (
     <ul className="mb-4 grid grid-cols-1 gap-2" aria-label="오늘의 예약">
       {events.map(({ booking, label, time }) => {
+        const min = left(time);
+        // 두 시간 지나면 끝난 것으로. 체크인은 늦게 가도 되니 빼고
+        const over = min != null && min < -120 && label !== "체크인";
+        // 곧 갈 식당·체험·열차 — 몇 분 남았는지와 가는 길 ("신오사카 → 도쿄" 는 타는 곳까지)
+        const soon = min != null && min > 0 && min <= 90 && label !== "도착" && (booking.kind === "activity" || booking.kind === "transport");
+        const goal = soon ? booking.location?.split(/\s*(?:→|->|➔|⇒)\s*/)[0].trim() : null;
         const Icon =
           booking.kind === "flight" ? PlaneIcon : booking.kind === "stay" ? HotelIcon : booking.kind === "activity" ? ReserveIcon : TrainIcon;
         const color =
@@ -82,7 +86,7 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
           <li
             key={`${booking.id}-${label}`}
             // 끝난 예약은 옅게 — 저녁에도 아침 체크아웃이 맨 위에서 할 일처럼 보이지 않게
-            className={cn("min-w-0 flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]", over(time, label) && "opacity-60")}
+            className={cn("min-w-0 flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-line)]", over && "opacity-60")}
           >
             <span
               aria-hidden
@@ -102,6 +106,7 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
                 </span>
                 <span className="min-w-0 flex-[1_1_9rem] line-clamp-2 text-body-s">{booking.title}</span>
               </div>
+              {soon && <div className="mt-0.5 text-micro font-semibold text-[var(--color-amber)] tabular-nums">{formatCountdown(min)} 남음</div>}
               {/* 오늘 비행기 출발 — 공항 도착 권장 시각 (국내선 1시간·국제선 2시간 전) */}
               {booking.kind === "flight" && label === "출발" && !(wall && wall > `${date}T${time}`) && (() => {
                 const by = airportBy(time, isDomesticRoute(`${booking.title} ${booking.location ?? ""}`));
@@ -129,6 +134,17 @@ export function TodayBookings({ trip, todayIdx }: { trip: TripDetail; todayIdx: 
                 <div className="mt-0.5 text-micro text-[var(--color-text-3)] line-clamp-2 break-words">{booking.notes}</div>
               )}
             </div>
+            {goal && (
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=${encodeURIComponent(goal)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${booking.title} 길찾기`}
+                className="pressable shrink-0 h-10 px-3 inline-flex items-center rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-caption font-semibold text-[var(--color-app)]"
+              >
+                길찾기
+              </a>
+            )}
           </li>
         );
       })}
@@ -1028,6 +1044,8 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
         !(it.startTime && computeItemTimeState(it.startTime, stayMinutes(today.items, i), today.date, now, trip.timezone) !== "past"),
     ) ?? [];
   if (!today || !tomorrow || left.length === 0 || (!morning && hour < 17)) return null;
+  // 저녁 8시 전에 시각 안 적은 곳 하나만 남았으면 바로 위 '다음 일정' 이 그곳 — 아직 갈 수 있음
+  if (!morning && hour < 20 && left.length === 1 && !left[0].startTime) return null;
 
   function apply(next: TripDetail) {
     qc.setQueryData(tripKey(trip.id), next);
