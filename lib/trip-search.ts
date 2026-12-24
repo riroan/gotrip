@@ -104,10 +104,10 @@ export function dayMatcher(query: string, today: string): ((iso: string, idx: nu
   return null;
 }
 
-export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide | null, max = 8, extras: ExtraInfo[] = []): TripSearchResult {
+/** 장소만 — 찾기와 '장소 추가' 가 같이 씀 */
+export function findPlaces(trip: TripDetail, query: string, max = 8): PlaceHit[] {
   const terms = query.trim().split(/\s+/).map(norm).filter(Boolean);
-  if (terms.length === 0) return EMPTY;
-
+  if (terms.length === 0) return [];
   // 장소 — 같은 장소가 여러 날에 있을 수 있음. 일정에 적은 메모로도.
   const uses = new Map<number, { days: number[]; memos: string[]; visited: boolean }>();
   trip.days.forEach((d, i) =>
@@ -120,7 +120,7 @@ export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide |
     }),
   );
   const words = terms.map((t) => placeWord(t, trip.places));
-  const places = byRank(
+  return byRank(
     [...trip.places].sort((a, b) => placeLabel(a).length - placeLabel(b).length),
     (p) => {
       const names = [p.alias, p.name];
@@ -139,6 +139,13 @@ export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide |
     const memo = inName ? null : lineWith(terms, [p.notes, ...(u?.memos ?? [])].filter(Boolean).join("\n"));
     return { placeId: p.id, title: placeLabel(p), sub: memo ?? placeSubLabel(p), days: u?.days ?? [], visited: !!u?.visited };
   });
+}
+
+export function searchTrip(trip: TripDetail, query: string, guide?: LocalGuide | null, max = 8, extras: ExtraInfo[] = []): TripSearchResult {
+  const terms = query.trim().split(/\s+/).map(norm).filter(Boolean);
+  if (terms.length === 0) return EMPTY;
+
+  const places = findPlaces(trip, query, max);
 
   const bookings = byRank(trip.bookings, (b) => rank(terms, [b.title], [b.code, b.location, b.notes], true), max).map((b) => ({
     bookingId: b.id,

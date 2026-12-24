@@ -8,7 +8,7 @@ import { nearestWithin, regionOn } from "@/lib/weather-regions";
 import { stayHomeOn } from "@/lib/day-hops";
 import { nearbyKeywordsFor } from "@/lib/nearby-keywords";
 import { CITY_FOOD, foodCityOf, foodName } from "@/lib/city-food";
-import { ClipboardPaste, House, Link2, LocateFixed, Plus, Search, Star } from "lucide-react";
+import { Check, ClipboardPaste, House, Link2, LocateFixed, Plus, Search, Star } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   usePlacesAutocomplete,
@@ -46,6 +46,7 @@ type RecentPlace = {
 import { useToast } from "@/lib/toast";
 import { getHere } from "@/lib/here";
 import { placeLabel } from "@/lib/place-label";
+import { findPlaces } from "@/lib/trip-search";
 import { chipClass, Input, DraggableSheet } from "@/components/ui";
 
 const count = (s: string, re: RegExp) => s.match(re)?.length ?? 0;
@@ -304,6 +305,12 @@ export function PlaceDialog({
       .sort((a, b) => count.get(b.id)! - count.get(a.id)!)
       .slice(0, 8);
   })();
+  // 저장해 둔 곳부터 — 구글에서 또 찾아 새로 만들면 메모(휴무·영업시간)가 안 따라오고, 오프라인이면 아예 못 찾음
+  const savedHits =
+    cachedTrip && dayId != null && query.trim().length >= 2 && !looksLikeMapsUrl(query)
+      ? findPlaces(cachedTrip, query).slice(0, 4)
+      : [];
+  const inThisDay = new Set(cachedTrip?.days.find((d) => d.id === dayId)?.items.map((it) => it.placeId));
   function addAgain(placeId: number, label: string) {
     if (addingId || tappedTwice(lastAddRef)) return;
     appendPlaceToTargetDay(placeId);
@@ -592,6 +599,38 @@ export function PlaceDialog({
             </button>
           )}
         </div>
+        {savedHits.length > 0 && (
+          <div className="mt-2">
+            <div className="text-micro font-semibold text-[var(--color-text-2)] mb-1.5">저장해 둔 곳</div>
+            <ul className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)] overflow-hidden">
+              {savedHits.map((h) => (
+                <li key={h.placeId}>
+                  <button
+                    type="button"
+                    onClick={() => addAgain(h.placeId, h.title)}
+                    // 넣은 뒤에도 줄은 그대로 — 사라지면 아래 버튼이 손가락 밑으로 올라왔음
+                    disabled={addingId !== null || inThisDay.has(h.placeId)}
+                    aria-label={inThisDay.has(h.placeId) ? `${h.title} — ${targetDayLabel} 에 있음` : `${h.title} ${targetDayLabel} 에 추가`}
+                    className="pressable w-full text-left px-3 py-2.5 min-h-[56px] flex items-center gap-3"
+                  >
+                    <span className="flex-1 min-w-0">
+                      <span className="flex items-baseline gap-2 min-w-0">
+                        <span className="font-medium text-body-s leading-tight truncate">{h.title}</span>
+                        <span className={cn("shrink-0 text-micro tabular-nums", h.visited ? "text-[var(--color-cyan)]" : "text-[var(--color-text-3)]")}>
+                          {h.days.length === 0 ? "날짜 미정" : `${h.visited ? "다녀옴 " : ""}D${h.days.slice(0, 3).join("·")}${h.days.length > 3 ? "…" : ""}`}
+                        </span>
+                      </span>
+                      {h.sub && <span className="block text-micro text-[var(--color-text-3)] truncate mt-0.5">{h.sub}</span>}
+                    </span>
+                    <span aria-hidden className="shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-full bg-[var(--color-elevated)] text-[var(--color-cyan)]">
+                      {inThisDay.has(h.placeId) ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {/* 원문 오류("Cannot read properties…")는 사람이 읽을 말이 아님 — 무슨 상황이고 뭘 하면 되는지 */}
         {(error || (!ready && query.trim() && !isMapsLink)) && (
           <p className="text-micro text-[var(--color-text-2)] mt-1.5">
@@ -656,6 +695,7 @@ export function PlaceDialog({
             </ul>
           </div>
         )}
+        {savedHits.length > 0 && predictions.length > 0 && <div className="mt-3 text-micro font-semibold text-[var(--color-text-2)]">구글에서 찾은 곳</div>}
         {predictions.length > 0 && (
           <ul className="mt-2 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)] overflow-hidden">
             {predictions.map((p) => {
