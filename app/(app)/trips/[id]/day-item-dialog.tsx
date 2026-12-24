@@ -3,6 +3,7 @@
 // Place + DayItem 통합 편집 시트.
 // 한 row 의 정보를 한 곳에서 편집 — 이름·주소는 검색 결과에서 자동 채워지므로 read-only.
 // 대신 별명(alias)으로 목록에 보일 이름을 직접 정할 수 있음.
+import { holdInPlace } from "@/lib/hold-in-place";
 import { AfterOpen } from "@/components/ui/after-open";
 import { shortTitle } from "@/lib/day-title";
 import { cn } from "@/lib/utils";
@@ -392,7 +393,8 @@ export function DayItemDialog({
         </>
         )}
 
-        <div>
+        {/* 메모의 휴무·영업시간이 이 일정과 안 맞으면 위에 경고 줄이 생김 — 쓰던 칸·누른 버튼이 밀리지 않게 */}
+        <div onInputCapture={(e) => holdInPlace(e.target as Element, 200)} onClickCapture={(e) => holdInPlace(e.target as Element, 200)}>
           <Label htmlFor="di-notes" optional>
             메모
           </Label>

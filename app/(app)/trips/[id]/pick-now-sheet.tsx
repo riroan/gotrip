@@ -9,6 +9,7 @@ import type { TripDetail } from "@/lib/hooks/use-trip-data";
 import { stayHomeOn } from "@/lib/day-hops";
 import { formatCountdown, wallClockNow } from "@/lib/booking-time";
 import { formatKm, walkMinutes } from "@/lib/geo";
+import { keepHeight } from "@/lib/hold-in-place";
 import { haptic } from "@/lib/haptic";
 import { nextFixed, pickNow, pickOne, type Candidate, type PickKind } from "@/lib/pick-now";
 import { placeLabel } from "@/lib/place-label";
@@ -121,7 +122,7 @@ function Body({ trip, todayIdx, now, userLocation, onDone }: Props & { onDone: (
   const fixed = nextFixed(trip.bookings, trip.days[todayIdx].date.slice(0, 10), wall);
 
   return (
-    <div className="mt-3">
+    <div className="mt-3" onClickCapture={(e) => keepHeight(e.currentTarget)}>
       {fixed && (
         <p role="status" className="mb-3 flex items-start gap-2 text-caption font-semibold text-[var(--color-amber)]">
           <Clock aria-hidden className="w-4 h-4 mt-0.5 shrink-0" />
