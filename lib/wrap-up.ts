@@ -53,6 +53,8 @@ const ARRIVAL_BY_TIMEZONE: Record<string, WrapUpItem[]> = {
   "Asia/Ho_Chi_Minh": [{ id: "grab", text: "그랩(Grab) 결제 수단 등록" }],
 };
 
-export function arrivalItems(timezone: string): WrapUpItem[] {
-  return [...(ARRIVAL_BY_TIMEZONE[timezone] ?? []), ...ARRIVAL_COMMON];
+/** has: 여행 메모에 이미 적어 둔 것 — 그건 할 일에서 뺌. 내리자마자 필요한 데이터가 맨 위 */
+export function arrivalItems(timezone: string, has: { garbage?: boolean; wifi?: boolean } = {}): WrapUpItem[] {
+  const [sim, ...rest] = ARRIVAL_COMMON;
+  return [sim, ...(ARRIVAL_BY_TIMEZONE[timezone] ?? []), ...rest].filter((i) => !(i.id === "garbage" && has.garbage) && !(i.id === "notes" && has.wifi));
 }

@@ -1395,9 +1395,13 @@ describe("wrapUpItems", () => {
 
 import { arrivalItems } from "@/lib/wrap-up";
 describe("arrivalItems", () => {
-  it("starts with country items and has unique ids", () => {
+  it("데이터가 맨 위, 메모에 이미 적은 건 뺌", () => {
+    expect(arrivalItems("Asia/Tokyo")[0].id).toBe("sim");
+    expect(arrivalItems("Asia/Tokyo", { garbage: true, wifi: true }).map((i) => i.id)).toEqual(["sim", "ic", "safety", "neighborhood"]);
+  });
+  it("country items come right after data, unique ids", () => {
     const jp = arrivalItems("Asia/Tokyo");
-    expect(jp[0].id).toBe("ic");
+    expect(jp[1].id).toBe("ic");
     expect(new Set(jp.map((i) => i.id)).size).toBe(jp.length);
   });
 });

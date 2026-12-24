@@ -1653,7 +1653,7 @@ export function Arrival({ trip, todayIdx }: { trip: TripDetail; todayIdx: number
       label="도착 후 할 일"
       sub={todayIdx === 0 ? "첫날" : "둘째 날"}
       storageKey={`gotrip:arrival:${trip.id}`}
-      items={arrivalItems(trip.timezone)}
+      items={arrivalItems(trip.timezone, { garbage: parseGarbage(trip.notes).length > 0, wifi: !!noteValue(trip.notes, WIFI_KEY) })}
     />
   );
 }
