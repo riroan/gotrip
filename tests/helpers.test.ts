@@ -982,6 +982,10 @@ describe("openHours — per weekday", () => {
     expect(outsideHours(n, "21:30", "2027-03-06")).toBe(null);
     expect(openHours(n).length).toBe(2); // 날짜 없이는 전부
     const jp = "営業時間 平日 11:00-21:00、土日祝 10:00-22:00";
+    // 2027-01-01 은 금요일이지만 공휴일 — 祝 쪽 시간으로. 祝 를 안 적었거나 '祝 休' 면 요일대로
+    expect(openHours(jp, "2027-01-01")).toEqual([{ open: 600, close: 1320 }]);
+    expect(openHours("영업: 평일 11:00-21:00, 주말 10:00-22:00", "2027-01-01")).toEqual([{ open: 660, close: 1260 }]);
+    expect(openHours("営業時間 月〜土 11:00-21:00 日祝休み", "2027-01-01")).toEqual([{ open: 660, close: 1260 }]);
     expect(openHours(jp, "2027-03-03")).toEqual([{ open: 660, close: 1260 }]);
     expect(openHours(jp, "2027-03-06")).toEqual([{ open: 600, close: 1320 }]);
     const ko = "영업: 평일 11-21, 주말 10-22";

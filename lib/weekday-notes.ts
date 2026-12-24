@@ -227,6 +227,8 @@ export const to24h = (line: string) =>
     .replace(/(\d{1,2})((?:[:：]\d{2})?)\s*([ap])\.?m\b\.?/gi, (_, h: string, mm: string, ap: string) => pm(ap, h) + mm);
 // 구글 지도 요일표 줄 — "수요일 오전 11:00~오후 9:00" / "水曜日 11:00～21:00" (영업 키워드 없이 요일로 시작)
 const WD_HOURS = /^\s*(?:[일월화수목금토]요일|[日月火水木金土]曜日?)[\s:：]*(?:오전|오후|午前|午後)?\s*\d{1,2}[:：시時]/;
+// "휴무: 月·祝" 이 아니라 시간이 같이 적힌 것만
+const HOLIDAY_HOURS = /(?:祝|공휴일)[^休휴]*\d/;
 /** date(YYYY-MM-DD)를 주면 요일이 적힌 토막("토·일 10-22", "수요일 11:00~21:00")은 그 요일 것만 */
 export function openHours(notes: string | null, date?: string): { open: number; close: number }[] {
   // 구글 지도에서 옮겨 적으면 "ランチ 11:30-14:00" / "ディナー 17:30-22:00" 처럼 줄이 나뉨 — 영업 줄을 모두 읽음
@@ -236,9 +238,13 @@ export function openHours(notes: string | null, date?: string): { open: number; 
   // "(L.O.21:30)" 같은 라스트 오더 괄호는 구간이 아님
   const segs = lines.flatMap((l) => to24h(l.replace(/[(（][^)）]*[)）]/g, "")).split(/[,，、/]/));
   const wd = date ? weekdayOf(date) : null;
+  // "平日 11-21, 土日祝 10-22" — 월요일이어도 공휴일이면 祝 쪽 시간. 祝 를 안 적은 가게는 요일대로
+  const holiday = !!date && segs.some((s) => HOLIDAY_HOURS.test(s)) && isJpHoliday(date);
   const out: { open: number; close: number }[] = [];
   for (const seg of segs) {
-    if (wd != null) {
+    if (holiday) {
+      if (!HOLIDAY_HOURS.test(seg)) continue;
+    } else if (wd != null) {
       // "平日 11-21, 土日祝 10-22" / "평일·주말" — 平日의 日 을 일요일로 읽지 않게 먼저 떼어 냄
       const days = [
         ...(/平日|평일/.test(seg) ? [1, 2, 3, 4, 5] : []),
