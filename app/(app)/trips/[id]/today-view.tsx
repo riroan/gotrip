@@ -151,6 +151,7 @@ export function TodayView({
         <TodayBookings trip={trip} todayIdx={todayIdx} />
         {todayIdx === 0 && <AirportAccess trip={trip} open className="mb-4" />}
         {todayIdx > 0 && todayIdx >= trip.days.length - 2 && <AirportAccess trip={trip} out className="mb-4" />}
+        {todayIdx === trip.days.length - 1 && <TaxRefundReminder trip={trip} todayIdx={todayIdx} />}
         <Arrival trip={trip} todayIdx={todayIdx} />
         <NoStayTonight trip={trip} todayIdx={todayIdx} onGoBooking={onGoBooking} />
         {now && <CarryOver trip={trip} todayIdx={todayIdx} now={now} />}
@@ -171,6 +172,8 @@ export function TodayView({
         {!night && homeBase}
         <TodaySpend trip={trip} todayIdx={todayIdx} onGoExpense={onGoExpense} onRecordExpense={onRecordExpense} />
         <RememberHere trip={trip} />
+        {/* 떠나기 전날은 짐 쌀 때 보게 */}
+        {todayIdx < trip.days.length - 1 && <TaxRefundReminder trip={trip} todayIdx={todayIdx} />}
         <WrapUp trip={trip} todayIdx={todayIdx} />
         <NewYearCard trip={trip} today={trip.days[todayIdx].date.slice(0, 10)} className="mb-4" />
         <ReservationDue trip={trip} todayIdx={todayIdx} />
@@ -184,7 +187,6 @@ export function TodayView({
           <NearbySaved trip={trip} todayIdx={todayIdx} userLocation={userLocation} />
           <SakuraSeason trip={trip} todayIdx={todayIdx} />
           <PollenDay trip={trip} todayIdx={todayIdx} />
-          <TaxRefundReminder trip={trip} todayIdx={todayIdx} />
         </MoreCards>
         {/* 회화·환율·긴급 번호 — 헤더 버튼으로도 열리니 Today 에선 일정 아래 */}
         <LocalGuideCard timezone={trip.timezone} city={climateCityOn(trip, trip.days[todayIdx]?.date.slice(0, 10))} notes={trip.notes} className="mt-4" dayIdx={todayIdx} date={trip.days[todayIdx]?.date.slice(0, 10)} last={todayIdx === trip.days.length - 1} months={[...new Set(trip.days.map((d) => Number(d.date.slice(5, 7))))]} />

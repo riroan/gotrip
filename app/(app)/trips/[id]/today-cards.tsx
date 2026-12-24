@@ -1312,11 +1312,14 @@ export function GarbageDay({ trip, todayIdx, now }: { trip: TripDetail; todayIdx
 }
 
 // 출국 전날·당일 — 면세 후보 쇼핑(엔화 5,000↑)이 있으면 공항 환급 잊지 않게. 2026.11 부터 일본 면세는
-// 매장에서 세금까지 내고 출국 때 세관에서 돌려받는 방식 → 영수증·물건·여권을 기내 수하물로.
+// 매장에서 세금까지 내고 출국 때 세관에서 돌려받는 방식 → 짐을 부치기 전에 확인 (부친 뒤엔 안 됨).
 export function TaxRefundReminder({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
   if (todayIdx < trip.days.length - 2) return null;
-  const items = trip.expenses.filter(isTaxFreeCandidate);
+  // 산 지 90일 안에 나가야 함 (석 달 넘게 있는 여행)
+  const last = Date.parse(trip.endDate.slice(0, 10));
+  const items = trip.expenses.filter((e) => isTaxFreeCandidate(e) && last - Date.parse(e.spentOn.slice(0, 10)) <= 90 * 86_400_000);
   if (items.length === 0) return null;
+  const names = [...new Set(items.map((e) => e.memo?.trim()).filter(Boolean))];
   const sum = items.reduce((a, e) => a + e.amount, 0);
   return (
     <div
@@ -1327,7 +1330,8 @@ export function TaxRefundReminder({ trip, todayIdx }: { trip: TripDetail; todayI
       <span className="flex-1 min-w-0 text-body-s">
         면세 환급 받을 쇼핑 <b className="tabular-nums">{items.length}건 · {formatMoney(sum, "JPY")}</b>
         <span className="block text-micro text-[var(--color-text-3)]">
-          출국 때 공항 세관 환급 — 여권·영수증·산 물건을 부치지 말고 들고 가기
+          {names.length > 0 && <span className="block truncate">{names.join(" · ")}</span>}
+          공항에서 짐 부치기 전에 면세 단말기부터 — 여권·영수증·물건을 바로 꺼낼 수 있게. 하나라도 먹거나 쓴 영수증은 환급이 안 돼
         </span>
       </span>
     </div>
