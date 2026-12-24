@@ -16,6 +16,7 @@ import { formatKm, haversineKm } from "@/lib/geo";
 import { haptic } from "@/lib/haptic";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
+import { shutYearEnd } from "@/lib/year-end";
 import { closedOn } from "@/lib/weekday-notes";
 
 type Assign = (list: { placeId: number; dayId: number; startTime: string | null }[], quiet?: boolean) => (() => Promise<void>) | undefined;
@@ -57,7 +58,7 @@ export function CourseCard({ trip, day, onAssign, onDone, onUndo }: { trip: Trip
   const dated = new Set(trip.days.flatMap((d) => d.items.map((it) => it.placeId)));
   const rows = course.stops.map(({ spot, start }) => {
     const mine = trip.places.filter((p) => hasSpot(spot, [p]));
-    return { spot, start, place: mine[0], placed: mine.some((p) => dated.has(p.id)), shut: closedOn(spotNotes(spot), iso) };
+    return { spot, start, place: mine[0], placed: mine.some((p) => dated.has(p.id)), shut: closedOn(spotNotes(spot), iso) || shutYearEnd(spot.ja, iso) };
   });
   // 다른 날에 이미 넣은 곳·쉬는 곳은 빼고
   const todo = rows.filter((r) => !r.placed && !r.shut);
@@ -181,7 +182,7 @@ function SpotList({ trip, list, day, onAssign }: { trip: TripDetail; list: CityS
           const has = day ? !!on : !!mine;
           // 숙소가 여럿이면 가장 가까운 숙소에서 (다른 도시 숙소면 안 적음)
           const km = Math.min(...stays.map((p) => haversineKm(s, { lat: p.lat!, lng: p.lng! }) ?? Infinity));
-          const shut = !!day && closedOn(spotNotes(s), day.date.slice(0, 10));
+          const shut = !!day && (closedOn(spotNotes(s), day.date.slice(0, 10)) || shutYearEnd(s.ja, day.date.slice(0, 10)));
           return (
             <li key={s.name} className="border-b border-[var(--color-line)] last:border-b-0">
               <button

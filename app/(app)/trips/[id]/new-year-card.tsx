@@ -14,6 +14,7 @@ import { placeLabel } from "@/lib/place-label";
 import { useToast } from "@/lib/toast";
 import { formatDayMarker } from "@/lib/trip-helpers";
 import { cn } from "@/lib/utils";
+import { closureRange, yearEndIn, yearEndOf } from "@/lib/year-end";
 
 const ICONS: Record<YearTip["key"], LucideIcon> = {
   train: TrainFront,
@@ -111,6 +112,7 @@ function Body({ trip, days }: { trip: TripDetail; days: string[] }) {
   const update = useUpdatePlace(trip.id);
   const visits = visitsOn(trip, days);
   const city = cityOf(stayHomeOn(trip, days[0])) ?? climateCityOf(trip);
+  const shut = yearEndIn(city, days);
   return (
     <>
       <ul className="mt-2 divide-y divide-[var(--color-line)]">
@@ -127,6 +129,26 @@ function Body({ trip, days }: { trip: TripDetail; days: string[] }) {
             </li>
           );
         })}
+        {shut.length > 0 && (
+          <li className="py-3 flex gap-3">
+            <CalendarX2 aria-hidden className="mt-0.5 w-4 h-4 shrink-0 text-[var(--color-cyan)]" />
+            <div className="flex-1 min-w-0">
+              <h3 className="text-body-s font-semibold">쉬는 명소</h3>
+              <ul className="mt-0.5 text-caption leading-relaxed text-[var(--color-text-2)]">
+                {shut.map((x) => (
+                  <li key={x.ja} className="py-0.5 flex gap-3">
+                    <span className="flex-1 min-w-0">
+                      {x.name}
+                      {x.part && ` ${x.part}`}
+                      {x.more && <span className="block text-micro text-[var(--color-text-3)]">{x.more}</span>}
+                    </span>
+                    <span className="shrink-0 font-mono tabular-nums">{closureRange(x)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        )}
       </ul>
       {visits.length > 0 && (
         <section aria-label="문 여는지 볼 곳" className="mt-4">
@@ -142,6 +164,7 @@ function Body({ trip, days }: { trip: TripDetail; days: string[] }) {
                   {rows.map(({ id, place }) => {
                     const { closed, own } = closedMark(place.notes, iso);
                     const label = placeLabel(place);
+                    const known = closed ? null : yearEndOf(place, iso);
                     return (
                       <li key={id} className="py-1.5 flex items-center gap-2">
                         <a
@@ -151,7 +174,15 @@ function Body({ trip, days }: { trip: TripDetail; days: string[] }) {
                           aria-label={`${label} 구글 지도에서 영업 확인`}
                           className="pressable flex-1 min-w-0 min-h-10 flex items-center gap-1.5 text-body-s"
                         >
-                          <span className={cn("min-w-0 line-clamp-2", closed && "text-[var(--color-text-3)] line-through")}>{label}</span>
+                          <span className={cn("min-w-0 line-clamp-2", closed && "text-[var(--color-text-3)] line-through")}>
+                            {label}
+                            {known && (
+                              <span className="block text-micro text-[var(--color-danger)]">
+                                {known.part ? `${known.part}은 ` : ""}
+                                {closureRange(known)} 쉬어
+                              </span>
+                            )}
+                          </span>
                           <ExternalLink aria-hidden className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-3)]" />
                         </a>
                         {closed && !own ? (
