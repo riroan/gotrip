@@ -39,15 +39,16 @@ export function parseTravelWallet(rows: string[][]) {
   return out;
 }
 
-/** 여행 기간 안이면서 아직 없는 것만 — 같은 날·통화·금액의 경비 하나가 가져올 것 하나를 '이미 있음'으로 지움 */
+/** 여행 기간 안이면서 아직 없는 것만 — 같은 날·통화·금액의 경비 하나가 가져올 것 하나를 '이미 있음'으로 지움.
+ * 현금으로 적은 건 카드 결제일 수 없어서 안 견줌 (같은 날 자판기 현금 160엔·카드 160엔) */
 export function pickNew(
   items: ImportedExpense[],
-  existing: { amount: number; currency: string; spentOn: string }[],
+  existing: { amount: number; currency: string; spentOn: string; cash?: boolean }[],
   range: { start: string; end: string },
 ) {
   const key = (e: { amount: number; currency: string; spentOn: string }) => `${e.spentOn.slice(0, 10)}|${e.currency}|${e.amount}`;
   const have = new Map<string, number>();
-  for (const e of existing) have.set(key(e), (have.get(key(e)) ?? 0) + 1);
+  for (const e of existing) if (!e.cash) have.set(key(e), (have.get(key(e)) ?? 0) + 1);
   const inTrip = items.filter((e) => e.spentOn >= range.start.slice(0, 10) && e.spentOn <= range.end.slice(0, 10));
   const add: ImportedExpense[] = [];
   for (const e of inTrip) {

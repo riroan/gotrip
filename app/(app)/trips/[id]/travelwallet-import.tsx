@@ -5,7 +5,7 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { tripKey, type TripDetail } from "@/lib/hooks/use-trip-data";
-import { apiJson } from "@/lib/hooks/trip-data/core";
+import { apiJson, newOnceKey } from "@/lib/hooks/trip-data/core";
 import { readXlsx, isEncrypted, XlsxError } from "@/lib/xlsx";
 import { parseTravelWallet, pickNew, type ImportedExpense } from "@/lib/travelwallet";
 import { formatMoney, totalsByCurrency } from "@/lib/money";
@@ -16,7 +16,7 @@ type Step =
   | { k: "idle" }
   | { k: "password"; file: Uint8Array; wrong?: boolean }
   | { k: "busy"; label: string }
-  | { k: "preview"; add: ImportedExpense[]; duplicate: number; outside: number };
+  | { k: "preview"; onceKey: string; add: ImportedExpense[]; duplicate: number; outside: number };
 
 export function TravelWalletImport({ trip }: { trip: TripDetail }) {
   const qc = useQueryClient();
@@ -32,7 +32,7 @@ export function TravelWalletImport({ trip }: { trip: TripDetail }) {
     try {
       const items = parseTravelWallet(await readXlsx(file, password));
       if (!items) throw new XlsxError("format");
-      setStep({ k: "preview", ...pickNew(items, trip.expenses, { start: trip.startDate, end: trip.endDate }) });
+      setStep({ k: "preview", onceKey: newOnceKey(), ...pickNew(items, trip.expenses, { start: trip.startDate, end: trip.endDate }) });
     } catch (e) {
       if (e instanceof XlsxError && e.code === "password") return setStep({ k: "password", file, wrong: true });
       setStep({ k: "idle" });
@@ -40,17 +40,21 @@ export function TravelWalletImport({ trip }: { trip: TripDetail }) {
     }
   }
 
-  async function save(add: ImportedExpense[]) {
+  async function save(preview: Extract<Step, { k: "preview" }>) {
+    const { add, onceKey } = preview;
+    setError(null);
     setStep({ k: "busy", label: "넣는 중…" });
     try {
-      await apiJson("/api/expenses/import", { method: "POST", body: { tripId: trip.id, items: add } });
+      await apiJson("/api/expenses/import", { method: "POST", onceKey, body: { tripId: trip.id, items: add } });
       await qc.invalidateQueries({ queryKey: tripKey(trip.id) });
       haptic();
       show({ variant: "success", title: `카드 결제 ${add.length}건 넣었어`, description: "분류는 가게 이름으로 짐작한 거라 틀리면 눌러서 고쳐" });
       setStep({ k: "idle" });
     } catch {
-      setStep({ k: "idle" });
-      setError("저장 못 했어 — 인터넷 연결 확인하고 다시");
+      // 답만 못 받았을 수도 있음 — 같은 표(onceKey)로 다시 눌러도 두 번 안 들어감
+      setStep(preview);
+      setError("저장됐는지 모르겠어 — 인터넷 연결 확인하고 다시 눌러 줘 (두 번 들어가진 않아)");
+      void qc.invalidateQueries({ queryKey: tripKey(trip.id) });
     }
   }
 
@@ -128,7 +132,7 @@ export function TravelWalletImport({ trip }: { trip: TripDetail }) {
           )}
           <div className="flex gap-2">
             {step.add.length > 0 && (
-              <button type="button" onClick={() => void save(step.add)} className="pressable tap-target px-3 h-9 rounded-[var(--radius-pill)] bg-[var(--color-cyan)] text-[var(--color-app)] text-caption font-semibold">
+              <button type="button" onClick={() => void save(step)} className="pressable tap-target px-3 h-9 rounded-[var(--radius-pill)] bg-[var(--color-cyan)] text-[var(--color-app)] text-caption font-semibold">
                 경비에 넣기
               </button>
             )}

@@ -182,6 +182,26 @@ export function ExpenseTab({
   const [dayIdx, setDayIdx] = useState(prefill?.dayIdx ?? (beforeTrip ? PRE : Math.max(0, todayIdx)));
   // 고치는 기록이 여행 기간 밖이면 그 날짜 그대로 (예전엔 저장하면 첫날로 바뀌었음)
   const [outsideDate, setOutsideDate] = useState<string | null>(null);
+  // 고치기 전의 새 기록 칸 — 고치고 나면 그대로 되돌림 (안 그러면 다음 기록이 고친 기록의 옛 날짜·통화로 들어감)
+  const [draft, setDraft] = useState<Pick<ExpenseCreateInput, "currency"> & { amount: string; category: string | null; memo: string; cash: boolean; dayIdx: number } | null>(null);
+  // 앱을 켜 둔 채 자정을 넘기면 '오늘'이던 날짜 칸도 새 날로 (직접 고른 다른 날은 그대로)
+  const [seenToday, setSeenToday] = useState(today);
+  if (today !== seenToday) {
+    setSeenToday(today);
+    const was = seenToday < startIso ? PRE : trip.days.findIndex((d) => d.date.slice(0, 10) === seenToday);
+    const now = trip.days.findIndex((d) => d.date.slice(0, 10) === today);
+    if (now >= 0 && was !== now) {
+      if (editing == null && dayIdx === was) {
+        setDayIdx(now);
+        // 여행 첫날이 됐으면 현지 통화·식비로
+        if (was === PRE && amount === "") {
+          setCurrency(localCur);
+          setCategory("food");
+        }
+      }
+      if (draft?.dayIdx === was) setDraft({ ...draft, dayIdx: now });
+    }
+  }
   const preDate = outsideDate ?? (beforeTrip ? today : addDaysUtc(startIso, -1).toISOString().slice(0, 10));
 
   const totals = useMemo(() => totalsByCurrency(trip.expenses), [trip.expenses]);
@@ -347,7 +367,6 @@ export function ExpenseTab({
     };
     if (editingId != null) {
       updateMut.mutate({ id: editingId, ...payload });
-      setEditingId(null);
     } else {
       createMut.mutate(payload);
     }
@@ -361,16 +380,30 @@ export function ExpenseTab({
       title: `${formatMoney(n, currency)} ${editingId != null ? "수정했어" : "기록했어"}`,
       description: `${payload.memo ?? catOf(category)?.label ?? "경비"}${cash ? " · 현금" : ""}${dayLabel}`,
     });
-    setAmount("");
-    setMemo("");
-    if (outsideDate) leaveOutside();
+    if (editingId != null) leaveEdit();
+    else {
+      setAmount("");
+      setMemo("");
+    }
   }
-  function leaveOutside() {
+  // 고치기를 마치면 적던 새 기록으로
+  function leaveEdit() {
+    setEditingId(null);
     setOutsideDate(null);
-    setDayIdx(beforeTrip ? PRE : Math.max(0, todayIdx));
+    setAmount(draft?.amount ?? "");
+    setMemo(draft?.memo ?? "");
+    if (draft) {
+      setCurrency(draft.currency);
+      setCategory(draft.category);
+      setCash(draft.cash);
+      setDayIdx(draft.dayIdx);
+    }
+    setDraft(null);
   }
 
   function startEdit(e: Expense) {
+    // 고치다가 다른 기록을 눌러도 처음 적던 걸 기억
+    if (editing == null) setDraft({ amount, currency, category, memo, cash, dayIdx });
     setEditingId(e.id);
     setAmount(String(e.amount));
     setCurrency(e.currency);
@@ -382,20 +415,19 @@ export function ExpenseTab({
     setOutsideDate(idx >= 0 ? null : e.spentOn.slice(0, 10));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-  function cancelEdit() {
-    if (outsideDate) leaveOutside();
-    setEditingId(null);
-    setAmount("");
-    setMemo("");
+  function removeRow(id: number, label: string) {
+    deleteWithUndo(id, label);
+    // 고치던 기록을 밀어서 지우면 고치기도 끝
+    if (id === editingId) leaveEdit();
   }
 
   const chip = chipClass;
   // 목록 행 콜백은 ref 로 최신 함수를 부르되 참조는 고정 — ExpenseGroups memo 유지
   const startEditRef = useRef(startEdit);
-  const deleteRef = useRef(deleteWithUndo);
+  const deleteRef = useRef(removeRow);
   useEffect(() => {
     startEditRef.current = startEdit;
-    deleteRef.current = deleteWithUndo;
+    deleteRef.current = removeRow;
   });
   const onEditRow = useCallback((e: Expense) => startEditRef.current(e), []);
   const onDeleteRow = useCallback((id: number, label: string) => deleteRef.current(id, label), []);
@@ -452,7 +484,7 @@ export function ExpenseTab({
           {editingId != null && (
             <button
               type="button"
-              onClick={cancelEdit}
+              onClick={leaveEdit}
               className="pressable shrink-0 h-11 px-3 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption"
             >
               취소
@@ -573,7 +605,7 @@ export function ExpenseTab({
             onClick={() => {
               const e = trip.expenses.find((x) => x.id === editingId);
               if (e) deleteWithUndo(e.id, `${e.memo ?? catOf(e.category)?.label ?? "경비"} ${formatMoney(e.amount, e.currency)}`);
-              cancelEdit();
+              leaveEdit();
             }}
             className="pressable tap-target self-start text-caption text-[var(--color-danger)]"
           >

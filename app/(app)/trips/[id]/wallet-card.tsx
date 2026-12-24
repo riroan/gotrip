@@ -80,7 +80,10 @@ export const WalletCard = memo(function WalletCard({ trip }: { trip: TripDetail 
           </button>
           <button
             type="button"
-            onClick={() => setMode(null)}
+            onClick={() => {
+              setMode(null);
+              setAmount("");
+            }}
             className="pressable shrink-0 h-11 px-3 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption"
           >
             취소

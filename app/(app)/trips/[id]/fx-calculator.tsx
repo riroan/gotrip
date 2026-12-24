@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { ArrowLeftRight, ChevronDown, Volume2 } from "lucide-react";
 import { chipClass } from "@/components/ui";
 import { cleanAmount, parseAmount } from "@/lib/amount-input";
+import { rateUnit } from "@/lib/fx";
 import { useKrwRates } from "@/lib/hooks/use-fx";
 import { readYen } from "@/lib/ja-phrase";
 import { formatMoney } from "@/lib/money";
@@ -95,7 +96,7 @@ export function FxCalculator({ currency, onSpeak }: { currency: string; onSpeak?
           <span className="text-display font-bold tabular-nums">{formatMoney(result, to)}</span>
         ) : (
           <span className="text-caption text-[var(--color-text-3)]">
-            1 {currency} ≈ {formatMoney(rate, "KRW")} · 최근 환율 기준
+            {formatMoney(rateUnit(rate), currency)} ≈ {formatMoney(rate * rateUnit(rate), "KRW")} · 최근 환율 기준
           </span>
         )}
       </div>

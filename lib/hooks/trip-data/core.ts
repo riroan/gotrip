@@ -213,7 +213,7 @@ export function resolveCreated(layout: TripLayout, known: ReadonlyMap<number, nu
 /** onceKey: 새로 만드는 요청에 붙는 표 — 보냈는데 답을 못 받아(지하철) 다시 보내도 서버가 한 번만 만듦.
  *  tempId: 화면에 먼저 보인 임시 id(음수). itemTempId: 장소와 같이 그 Day 에 넣은 임시 일정 */
 type Once = { onceKey?: string; tempId?: number; itemTempId?: number };
-const newOnceKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+export const newOnceKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const CREATES = new Set<string>(["createPlace", "createChecklist", "createBooking", "createExpense"]);
 /** 대기열에 저장되는 값에 넣어 둬야 앱을 껐다 켜도 같은 표로 다시 보냄 */
 export const withOnceKey = <V>(name: string, vars: V): V =>

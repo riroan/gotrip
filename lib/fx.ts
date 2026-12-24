@@ -13,6 +13,18 @@ export function totalInKrw(totals: Array<[string, number]>, rates: KrwRates): nu
   return Math.round(sum);
 }
 
+/** 환율 한 줄에 쓸 단위 — "1엔 ≈ ₩9", "1동 ≈ ₩0" 이 되지 않게 100·1000 단위로 */
+export function rateUnit(rate: number): number {
+  return [1, 100, 1000].find((u) => rate * u >= 20) ?? 10000;
+}
+
+/** 새로 못 받았을 때 전에 받아 둔 환율로 — 끊긴 연결이 멀쩡한 환율을 빈 값으로 덮지 않게 */
+export function lastRates(cached: Array<KrwRates | null | undefined>, want: string[]): KrwRates {
+  const out: KrwRates = {};
+  for (const r of cached) for (const c of want) if (r?.[c] && !out[c]) out[c] = r[c];
+  return out;
+}
+
 // Frankfurter 응답 (base=KRW, KRW→X) → X 1단위당 원화
 export function invertRates(fromKrw: Record<string, number>): KrwRates {
   const out: KrwRates = {};
