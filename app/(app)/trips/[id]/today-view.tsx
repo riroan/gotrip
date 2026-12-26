@@ -196,7 +196,7 @@ export function TodayView({
         {!leaving && <RememberHere trip={trip} />}
         {/* 떠나기 전날은 짐 쌀 때 보게 */}
         {todayIdx < trip.days.length - 1 && <TaxRefundReminder trip={trip} todayIdx={todayIdx} />}
-        <WrapUp trip={trip} todayIdx={todayIdx} />
+        <WrapUp trip={trip} todayIdx={todayIdx} onGoChecklist={onGoChecklist} />
         {!eve && newYear}
         {now && <ReservationDue trip={trip} todayIdx={todayIdx} now={now} />}
         <CancelDue trip={trip} withinDays={7} onGoBooking={onGoBooking} />

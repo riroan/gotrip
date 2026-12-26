@@ -44,6 +44,8 @@ export function NewYearCard({ trip, today, className }: { trip: TripDetail; toda
   const visits = visitsOn(trip, days);
   const eve = eveNight(today, cityIn(trip, today));
   const stock = stockUp(today, days, cityIn(trip, today), now ? tripHour(trip.timezone, now) : 0);
+  // 큰 마트가 닫기 전이면 아직 못 산 것도
+  const toBuy = stock ? trip.checklists.filter((c) => c.category === "buy" && !c.done).length : 0;
   const Lead = eve ? TrainFront : Sparkles;
   const range = days.length > 1 ? `${formatDayMarker(days[0])}–${formatDayMarker(days.at(-1)!)}` : formatDayMarker(days[0]);
   return (
@@ -57,7 +59,7 @@ export function NewYearCard({ trip, today, className }: { trip: TripDetail; toda
         <span className="flex-1 min-w-0 text-body-s">
           {eve ? <b>오늘 밤 돌아오는 전철</b> : <><b>연말연시</b>는 평소와 달라</>}
           {eve && <span className="block text-caption text-[var(--color-text-2)]">{eve}</span>}
-          {stock && <span className="block text-caption text-[var(--color-text-2)]">{stock}</span>}
+          {stock && <span className="block text-caption text-[var(--color-text-2)]">{stock}{toBuy > 0 && ` · 살 것 ${toBuy}개 남음`}</span>}
           <span className="block text-micro text-[var(--color-text-3)]">
             {range} · 밤 전철·장보기·휴무{visits.length > 0 && ` · 문 여는지 볼 곳 ${visits.length}곳`}
           </span>

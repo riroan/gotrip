@@ -16,7 +16,7 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { useLocalStorageString } from "@/lib/hooks/use-local-storage";
 import { formatDayMarker } from "@/lib/trip-helpers";
-import { CarTaxiFront, Check, ChevronRight, Flower2, Footprints, House, Link2, Receipt, Repeat, Star, TrainFront, Trash2, Wallet, X, MapPin } from "lucide-react";
+import { CarTaxiFront, Check, ChevronRight, Flower2, Footprints, House, Link2, Receipt, Repeat, ShoppingBasket, Star, TrainFront, Trash2, Wallet, X, MapPin } from "lucide-react";
 import { lastTrain } from "@/lib/last-train";
 import { CHECKOUT_KEY, DOOR_KEY, WIFI_KEY, cashOnly, closesBeforeEnd, fitHours, garbageOn, irregularClosed, minutesToClose, museumMaybeClosed, needsReservation, noHoursThatDay, noteValue, reservationOpens, openHours, outsideHours, parseGarbage, parseRoutines } from "@/lib/weekday-notes";
 import { shutLabel, shutOn } from "@/lib/year-end";
@@ -1695,7 +1695,7 @@ export function WeekPlan({ trip, todayIdx, now, onGoPlan }: { trip: TripDetail; 
 }
 
 // 체크 카드 (떠나기 전 할 일 · 도착 후 할 일) — 체크 상태는 이 기기에 (여행·카드별).
-function TodoCard({ label, sub, storageKey, items, onOwn }: { label: string; sub: string; storageKey: string; items: (WrapUpItem & { own?: number })[]; onOwn?: (id: number, text: string) => void }) {
+function TodoCard({ label, sub, storageKey, items, onOwn, foot }: { label: string; sub: string; storageKey: string; items: (WrapUpItem & { own?: number })[]; onOwn?: (id: number, text: string) => void; foot?: React.ReactNode }) {
   const [raw, setRaw] = useLocalStorageString(storageKey);
   const done = new Set((raw ?? "").split(",").filter(Boolean));
   const left = items.filter((it) => !done.has(it.id)).length;
@@ -1758,12 +1758,13 @@ function TodoCard({ label, sub, storageKey, items, onOwn }: { label: string; sub
           {expanded ? "접기" : `${hiddenCount}개 더 보기${left < items.length ? " (한 것 포함)" : ""}`}
         </button>
       )}
+      {foot}
     </section>
   );
 }
 
 // 떠나기 전 할 일 — 1주 넘는 여행의 마지막 사흘.
-export function WrapUp({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
+export function WrapUp({ trip, todayIdx, onGoChecklist }: { trip: TripDetail; todayIdx: number; onGoChecklist?: () => void }) {
   const show = trip.days.length >= 7 && todayIdx >= 0 && todayIdx >= trip.days.length - 3;
   const bought = show && !trip.timezone.startsWith("Asia/Seoul") ? totalsByCurrency(trip.expenses.filter((e) => e.category === "shopping")) : [];
   const update = useUpdateChecklist(trip.id);
@@ -1773,6 +1774,8 @@ export function WrapUp({ trip, todayIdx }: { trip: TripDetail; todayIdx: number 
   const dLeft = trip.days.length - 1 - todayIdx;
   const duty = rates && dutyItem(totalInKrw(bought, rates), rates.USD);
   const items = wrapUpItems(trip.timezone, dLeft);
+  // 가기 전에 사기로 한 것 — 이름을 봐야 어디서 살지 떠오름
+  const buy = trip.checklists.filter((c) => c.category === "buy" && !c.done);
   // 아직 더 살 수 있을 때는 맨 위, 떠나는 날엔 급한 것 셋(체크인·짐·반납) 다음
   if (duty) items.splice(dLeft > 0 ? 0 : 3, 0, duty);
   return (
@@ -1781,6 +1784,18 @@ export function WrapUp({ trip, todayIdx }: { trip: TripDetail; todayIdx: number 
       sub={dLeft === 0 ? "오늘 출발" : `출발 D-${dLeft}`}
       storageKey={`gotrip:wrapup:${trip.id}`}
       items={withOwnTodos(items, trip.checklists)}
+      foot={
+        buy.length > 0 && onGoChecklist && (
+          <button type="button" onClick={onGoChecklist} className="pressable w-full min-h-11 mt-1 pt-1 flex items-center gap-2.5 border-t border-[var(--color-line)] text-left">
+            <ShoppingBasket aria-hidden className="mx-0.5 w-4 h-4 shrink-0 text-[var(--color-cyan)]" />
+            <span className="flex-1 min-w-0 text-body-s">
+              못 산 것 {buy.length}개
+              <span className="block truncate text-micro text-[var(--color-text-3)]">{buy.map((c) => c.text).join(" · ")}</span>
+            </span>
+            <ChevronRight aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-text-3)]" />
+          </button>
+        )
+      }
       onOwn={(id, text) => {
         haptic();
         update.mutate({ id, done: true });
