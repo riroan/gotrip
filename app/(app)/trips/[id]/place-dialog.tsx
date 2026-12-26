@@ -48,6 +48,7 @@ import { getHere } from "@/lib/here";
 import { placeLabel } from "@/lib/place-label";
 import { findPlaces } from "@/lib/trip-search";
 import { findSame } from "@/lib/same-place";
+import { parseSpot } from "@/lib/trip-helpers";
 import { chipClass, Input, DraggableSheet } from "@/components/ui";
 
 const count = (s: string, re: RegExp) => s.match(re)?.length ?? 0;
@@ -602,7 +603,8 @@ export function PlaceDialog({
               onClick={async () => {
                 try {
                   const t = (await navigator.clipboard.readText()).trim();
-                  if (t) setQuery(looksLikeMapsUrl(t) ? t.slice(0, 10_000) : t.slice(0, 500));
+                  // 타베로그·블로그에서 복사한 글은 링크를 떼고 이름으로 검색
+                  if (t) setQuery(looksLikeMapsUrl(t) ? t.slice(0, 10_000) : (/https?:/.test(t) && parseSpot({ spot: "1", text: t })?.name) || t.slice(0, 500));
                 } catch {
                   show({ variant: "info", title: "붙여넣기가 막혀 있어", description: "입력칸을 길게 눌러 붙여넣어 줘" });
                 }
