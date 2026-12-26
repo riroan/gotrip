@@ -9,7 +9,7 @@ import { areasIn, inAreas } from "@/lib/areas";
 import { keepFree } from "@/lib/day-title";
 import { useState } from "react";
 import { shinkansenTip } from "@/lib/shinkansen";
-import { arrivalItems, dutyItem, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
+import { arrivalItems, dutyItem, withOwnTodos, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
 import { hasStayTonight } from "@/lib/stay-gaps";
 import { airportBy, isDomesticRoute } from "@/lib/airports";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
@@ -31,6 +31,7 @@ import {
   makeOptimisticId,
   savedItemId, tripKey, useLayoutMutation, useRemoveDayItem, useUpdateDayItem, useUpdatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { useToast } from "@/lib/toast";
+import { useUpdateChecklist } from "@/lib/hooks/trip-data/checklist";
 import { restoreItems, toLayout } from "@/lib/trip-layout";
 import { cn, safeHttpUrl } from "@/lib/utils";
 import { useTripWeather } from "@/lib/hooks/use-weather";
@@ -1694,13 +1695,13 @@ export function WeekPlan({ trip, todayIdx, now, onGoPlan }: { trip: TripDetail; 
 }
 
 // 체크 카드 (떠나기 전 할 일 · 도착 후 할 일) — 체크 상태는 이 기기에 (여행·카드별).
-function TodoCard({ label, sub, storageKey, items }: { label: string; sub: string; storageKey: string; items: WrapUpItem[] }) {
+function TodoCard({ label, sub, storageKey, items, onOwn }: { label: string; sub: string; storageKey: string; items: (WrapUpItem & { own?: number })[]; onOwn?: (id: number, text: string) => void }) {
   const [raw, setRaw] = useLocalStorageString(storageKey);
   const done = new Set((raw ?? "").split(",").filter(Boolean));
   const left = items.filter((it) => !done.has(it.id)).length;
   // 접힘: 안 한 것 3개만 (Today 가 길어져 오늘 일정이 화면 아래로 밀리지 않게). 펼치면 한 것까지 전부.
   const [expanded, setExpanded] = useState(false);
-  const shown = expanded ? items : items.filter((it) => !done.has(it.id)).slice(0, 3);
+  const shown = expanded ? items : items.filter((it) => !done.has(it.id)).slice(0, items.some((it) => it.own != null) ? 5 : 3);
   const hiddenCount = items.length - shown.length;
   const toggle = (id: string) => {
     haptic();
@@ -1726,7 +1727,7 @@ function TodoCard({ label, sub, storageKey, items }: { label: string; sub: strin
                 type="button"
                 role="checkbox"
                 aria-checked={checked}
-                onClick={() => toggle(it.id)}
+                onClick={() => (it.own != null ? onOwn?.(it.own, it.text) : toggle(it.id))}
                 className="pressable w-full min-h-11 flex items-start gap-2.5 py-1.5 text-left"
               >
                 <span
@@ -1765,6 +1766,8 @@ function TodoCard({ label, sub, storageKey, items }: { label: string; sub: strin
 export function WrapUp({ trip, todayIdx }: { trip: TripDetail; todayIdx: number }) {
   const show = trip.days.length >= 7 && todayIdx >= 0 && todayIdx >= trip.days.length - 3;
   const bought = show && !trip.timezone.startsWith("Asia/Seoul") ? totalsByCurrency(trip.expenses.filter((e) => e.category === "shopping")) : [];
+  const update = useUpdateChecklist(trip.id);
+  const { show: toast } = useToast();
   const rates = useKrwRates(bought.length > 0 ? [...bought.map(([c]) => c), "USD"] : []);
   if (!show) return null;
   const dLeft = trip.days.length - 1 - todayIdx;
@@ -1777,7 +1780,12 @@ export function WrapUp({ trip, todayIdx }: { trip: TripDetail; todayIdx: number 
       label="떠나기 전 할 일"
       sub={dLeft === 0 ? "오늘 출발" : `출발 D-${dLeft}`}
       storageKey={`gotrip:wrapup:${trip.id}`}
-      items={items}
+      items={withOwnTodos(items, trip.checklists)}
+      onOwn={(id, text) => {
+        haptic();
+        update.mutate({ id, done: true });
+        toast({ variant: "success", title: "준비물에서 체크했어", description: text, action: { label: "되돌리기", onClick: () => update.mutate({ id, done: false }) } });
+      }}
     />
   );
 }
