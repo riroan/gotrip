@@ -2,10 +2,12 @@
 
 // 구글 지도·블로그에서 '공유' 로 넘어온 장소 (/go/spot) — 이름·위치를 읽어 두고, 언제 갈지만 골라 담음.
 import { useEffect, useState } from "react";
-import { MapPin } from "lucide-react";
+import { MapPin, Search } from "lucide-react";
 import { Button, DraggableSheet, Input } from "@/components/ui";
 import { haversineKm } from "@/lib/geo";
 import { haptic } from "@/lib/haptic";
+import { inferCategory, usePlacesAutocomplete, type KeywordResult } from "@/lib/hooks/use-places-autocomplete";
+import { searchBias } from "@/lib/search-bias";
 import { useCreatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
 import { guessPlaceKind } from "@/lib/place-guess";
@@ -19,7 +21,7 @@ import { shutLabel, shutOn } from "@/lib/year-end";
 import { useAssignMany } from "./use-assign-many";
 
 type Props = { trip: TripDetail; todayIdx: number; spot: SharedSpot | null; onClose: () => void };
-type Read = { name: string | null; address?: string; lat: number | null; lng: number | null; url: string };
+type Read = { name: string | null; address?: string; lat: number | null; lng: number | null; url: string; googlePlaceId?: string; types?: string[] | null };
 
 export function SharedSpotSheet({ spot, onClose, ...rest }: Props) {
   return (
@@ -46,6 +48,9 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
   const [slow, setSlow] = useState(false);
   // '이미 담은 그곳이야' 를 눌렀는지 — 자리와 이름이 비슷해도 건물 안 다른 가게일 수 있어 묻고 나서만
   const [same, setSame] = useState(false);
+  // 블로그·타베로그·인스타처럼 위치가 없는 링크 — 이름으로 구글에서 찾아 고름 (누를 때만, 과금)
+  const { ready, findByKeyword } = usePlacesAutocomplete();
+  const [hits, setHits] = useState<KeywordResult[] | "finding" | null>(null);
   const create = useCreatePlace(trip.id);
   const assign = useAssignMany(trip);
   const { show } = useToast();
@@ -68,7 +73,7 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
   const name = typed ?? (place?.name || spot.name);
   const link = safeHttpUrl(place?.url ?? spot.link);
   const kmTo = (p: { lat: number | null; lng: number | null }) => (place ? haversineKm(p, place) : null);
-  const known = findSame(trip.places, { name, link, lat: place?.lat, lng: place?.lng });
+  const known = findSame(trip.places, { name, link: onMaps ? link : null, googlePlaceId: place?.googlePlaceId, lat: place?.lat, lng: place?.lng });
   const maybe = known ? undefined : trip.places.find((p) => (kmTo(p) ?? 9) < 0.1 && alike(name, [p.name, p.alias]));
   const saved = known ?? (same ? maybe : undefined);
   const waiting = read === "loading" && !saved;
@@ -77,6 +82,21 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
   const there = !!saved && (day ? day.items.some((it) => it.placeId === saved.id) : true);
   const target = saved ?? { name, lat: place?.lat ?? null, lng: place?.lng ?? null, notes: null };
   const shut = day && shutOn(target, day.date.slice(0, 10)) ? shutLabel(target, day.date.slice(0, 10)) : null;
+
+  const placeless = !saved && !waiting && place?.lat == null;
+
+  async function find() {
+    if (!name.trim() || hits === "finding") return;
+    setHits("finding");
+    const found = await findByKeyword(name, { bounds: searchBias(trip.places, trip.timezone, trip.title) });
+    setHits(found?.slice(0, 4) ?? null);
+    if (!found) show({ variant: "error", title: "찾지 못했어", description: "인터넷 연결을 확인하고 다시 눌러 줘" });
+  }
+  function pick(r: KeywordResult) {
+    setRead({ name: r.name, address: r.address ?? undefined, lat: r.lat, lng: r.lng, url: spot.link ?? "", googlePlaceId: r.placeId, types: r.types });
+    setTyped(null);
+    setHits(null);
+  }
 
   function add() {
     if (!name.trim() || there || (waiting && !slow)) return;
@@ -89,10 +109,10 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
         address: place?.address ?? null,
         lat: place?.lat ?? null,
         lng: place?.lng ?? null,
-        category: guessPlaceKind(name),
+        category: place?.googlePlaceId ? inferCategory(place.types, name) : guessPlaceKind(name),
         link: link && link.length <= 500 ? link : null,
         notes: null,
-        googlePlaceId: null,
+        googlePlaceId: place?.googlePlaceId ?? null,
       });
     show({ variant: "success", title: day ? `${formatDayMarker(day.date)}에 넣었어` : "날짜 미정으로 모아둠", description: saved ? placeLabel(saved) : name.trim() });
     onClose();
@@ -127,6 +147,34 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
                   : "위치 없이 이름과 링크만 담겨"}
         </span>
       </p>
+      {placeless && ready && (
+        <div className="-mt-1 flex flex-col gap-1.5">
+          <button
+            type="button"
+            onClick={find}
+            disabled={!name.trim() || hits === "finding"}
+            className="pressable self-start h-11 px-3 inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption font-semibold disabled:opacity-60"
+          >
+            <Search aria-hidden className="w-4 h-4" />
+            {hits === "finding" ? "찾는 중…" : "이 이름으로 위치 찾기"}
+          </button>
+          {Array.isArray(hits) &&
+            (hits.length === 0 ? (
+              <p className="text-caption text-[var(--color-text-3)]">여행지 근처엔 없어 — 가게 이름만 남기고 다시 찾아 봐</p>
+            ) : (
+              <ul aria-label="찾은 곳" className="rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-surface)] divide-y divide-[var(--color-line)] overflow-hidden">
+                {hits.map((r) => (
+                  <li key={r.placeId}>
+                    <button type="button" onClick={() => pick(r)} className="pressable w-full min-h-[52px] px-3 py-2 text-left">
+                      <span className="block text-body-s font-medium truncate">{r.name}</span>
+                      {r.address && <span className="block text-micro text-[var(--color-text-3)] truncate">{r.address}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ))}
+        </div>
+      )}
       {maybe && !same && (
         <button type="button" onClick={() => setSame(true)} className="pressable -mt-2 self-start min-h-11 text-left text-caption font-semibold text-[var(--color-cyan)]">
           혹시 담아 둔 &lsquo;{placeLabel(maybe)}&rsquo; 그곳이면 눌러 줘

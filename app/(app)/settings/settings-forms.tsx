@@ -462,7 +462,7 @@ function Shortcuts() {
           <li>단축어 앱에서 새 단축어를 만들고, 정보(ⓘ)에서 &lsquo;공유 시트에서 보기&rsquo;를 켜</li>
           <li>&lsquo;URL 인코딩&rsquo; 동작을 넣어 — 대상은 &lsquo;단축어 입력&rsquo;</li>
           <li>&lsquo;URL 열기&rsquo; 동작에 위의 장소 담기 주소를 붙이고, 바로 뒤에 &lsquo;URL 인코딩된 텍스트&rsquo;</li>
-          <li>이제 구글 지도·Apple 지도에서 공유 → 이 단축어를 고르면 담는 창이 떠</li>
+          <li>이제 구글 지도·Apple 지도에서 공유 → 이 단축어를 고르면 담는 창이 떠. 타베로그·블로그 글도 이름으로 위치를 찾아 담을 수 있어</li>
         </ol>
         <p className="mt-1.5 text-micro text-[var(--color-text-3)]">
           아이폰은 사파리에서 열리니 처음 한 번은 로그인해. 안드로이드는 홈 화면에 추가해 두면 공유 목록에 gotrip 이 나와.
