@@ -47,6 +47,7 @@ import { useToast } from "@/lib/toast";
 import { getHere } from "@/lib/here";
 import { placeLabel } from "@/lib/place-label";
 import { findPlaces } from "@/lib/trip-search";
+import { findSame } from "@/lib/same-place";
 import { chipClass, Input, DraggableSheet } from "@/components/ui";
 
 const count = (s: string, re: RegExp) => s.match(re)?.length ?? 0;
@@ -113,6 +114,21 @@ export function PlaceDialog({
     layoutMut.mutate(toLayout(next)); // 실패 토스트는 훅이 띄움
   }
 
+  // 이미 담아 둔 곳이면 그걸 그대로 씀 — 새로 만들면 적어 둔 메모·휴무·별점이 안 따라왔음. 아니면 false
+  function reuse(x: Parameters<typeof findSame>[1]): boolean {
+    const t = qc.getQueryData<TripDetail>(tripKey(tripId));
+    const had = t && findSame(t.places.filter((p) => p.id > 0), x); // 아직 저장 안 끝난 곳(음수 id)은 빼고
+    if (!t || !had) return false;
+    const day = t.days.find((d) => d.id === dayId);
+    if (day?.items.some((it) => it.placeId === had.id) || dayId == null)
+      show({ variant: "info", title: day ? `${targetDayLabel} 에 이미 있어` : "이미 담아 둔 곳이야", description: placeLabel(had) });
+    else {
+      appendPlaceToTargetDay(had.id);
+      show({ variant: "success", title: `${targetDayLabel} 에 추가됨`, description: `${placeLabel(had)} — 담아 둔 메모 그대로` });
+    }
+    return true;
+  }
+
   // 검색 input ref — 시트 열림과 quick add 후 자동 focus.
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -139,6 +155,11 @@ export function PlaceDialog({
   const quickAddFromPrediction = useCallback(
     async (p: AutocompletePrediction) => {
       if (addingId) return; // 중복 방지
+      if (reuse({ name: "", googlePlaceId: p.placeId })) {
+        setQuery("");
+        clear();
+        return;
+      }
       setAddingId(p.placeId);
       try {
         const details = await getDetails(p.placeId);
@@ -263,6 +284,7 @@ export function PlaceDialog({
   const lastAddRef = useRef(0);
   async function addKeywordResult(r: KeywordResult) {
     if (addingId || tappedTwice(lastAddRef)) return;
+    if (reuse({ name: r.name, googlePlaceId: r.placeId, lat: r.lat, lng: r.lng })) return;
     setAddingId(r.placeId);
     try {
       // dayId 를 함께 보내 서버가 한 요청에서 그 Day 끝에 넣음. 응답을 기다리지 않음 — 오프라인이면
@@ -442,6 +464,10 @@ export function PlaceDialog({
           failed++;
           continue;
         }
+        if (reuse({ name: data.name ?? "", link: data.url, lat: data.lat, lng: data.lng })) {
+          ok++;
+          continue;
+        }
         createMut.mutate({
           dayId: dayId ?? null,
           name: data.name ?? "지도에서 가져온 장소",
@@ -490,6 +516,11 @@ export function PlaceDialog({
             ? { variant: "error", title: "링크를 너무 많이 불러왔어", description: "몇 분 뒤에 다시 해줘" }
             : { variant: "error", title: "링크에서 장소를 못 찾았어", description: "장소 페이지의 공유 링크인지 확인해줘" },
         );
+        return;
+      }
+      if (reuse({ name: data.name ?? "", link: data.url, lat: data.lat, lng: data.lng })) {
+        setQuery("");
+        clear();
         return;
       }
       const name = data.name ?? "지도에서 가져온 장소";
@@ -649,7 +680,7 @@ export function PlaceDialog({
             disabled={addingId !== null}
             className="pressable mt-2 w-full h-11 rounded-[var(--radius-md)] bg-[var(--color-cyan)] text-[var(--color-app)] text-body-s font-semibold disabled:opacity-60"
           >
-            {addingId === "maps-link" ? "링크 읽는 중…" : <><Link2 aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />{mapsUrls.length > 1 ? `구글 지도 링크 ${mapsUrls.length}개 한 번에 추가` : "구글 지도 링크에서 장소 추가"}</>}
+            {addingId === "maps-link" ? "링크 읽는 중…" : <><Link2 aria-hidden className="inline w-4 h-4 mr-1 align-[-0.15em]" />{mapsUrls.length > 1 ? `지도 링크 ${mapsUrls.length}개 한 번에 추가` : "지도 링크에서 장소 추가"}</>}
           </button>
         )}
         {!query.trim() && recentSuggestions.length > 0 && (

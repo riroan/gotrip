@@ -9,6 +9,7 @@ import { haptic } from "@/lib/haptic";
 import { useCreatePlace, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { looksLikeMapsUrl } from "@/lib/maps-url";
 import { guessPlaceKind } from "@/lib/place-guess";
+import { findSame } from "@/lib/same-place";
 import { soundsLike } from "@/lib/sound-match";
 import { placeLabel } from "@/lib/place-label";
 import { useToast } from "@/lib/toast";
@@ -67,8 +68,7 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
   const name = typed ?? (place?.name || spot.name);
   const link = safeHttpUrl(place?.url ?? spot.link);
   const kmTo = (p: { lat: number | null; lng: number | null }) => (place ? haversineKm(p, place) : null);
-  // 같은 링크이거나 이름이 똑같을 때만 같은 곳 (이름이 같아도 멀면 다른 지점)
-  const known = trip.places.find((p) => (!!link && p.link === link) || (!!name.trim() && [p.name, p.alias].includes(name.trim()) && (kmTo(p) ?? 0) < 0.3));
+  const known = findSame(trip.places, { name, link, lat: place?.lat, lng: place?.lng });
   const maybe = known ? undefined : trip.places.find((p) => (kmTo(p) ?? 9) < 0.1 && alike(name, [p.name, p.alias]));
   const saved = known ?? (same ? maybe : undefined);
   const waiting = read === "loading" && !saved;
