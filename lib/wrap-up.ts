@@ -48,22 +48,25 @@ export function wrapUpItems(timezone: string, dLeft = 2): WrapUpItem[] {
   return [...all.filter((i) => LAST_DAY.includes(i.id)), ...all.filter((i) => !LAST_DAY.includes(i.id))];
 }
 
-// 준비물에 직접 적은 것과 겹치면 기본 항목은 빼는 말
+// 준비물에 직접 적은 것과 겹치면 기본 항목은 빼는 말 (숙소 체크인·한국 집 정리는 다른 일)
 const SAME: Record<string, RegExp> = {
-  checkin: /체크 ?인/,
+  checkin: /^(?!.*(?:숙소|호텔)).*체크 ?인/,
   ic: /(?:이코카|스이카|파스모|이지 ?카드|IC ?카드|icoca|suica|pasmo).*(?:환불|잔액|털|쓰기)/i,
-  luggage: /공항.*택배|택배.*공항|空港宅配/,
+  luggage: /공항.*택배 ?(?:보내|부치)|空港宅配/,
   garbage: /쓰레기.*(?:수거|버리|내놓|정리)/,
   fridge: /냉장고/,
 };
+/** 직접 적은 말과 같은 기본 항목의 id — 그걸 체크하면 기본 항목도 한 것으로 */
+export const sameAs = (text: string): string[] => Object.keys(SAME).filter((id) => SAME[id].test(text));
 
-/** 준비물 탭에 직접 적어 둔 안 끝난 일을 앞에 (살 것 제외) — 기본 항목과 같은 말이면 직접 적은 것만 (체크해도 기본 항목이 되살아나지 않게 끝낸 것까지 봄) */
+/** 준비물 탭에 직접 적어 둔 안 끝난 일을 앞에 (살 것 제외) — 기본 항목과 같은 말이면 직접 적은 것만.
+ *  예전에 끝낸 것(출국 때 온라인 체크인)은 겹침으로 안 봄 */
 export function withOwnTodos(items: WrapUpItem[], list: { id: number; text: string; category: string | null; done: boolean }[]): (WrapUpItem & { own?: number })[] {
-  const all = list.filter((c) => c.category !== "buy" && c.text.trim());
-  const own = all.filter((c) => !c.done);
+  const own = list.filter((c) => !c.done && c.category !== "buy" && c.text.trim());
+  const same = new Set(own.flatMap((c) => sameAs(c.text)));
   const mine = own.map((c) => ({ id: `own${c.id}`, text: c.text, own: c.id }));
   // 출발 전에 못 챙긴 짐이 많이 남아 있어도 기본 항목이 밀려나지 않게 셋만 앞에
-  return [...mine.slice(0, 3), ...items.filter((it) => !all.some((c) => SAME[it.id]?.test(c.text))), ...mine.slice(3)];
+  return [...mine.slice(0, 3), ...items.filter((it) => !same.has(it.id)), ...mine.slice(3)];
 }
 
 // 도착 후 할 일 — 1주 넘는 여행의 첫 이틀. 동네에 '사는' 준비.

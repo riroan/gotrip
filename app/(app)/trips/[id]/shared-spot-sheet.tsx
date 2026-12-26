@@ -86,7 +86,8 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
   const shut = day && shutOn(target, day.date.slice(0, 10)) ? shutLabel(target, day.date.slice(0, 10)) : null;
 
   const picked = !!place?.googlePlaceId;
-  const placeless = !waiting && (picked || (!saved && place?.lat == null));
+  // 이름만 같은 다른 지점일 수도 있어, 저장한 곳과 같아 보여도 찾을 수 있게
+  const placeless = !waiting && (picked || (place?.lat == null && !(saved && onMaps)));
 
   async function find() {
     if (!name.trim() || hits === "finding") return;
@@ -99,6 +100,7 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
   function pick(r: KeywordResult) {
     setRead({ name: r.name, address: r.address ?? undefined, lat: r.lat, lng: r.lng, url: spot.link ?? "", googlePlaceId: r.placeId, types: r.types });
     setTyped(null);
+    setSame(false);
     setFolded(true);
   }
 
@@ -160,7 +162,7 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
             className="pressable self-start h-11 px-3 inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption font-semibold disabled:opacity-60"
           >
             <Search aria-hidden className="w-4 h-4" />
-            {hits === "finding" ? "찾는 중…" : picked && folded ? "다른 곳으로 바꾸기" : "이 이름으로 위치 찾기"}
+            {hits === "finding" ? "찾는 중…" : picked && folded ? "다른 곳으로 바꾸기" : saved ? "다른 지점이면 위치 찾기" : "이 이름으로 위치 찾기"}
           </button>
           {!folded && Array.isArray(hits) &&
             (hits.length === 0 ? (

@@ -457,7 +457,7 @@ export function PlaceDialog({
     if (addingId) return;
     setAddingId("maps-link");
     let ok = 0;
-    let failed = 0;
+    const bad: string[] = [];
     let already = 0;
     try {
       for (const url of mapsUrls) {
@@ -471,7 +471,7 @@ export function PlaceDialog({
           ? ((await res.json().catch(() => null)) as { name: string | null; address?: string; lat: number | null; lng: number | null; url: string } | null)
           : null;
         if (!data) {
-          failed++;
+          bad.push(url);
           continue;
         }
         const had = reuse({ name: data.name ?? "", link: data.url, lat: data.lat, lng: data.lng }, true);
@@ -494,15 +494,15 @@ export function PlaceDialog({
         ok++;
       }
       // 한 번에 못 넣은 링크는 입력칸에 남겨 이어서
-      const rest = allMapsUrls.slice(ok + failed + already);
-      const waiting = ok + failed + already < mapsUrls.length;
+      const rest = allMapsUrls.slice(ok + bad.length + already);
+      const waiting = ok + bad.length + already < mapsUrls.length;
       show({
         variant: ok > 0 ? "success" : already > 0 ? "info" : "error",
-        title: ok > 0 ? `${ok}곳 ${dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`}` : already > 0 ? "모두 이미 담아 둔 곳이야" : "링크에서 장소를 못 찾았어",
-        description: [ok > 0 && already > 0 && `${already}곳은 이미 있음`, failed > 0 && `${failed}개는 못 읽음`, rest.length > 0 && `남은 ${rest.length}개는 ${waiting ? "몇 분 뒤 " : ""}다시 눌러 줘`].filter(Boolean).join(" · ") || undefined,
+        title: ok > 0 ? `${ok}곳 ${dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`}` : already > 0 ? `${bad.length + rest.length === 0 ? "모두" : `${already}곳은`} 이미 담아 둔 곳이야` : "링크에서 장소를 못 찾았어",
+        description: [ok > 0 && already > 0 && `${already}곳은 이미 있음`, bad.length > 0 && `${bad.length}개는 못 읽어서 남겨 둠`, rest.length > 0 && `남은 ${rest.length}개는 ${waiting ? "몇 분 뒤 " : ""}다시 눌러 줘`].filter(Boolean).join(" · ") || undefined,
       });
       if (ok + already > 0) {
-        setQuery(rest.join(" "));
+        setQuery([...bad, ...rest].join(" "));
         clear();
       }
     } finally {

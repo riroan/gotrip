@@ -178,7 +178,8 @@ function DayItemRowImpl({
                   e.stopPropagation();
                   onEdit(item.id, place.id);
                 }}
-                aria-label={`${label} 편집`}
+                // 화면에 보이는 시각으로도 부를 수 있게 (음성 명령)
+                aria-label={[item.startTime && `${item.startTime}${item.durationMin ? `–${addMinutes(item.startTime, item.durationMin) ?? `+${item.durationMin}m`}` : ""}`, label, "편집"].filter(Boolean).join(" ")}
                 className="pressable shrink-0 -my-0.5 px-1 py-0.5 -mx-1 rounded-[var(--radius-xs)] hover:bg-[var(--color-elevated)] transition-colors"
               >
                 {item.startTime ? (

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect";
-import { withOwnTodos, wrapUpItems } from "@/lib/wrap-up";
+import { sameAs, withOwnTodos, wrapUpItems } from "@/lib/wrap-up";
 
 describe("떠나기 전 할 일에 직접 적은 준비물", () => {
   const c = (id: number, text: string, extra = {}) => ({ id, text, category: null as string | null, done: false, ...extra });
@@ -16,8 +16,11 @@ describe("떠나기 전 할 일에 직접 적은 준비물", () => {
     expect(list.slice(0, 4).map((x) => x.own != null)).toEqual([true, true, true, false]);
     expect(list.slice(-2).map((x) => x.own)).toEqual([4, 5]);
   });
-  it("체크해도 같은 말의 기본 항목이 되살아나지 않음", () => {
-    expect(withOwnTodos(base, [c(1, "KE724 온라인 체크인", { done: true })]).map((x) => x.id)).toEqual(base.filter((x) => x.id !== "checkin").map((x) => x.id));
+  it("예전에 끝낸 것·숙소 체크인은 기본 항목을 안 가림", () => {
+    expect(withOwnTodos(base, [c(1, "온라인 체크인", { done: true })])).toEqual(base);
+    expect(sameAs("숙소 체크인 안내 저장")).toEqual([]);
+    expect(sameAs("KE724 온라인 체크인")).toEqual(["checkin"]);
+    expect(sameAs("인천공항 유심 택배 수령")).toEqual([]);
   });
   it("없으면 그대로", () => expect(withOwnTodos(base, [])).toEqual(base));
 });

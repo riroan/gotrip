@@ -132,7 +132,7 @@ export function RememberHere({ trip }: { trip: TripDetail }) {
     "pressable flex-1 min-w-0 h-11 px-1 inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-line)] text-caption font-semibold disabled:opacity-60";
   return (
     <section aria-label="지금 여기 기억하기" className="mb-4">
-      <h3 className="mb-1.5 text-caption font-semibold text-[var(--color-text-3)]">지금 여기 기억하기</h3>
+      <h2 className="mb-1.5 text-caption font-semibold text-[var(--color-text-3)]">지금 여기 기억하기</h2>
       <div className="flex gap-1.5">
         {(["bike", "locker"] as const).map((kind) => {
           const { Icon, button } = KIND[kind];

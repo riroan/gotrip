@@ -34,7 +34,12 @@ export function SharedTripView({ trip, todayIdx = -1 }: { trip: SharedTrip; toda
   const events = trip.days.map((d) => bookingEventsOn(bookings, d.date.toISOString().slice(0, 10)));
   const blank = (i: number) => i !== todayIdx && !!trip.days[i] && !trip.days[i].title && trip.days[i].items.length === 0 && events[i].length === 0;
   // 여행 중에 보는 가족에겐 지금부터가 먼저 — 끝난 예약·지난 날은 접어 둠
-  const isPast = (b: SharedTrip["bookings"][number]) => todayIdx >= 0 && isBookingPast({ ...b, startAt: b.startAt.toISOString(), endAt: b.endAt?.toISOString() ?? null }, trip.timezone);
+  const isPast = (b: SharedTrip["bookings"][number]) => {
+    // 체크아웃을 안 적은 숙소는 아직 묵는 중일 수 있고, 오늘 끝난 건 아직 볼 일이 있음 (예약 탭과 같게)
+    if (todayIdx < 0 || (b.kind === "stay" && !b.endAt)) return false;
+    const end = (b.endAt ?? b.startAt).toISOString();
+    return isBookingPast({ ...b, startAt: b.startAt.toISOString(), endAt: end }, trip.timezone) && end.slice(0, 10) < trip.days[todayIdx].date.toISOString().slice(0, 10);
+  };
   const done = trip.bookings.filter(isPast);
   const ahead = trip.bookings.filter((b) => !isPast(b));
   const bookingRow = (b: SharedTrip["bookings"][number]) => (

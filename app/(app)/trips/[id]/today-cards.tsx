@@ -9,7 +9,7 @@ import { areasIn, inAreas } from "@/lib/areas";
 import { keepFree } from "@/lib/day-title";
 import { useState } from "react";
 import { shinkansenTip } from "@/lib/shinkansen";
-import { arrivalItems, dutyItem, withOwnTodos, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
+import { arrivalItems, dutyItem, sameAs, withOwnTodos, wrapUpItems, type WrapUpItem } from "@/lib/wrap-up";
 import { hasStayTonight } from "@/lib/stay-gaps";
 import { airportBy, isDomesticRoute } from "@/lib/airports";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
@@ -1338,7 +1338,7 @@ export function HomeBase({
           href={googleDirectionsUrl(stay, "transit")}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`${placeLabel(stay)}로 돌아가는 길 (대중교통)`}
+          aria-label={`돌아가기 — ${placeLabel(stay)}까지 대중교통 길찾기`}
           className={`${pill} bg-[var(--color-cyan)] text-[var(--color-app)]`}
         >
           <TrainFront aria-hidden className="w-4 h-4 mr-1" />
@@ -1703,6 +1703,12 @@ function TodoCard({ label, sub, storageKey, items, onOwn, foot }: { label: strin
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? items : items.filter((it) => !done.has(it.id)).slice(0, items.some((it) => it.own != null) ? 5 : 3);
   const hiddenCount = items.length - shown.length;
+  // 직접 적은 걸 체크하면 겹쳐서 숨긴 기본 항목도 한 것으로 — 그 자리에 다시 나타나지 않게
+  const tickOwn = (id: number, text: string) => {
+    const same = sameAs(text);
+    if (same.length > 0) setRaw([...new Set([...done, ...same])].join(","));
+    onOwn?.(id, text);
+  };
   const toggle = (id: string) => {
     haptic();
     const next = new Set(done);
@@ -1727,7 +1733,7 @@ function TodoCard({ label, sub, storageKey, items, onOwn, foot }: { label: strin
                 type="button"
                 role="checkbox"
                 aria-checked={checked}
-                onClick={() => (it.own != null ? onOwn?.(it.own, it.text) : toggle(it.id))}
+                onClick={() => (it.own != null ? tickOwn(it.own, it.text) : toggle(it.id))}
                 className="pressable w-full min-h-11 flex items-start gap-2.5 py-1.5 text-left"
               >
                 <span

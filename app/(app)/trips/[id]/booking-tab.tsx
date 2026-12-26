@@ -119,6 +119,7 @@ export function BookingTab({
   // 어제까지 끝난 예약은 접어 둠 — 여행 중에 탄 입국편이 늘 맨 위에 있던 것. 오늘 끝난 건 아직 볼 일이 있어 그대로,
   // 남은 예약이 없으면(끝난 여행) 다 보여 줌
   const isOld = (b: (typeof bookings)[number]) =>
+    !(b.kind === "stay" && !b.endAt) && // 체크아웃을 안 적은 숙소는 아직 묵는 중일 수 있음
     isBookingPast(b, timezone) && (todayISO == null || bookingIsoToInput(b.endAt ?? b.startAt, b.localTime).slice(0, 10) < todayISO);
   const oldCount = sortedAll.filter(isOld).length;
   const pastCount = oldCount < sortedAll.length ? oldCount : 0;
