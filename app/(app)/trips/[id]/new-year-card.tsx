@@ -261,7 +261,7 @@ function Body({ trip, days }: { trip: TripDetail; days: string[] }) {
                             {label}
                             {known && (
                               <span className="block text-micro text-[var(--color-danger)]">
-                                {known.part ? `${known.part}은 ` : ""}
+                                {known.part ? `${known.part}${(known.part.charCodeAt(known.part.length - 1) - 0xac00) % 28 ? "은" : "는"} ` : ""}
                                 {closureRange(known)} 쉬어
                               </span>
                             )}

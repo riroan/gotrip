@@ -6,7 +6,7 @@ import { Route } from "lucide-react";
 import { DraggableSheet, chipClass } from "@/components/ui";
 import { useLayoutMutation, useUpdateDayTitle, type TripDetail } from "@/lib/hooks/use-trip-data";
 import { bookingEventsOn, wallClockNow } from "@/lib/booking-time";
-import { courseFor, freshCourses } from "@/lib/day-courses";
+import { courseFor, freshCourses, shutOn } from "@/lib/day-courses";
 import { stayHomeOn } from "@/lib/day-hops";
 import { baseCity, cityOf, dayTripsFrom } from "@/lib/day-title";
 import { formatDayMarker } from "@/lib/trip-helpers";
@@ -37,7 +37,13 @@ export function CourseSuggest({ trip, dayIdx, word, now, className }: { trip: Tr
   if (list.length === 0) return null;
   // 날마다 다른 것부터
   const at = list.length > SHOW ? dayIdx % list.length : 0;
-  const shown = [...list.slice(at), ...list.slice(0, at)].slice(0, SHOW);
+  // 연말연시·월요일처럼 쉬는 곳이 반 이상이면 안 권하고, 쉬는 곳이 적은 코스부터
+  const shut = (x: (typeof list)[number]) => shutOn(x.title, iso).length;
+  const shown = [...list.slice(at), ...list.slice(0, at)]
+    .filter((x) => own || shut(x) * 2 < x.course.stops.length)
+    .sort((a, b) => shut(a) - shut(b))
+    .slice(0, SHOW);
+  if (shown.length === 0) return null;
   return (
     <div className={cn("text-micro text-[var(--color-text-3)]", className)}>
       <p>{own ? `${word} 코스 — 순서대로 한 번에` : `비어 있는 ${word}, 이런 코스 어때`}</p>
@@ -46,6 +52,7 @@ export function CourseSuggest({ trip, dayIdx, word, now, className }: { trip: Tr
           <button key={x.title} type="button" onClick={() => setOpen(x.title)} className={cn(chipClass(false), "inline-flex items-center gap-1.5")}>
             <Route aria-hidden className="w-4 h-4 shrink-0 text-[var(--color-cyan)]" />
             {x.course.name}
+            {shut(x) > 0 && <span className="text-[var(--color-amber)]">{shut(x)}곳 휴무</span>}
           </button>
         ))}
       </div>

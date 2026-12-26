@@ -38,7 +38,9 @@ describe("연말연시에 쉬는 명소", () => {
       "나라 국립박물관",
       "니조성",
     ]);
-    expect(yearEndIn("오사카", ["2027-01-03"]).map((x) => x.name)).toEqual(["오사카 역사박물관", "국립국제미술관", "오사카 시립과학관", "오사카 주거박물관"]);
+    expect(yearEndIn("오사카", ["2027-01-03"]).map((x) => x.name)).toEqual(["오사카 역사박물관", "국립국제미술관", "오사카 시립과학관", "오사카 주거박물관", "구로몬 시장"]);
+    expect(shutPlace({ name: "구로몬 시장", lat: 34.6654, lng: 135.5062, notes: null }, "2027-01-02")).toBe(false);
+    expect(shutPlace({ name: "고코엔", lat: 34.8384, lng: 134.69, notes: null }, "2026-12-30")).toBe(true);
     expect(yearEndIn("오사카", ["2027-12-31"])).toEqual([]);
     expect(yearEndIn(null, ["2026-12-31"])).toEqual([]);
   });
