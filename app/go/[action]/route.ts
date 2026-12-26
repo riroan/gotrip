@@ -31,7 +31,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ action: string 
     return redirectTo(`/login?next=${encodeURIComponent(`/go/${action}${extra && `?${extra}`}`)}`);
   }
   // 갈 곳은 떠나기 전에 더 많이 모음 — 진행 중이 아니면 가장 가까운 다음 여행에
-  const trip = (await ongoingTrip(userId)) ?? (action === "spot" ? await nextTrip(userId) : null);
+  const trip = action === "spot" ? await spotTrip(userId) : await ongoingTrip(userId);
   if (!trip) return redirectTo("/");
   return redirectTo(`/trips/${trip.id}${suffix}${extra && `&${extra}`}`);
 }
@@ -43,10 +43,11 @@ async function ongoingTrip(userId: number) {
   return ongoing.length === 1 ? ongoing[0] : null;
 }
 
-/** 곧 떠날 여행 중 제일 이른 것 */
-async function nextTrip(userId: number) {
+/** 장소를 담을 여행 — 진행 중(겹치면 나중에 시작한 것), 없으면 곧 떠날 것 중 제일 이른 것. 창에 여행 이름을 보여 줌 */
+async function spotTrip(userId: number) {
   const trips = await prisma.trip.findMany({ where: { userId }, select: { id: true, startDate: true, endDate: true, timezone: true }, orderBy: { startDate: "asc" } });
-  return trips.find((t) => tripStatus(t.startDate, t.endDate, t.timezone).kind === "upcoming") ?? null;
+  const are = (kind: string) => trips.filter((t) => tripStatus(t.startDate, t.endDate, t.timezone).kind === kind);
+  return are("ongoing").at(-1) ?? are("upcoming")[0] ?? null;
 }
 
 /** /go/current — 서비스 워커(public/sw.js)가 기억해 뒀다가, 신호 없이 앱을 켜도 홈이 아니라 이 여행으로 엶 */

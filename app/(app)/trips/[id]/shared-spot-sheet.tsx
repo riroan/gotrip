@@ -22,7 +22,7 @@ type Read = { name: string | null; address?: string; lat: number | null; lng: nu
 
 export function SharedSpotSheet({ spot, onClose, ...rest }: Props) {
   return (
-    <DraggableSheet open={!!spot} onOpenChange={(v) => !v && onClose()} title="이 장소 담기" srDescription="다른 앱에서 공유한 장소를 이 여행에 담기">
+    <DraggableSheet open={!!spot} onOpenChange={(v) => !v && onClose()} title="이 장소 담기" description={rest.trip.title}>
       {spot && <Body key={`${spot.link}|${spot.name}`} spot={spot} onClose={onClose} {...rest} />}
     </DraggableSheet>
   );
@@ -41,6 +41,10 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
   // 직접 고친 이름 — null 이면 공유·지도에서 읽은 이름
   const [typed, setTyped] = useState<string | null>(null);
   const [dayId, setDayId] = useState(0);
+  // 신호가 느려 오래 걸리면 위치 없이라도 담을 수 있게
+  const [slow, setSlow] = useState(false);
+  // '이미 담은 그곳이야' 를 눌렀는지 — 자리와 이름이 비슷해도 건물 안 다른 가게일 수 있어 묻고 나서만
+  const [same, setSame] = useState(false);
   const create = useCreatePlace(trip.id);
   const assign = useAssignMany(trip);
   const { show } = useToast();
@@ -48,21 +52,26 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
   useEffect(() => {
     if (!onMaps) return;
     let gone = false;
+    const t = setTimeout(() => setSlow(true), 4000);
     fetch("/api/places/from-url", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: spot.link }) })
       .then((r) => (r.ok ? (r.json() as Promise<Read>) : null))
       .catch(() => null)
       .then((r) => !gone && setRead(r ?? "failed"));
     return () => {
       gone = true;
+      clearTimeout(t);
     };
   }, [onMaps, spot.link]);
 
   const place = read && typeof read === "object" ? read : null;
   const name = typed ?? (place?.name || spot.name);
   const link = safeHttpUrl(place?.url ?? spot.link);
-  const saved = trip.places.find(
-    (p) => (!!link && p.link === link) || (!!name.trim() && (p.name === name.trim() || p.alias === name.trim())) || (!!place && (haversineKm(p, place) ?? 9) < 0.1 && alike(name, [p.name, p.alias])),
-  );
+  const kmTo = (p: { lat: number | null; lng: number | null }) => (place ? haversineKm(p, place) : null);
+  // 같은 링크이거나 이름이 똑같을 때만 같은 곳 (이름이 같아도 멀면 다른 지점)
+  const known = trip.places.find((p) => (!!link && p.link === link) || (!!name.trim() && [p.name, p.alias].includes(name.trim()) && (kmTo(p) ?? 0) < 0.3));
+  const maybe = known ? undefined : trip.places.find((p) => (kmTo(p) ?? 9) < 0.1 && alike(name, [p.name, p.alias]));
+  const saved = known ?? (same ? maybe : undefined);
+  const waiting = read === "loading" && !saved;
   const savedDays = saved ? trip.days.flatMap((d, i) => (d.items.some((it) => it.placeId === saved.id) ? [`Day ${i + 1}`] : [])) : [];
   const day = trip.days.find((d) => d.id === dayId);
   const there = !!saved && (day ? day.items.some((it) => it.placeId === saved.id) : true);
@@ -70,7 +79,7 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
   const shut = day && shutOn(target, day.date.slice(0, 10)) ? shutLabel(target, day.date.slice(0, 10)) : null;
 
   function add() {
-    if (!name.trim() || there) return;
+    if (!name.trim() || there || (waiting && !slow)) return;
     haptic();
     if (saved && day) assign([{ placeId: saved.id, dayId: day.id, startTime: null }], true);
     else
@@ -85,7 +94,7 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
         notes: null,
         googlePlaceId: null,
       });
-    show({ variant: "success", title: day ? `${formatDayMarker(day.date)}에 넣었어` : "날짜 미정으로 모아둠", description: name.trim() });
+    show({ variant: "success", title: day ? `${formatDayMarker(day.date)}에 넣었어` : "날짜 미정으로 모아둠", description: saved ? placeLabel(saved) : name.trim() });
     onClose();
   }
 
@@ -118,6 +127,11 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
                   : "위치 없이 이름과 링크만 담겨"}
         </span>
       </p>
+      {maybe && !same && (
+        <button type="button" onClick={() => setSame(true)} className="pressable -mt-2 self-start min-h-11 text-left text-caption font-semibold text-[var(--color-cyan)]">
+          혹시 담아 둔 &lsquo;{placeLabel(maybe)}&rsquo; 그곳이면 눌러 줘
+        </button>
+      )}
       <label className="flex items-center gap-3 text-body-s">
         <span className="shrink-0">언제 갈까</span>
         <select
@@ -136,8 +150,8 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
         </select>
       </label>
       {shut && <p className="-mt-1 text-caption font-semibold text-[var(--color-danger)]">{shut}</p>}
-      <Button type="submit" full disabled={!name.trim() || there}>
-        {there ? (day ? "그날에 이미 있어" : "이미 담아 뒀어") : "담기"}
+      <Button type="submit" full disabled={!name.trim() || there || (waiting && !slow)}>
+        {there ? (day ? "그날에 이미 있어" : "이미 담아 뒀어") : waiting ? (slow ? "위치 없이 담기" : "위치 읽는 중…") : "담기"}
       </Button>
     </form>
   );

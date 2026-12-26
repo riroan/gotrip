@@ -188,12 +188,18 @@ function DayBoxImpl({
   const totalKm = legs.reduce<number>((sum, km) => sum + (km ?? 0), 0);
   const compactRow = !!compactEmpty && !!unassignedPlaces?.length && !!onAssignPlace;
   const timeWarnIds = outOfOrderIds(day.items);
+  // 그날 이 장소의 예약 시각 — 점심·저녁 두 번 예약했으면 일정 시각에 가까운 쪽
+  const bookedAt = (place: TripDetail["places"][number], start: string | null): string | undefined => {
+    const min = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+    const times = bookingEvents.filter((e) => e.booking.kind === "activity" && reservedFor([e.booking], [place.name, place.alias])).map((e) => e.time);
+    return start ? times.sort((a, b) => Math.abs(min(a) - min(start)) - Math.abs(min(b) - min(start)))[0] : times[0];
+  };
   // 닫힌 시각·예약과 다른 시각이면 한 번에 맞출 시각 — 오늘은 이미 지난 시각으로는 안 권함
   const fitTimeOf = (place: TripDetail["places"][number], it: TripDetail["days"][number]["items"][number], i: number): string | undefined => {
     if (past || it.visitedAt || !it.startTime) return undefined;
     const iso = day.date.slice(0, 10);
     if (shutOn(place, iso)) return undefined;
-    const booked = bookingEvents.find((e) => e.booking.kind === "activity" && reservedFor([e.booking], [place.name, place.alias]))?.time;
+    const booked = bookedAt(place, it.startTime);
     // 앞 일정과 겹치거나 이동이 모자라면 그 뒤로 — 닫힌 시각이거나 다음 일정을 넘기면 권하지 않음
     const after = () => {
       if (!scheduleClash(day.items, i, travelMinutes(legs[i]))) return null;
@@ -705,9 +711,9 @@ function DayBoxImpl({
                                 if (m != null && m <= 60) return `곧 닫아 — ${m}분 남음`;
                               }
                               // 이 날 같은 이름의 식당·체험 예약이 있는데 일정 시각이 다르면 (예약 탭 기준이 맞음)
-                              const ev = bookingEvents.find((e) => e.booking.kind === "activity" && reservedFor([e.booking], [place.name, place.alias]));
-                              if (ev && !it.visitedAt && it.startTime !== ev.time)
-                                return `예약은 ${ev.time} — 일정 시각${it.startTime ? `(${it.startTime})` : ""}을 맞춰 둬`;
+                              const at = bookedAt(place, it.startTime);
+                              if (at && !it.visitedAt && it.startTime !== at)
+                                return `예약은 ${at} — 일정 시각${it.startTime ? `(${it.startTime})` : ""}을 맞춰 둬`;
                               if (!it.visitedAt && needsReservation(place.notes) && !reservedFor(bookingEvents.map((e) => e.booking), [place.name, place.alias])) return "예약 필요";
                               if (!it.visitedAt && cashOnly(place.notes)) return "현금만 받는 곳 — 현금 챙기기";
                               return !it.visitedAt && irregularClosed(place.notes) ? "부정기 휴무(不定休) — 가기 전에 SNS·구글 지도 확인" : undefined;

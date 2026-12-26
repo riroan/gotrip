@@ -544,7 +544,7 @@ export const PlanView = memo(function PlanView({
         )}
         <AnimatePresence>
           {/* 옮길 일정이 2개는 있어야 의미 — 빈 여행 첫 화면에선 숨김 */}
-          {hintOpen && singleDayIdx === undefined && trip.days.reduce((n, d) => n + d.items.length, 0) >= 2 && (
+          {hintOpen && !over && singleDayIdx === undefined && trip.days.reduce((n, d) => n + d.items.length, 0) >= 2 && (
             <motion.div
               key="hint"
               initial={{ opacity: 0, y: -6 }}

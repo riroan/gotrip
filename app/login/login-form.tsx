@@ -21,6 +21,12 @@ export function LoginForm({
   const [state, formAction, pending] = useActionState(
     async (prev: LoginState, fd: FormData) => {
       const result = await safeAction(prev, () => loginAction(prev, fd));
+      if (result.go) {
+        window.location.replace(result.go);
+        // 넘어가는 동안 버튼은 '로그인 중…' 그대로
+        await new Promise((done) => setTimeout(done, 8000));
+        return { error: null };
+      }
       if (result.error && !result.needCode) setPassword("");
       return result;
     },

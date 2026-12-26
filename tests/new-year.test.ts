@@ -14,7 +14,8 @@ describe("new year in Japan", () => {
     expect(newYearTips([], "오사카")).toEqual([]);
     // 지난 날의 조언은 빠지고, 라이프가 쉬는 1/3까지는 장보기를 알려 줌
     const titles = (days: string[]) => newYearTips(days, "오사카").map((t) => t.title);
-    expect(titles(["2026-12-30", "2026-12-31", "2027-01-01"]).includes("장보기는 12/30까지")).toBe(true);
+    expect(titles(["2026-12-30", "2026-12-31", "2027-01-01"]).includes("장보기는 12/31 20시 전에")).toBe(true);
+    expect(/12\/|루쿠아/.test(body(["2027-01-03"], "오사카", "shop"))).toBe(false);
     expect(titles(["2027-01-01", "2027-01-02"]).some((t) => t.includes("12/30"))).toBe(false);
     expect(titles(["2027-01-03"]).includes("장보기 — 슈퍼가 쉬는 날")).toBe(true);
   });

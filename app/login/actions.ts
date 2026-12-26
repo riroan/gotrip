@@ -8,7 +8,7 @@ import { isSafeInternalPath } from "@/lib/gate";
 import { setSessionCookie } from "@/lib/session-cookie";
 
 // needCode: 비밀번호는 맞았고 2단계 인증 코드가 필요 → 폼이 코드 칸을 보여줌
-export type LoginState = { error: string | null; needCode?: boolean };
+export type LoginState = { error: string | null; needCode?: boolean; /** 브라우저가 직접 옮겨 갈 주소 */ go?: string };
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -50,5 +50,8 @@ export async function loginAction(
 
   // next 경로 open-redirect 방지: 내부 경로 (/ 로 시작, //로 시작 안 함)만 허용
   const target = isSafeInternalPath(next) ? next! : "/";
+  // /go/… 는 다시 여행 화면으로 넘기는 주소 — 여기서 redirect 하면 Next 가 끝까지 따라가 그려 주고 주소창은 /go/… 에 남아,
+  // 공유한 장소(?spot=1)·금액(?record=1)을 화면이 못 읽었음
+  if (target.startsWith("/go/")) return { error: null, go: target };
   redirect(target);
 }

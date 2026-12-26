@@ -15,7 +15,12 @@ describe("연말연시에 쉬는 명소", () => {
     const p = (name: string, lat = 34.7028, lng = 135.4985) => ({ name, lat, lng, notes: null });
     expect(shutPlace(p("한큐백화점 우메다본점"), "2027-01-02")).toBe(true);
     expect(shutPlace(p("한큐백화점 우메다본점"), "2027-01-03")).toBe(false);
-    expect(shutPlace(p("한큐 우메다역"), "2027-01-02")).toBe(false);
+    const um = ["다이마루 백화점 우메다점", "우메다 다이마루", "大丸 大阪・梅田店", "Daimaru Osaka Umeda", "우메다 한큐", "한큐 본점", "Hankyu Umeda", "阪急 うめだ本店", "阪神 梅田本店"];
+    expect(um.filter((n) => !shutPlace(p(n, 34.702, 135.497), "2027-01-02"))).toEqual([]);
+    expect(["한큐 우메다역", "阪急大阪梅田駅", "Hankyu Umeda Station", "한큐 우메다 호텔"].filter((n) => shutPlace(p(n), "2027-01-02"))).toEqual([]);
+    expect(["난바 시티 호텔", "다카시마야 앞 버스 정류장"].filter((n) => shutPlace(p(n, 34.664, 135.5018), "2027-01-01"))).toEqual([]);
+    expect(shutPlace(p("덴노지 긴테쓰 백화점", 34.6459, 135.5138), "2027-01-01")).toBe(true);
+    expect(shutPlace(p("하루카스 300", 34.6459, 135.5138), "2027-01-01")).toBe(false);
     expect(shutPlace(p("다이마루 신사이바시점", 34.6735, 135.5011), "2027-01-02")).toBe(false);
     expect(shutPlace(p("교토 다카시마야", 35.0035, 135.7692), "2027-01-02")).toBe(false);
     expect(shutLabel(p("大阪高島屋", 34.6645, 135.5015), "2027-01-01")).toBe("연말연시 휴무 1/1–1/2");
