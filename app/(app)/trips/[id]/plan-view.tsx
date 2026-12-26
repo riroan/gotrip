@@ -195,10 +195,25 @@ export const PlanView = memo(function PlanView({
     if (!startAtToday || scrolledToToday.current || singleDayIdx !== undefined) return;
     scrolledToToday.current = true;
     // 어젯밤 저장본으로 열렸으면 바로 뒤에 날짜가 오늘로 바뀜 (use-trip-local-date) — 그다음에
-    requestAnimationFrame(() => {
+    const toToday = () => {
       const day = trip.days[latestToday.current];
       if (day && latestToday.current > 0) dayRefs.current.get(day.id)?.scrollIntoView({ block: "start" });
-    });
+    };
+    requestAnimationFrame(toToday);
+    // 지도를 못 불러와 띠가 한 줄로 줄면 오늘이 그만큼 아래로 밀리고 어제가 보고 있는 날로 잡힘 — 손대기 전(처음 몇 초)이면 다시 맞춤
+    const strip = document.querySelector("[data-map-strip]");
+    if (!strip || focusPlace || openAtDay != null) return; // 고른 곳·날로 여는 중이면 그대로
+    const ro = new ResizeObserver(toToday);
+    const touched = ["pointerdown", "touchstart", "wheel", "keydown"] as const;
+    const stop = () => {
+      ro.disconnect();
+      clearTimeout(timer);
+      touched.forEach((t) => window.removeEventListener(t, stop));
+    };
+    const timer = setTimeout(stop, 6000);
+    ro.observe(strip);
+    touched.forEach((t) => window.addEventListener(t, stop, { passive: true }));
+    return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
