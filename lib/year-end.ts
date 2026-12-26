@@ -71,8 +71,10 @@ const STORES: YearEndClosure[] = [
   c([], "난바 시티", "なんばCITY", 34.6634, 135.5021, "12-31", "01-01", { within: 0.5, more: "1/2 10시부터", match: /난바 ?시티|なんば ?city|namba city/i }),
   c([], "루쿠아 오사카", "ルクア大阪", 34.7034, 135.4958, "01-01", "01-01", { within: 0.5, match: /루쿠아|ルクア|lucua/i }),
 ];
-// 백화점 이름이 붙은 다른 것 — 호텔·역·정류장·딴 건물
-const NOT_STORE = /호텔|hotel|ホテル|역(?=$|[\s(])|駅|station|정류장|버스|주차|빌딩|ビル|building|[앞옆](?=$|\s)|근처/i;
+// 백화점 이름이 붙은 다른 것 — 호텔·정류장·딴 건물, 그리고 역 ('오사카역 다이마루 백화점' 은 백화점)
+const NOT_STORE = /호텔|hotel|ホテル|정류장|버스|주차|빌딩|ビル|building|[3삼] ?번가|三番街|横丁|지하상가|[앞옆](?=$|\s)|근처/i;
+const STATION = /역(?=$|[\s(에])|駅|station|\bsta\./i;
+const notStore = (n: string) => NOT_STORE.test(n) || (STATION.test(n) && !/백화점|본점|百貨店|本店/.test(n));
 
 // 장보기 체인 — 지점들이 같은 날 쉼. 오사카 시내 지점 안내로 확인 (2026.12)
 const CHAINS: YearEndClosure[] = [
@@ -97,7 +99,7 @@ export const yearEndOf = (p: { name: string; alias?: string | null; lat: number 
     if (!x.within && (p.name === x.name || p.name === x.ja)) return true;
     const km = haversineKm(x, p);
     // 이름이 같아도 다른 도시(컵누들 뮤지엄 요코하마)면 아님. 위치를 모르면 이름만으로는 말하지 않음
-    return x.match ? km != null && km < (x.within ?? 2) && [p.name, p.alias].some((n) => !!n && x.match!.test(n) && !(STORES.includes(x) && NOT_STORE.test(n))) : (km ?? 9) < near;
+    return x.match ? km != null && km < (x.within ?? 2) && [p.name, p.alias].some((n) => !!n && x.match!.test(n) && !(STORES.includes(x) && notStore(n))) : (km ?? 9) < near;
   }) ?? null;
 
 // 일부만 쉬는 곳(오사카성)의 그 부분을 부르는 말

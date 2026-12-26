@@ -39,9 +39,13 @@ export const eveNight = (iso: string, city: string | null): string | null =>
     : ((iso.startsWith("2026") && NIGHT_2026.find((n) => city && n.cities.includes(city))?.short) || "밤에 다니는 전철은 노선마다 달라 — 나가기 전에 막차부터 확인");
 
 /** (라이프: 오사카 시내 지점 안내로 확인, 2026.12) 12/30·31 카드에 바로 보일 한 줄 — 새해 첫날까지 있을 때만. days: 남은 newYearDays */
-export const stockUp = (iso: string, days: string[], city: string | null): string | null =>
+export const stockUp = (iso: string, days: string[], city: string | null, hour = 0): string | null =>
   /-12-3[01]$/.test(iso) && days.some((d) => d.endsWith("-01-01"))
-    ? iso.startsWith("2026") && city === "오사카"
+    ? iso.endsWith("31") && hour >= 20
+      ? iso.startsWith("2026") && city === "오사카"
+        ? "라이프는 문 닫았어 — 1/4 10시에 다시 열어. 그동안은 편의점"
+        : "슈퍼는 대부분 닫았어 — 필요한 건 편의점에서"
+      : iso.startsWith("2026") && city === "오사카"
       ? `장보기는 ${iso.endsWith("31") ? "오늘" : "내일"} 20시 전에 — 라이프는 1/1–3에 쉬어`
       : `장보기는 ${iso.endsWith("31") ? "오늘 일찍" : "오늘내일"} — 1/1은 문 닫는 슈퍼가 많아`
     : null;

@@ -115,19 +115,27 @@ export function PlaceDialog({
     layoutMut.mutate(toLayout(next)); // 실패 토스트는 훅이 띄움
   }
 
-  // 이미 담아 둔 곳이면 그걸 그대로 씀 — 새로 만들면 적어 둔 메모·휴무·별점이 안 따라왔음. 아니면 false
-  function reuse(x: Parameters<typeof findSame>[1]): boolean {
+  // 이미 담아 둔 곳이면 그걸 그대로 씀 — 새로 만들면 적어 둔 메모·휴무·별점이 안 따라왔음. 처음 보는 곳이면 false.
+  // quiet: 여러 개를 한 번에 넣을 때는 부르는 쪽이 한 번에 알림
+  function reuse(x: Parameters<typeof findSame>[1], quiet = false): "added" | "already" | false {
     const t = qc.getQueryData<TripDetail>(tripKey(tripId));
     const had = t && findSame(t.places.filter((p) => p.id > 0), x); // 아직 저장 안 끝난 곳(음수 id)은 빼고
     if (!t || !had) return false;
     const day = t.days.find((d) => d.id === dayId);
-    if (day?.items.some((it) => it.placeId === had.id) || dayId == null)
-      show({ variant: "info", title: day ? `${targetDayLabel} 에 이미 있어` : "이미 담아 둔 곳이야", description: placeLabel(had) });
-    else {
-      appendPlaceToTargetDay(had.id);
-      show({ variant: "success", title: `${targetDayLabel} 에 추가됨`, description: `${placeLabel(had)} — 담아 둔 메모 그대로` });
+    if (!day || day.items.some((it) => it.placeId === had.id)) {
+      if (!quiet)
+        show({
+          variant: "info",
+          title: day ? `${targetDayLabel} 에 이미 있어` : "이미 담아 둔 곳이야",
+          description: placeLabel(had),
+          // 아침·저녁 같은 역·카페처럼 하루에 두 번 가기도 함
+          action: day && { label: "한 번 더 넣기", onClick: () => appendPlaceToTargetDay(had.id) },
+        });
+      return "already";
     }
-    return true;
+    appendPlaceToTargetDay(had.id);
+    if (!quiet) show({ variant: "success", title: `${targetDayLabel} 에 추가됨`, description: `${placeLabel(had)} — 담아 둔 메모 그대로` });
+    return "added";
   }
 
   // 검색 input ref — 시트 열림과 quick add 후 자동 focus.
@@ -450,6 +458,7 @@ export function PlaceDialog({
     setAddingId("maps-link");
     let ok = 0;
     let failed = 0;
+    let already = 0;
     try {
       for (const url of mapsUrls) {
         const res = await fetch("/api/places/from-url", {
@@ -465,8 +474,10 @@ export function PlaceDialog({
           failed++;
           continue;
         }
-        if (reuse({ name: data.name ?? "", link: data.url, lat: data.lat, lng: data.lng })) {
-          ok++;
+        const had = reuse({ name: data.name ?? "", link: data.url, lat: data.lat, lng: data.lng }, true);
+        if (had) {
+          if (had === "added") ok++;
+          else already++;
           continue;
         }
         createMut.mutate({
@@ -483,14 +494,14 @@ export function PlaceDialog({
         ok++;
       }
       // 한 번에 못 넣은 링크는 입력칸에 남겨 이어서
-      const rest = allMapsUrls.slice(ok + failed);
-      const waiting = ok + failed < mapsUrls.length;
+      const rest = allMapsUrls.slice(ok + failed + already);
+      const waiting = ok + failed + already < mapsUrls.length;
       show({
-        variant: ok > 0 ? "success" : "error",
-        title: ok > 0 ? `${ok}곳 ${dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`}` : "링크에서 장소를 못 찾았어",
-        description: [failed > 0 && `${failed}개는 못 읽음`, rest.length > 0 && `남은 ${rest.length}개는 ${waiting ? "몇 분 뒤 " : ""}다시 눌러 줘`].filter(Boolean).join(" · ") || undefined,
+        variant: ok > 0 ? "success" : already > 0 ? "info" : "error",
+        title: ok > 0 ? `${ok}곳 ${dayId == null ? "날짜 미정으로 모아둠" : `${targetDayLabel} 에 추가됨`}` : already > 0 ? "모두 이미 담아 둔 곳이야" : "링크에서 장소를 못 찾았어",
+        description: [ok > 0 && already > 0 && `${already}곳은 이미 있음`, failed > 0 && `${failed}개는 못 읽음`, rest.length > 0 && `남은 ${rest.length}개는 ${waiting ? "몇 분 뒤 " : ""}다시 눌러 줘`].filter(Boolean).join(" · ") || undefined,
       });
-      if (ok > 0) {
+      if (ok + already > 0) {
         setQuery(rest.join(" "));
         clear();
       }

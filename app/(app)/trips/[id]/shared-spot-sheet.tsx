@@ -51,6 +51,8 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
   // 블로그·타베로그·인스타처럼 위치가 없는 링크 — 이름으로 구글에서 찾아 고름 (누를 때만, 과금)
   const { ready, findByKeyword } = usePlacesAutocomplete();
   const [hits, setHits] = useState<KeywordResult[] | "finding" | null>(null);
+  // 고른 뒤엔 목록을 접어 두고, 잘못 골랐으면 다시 폄
+  const [folded, setFolded] = useState(false);
   const create = useCreatePlace(trip.id);
   const assign = useAssignMany(trip);
   const { show } = useToast();
@@ -73,7 +75,7 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
   const name = typed ?? (place?.name || spot.name);
   const link = safeHttpUrl(place?.url ?? spot.link);
   const kmTo = (p: { lat: number | null; lng: number | null }) => (place ? haversineKm(p, place) : null);
-  const known = findSame(trip.places, { name, link: onMaps ? link : null, googlePlaceId: place?.googlePlaceId, lat: place?.lat, lng: place?.lng });
+  const known = findSame(trip.places, { name: read === "loading" && !slow ? "" : name, link: onMaps ? link : null, googlePlaceId: place?.googlePlaceId, lat: place?.lat, lng: place?.lng });
   const maybe = known ? undefined : trip.places.find((p) => (kmTo(p) ?? 9) < 0.1 && alike(name, [p.name, p.alias]));
   const saved = known ?? (same ? maybe : undefined);
   const waiting = read === "loading" && !saved;
@@ -83,11 +85,13 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
   const target = saved ?? { name, lat: place?.lat ?? null, lng: place?.lng ?? null, notes: null };
   const shut = day && shutOn(target, day.date.slice(0, 10)) ? shutLabel(target, day.date.slice(0, 10)) : null;
 
-  const placeless = !saved && !waiting && place?.lat == null;
+  const picked = !!place?.googlePlaceId;
+  const placeless = !waiting && (picked || (!saved && place?.lat == null));
 
   async function find() {
     if (!name.trim() || hits === "finding") return;
     setHits("finding");
+    setFolded(false);
     const found = await findByKeyword(name, { bounds: searchBias(trip.places, trip.timezone, trip.title) });
     setHits(found?.slice(0, 4) ?? null);
     if (!found) show({ variant: "error", title: "찾지 못했어", description: "인터넷 연결을 확인하고 다시 눌러 줘" });
@@ -95,7 +99,7 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
   function pick(r: KeywordResult) {
     setRead({ name: r.name, address: r.address ?? undefined, lat: r.lat, lng: r.lng, url: spot.link ?? "", googlePlaceId: r.placeId, types: r.types });
     setTyped(null);
-    setHits(null);
+    setFolded(true);
   }
 
   function add() {
@@ -144,21 +148,21 @@ function Body({ trip, todayIdx, spot, onClose }: Props & { spot: SharedSpot }) {
                 ? (place.address ?? "위치까지 같이 담겨")
                 : read === "failed"
                   ? "지도에서 위치를 못 읽었어 — 이름과 링크만 담겨"
-                  : "위치 없이 이름과 링크만 담겨"}
+                  : `위치 없이 ${link ? "이름과 링크만" : "이름만"} 담겨`}
         </span>
       </p>
       {placeless && ready && (
         <div className="-mt-1 flex flex-col gap-1.5">
           <button
             type="button"
-            onClick={find}
+            onClick={picked && folded ? () => setFolded(false) : find}
             disabled={!name.trim() || hits === "finding"}
             className="pressable self-start h-11 px-3 inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption font-semibold disabled:opacity-60"
           >
             <Search aria-hidden className="w-4 h-4" />
-            {hits === "finding" ? "찾는 중…" : "이 이름으로 위치 찾기"}
+            {hits === "finding" ? "찾는 중…" : picked && folded ? "다른 곳으로 바꾸기" : "이 이름으로 위치 찾기"}
           </button>
-          {Array.isArray(hits) &&
+          {!folded && Array.isArray(hits) &&
             (hits.length === 0 ? (
               <p className="text-caption text-[var(--color-text-3)]">여행지 근처엔 없어 — 가게 이름만 남기고 다시 찾아 봐</p>
             ) : (

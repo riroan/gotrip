@@ -1128,9 +1128,10 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
   if (!morning && hour < 20 && left.length === 1 && !left[0].startTime && nextItem(trip, today, now)?.item === left[0]) return null;
 
   const shutThen = left.flatMap((it) => placeById.get(it.placeId) ?? []).filter((p) => shutOn(p, tomorrow.date.slice(0, 10)));
-  // 옮기는 날 쉬는 곳은 안 옮김 — '아직 못 가 본 곳' 에 남아 다른 날을 고를 수 있음
+  // 옮기는 날 쉬는 곳은 빼고 옮김. 남은 게 다 쉬는 곳이면 알고도 옮길 수 있게
   const shutIds = new Set(shutThen.map((p) => p.id));
-  const movable = left.filter((it) => !shutIds.has(it.placeId));
+  const open = left.filter((it) => !shutIds.has(it.placeId));
+  const movable = open.length > 0 ? open : left;
 
   function apply(next: TripDetail) {
     qc.setQueryData(tripKey(trip.id), next);
@@ -1191,21 +1192,20 @@ export function CarryOver({ trip, todayIdx, now }: { trip: TripDetail; todayIdx:
       </div>
       {shutThen.length > 0 && (
         <p className="mt-0.5 text-micro text-[var(--color-danger)]">
-          {toWord}은 휴무라 {movable.length > 0 ? "빼고 옮겨" : "못 옮겨"} — {shutThen.map((p) => placeLabel(p)).join(" · ")}
+          {toWord}은 휴무{open.length > 0 && "라 빼고 옮겨"} — {shutThen.map((p) => placeLabel(p)).join(" · ")}
         </p>
       )}
       <div className="mt-2.5 flex gap-2">
-        {movable.length > 0 && (
-          <button
-            type="button"
-            onClick={carry}
-            className="pressable flex-[2] min-w-0 h-11 px-2 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption font-semibold"
-          >
-            {movable.length < left.length && `${movable.length}곳만 `}
-            {toWord}
-            {fromIdx + 1 === trip.days.length - 1 && "(떠나는 날)"}로 옮기기
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={carry}
+          className="pressable flex-[2] min-w-0 h-11 px-2 rounded-[var(--radius-md)] border border-[var(--color-line-2)] text-caption font-semibold"
+        >
+          {movable.length < left.length && `${movable.length}곳만 `}
+          {open.length === 0 && "그래도 "}
+          {toWord}
+          {fromIdx + 1 === trip.days.length - 1 && "(떠나는 날)"}로 옮기기
+        </button>
         <button type="button" onClick={wentAll} className="pressable flex-1 min-w-0 h-11 rounded-[var(--radius-md)] text-caption text-[var(--color-text-2)]">
           다녀왔어
         </button>

@@ -12,6 +12,8 @@ import { haptic } from "@/lib/haptic";
 import { closedMark, eveNight, newYearDays, newYearTips, openSpots, shrinesFor, stockUp, toggleClosedDate, YEAR_PHRASES, YEAR_SIGNS, type OpenSpot, type Shrine, type YearTip } from "@/lib/new-year";
 import { placeLabel } from "@/lib/place-label";
 import { haversineKm } from "@/lib/geo";
+import { tripHour } from "@/lib/booking-time";
+import { useNowMinute } from "@/lib/hooks/use-now-minute";
 import { speak, useCanSpeak } from "@/lib/speak";
 import { useToast } from "@/lib/toast";
 import { formatDayMarker } from "@/lib/trip-helpers";
@@ -36,11 +38,12 @@ const mapsUrl = (p: TripDetail["places"][number]) =>
 /** today: 여행지 날짜(YYYY-MM-DD). 연말연시 2주 전부터 1/3 까지만 보임 */
 export function NewYearCard({ trip, today, className }: { trip: TripDetail; today: string; className?: string }) {
   const [open, setOpen] = useState(false);
+  const now = useNowMinute();
   const days = newYearDays(trip.timezone, trip.days.map((d) => d.date.slice(0, 10))).filter((d) => d >= today);
   if (days.length === 0 || Date.parse(days[0]) - Date.parse(today) > 14 * 86_400_000) return null;
   const visits = visitsOn(trip, days);
   const eve = eveNight(today, cityIn(trip, today));
-  const stock = stockUp(today, days, cityIn(trip, today));
+  const stock = stockUp(today, days, cityIn(trip, today), now ? tripHour(trip.timezone, now) : 0);
   const Lead = eve ? TrainFront : Sparkles;
   const range = days.length > 1 ? `${formatDayMarker(days[0])}–${formatDayMarker(days.at(-1)!)}` : formatDayMarker(days[0]);
   return (

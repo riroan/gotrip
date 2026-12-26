@@ -18,5 +18,11 @@ describe("이미 담아 둔 곳", () => {
     expect(id({ name: "스타벅스", lat: 34.7025, lng: 135.4959 })).toBe(undefined);
     expect(id({ name: "스타벅스 리저브", ...at })).toBe(undefined);
     expect(id({ name: "", ...at })).toBe(undefined);
+    expect(id({ name: "라이프 난바점", googlePlaceId: "G2", ...at })).toBe(undefined);
+    const bare = [{ name: "스타벅스", alias: null, link: "https://www.google.com/maps/search/?api=1&query=34.1,135.1", googlePlaceId: null, lat: null, lng: null }];
+    expect(findSame(bare, { name: "스타벅스", ...at })).toBe(undefined);
+    expect(findSame(bare, { name: "스타벅스" })).toBe(bare[0]);
+    expect(findSame(bare, { name: "옆 가게", link: bare[0].link })).toBe(undefined);
+    expect(findSame([{ ...bare[0], name: "표시된 위치" }], { name: "표시된 위치" })).toBe(undefined);
   });
 });
